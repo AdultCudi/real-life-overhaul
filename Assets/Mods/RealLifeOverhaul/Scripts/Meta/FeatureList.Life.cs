@@ -706,7 +706,7 @@ namespace RealLifeOverhaul.Meta
             Features.Add("real_names", "reallife_meta_title_real_names")
                 .About("reallife_guide_real_names_about").Help("reallife_guide_real_names")
                 .Owns(Settings.RealNamesId)
-                .Rows("reallife_real_names_file", "reallife_real_names_reload")   // the player's own file: not a test
+                .Rows("reallife_real_names_file", "reallife_real_names_open", "reallife_real_names_reload")   // the player's own file: not a test
                 .Fact("real_names_file_kb", () => Guide.Number(RealNamesGame.MostKilobytes))
                 .Fact("real_names_lines", () => Guide.Number(RealNamesRules.MostLines))
                 .Fact("real_names_longest", () => Guide.Number(RealNamesRules.MostName))

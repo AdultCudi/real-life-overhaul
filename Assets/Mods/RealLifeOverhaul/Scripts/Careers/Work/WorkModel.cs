@@ -148,6 +148,7 @@ namespace RealLifeOverhaul.Careers
         public int Rating, ReviewDay, LowRuns, Warnings;
         public int Raises;            // raises at this rank
         public int Politics = -1, PoliticsDay, Favour;   // an office matter waiting for an answer, the day it lapses; standing with colleagues
+        public readonly List<MatterOutcome> Matters = new List<MatterOutcome>(MatterRules.RecentMost);   // the last few office matters settled here, the newest last (MatterRules)
         public int Options, VestDay;  // share options granted (a tech company), and the day the next quarter of them is the player's
         public bool NonCompete, Exclusive;   // a restraint clause; side work not allowed
         public int NoticeEnd;         // the last day before leaving; 0: not leaving

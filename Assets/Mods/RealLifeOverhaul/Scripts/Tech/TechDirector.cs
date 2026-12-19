@@ -115,6 +115,7 @@ namespace RealLifeOverhaul.Tech
                 _newsOf = Save;
             }
             StartCards.Keep();   // BizMan's start screen; a null test once it stands
+            TechProfitRules.Set(Settings.TechProfitAi, Settings.TechProfitOther);   // the profit options, read where the money is made (two whole numbers, nothing to allocate)
             bool people = Settings.TechPeople;
             if (people && !_peopleOn)
             {
@@ -297,6 +298,7 @@ namespace RealLifeOverhaul.Tech
                     using var people = HotSpots.Time(HotDayPeople);   // the game's employees' moods and absences, before its own daily run of them
                     PeopleDay(Save.Day);
                     ManagerDay(Save.Day);   // the firms' named managers run their firms, after the people's own day
+                    AskedAfterManagers();   // the requests for a rise they left open are told to the player now
                 }
                 if (_firmsOn)
                 {

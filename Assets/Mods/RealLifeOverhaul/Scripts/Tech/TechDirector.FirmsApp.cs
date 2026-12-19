@@ -144,7 +144,7 @@ namespace RealLifeOverhaul.Tech
         /// rival bears it, else the name its page offered (<see cref="SuggestTitle"/> at the same <paramref name="turn"/>). With <paramref name="seek"/> (the page's "Look for a partner"
         /// answered yes) the partner that fits it best and can be asked is asked to the table, after the product exists (<see cref="PartnerSeek"/>).
         /// </summary>
-        internal Product NewProduct(string place, ProductKind kind, Segment segment, int scope, string typed = null, int turn = 0, bool seek = false)
+        internal Product NewProduct(string place, ProductKind kind, Segment segment, int scope, string typed = null, int turn = 0, bool seek = false, bool wide = false)
         {
             FirmPlace firm = FirmOf(place);
             if (firm == null || !FirmsRules.Makes(firm.File.K, kind) || FirmsRules.Room(_firmsFile, place, _sectorOn) != FirmsRules.RoomYes || Save == null)
@@ -153,7 +153,8 @@ namespace RealLifeOverhaul.Tech
             }
             FirmsRules.TrimWithdrawn(_firmsFile);
             int forced = NicheSegment(place, kind, out _);
-            if (forced >= 0)
+            bool whole = wide && forced >= 0;   // the player chose the whole market over the firm's niche: the segment stays the one asked for
+            if (forced >= 0 && !whole)
             {
                 segment = (Segment)forced;   // made for the buyers of the niche the firm was founded in
             }
@@ -163,6 +164,7 @@ namespace RealLifeOverhaul.Tech
                 name = SuggestTitle(kind, (int)segment, turn);
             }
             Product p = FirmsRules.NewProduct(_firmsFile, place, kind, segment, scope, name);
+            p.Wide = whole;
             p.Launched = Save.Day;
             _firmsFile.Products.Add(p);
             ChangedTech();

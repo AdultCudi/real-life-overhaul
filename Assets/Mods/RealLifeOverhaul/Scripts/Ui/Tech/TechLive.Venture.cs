@@ -73,7 +73,7 @@ namespace RealLifeOverhaul.Ui
                     Startup s = v.Startups[i];
                     long mine = VentureRules.PlayerValue(s, out int share, out long put);
                     bool known = s.Diligence || (s.Revealed & 1) != 0;
-                    long revenue = known ? s.Mrr : VentureRules.Claimed(s);
+                    long revenue = VentureRules.Shown(s, known);
                     UiDataRow row = Row(8);
                     row.Cells[0] = s.Name;
                     row.Sub = s.Founder;
@@ -154,7 +154,7 @@ namespace RealLifeOverhaul.Ui
                 };
                 _m.Figures = new[]
                 {
-                    new UiFigureModel { Label = TechText.T("reallife_vc_col_revenue"), Value = Cents(_d.Level(known ? s.Mrr : VentureRules.Claimed(s))) },
+                    new UiFigureModel { Label = TechText.T("reallife_vc_col_revenue"), Value = Cents(_d.Level(VentureRules.Shown(s, known))) },
                     new UiFigureModel { Label = TechText.T("reallife_vc_col_value"), Value = Cents(_d.Level(s.Post)) },
                     new UiFigureModel { Label = TechText.T("reallife_vc_col_stage"), Value = TechText.RoundName((RoundStage)s.Stage) },
                     new UiFigureModel { Label = TechText.T("reallife_vc_col_yours"), Value = put > 0 ? Cents(_d.Level(mine)) : "-" }
@@ -171,14 +171,14 @@ namespace RealLifeOverhaul.Ui
                     card.Say(TechText.Fill("reallife_vc_startup_yours", "share", TechText.Mille(share), "value", Cents(_d.Level(mine)), "invested", Cents(_d.Level(put))));
                 }
                 card.Say(TechText.Fill("reallife_vc_startup_line", "founder", s.Founder, "stage", TechText.RoundName((RoundStage)s.Stage), "founded", s.Founded.ToString(Inv),
-                    "revenue", Cents(_d.Level(known ? s.Mrr : VentureRules.Claimed(s))), "said", TechText.T(known ? "reallife_vc_startup_true" : "reallife_vc_startup_claimed"),
+                    "revenue", Cents(_d.Level(VentureRules.Shown(s, known))), "said", TechText.T(known ? "reallife_vc_startup_true" : "reallife_vc_startup_claimed"),
                         "value", Cents(_d.Level(s.Post))));
                 int niche = _d.NicheOfStartup(s);
                 if (niche >= 0)
                 {
                     card.Say(TechText.Fill("reallife_niche_startup", "niche", TechText.T(NicheCatalogue.NameKey(niche))));
                 }
-                int runway = VentureRules.Runway(s.Cash, s.Burn, s.Mrr);
+                int runway = VentureRules.Runway(s.Cash, s.Burn, VentureRules.Takes(s));   // as the classic page: the cash moves by what the startup takes in
                 card.Say(s.Diligence
                     ? TechText.Fill("reallife_vc_startup_diligence", "quality",
                         TechText.T(s.Quality >= 700 ? "reallife_vc_quality_strong" : s.Quality >= 400 ? "reallife_vc_quality_fair" : "reallife_vc_quality_weak"),

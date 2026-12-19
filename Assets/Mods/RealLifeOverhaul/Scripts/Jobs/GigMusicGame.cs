@@ -48,7 +48,14 @@ namespace RealLifeOverhaul
         }
 
         // The explorer started itself on Windows: an escaped file address is read in the system's code page, which mangles accented or Chinese user folders.
+        // The path goes in with backslashes only (BugReportRules.WindowsPath): the game's data folder has forward slashes, and the explorer opens Documents for them.
         internal static bool Explore(string folder)
+        {
+            return Explore(folder, null);
+        }
+
+        /// <summary>Opens the folder, with <paramref name="pick"/> (a file in it) picked out when it is given and is there.</summary>
+        internal static bool Explore(string folder, string pick)
         {
             if (Application.platform != RuntimePlatform.WindowsPlayer && Application.platform != RuntimePlatform.WindowsEditor)
             {
@@ -56,7 +63,8 @@ namespace RealLifeOverhaul
             }
             try
             {
-                using (Process.Start("explorer.exe", "\"" + folder + "\""))
+                string args = pick != null && File.Exists(pick) ? Meta.BugReportRules.ExplorerSelect(pick) : Meta.BugReportRules.ExplorerOpen(folder);
+                using (Process.Start("explorer.exe", args))
                 {
                     return true;
                 }

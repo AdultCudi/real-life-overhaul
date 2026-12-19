@@ -395,6 +395,21 @@ namespace RealLifeOverhaul.Ui
                 cj.MatterA = CareersText.T(CareersText.MatterKey(m, "_a"));
                 cj.MatterB = CareersText.T(CareersText.MatterKey(m, "_b"));
                 cj.MatterText = CareersText.T(CareersText.MatterKey(m));
+                // told in full: the title, what happened, and for each answer what it may bring and cost for this player's boss (MatterRules: the answer's own numbers)
+                var told = new CareerMatter { Title = CareersText.T(MatterRules.TitleKey(m)), Story = CareersText.Fill(MatterRules.StoryKey(m), "employer", CareersText.Employer(j.Post.Employer)) };
+                told.Labels[0] = cj.MatterA;
+                told.Labels[1] = cj.MatterB;
+                told.Brings[0] = MatterRules.Brings(m, true, (BossKind)j.Boss, CareersDirector.MatterWords);
+                told.Brings[1] = MatterRules.Brings(m, false, (BossKind)j.Boss, CareersDirector.MatterWords);
+                cj.Matter = told;
+            }
+            // the last few matters settled here, the newest first
+            for (int i = j.Matters.Count - 1; i >= 0; i--)
+            {
+                MatterOutcome o = j.Matters[i];
+                Matter settled = LifeRules.Matters[o.Matter];
+                cj.Recent.Add(new CareerOutcome { Day = CareersText.Day(o.Day), Title = CareersText.T(MatterRules.TitleKey(settled)), Choice = MatterRules.ChoiceOf(o, CareersDirector.MatterWords),
+                    Result = MatterRules.Result(o, CareersDirector.MatterWords), Tone = o.Favour > 0 ? UiRole.Ok : o.Favour < 0 ? UiRole.Warn : UiRole.Muted });
             }
             cj.CanDeclare = !j.Declared && d.Conflicted(j);
             // A shift starts at the desk; from here only where no desk could be had, and overtime is worked the same way.

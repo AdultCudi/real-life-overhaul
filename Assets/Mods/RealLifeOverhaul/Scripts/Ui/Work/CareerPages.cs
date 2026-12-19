@@ -17,6 +17,21 @@ namespace RealLifeOverhaul.Ui
         Register = 146, ShowContract = 147
     }
 
+    /// <summary>An office matter told in full on My job: its title and what happened, and for each of the two answers its label and what it may bring and cost.</summary>
+    public sealed class CareerMatter
+    {
+        public string Title, Story;
+        public readonly string[] Labels = new string[2], Brings = new string[2];
+        public readonly UiActionModel[] Buttons = new UiActionModel[2];   // the answers' buttons, made with the page
+    }
+
+    /// <summary>A matter settled, as the page's list of the last few tells it.</summary>
+    public sealed class CareerOutcome
+    {
+        public string Day, Title, Choice, Result;
+        public UiRole Tone = UiRole.Ok;
+    }
+
     /// <summary>One rung of the profession's ladder at the player's employer.</summary>
     public sealed class CareerRung { public string Title, Pay; public int State; }   // State: 0 behind, 1 here, 2 ahead
 
@@ -46,6 +61,8 @@ namespace RealLifeOverhaul.Ui
         public int[] Mine = new int[0], Theirs = new int[0];   // the weekly score, oldest first, twelve at most
         public string NextRung;
         public string MatterText, MatterA, MatterB;          // an office matter waiting, and its two answers
+        public CareerMatter Matter;                          // the same matter told in full: what happened and what each answer may bring and cost; null for none waiting
+        public readonly List<CareerOutcome> Recent = new List<CareerOutcome>(5);   // the last few matters settled here, the newest first
         public bool CanDeclare, CanAsk = true;
         public string DeskLine, DeskFallback, DeskWhy, StartWhy, LateWhy;   // where the desk is; why none could be had; why a shift cannot be begun from here; the same for overtime
         public string StartKey;                              // the locale key of the start button's words: the working day's, or an officer's patrol begun or ended
@@ -226,6 +243,11 @@ namespace RealLifeOverhaul.Ui
             {
                 a = b.Button(j.MatterA, UiButtonKind.Secondary, UiIcon.Check, UiAction.Count, WorkBuilder.Do((int)CareerAct.AnswerA));
                 c2 = b.Button(j.MatterB, UiButtonKind.Secondary, UiIcon.Check, UiAction.Count, WorkBuilder.Do((int)CareerAct.AnswerB));
+                if (j.Matter != null)
+                {
+                    j.Matter.Buttons[0] = b.ModelAt(a);   // the answers stand in the matter's own block, each with what it may bring and cost, not among the leaving buttons
+                    j.Matter.Buttons[1] = b.ModelAt(c2);
+                }
             }
             if (j.CanDeclare)
             {
@@ -246,7 +268,7 @@ namespace RealLifeOverhaul.Ui
             int walk = b.Button(w.T("reallife_career_button_walk_out", "Walk out"), UiButtonKind.Destructive, UiIcon.SignOut, UiAction.Count, WorkBuilder.Do((int)CareerAct.WalkOut));
             var heads = new List<UiActionModel> { b.ModelAt(head), b.ModelAt(rise) };
             var more = new List<UiActionModel>(4);
-            foreach (int k in new[] { a, c2, d, start, late })
+            foreach (int k in new[] { j.Matter != null ? -1 : a, j.Matter != null ? -1 : c2, d, start, late })
             {
                 if (k >= 0)
                 {

@@ -94,6 +94,11 @@ namespace RealLifeOverhaul.Tech
             for (int s = 0; s < v.Sections.Count; s++)
             {
                 ViewSection section = v.Sections[s];
+                if (PlanViews.Is(section))
+                {
+                    DrawPlan(box, section, place);   // the plan's pace has a slider and a typed number of its own (TechApp.Plan)
+                    continue;
+                }
                 box.Section(section.TitleKey);
                 for (int i = 0; i < section.Lines.Count; i++)
                 {
@@ -134,11 +139,8 @@ namespace RealLifeOverhaul.Tech
                 int count = c.Options.Count, act = c.Act;
                 System.Func<int, string> text = i => label + ": " + c.Options[Mathf.Clamp(i, 0, count - 1)];
                 System.Action<int> picked = i => Act(act, place, id, c.Values.Count == count ? c.Values[Mathf.Clamp(i, 0, count - 1)] : i);
-                if (c.Slider)
-                {
-                    box.Slider(c.LabelKey, count, Mathf.Clamp(c.Picked, 0, count - 1), i => c.Options[Mathf.Clamp(i, 0, count - 1)], picked);
-                }
-                else
+                // a slider's steps run from 0 to the last option (it was handed the count, which left a dead notch past the last); the selector stands in where none is to be had
+                if (!c.Slider || !box.Slider(c.LabelKey, count - 1, Mathf.Clamp(c.Picked, 0, count - 1), i => c.Options[Mathf.Clamp(i, 0, count - 1)], picked))
                 {
                     box.Selector(count, Mathf.Clamp(c.Picked, 0, count - 1), text, picked);
                 }

@@ -625,14 +625,14 @@ internal static partial class Program
             "tech staff sources: the new ad and the search page of both interfaces say what the role does for a game");
         Check(Occurs(hiring + team + live + liveHead + oldMoves + liveMoves, "reallife_tech_assign_by_balance") == 2, "tech staff sources: a role the manager's balancing moved a person to says so on both interfaces (the file's line and the kit's)");
         // the studio's sort is the one place
-        Check(crew.Contains("switch (StudioFeeds.Of(h.Family, h.Tester))") && studio.Contains("StudioFeeds.Builds(StudioFeeds.Of(r))") && views.Contains("Makers(v.Section(P + \"sec_makers\"), g, s, fmt);")
+        Check(crew.Contains("switch (StudioFeeds.Of(h.Family, h.Tester))") && studio.Contains("StudioFeeds.Builds(StudioFeeds.Of(r))") && views.Contains("Makers(v.Section(P + \"sec_makers\"), g, s, points, fmt);")
               && views.Contains("StudioFeeds.Gaps(s.FeedPeople, g.Phase, GapKeys);") && studioDesk.Contains("StudioFeeds.Of(p.Def)"),
             "tech staff sources: the studio's crew, its hands and the card all sort roles by StudioFeeds, so the card's words cannot part from the rules");
         // the manager in the day
         Check(main.Contains("PeopleDay(Save.Day);") && main.IndexOf("ManagerDay(Save.Day);", StringComparison.Ordinal) > main.IndexOf("PeopleDay(Save.Day);", StringComparison.Ordinal)
               && main.IndexOf("ManagerDay(Save.Day);", StringComparison.Ordinal) < main.IndexOf("FirmsDay(Save.Day);", StringComparison.Ordinal),
             "tech manager sources: the managers run each morning after the people's own day and before the firms' day");
-        Check(people.Contains("ManagerLeft(p, why, day);") && people.Contains("p.Managing = IsManager(p);") && people.Contains("ManagerHandles(p)") && assign.Contains("string named = ManagerNameAt(place);")
+        Check(people.Contains("ManagerLeft(p, why, day);") && people.Contains("p.Managing = IsManager(p);") && people.Contains("ManagerMayAnswer(p)") && assign.Contains("string named = ManagerNameAt(place);")
               && director.Contains("why == LeaveKind.LaidOff || why == LeaveKind.Dismissed"),
             "tech manager sources: a leaver who resigned, was poached or burnt out is a vacancy (a lay-off or dismissal, the player's own choice, is not), the flag is read with the people, and the manager assigns in their name");
         Check(director.Contains("internal bool ManagersOn => _peopleOn && _talent != null && Settings.TechManager;") && director.Contains("if (!ManagersOn || _talent.Managers.Count == 0)") && director.Contains("if (!ManagersOn)")

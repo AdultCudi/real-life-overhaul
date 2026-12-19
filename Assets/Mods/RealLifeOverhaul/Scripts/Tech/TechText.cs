@@ -125,16 +125,28 @@ namespace RealLifeOverhaul.Tech
         /// customers leave a month and how much support each thousand need a day. Every figure is the one the product is run by (FirmsCatalogue);
         /// <paramref name="price"/> is the list price as the page writes money.
         /// </summary>
-        public static string SegmentMeans(Segment segment, string price)
+        public static string SegmentMeans(Segment segment, string price, long now = -1)
         {
             int s = TalentCatalogue.Clamp((int)segment, 0, (int)Segment.Count - 1);
+            bool live = now >= 0;   // the living economy's market, which has no cap: the buyers today in place of the old cap
             string[] pairs =
             {
-                "price", price, "market", Whole(FirmsCatalogue.Market[s]), "paying", (FirmsCatalogue.ConsumerPaying / 10).ToString(Inv), "churn", Mille(FirmsCatalogue.Churn[s]),
-                "tickets", FirmsCatalogue.Tickets[s].ToString(Inv)
+                "price", price, live ? "now" : "market", Whole(live ? now : FirmsCatalogue.Market[s]), "paying", (FirmsCatalogue.ConsumerPaying / 10).ToString(Inv),
+                "churn", Mille(FirmsCatalogue.Churn[s]), "tickets", FirmsCatalogue.Tickets[s].ToString(Inv)
             };
-            return s == (int)Segment.Consumer ? Fill("reallife_tech_segment_means_consumer", pairs)
-                : s == (int)Segment.Business ? Fill("reallife_tech_segment_means_business", pairs) : Fill("reallife_tech_segment_means_enterprise", pairs);
+            string tail = live ? "_live" : string.Empty;
+            return s == (int)Segment.Consumer ? Fill("reallife_tech_segment_means_consumer" + tail, pairs)
+                : s == (int)Segment.Business ? Fill("reallife_tech_segment_means_business" + tail, pairs) : Fill("reallife_tech_segment_means_enterprise" + tail, pairs);
+        }
+
+        /// <summary>
+        /// Whether the number of customers a segment sells to is a hard limit, said plainly: a hard cap with the living economy off, none with it on (the buyers follow the city, and
+        /// <paramref name="now"/> is today's, -1 with it off).
+        /// </summary>
+        public static string SegmentLimit(Segment segment, long now)
+        {
+            int s = TalentCatalogue.Clamp((int)segment, 0, (int)Segment.Count - 1);
+            return now >= 0 ? Fill("reallife_tech_segment_limit_soft", "now", Whole(now)) : Fill("reallife_tech_segment_limit_hard", "market", Whole(FirmsCatalogue.Market[s]));
         }
 
         public static string FocusName(Focus focus) => T(Mod + "_tech_focus_" + focus.ToString().ToLowerInvariant());

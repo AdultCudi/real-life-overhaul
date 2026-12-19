@@ -710,6 +710,10 @@ namespace RealLifeOverhaul.Ui
             // One section of a studio's or a sector's screen as a card: its title, its lines, its choices as steps with what they mean, and a button on a choice.
             private UiFactCardModel SectionCard(ViewSection section, string place, int id)
             {
+                if (PlanViews.Is(section))
+                {
+                    return PlanCard(section, place);   // the plan's pace has a stepper and a typed number of its own (TechLive.Plan)
+                }
                 var card = new TechCard(_runs, TechText.T(section.TitleKey));
                 for (int i = 0; i < section.Lines.Count; i++)
                 {

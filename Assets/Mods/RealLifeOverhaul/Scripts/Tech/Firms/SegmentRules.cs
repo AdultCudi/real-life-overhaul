@@ -85,7 +85,9 @@ namespace RealLifeOverhaul.Tech
             {
                 From = p.Segment, To = Clamp(to), Work = WorkPoints(p), GenerationCost = cost, Days = Days, ResumeDay = day + Days,
                 Customers = p.Users, Lost = Math.Max(0L, p.Users) - Math.Max(0L, p.Users) * (1000 - Lost) / 1000, Kept = kept,
-                MonthNow = FirmsRules.MonthlyRevenue(p), MonthAfter = kept * FirmsCatalogue.Price[Clamp(to)] * FirmsCatalogue.PriceTiers[Clamp3(p.Tier)] / 1000,
+                MonthNow = FirmsRules.MonthlyRevenue(p),
+                // at the profit option, as the month now beside it (MonthlyRevenue): the page sets the two side by side
+                MonthAfter = TechProfitRules.Of(p.K, kept * FirmsCatalogue.Price[Clamp(to)] * FirmsCatalogue.PriceTiers[Clamp3(p.Tier)] / 1000),
                 Aware = Aware, AwareDays = AwareDays
             };
         }

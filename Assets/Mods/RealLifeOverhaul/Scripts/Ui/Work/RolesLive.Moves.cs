@@ -56,16 +56,15 @@ namespace RealLifeOverhaul.Ui
             {
                 toWords[i] = TechText.Fill("reallife_roles_move_to_pick", "role", TechText.Role(toRoles[i]));
             }
-            var countWords = new string[able + 1];
-            countWords[0] = TechText.Fill("reallife_roles_move_all", "count", able.ToString(Inv));
-            for (int i = 1; i <= able; i++)
-            {
-                countWords[i] = i.ToString(Inv);
-            }
             int first = t.Amounts.Count;
             t.Amounts.Add(Choice(MoveFrom, fromAt, fromWords));
             t.Amounts.Add(Choice(MoveTo, toAt, toWords));
-            t.Amounts.Add(Choice(MoveCount, countAt, countWords));
+            // how many: a figure, stepped by the stepper's own step and typed in the game's box on its figure, any number from 1 to all who can (0 and the most are "all who can")
+            t.Amounts.Add(new WorkAmount
+            {
+                Id = MoveCount, Value = countAt, Min = 0, Max = able, Step = RoleMoveRules.StepFor(able),
+                Figure = countAt == 0 ? TechText.Fill("reallife_roles_move_all", "count", able.ToString(Inv)) : countAt.ToString(Inv)
+            });
             string[] titles = { TechText.T("reallife_roles_move_step_from"), TechText.T("reallife_roles_move_step_to"), TechText.T("reallife_roles_move_step_count") };
             foreach (WorkRow row in t.Rows)
             {

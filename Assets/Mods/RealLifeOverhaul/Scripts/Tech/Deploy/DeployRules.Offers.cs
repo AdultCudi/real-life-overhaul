@@ -346,7 +346,7 @@ namespace RealLifeOverhaul.Tech
             d.Perf0 = Perf0(input.Marks, b);
             d.Perf = d.Perf0;
             d.Uplift = UpliftOf(b, d.Perf);
-            d.Value = ValueOf(cls, d.Size, p.Tier, d.Perf0, b);
+            d.Value = TechProfitRules.Of(p.K, ValueOf(cls, d.Size, p.Tier, d.Perf0, b));
             f.Deals.Add(d);
             return d;
         }

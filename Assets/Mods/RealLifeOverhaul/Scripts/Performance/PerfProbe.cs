@@ -12,9 +12,12 @@ namespace RealLifeOverhaul
 {
     /// <summary>
     /// The ten-second capture (F7): frame times, the thread split, the engine's counters and a census of the scene, written
-    /// to RealLifeOverhaul_perf_HHmmss.txt with a screenshot. Nothing runs unless a capture is asked for.
+    /// to RealLifeOverhaul_perf_HHmmss.txt with a screenshot. Nothing runs unless a capture is asked for. For its window the
+    /// mod's own scripts are timed by part (Core/HotSpots) whether Developer diagnostics is on or off, and the game's two
+    /// queues of the frames after midnight are counted each frame, so a report says by itself how much of the scripts' time
+    /// was the mod's, and whether the slow frames were the ones the game worked its queues in (PerfProbe.Whose).
     /// </summary>
-    public sealed class PerfProbe
+    public sealed partial class PerfProbe
     {
         private const float Seconds = 10f;   // seconds measured
 
@@ -113,6 +116,7 @@ namespace RealLifeOverhaul
             }
             _sampler.Follow(_stats);
             HookUi();
+            OpenWhose();
             Running = true;
             _sampler.Open();
             _loop.Open();
@@ -123,6 +127,7 @@ namespace RealLifeOverhaul
         /// <summary>Called each frame by the director while a capture runs.</summary>
         public void Step()
         {
+            WatchGame();
             if (_sampler.Elapsed < Seconds)
             {
                 return;
@@ -137,6 +142,7 @@ namespace RealLifeOverhaul
             {
                 Running = false;
                 UnhookUi();
+                CloseWhose();
                 _loop.Close();
                 _sampler.Close();
                 _sampler.Follow(null);
@@ -147,6 +153,7 @@ namespace RealLifeOverhaul
         {
             Running = false;
             UnhookUi();
+            CloseWhose();
             PerfLoopResult loop = _loop.Close();
             PerfWindow window = _sampler.Close();
             try
@@ -225,6 +232,10 @@ namespace RealLifeOverhaul
             text.AppendLine();
             text.AppendLine("===== WHERE THE MAIN THREAD'S FRAME GOES, step by step =====");
             _loop.Describe(text, loop);
+
+            text.AppendLine();
+            text.AppendLine("===== WHOSE SCRIPTS: Real Life Overhaul's own parts, and the game's work after midnight =====");
+            DescribeWhose(text, window, loop);
 
             text.AppendLine();
             text.AppendLine("===== ENGINE COUNTERS (per frame: average, peak) =====");
