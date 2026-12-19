@@ -262,6 +262,22 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        /// <summary>
+        /// Adds to a set of firms' places, as <paramref name="clean"/> writes them, the places of the firms folded into the cap tables of those in it: the market's set of firms whose
+        /// takings are a stock's. A firm folded into one whose shares do not trade is not added: its takings are the player's whole company's, as before its merger.
+        /// </summary>
+        internal void AddSites(ICollection<string> firms, Func<string, string> clean)
+        {
+            for (int i = 0; _venture != null && i < _venture.Caps.Count; i++)
+            {
+                Cap c = _venture.Caps[i];
+                for (int k = 0; c.Sites.Count > 0 && firms.Contains(clean(c.Place)) && k < c.Sites.Count; k++)
+                {
+                    firms.Add(clean(c.Sites[k]));
+                }
+            }
+        }
+
         /// <summary>The firm at a place as the talks read it, or null when it is not one of the player's firms or the venture part is off.</summary>
         internal BoardRead BoardLook(string place)
         {

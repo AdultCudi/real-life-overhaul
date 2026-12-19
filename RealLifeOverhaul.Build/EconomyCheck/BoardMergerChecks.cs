@@ -522,6 +522,15 @@ internal static partial class Program
         Check(boards.Contains("CapMerge.JoinRights(joint, ss, oo, day);") && boards.Contains("SwapOptions(oo, f.Ratio);") && boards.Contains("CapMerge.Swap(p.Options, ratio)")
             && venture.Contains("private static bool OfCap(Cap c, string place) => place == c.Place || c.Sites.Contains(place);") && venture.Contains("if (OfCap(c, p.Place))"),
             "board sources: both boards' records and the joining firm's staff options come into the joint table, and new options go to the people of every firm in it");
+        // a merged firm is not sold by itself, says so in its own words, and feeds one set of books
+        Func<string, string> read = path => System.IO.File.ReadAllText(System.IO.Path.Combine(root, path));
+        string exitLinks = read("Wiring/Wiring.ExitLinks.cs"), stockLinks = read("Wiring/Wiring.ExitStockLinks.cs"), sale = read("Economy/Services/ServicesDirector.Sale.cs"), services = read("Economy/Services/ServicesDirector.cs");
+        Check(exitLinks.Contains("ServicesBridges.Contracted = place => TechDirector.Instance != null && TechDirector.Instance.ContractHolds(place);")
+            && exitLinks.Contains("ServicesBridges.Merged = place => TechDirector.Instance != null && TechDirector.Instance.IsSite(place);") && exitLinks.Contains("ServicesBridges.Merged = null;")
+            && services.Contains("ServicesBridges.Merged(ServicesGame.Place(reg)) ? \"reallife_board_why_site_desk\"") && sale.Contains("string held = HeldWhy(reg);") && !read("Wiring/ListingLinks.cs").Contains("Merged"),
+            "board sources: a merged firm is refused a private sale for its own reason, and a contract's question is not answered yes for it");
+        Check(stockLinks.Contains("TechDirector.Instance?.AddSites(Places, MarketStore.Clean);") && boards.Contains("firms.Contains(clean(c.Place))") && boards.Contains("firms.Add(clean(c.Sites[k]))"),
+            "board sources: a firm merged into a listed one leaves the whole company's books for that stock's, and one merged into an unlisted firm stays in them");
         Check(!merge.Contains("Random(") && !rules.Contains("new Random") && !rules.Contains("DateTime"), "board sources: nothing in the rules is unseeded or reads the clock, so every machine gets the same answer");
     }
 }

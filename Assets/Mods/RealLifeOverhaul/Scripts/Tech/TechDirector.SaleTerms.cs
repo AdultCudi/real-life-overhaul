@@ -46,11 +46,14 @@ namespace RealLifeOverhaul.Tech
         /// Read from the save when the venture part is
         /// off, so switching the option off does not free a firm a contract holds.
         /// </summary>
-        internal bool Contracted(string place)
+        internal bool ContractHolds(string place)
         {
             TermFile f = TermsKnown();
-            return (f != null && f.BossOf(place) != null) || IsSite(place);   // a firm folded into another's cap table is no firm of its own to raise, list or sell
+            return f != null && f.BossOf(place) != null;
         }
+
+        /// <summary>True while a firm is no firm of its own to raise, list or sell: a contract holds it, or it is folded into another's cap table since a merger of their boards.</summary>
+        internal bool Contracted(string place) => ContractHolds(place) || IsSite(place);
 
         private TermFile _coldTerms;
         private string _coldLine;

@@ -266,9 +266,10 @@ namespace RealLifeOverhaul.Economy
         private bool MaySell(BuildingRegistration reg, int price, int parts, out SaleMoney m)
         {
             m = default(SaleMoney);
-            if (Held(reg))
+            string held = HeldWhy(reg);
+            if (held != null)
             {
-                Notifications.ShowError("reallife_svc_refuse_contract");
+                Notifications.ShowError(held);
                 return false;
             }
             SaleBlock block = ServicesGame.Blocked(reg);

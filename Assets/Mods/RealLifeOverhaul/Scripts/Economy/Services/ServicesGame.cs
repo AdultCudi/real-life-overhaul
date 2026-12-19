@@ -29,6 +29,9 @@ namespace RealLifeOverhaul.Economy
         /// <summary>True while a contract of a firm's sale (Tech/Venture) holds a business, by its place: it is its buyer's, the player only runs it. Default: false.</summary>
         public static Func<string, bool> Contracted;
 
+        /// <summary>True while a tech firm, by its place, is on another firm's cap table since a merger of their boards (Tech/Venture): it is not sold by itself. Default: false.</summary>
+        public static Func<string, bool> Merged;
+
         /// <summary>Tells "running a business" that a business, by its place, is no longer the player's. Default: nobody.</summary>
         public static Action<string> BusinessGone;
 
@@ -75,6 +78,7 @@ namespace RealLifeOverhaul.Economy
             Sold = null;
             Investors = null;
             Contracted = null;
+            Merged = null;
         }
     }
 

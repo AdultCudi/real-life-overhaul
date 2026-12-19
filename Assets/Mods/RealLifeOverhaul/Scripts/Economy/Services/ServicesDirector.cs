@@ -549,12 +549,30 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
+        // Why a business is nobody's to sell by itself, as a text key, or null: a contract the player signed on its sale holds it until it ends, or its owners are another firm's
+        // since a merger of the two firms' boards.
+        private static string HeldWhy(BuildingRegistration reg)
+        {
+            if (Held(reg))
+            {
+                return "reallife_svc_refuse_contract";
+            }
+            try
+            {
+                return ServicesBridges.Merged != null && ServicesBridges.Merged(ServicesGame.Place(reg)) ? "reallife_board_why_site_desk" : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         /// <summary>True when the business can be sold now; otherwise the text key of why not.</summary>
         public static bool SaleRefusal(BuildingRegistration reg, out string reasonKey)
         {
-            if (reg != null && Held(reg))
+            reasonKey = reg != null ? HeldWhy(reg) : null;
+            if (reasonKey != null)
             {
-                reasonKey = "reallife_svc_refuse_contract";   // a contract the player signed on its sale holds it until it ends
                 return false;
             }
             SaleBlock block = ServicesGame.Blocked(reg);

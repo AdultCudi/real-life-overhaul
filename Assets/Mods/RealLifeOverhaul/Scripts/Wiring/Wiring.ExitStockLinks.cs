@@ -348,6 +348,7 @@ namespace RealLifeOverhaul
                 {
                     Places.Add(Listed[i].Own.Place);
                 }
+                TechDirector.Instance?.AddSites(Places, MarketStore.Clean);   // a firm on a listed firm's cap table since a merger of their boards feeds that stock, and no other
             }
 
             /// <summary>

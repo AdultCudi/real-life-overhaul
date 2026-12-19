@@ -44,7 +44,8 @@ namespace RealLifeOverhaul
                 ExitBridges.ShareGrant = ShareGrant;
                 ExitBridges.HandOverReady = HandOverReady;
                 ExitBridges.StillHeld = StillHeld;
-                ServicesBridges.Contracted = place => TechDirector.Instance != null && TechDirector.Instance.Contracted(place);
+                ServicesBridges.Contracted = place => TechDirector.Instance != null && TechDirector.Instance.ContractHolds(place);
+                ServicesBridges.Merged = place => TechDirector.Instance != null && TechDirector.Instance.IsSite(place);
                 CompanyBridges.StartupGains = (from, to) => TechDirector.Instance != null ? TechDirector.Instance.GainsBetween(from, to) : 0;   // a startup stake's gain joins the quarter's return
                 // a contract firm's profit is its owner's, not the player's
                 CompanyBridges.HeldProfit = (from, to) => TechDirector.Instance != null ? TechDirector.Instance.HeldBetween(from, to) : 0;
@@ -57,6 +58,7 @@ namespace RealLifeOverhaul
                 Hold(false);
                 ExitBridges.Reset();
                 ServicesBridges.Contracted = null;
+                ServicesBridges.Merged = null;
                 CompanyBridges.StartupGains = null;
                 CompanyBridges.HeldProfit = null;
             }
