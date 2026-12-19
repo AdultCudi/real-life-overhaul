@@ -497,14 +497,16 @@ internal static partial class Program
             longestHolding = MarketCatalogue.All.Where(d => d.Holding).Select(d => d.Name).OrderByDescending(n => n.Length).First();
         string worst = null, unfilled = null, absent = null;
         int most = 0;
+        string[] written = { "en", "pt", "zh-cn" };   // these have every new text with the feature; the other languages get theirs at the release and read the English until then
         foreach (string lang in ModLanguages.All)
         {
+            bool must = written.Contains(lang);
             Dictionary<string, string> words = LoadWords(System.IO.Path.Combine(DesignLocales, lang + ".json"));
             for (int i = 0; i < keys.Length; i++)
             {
                 if (words == null || !words.TryGetValue(keys[i], out string text) || text.Length == 0)
                 {
-                    absent = absent ?? lang + " " + keys[i];
+                    absent = absent ?? (must || words == null ? lang + " " + keys[i] : null);
                     continue;
                 }
                 for (int k = 0; k + 1 < lines[i].Value.Length; k += 2)
@@ -519,9 +521,9 @@ internal static partial class Program
                     worst = lang + " " + keys[i];
                 }
             }
-            absent = absent ?? (words != null && words.ContainsKey("reallife_mkt_status_merger") ? null : lang + " reallife_mkt_status_merger");
+            absent = absent ?? (!must || (words != null && words.ContainsKey("reallife_mkt_status_merger")) ? null : lang + " reallife_mkt_status_merger");
         }
-        Check(absent == null && unfilled == null, "board market: every line is there in every language of the mod, with every name filled (" + (absent ?? unfilled ?? "all") + ")");
+        Check(absent == null && unfilled == null, "board market: every line is there in English, Portuguese and Chinese, with every name filled in each language that has it (" + (absent ?? unfilled ?? "all") + ")");
         Check(most <= 240, "board market: with the longest names on the market no line is over a notice's 240 characters (" + most + ", " + worst + ")");
     }
 
