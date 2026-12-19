@@ -42,7 +42,7 @@ namespace RealLifeOverhaul.Goods
         // What a city's trade changed, kept so a switch of the option or the city's end can put it back.
         private static readonly Dictionary<string, BusinessProduct[]> ProductsWas = new Dictionary<string, BusinessProduct[]>(4);
         private static readonly Dictionary<string, string[]> ShowcaseWas = new Dictionary<string, string[]>(5);
-        private static readonly List<KeyValuePair<ImportExportSettings, string>> Imported = new List<KeyValuePair<ImportExportSettings, string>>(64);
+        private static readonly List<KeyValuePair<List<string>, string>> Imported = new List<KeyValuePair<List<string>, string>>(64);   // a list of an importer's, and the good put in it
 
         /// <summary>What the last city load gave the goods to, for the test and the check line.</summary>
         public static int TypesGiven, ShelvesGiven, ImportersGiven;
@@ -438,21 +438,34 @@ namespace RealLifeOverhaul.Goods
                 {
                     continue;
                 }
+                // An importer's second list is of everything it could ever bring: the game makes it once, from the first, and keeps it
+                // for a logistics plan and for a game with every product allowed from every importer. It hands out the list itself.
+                var every = settings.GetItemsAvailable(SaveGameManager.Current, true) as List<string>;
                 bool gave = false;
                 for (int i = 0; i < GoodsCatalogue.All.Length; i++)
                 {
                     GoodDef good = GoodsCatalogue.All[i];
                     bool brings = settings.itemsAvailable.Contains(GoodsCatalogue.DonorOf(good.Kind))
                                   || (good.Kind == GoodKind.Flower && settings.itemsAvailable.Contains(GameItem + "expensiveflower"));
-                    if (Made[i] != null && brings && !settings.itemsAvailable.Contains(good.Item))
+                    if (Made[i] != null && brings)
                     {
-                        settings.itemsAvailable.Add(good.Item);
-                        Imported.Add(new KeyValuePair<ImportExportSettings, string>(settings, good.Item));
-                        gave = true;
+                        gave |= Import(settings.itemsAvailable, good.Item);
+                        Import(every, good.Item);
                     }
                 }
                 ImportersGiven += gave ? 1 : 0;
             }
+        }
+
+        private static bool Import(List<string> list, string item)
+        {
+            if (list == null || list.Contains(item))
+            {
+                return false;
+            }
+            list.Add(item);
+            Imported.Add(new KeyValuePair<List<string>, string>(list, item));
+            return true;
         }
 
         // The market's entry of each good, made now where the save has none (a save from before the goods, or one whose kept
@@ -604,7 +617,7 @@ namespace RealLifeOverhaul.Goods
             ShowcaseWas.Clear();
             for (int i = 0; i < Imported.Count; i++)
             {
-                Imported[i].Key?.itemsAvailable?.Remove(Imported[i].Value);
+                Imported[i].Key.Remove(Imported[i].Value);
             }
             Imported.Clear();
             ListsEnd();
@@ -620,8 +633,8 @@ namespace RealLifeOverhaul.Goods
         {
             return Registered + " of " + GoodsCatalogue.All.Length + " items registered, " + LooksMade + " looks of " + LooksWanted + ", " + PicturesGiven
                    + " pictures, " + TypesGiven + " kinds of shop given the goods, " + ShelvesGiven + " shelves, " + ImportersGiven + " importers, "
-                   + WholesalersListed + " wholesale stores, " + RivalsListed + " rival shops, " + StandsHere + " shelves selling them by hand in this room ("
-                   + StandRooms + " rooms so far)";
+                   + WholesalersListed + " wholesale stores, " + RivalsListed + " rival shops, " + StandsHere + " shelves selling them by hand in this room with "
+                   + SignsHere + " signs (" + StandRooms + " rooms so far)";
         }
     }
 }
