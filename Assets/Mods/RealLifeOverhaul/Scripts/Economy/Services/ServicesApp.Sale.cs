@@ -125,11 +125,11 @@ namespace RealLifeOverhaul.Economy
             }
             box.Row("reallife_svc_value_fixtures", ServicesText.Money(b.Fixtures));
             box.Row("reallife_svc_value_worth", ServicesText.Money(b.Value));
+            SaleMoney at = _director.Money(reg, b.Value, 0, b);   // a firm others have shares in: what its worth would leave the player
             if (b.Investors + b.Loans > 0)
             {
-                box.Line(ServicesText.T("reallife_svc_value_owed", "investors", ServicesText.Money(b.Investors), "loans", ServicesText.Money(b.Loans), "left", ServicesText.Signed(b.Net)));
+                box.Line(ServicesText.T("reallife_svc_value_owed", "investors", ServicesText.Money(b.Investors), "loans", ServicesText.Money(b.Loans), "left", ServicesText.Signed(at.Keep)));
             }
-            SaleMoney at = _director.Money(reg, b.Value, 0, b);   // a firm others have shares in: what its worth would leave the player
             if (at.Shares.Owed > 0)
             {
                 box.Line(ServicesText.T("reallife_svc_holders_at_value") + " " + ServicesText.Holders(at));

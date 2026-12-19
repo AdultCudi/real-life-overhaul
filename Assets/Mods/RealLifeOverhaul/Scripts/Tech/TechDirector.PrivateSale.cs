@@ -22,7 +22,7 @@ namespace RealLifeOverhaul.Tech
             {
                 StockSyncFor(place, c, Save.Day);
             }
-            return PrivateSaleRules.Of(_gains, c, place, price, fixtures, Save.Day, Prices.Level, HasStock(place));
+            return PrivateSaleRules.Of(_gains, c, place, price, fixtures, Save.Day, Prices.Level, HeldIn(c), HasStock(place));
         }
 
         /// <summary>The wallet's floor for a firm lifted while it is being sold, since the sale settles it and it is not counted twice, or put back when the sale is called off.</summary>
@@ -47,10 +47,17 @@ namespace RealLifeOverhaul.Tech
                 return;
             }
             int day = Save.Day;
-            SaleResult r = PrivateSaleRules.Result(c, price, day, Prices.Level);
+            SaleResult r = PrivateSaleRules.Result(c, price, day, Prices.Level, s.Held);
             VentureGame.Pay(s.Investors * 100L, VentureGame.WindKey, name, null, true);
             VentureGame.Pay(s.Partners * 100L, VentureGame.PartnersKey, name, null, true);
             long gain = ExitGains.ForSale(_gains, c, place, name, r.Player, Math.Max(0, fixtures) * 100L, day, Prices.Level);   // before the cap table goes
+            for (int i = 0; i < _people.Count; i++)
+            {
+                if (OfCap(c, _people[i].File.Place))
+                {
+                    _people[i].File.Options = 0;   // paid out: staff who stay with the player hold nothing of a firm that is gone
+                }
+            }
             StockSold(place, c, r.Pot, day);   // its stock leaves the market, each share paid what the waterfall pays the public's
             _venture.Caps.Remove(c);
             FirmExit e = _exits != null ? _exits.Exit(place, false) : null;

@@ -48,6 +48,7 @@ namespace RealLifeOverhaul.Economy
         public bool Listed;              // its shares trade by themselves, so it is none of the player's listed company's
         public int Investors, Partners;  // the venture firms, friends and the public; the co-founders and the staff with options
         public int Gain;
+        public long Held;                // the staff options somebody held as the sale was worked out, before the staff moved: what the partners' part was made from
 
         public int Owed => Investors + Partners;
     }

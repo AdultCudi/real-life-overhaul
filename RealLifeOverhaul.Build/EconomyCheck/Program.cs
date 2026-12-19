@@ -1353,6 +1353,13 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--services")
+        {
+            Services();
+            ServicesFixes();   // (the cleaning service and selling a business alone, while working on them: ServicesChecks.cs, ServicesFixChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--sale-holders")
         {
             SaleHoldersChecks();   // (a firm sold in the Services app shared with its other holders alone, while working on it: SaleHoldersChecks.cs)

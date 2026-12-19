@@ -314,7 +314,8 @@ namespace RealLifeOverhaul.Tech
         /// <summary>What a sale at an offer's price would come to now: the pot, the investors' lines and what the wallet gains.</summary>
         internal SaleResult ExitPreview(string place, ExitOffer o)
         {
-            return ExitRules.Settle(_ventureOn ? _venture.CapOf(place) : null, o != null ? o.Price : 0, Base(VentureGame.Cash), Save != null ? Save.Day : 0);
+            Cap c = _ventureOn ? _venture.CapOf(place) : null;
+            return ExitRules.Settle(c, o != null ? o.Price : 0, Base(VentureGame.Cash), Save != null ? Save.Day : 0, c != null ? HeldIn(c) : 0L);
         }
 
         /// <summary>
@@ -377,6 +378,7 @@ namespace RealLifeOverhaul.Tech
             Cap c = _venture.CapOf(place);
             StockSyncFor(place, c, day);   // a firm whose shares trade: the cap table is what the stock says before the sale works out who is paid what
             bool funded = c != null && c.Acc.Open;
+            long held = c != null ? HeldIn(c) : 0L;   // read while the staff are still the firm's
             int fixtures = ExitBridges.Fixtures != null ? Math.Max(0, ExitBridges.Fixtures(place)) : 0;   // read while the business is still the player's
             TermPlan terms = TermPlanFor(place, o, choice, out _);
             if (choice.Kind != TermKind.Cash)
@@ -407,7 +409,7 @@ namespace RealLifeOverhaul.Tech
                 return false;
             }
             long mrr = ArrNet(place) / 12;
-            SaleResult r = ExitRules.Settle(c, o.Price, Base(VentureGame.Cash), day);
+            SaleResult r = ExitRules.Settle(c, o.Price, Base(VentureGame.Cash), day, held);
             if (choice.Kind != TermKind.Cash)
             {
                 // as the money will be: the same figures

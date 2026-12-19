@@ -29,9 +29,9 @@ internal static partial class Program
         return FoundRules.Incorporate(HoldersPlace, new List<CoFounder> { new CoFounder { No = 1 } }, splitMille, 5);
     }
 
-    private static SaleShares HoldersOf(Cap c, int price, int fixtures = 0, int level = 1000, GainFile gains = null)
+    private static SaleShares HoldersOf(Cap c, int price, int fixtures = 0, int level = 1000, GainFile gains = null, long held = long.MaxValue)
     {
-        return PrivateSaleRules.Of(gains ?? new GainFile(), c, HoldersPlace, price, fixtures, 40, level, false);
+        return PrivateSaleRules.Of(gains ?? new GainFile(), c, HoldersPlace, price, fixtures, 40, level, held, false);
     }
 
     private static void HoldersPartners()
@@ -49,6 +49,11 @@ internal static partial class Program
         SaleShares o = HoldersOf(pool, 100000);
         Check(o.Shared && Math.Abs(o.Partners - 10000) <= 1 && o.Investors == 0 && SaleRules.Settle(100000, 0, b, 0, o).Keep == 100000 - o.Partners,
             "sale holders: staff with options on a tenth of the firm have a tenth of the price (" + o.Partners + ")");
+        // half of those options went with people who left, or were never handed out: nobody holds them, and their part stays with the player; a co-founder's never depends on it
+        long poolShares = pool.Total - ExitRules.PlayerShares(pool);
+        SaleShares half = HoldersOf(pool, 100000, 0, 1000, null, poolShares / 2), nobody = HoldersOf(pool, 100000, 0, 1000, null, 0);
+        Check(Math.Abs(half.Partners - 5000) <= 1 && nobody.Partners == 0 && HoldersOf(co, 100000, 0, 1000, null, 0).Partners == 25000,
+            "sale holders: only the options somebody holds are paid (" + half.Partners + " for half of them, " + nobody.Partners + " for none)");
         // the same firm at today's prices a third higher: the same share of the dollars paid
         SaleShares late = HoldersOf(co, 133400, 0, 1334);
         Check(Math.Abs(late.Partners - 33350) <= 1, "sale holders: the price is today's dollars and so is the part of it the others get (" + late.Partners + ")");
@@ -76,7 +81,7 @@ internal static partial class Program
             "sale holders: what the price does not cover comes from the cash, and without it the sale is refused before the question");
         // a listed firm's public is paid with the investors, and none of the price is the player's listed company's
         c.Holders.Add(new Holder { Kind = (int)HolderKind.Public, Shares = total / 4 });
-        SaleShares pub = PrivateSaleRules.Of(new GainFile(), c, HoldersPlace, raise * 40, 0, 40, 1000, true);
+        SaleShares pub = PrivateSaleRules.Of(new GainFile(), c, HoldersPlace, raise * 40, 0, 40, 1000, long.MaxValue, true);
         SaleMoney sold = SaleRules.Settle(raise * 40, 0, b, 0, pub);
         Check(pub.Listed && pub.Investors > high.Investors && sold.CompanyPart == 0 && SaleRules.Settle(raise * 40, 0, b, 0, high).CompanyPart == raise * 40 - high.Owed,
             "sale holders: the public of a firm listed by itself is paid too, and the player's listed company is told only of the part that is its own");
@@ -137,7 +142,7 @@ internal static partial class Program
         gains.BasisOf(HoldersPlace, true).Bought = 200000;
         SaleShares s = HoldersOf(c, 100000, 20000, 1000, gains);
         Check(s.Gain == 75000 - 15000 - 10000 - 2000 && gains.Lines.Count == 0 && gains.Basis.Count == 1, "sale holders: the gain is the player's part less what their shares cost, and asking writes nothing (" + s.Gain + ")");
-        SaleResult r = PrivateSaleRules.Result(c, 100000, 40, 1000);
+        SaleResult r = PrivateSaleRules.Result(c, 100000, 40, 1000, s.Held);
         long noted = ExitGains.ForSale(gains, c, HoldersPlace, "Firm", r.Player, 2000000, 40, 1000);
         var state = new ServicesState();
         SaleMoney m = SaleRules.Settle(100000, 0, new SaleBreakdown { Fixtures = 20000 }, 0, s);
@@ -215,6 +220,8 @@ internal static partial class Program
         Check(InOrder(priv, "PrivateSaleRules.Result(", "VentureGame.Pay(s.Investors") && InOrder(priv, "VentureGame.Pay(s.Partners", "ExitGains.ForSale(") && InOrder(priv, "ExitGains.ForSale(", "StockSold(place")
               && InOrder(priv, "StockSold(place", "_venture.Caps.Remove(c);") && priv.Contains("e.Offers.Clear();") && priv.Contains("e.Agreed = null;") && priv.Contains("RefreshFloor(day);"),
             "sale holders: the gain is noted before the cap table goes, the stock ends, and no offer or agreed sale of the firm is left standing");
+        Check(InOrder(exits, "long held = c != null ? HeldIn(c) : 0L;", "ExitBridges.HandOver(place, o.Name)") && priv.Contains("Prices.Level, HeldIn(c), HasStock(place))") && priv.Contains("Prices.Level, s.Held);"),
+            "sale holders: the options the staff hold are read while they are still the firm's, before the business passes");
         Check(exits.Contains("VentureGame.Pay(Level(r.OthersPaid), VentureGame.PartnersKey") && ModSource(@"Economy\BizLines.cs").Contains("tech_venture_partners")
               && ModSource(@"Tech\TechDirector.Money.cs").Contains("t.transactionType == VentureGame.PartnersKey"), "sale holders: an accepted offer pays them too, under a bank line of its own that is no taking of money from the firm");
         foreach (string bridge in new[] { "Survivor", "Shares", "SharesHold", "SharesSettle" })
