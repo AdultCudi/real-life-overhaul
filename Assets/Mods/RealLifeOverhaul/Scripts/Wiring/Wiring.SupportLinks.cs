@@ -8,12 +8,13 @@ namespace RealLifeOverhaul
     {
         /// <summary>
         /// The support companies (Tech/Support/SupportRules) with the desk sessions: the queue review and the contract talks, put into the sessions' registry while the part runs and taken out when
-        /// it stops. Both are held at the owner's desk of a support company, never by a manager. Nothing per frame: a callback runs on a click.
+        /// it stops. Both are held at the owner's desk of a support company. The review is due once a week and a manager can take it (keeping the owner's order of answering); a contract is
+        /// signed by the owner alone, whenever an offer waits. Nothing per frame: a callback runs on a click.
         /// </summary>
         public static class SupportLinks
         {
-            public const string QueueId = "tech_support_queue";
-            public const string TalksId = "tech_support_talks";
+            public const string QueueId = SupportCatalogue.QueueSession;
+            public const string TalksId = SupportCatalogue.TalksSession;
 
             private static readonly string[] Types = { TechTypes.SupportCompany };
 
@@ -56,8 +57,8 @@ namespace RealLifeOverhaul
             {
                 var def = new SessionDef
                 {
-                    Id = QueueId, TitleKey = "reallife_sup_queue_title", AboutKey = "reallife_sup_queue_about", Types = Types, EveryDays = 1, Hour = 10, BaseMinutes = 20, Delegable = false,
-                    OwnDesk = true, DesksLeast = 1,
+                    Id = QueueId, TitleKey = "reallife_sup_queue_title", AboutKey = "reallife_sup_queue_about", Types = Types, EveryDays = SupportCatalogue.BoostDays, Hour = 10,
+                    BaseMinutes = 20, Delegable = true, OwnDesk = true, DesksLeast = 1,
                     Steps = new[]
                     {
                         new SessionStep
@@ -78,7 +79,7 @@ namespace RealLifeOverhaul
                         }
                     }
                 };
-                def.Pick = (ask, step) => 0;
+                def.Pick = QueuePick;
                 def.Blocked = QueueBlocked;
                 def.Apply = QueueApply;
                 return def;
@@ -124,6 +125,21 @@ namespace RealLifeOverhaul
                 def.Apply = TalksApply;
                 def.Subject = TalksSubject;
                 return def;
+            }
+
+            // What a manager who holds the review chooses: the owner's order of answering kept, and the team put where its tickets say.
+            private static int QueuePick(SessionAsk ask, int step)
+            {
+                try
+                {
+                    TechDirector tech = TechDirector.Instance;
+                    return tech != null ? tech.SupportQueuePick(ask.Place, step) : 0;
+                }
+                catch (Exception e)
+                {
+                    Fault("SupportLinks.QueuePick", e);
+                    return 0;
+                }
             }
 
             private static string QueueBlocked(SessionAsk ask)

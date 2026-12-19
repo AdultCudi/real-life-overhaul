@@ -17,8 +17,7 @@ namespace RealLifeOverhaul.Tech
         public int Hours;             // the hours its people worked yesterday
         public long Today;            // takings booked today, cents
         public long TodaySelf;        // ...of which the player's own other businesses paid (a contract whose client is theirs): not counted for a listing
-        public long Booked;           // money booked at the firm today under a key of its own (the support companies': a fee from the firm's makers, the charge on its customers), counted in its revenue
-        public long BookedSelf;       // ...of which the player's own other firms paid
+        public long Booked;           // takings booked at the firm today under a key of their own (the charge its customers pay for a service level: Tech/Support), counted in its revenue
         public int Mbps = NetSpeedRules.Unknown;   // the office's plan speed read for the day's work (TechBridges.PlanMbps)
         public int Net = 1000;        // thousandths of the day's work points its connection gives (FirmsRules.Connection)
         public int OwnMinutes;        // the owner's minutes at a desk here yesterday (OwnDeskRules), as the day's crew read them
@@ -653,8 +652,8 @@ namespace RealLifeOverhaul.Tech
                 }
                 FirmsGame.Cost((long)c.Seats * FirmsCatalogue.SoftwarePerSeat * level / 1000, FirmsGame.SoftwareKey, firm.Reg, file.Name, dated);
                 FirmsGame.Cost(marketing * level / 1000, FirmsGame.MarketingKey, firm.Reg, file.Name, dated);
-                FirmsRules.Roll(file, day, firm.Today + firm.Booked, firm.TodaySelf + firm.BookedSelf);
-                firm.Today = firm.TodaySelf = firm.Booked = firm.BookedSelf = 0;
+                FirmsRules.Roll(file, day, firm.Today + firm.Booked, firm.TodaySelf);
+                firm.Today = firm.TodaySelf = firm.Booked = 0;
             }
             for (int i = 0; i < _work.Count; i++)
             {

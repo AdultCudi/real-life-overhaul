@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
 using UI.Notification;
 
@@ -55,7 +53,7 @@ namespace RealLifeOverhaul.Tech
             Notifications.ShowError("reallife_sup_test_noproduct");
         }
 
-        /// <summary>The pool of the first support company as it would be shared out now, without changing anything.</summary>
+        /// <summary>The pool of the first support company as it is shared out now (the pages' own figures), without changing anything.</summary>
         public void TestSupportPool()
         {
             if (!SupportTestReady())
@@ -68,34 +66,14 @@ namespace RealLifeOverhaul.Tech
                 Notifications.ShowError("reallife_sup_test_nofirm");
                 return;
             }
-            var items = new List<SupportItem>(8);
-            long demand = 0;
-            int cut = SupportRules.Cut(f.Crew, false);
-            for (int i = 0; i < _support.Recs.Count; i++)
-            {
-                SupportRec r = _support.Recs[i];
-                Product p = _firmsFile.ProductOf(r.Product);
-                if (p == null || r.Place != f.File.Place || !p.Live)
-                {
-                    continue;
-                }
-                long d = SupportRules.Demand(FirmsRules.TicketsMilli(p), r.Level, cut);
-                items.Add(new SupportItem { Kind = 0, Id = p.Id, Segment = p.Segment, Level = r.Level, Demand = d });
-                demand += d;
-            }
-            SupportDesk desk = _support.DeskAt(f.File.Place, false);
-            long capacity = SupportRules.Capacity(f.Crew, false);
-            SupportRules.Allocate(items, capacity, desk != null ? desk.Policy : 0);
-            long given = 0;
-            for (int i = 0; i < items.Count; i++)
-            {
-                given += items[i].Given;
-            }
+            _supFresh = false;   // worked out again from the teams as they were just read
+            SupportPool pool = SupportPoolAt(f.File.Place);
+            long capacity = pool != null ? pool.Capacity : SupportRules.Capacity(f.Crew, false), demand = pool != null ? pool.Demand : 0;
             SupportTestSay("reallife_sup_test_pool_said", "firm", f.File.Name, "capacity", TechText.Whole(capacity / 1000), "demand", TechText.Whole(demand / 1000),
-                           "cover", TechText.Mille(demand <= 0 ? 1000 : (int)(given * 1000 / demand)), "agents", TechText.Whole(f.Crew.Agents));
+                           "cover", TechText.Mille(pool != null ? pool.Cover : 1000), "agents", TechText.Whole(f.Crew.Agents));
         }
 
-        /// <summary>An offer for the first support company with a team, now.</summary>
+        /// <summary>An offer for the first support company with a team, now, told as the day tells it.</summary>
         public void TestSupportOffer()
         {
             if (!SupportTestReady())
@@ -116,8 +94,8 @@ namespace RealLifeOverhaul.Tech
                 Notifications.ShowError("reallife_sup_test_nooffer");
                 return;
             }
-            SupportTestSay("reallife_sup_test_offered", "client", c.Name, "firm", f.File.Name, "level", TechText.T(LevelKey(c.Level)), "fee", TechText.Cents(Level(c.Fee)));
-            ChangedTech();
+            SupportNote(new SupportDay.Note { Kind = SupportDay.NoteOffer, Contract = c.Id, Place = c.Place });
+            SupportChanged();
         }
 
         /// <summary>The first open offer is signed for a year as it stands.</summary>
@@ -142,28 +120,21 @@ namespace RealLifeOverhaul.Tech
             Notifications.ShowError("reallife_sup_test_nooffer_open");
         }
 
-        /// <summary>What yesterday's day of the support companies booked between the player's firms, and that it nets to nothing in the group.</summary>
+        /// <summary>What the last day of the support companies booked: the fees the player's makers paid against what their support companies received (the two must be the same sum).</summary>
         public void TestSupportMoney()
         {
             if (!SupportTestReady())
             {
                 return;
             }
-            long fees = 0, charges = 0, bills = 0;
-            for (int i = 0; i < _supDay.Fees.Count; i++)
+            if (_supMoneyDay < 0)
             {
-                fees += _supDay.Fees[i].Cents;
+                Notifications.ShowError("reallife_sup_test_noday");   // nothing is booked until a day has ended since the save was loaded
+                return;
             }
-            for (int i = 0; i < _supDay.Charges.Count; i++)
-            {
-                charges += _supDay.Charges[i].Cents;
-            }
-            for (int i = 0; i < _supDay.Bills.Count; i++)
-            {
-                bills += _supDay.Bills[i].Cents;
-            }
-            SupportTestSay("reallife_sup_test_money_said", "day", _supDay.Day.ToString(CultureInfo.InvariantCulture), "fees", TechText.Cents(Level(fees)), "charges", TechText.Cents(Level(charges)),
-                           "bills", TechText.Cents(Level(bills)), "net", TechText.Cents(0));
+            Notifications.Show(_supPaid == _supBack ? NotificationType.Info : NotificationType.Warning, "reallife_sup_test_money_said",
+                               Data("day", _supMoneyDay.ToString(CultureInfo.InvariantCulture), "fees", TechText.Cents(_supPaid), "back", TechText.Cents(_supBack),
+                                    "net", TechText.Cents(_supBack - _supPaid), "charges", TechText.Cents(_supCharged), "bills", TechText.Cents(_supOutside)), 10f);
         }
     }
 }

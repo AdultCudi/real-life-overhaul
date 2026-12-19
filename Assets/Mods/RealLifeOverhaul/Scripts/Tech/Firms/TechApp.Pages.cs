@@ -140,7 +140,7 @@ namespace RealLifeOverhaul.Tech
 
         private void WriteFirm(InfoBox box, FirmsFile f, FirmPlace firm, int day)
         {
-            if (_director.SupportFirmCardFor(firm.File.Place))
+            if (_director.SupportPageFor(firm))
             {
                 WriteSupportFirm(box, firm, day);   // a support company has its own page (Tech/Support)
                 return;
@@ -576,7 +576,7 @@ namespace RealLifeOverhaul.Tech
                 SayIf(box, TechText.NextFeature(p, true));
                 box.Line(TechText.Fill("reallife_tech_product_sales", "customers", TechText.Whole(p.Users), "free", TechText.Whole(p.Free),
                     "monthly", TechText.Cents(Level(_director.MonthOf(p))),
-                    "support", FirmsRules.SupportNeeded(p).ToString(), "have", firm != null ? firm.Crew.Support.ToString() : "0"));
+                    "support", _director.SupportNeed(p).ToString(), "have", firm != null ? firm.Crew.Support.ToString() : "0"));
                 SayIf(box, TechText.OffSale(p));
             }
             else
@@ -588,7 +588,7 @@ namespace RealLifeOverhaul.Tech
                 }
                 box.Line(TechText.Fill("reallife_tech_product_sales", "customers", TechText.Whole(p.Users), "free", TechText.Whole(p.Free),
                     "monthly", TechText.Cents(Level(_director.MonthOf(p))),
-                    "support", FirmsRules.SupportNeeded(p).ToString(), "have", firm != null ? firm.Crew.Support.ToString() : "0"));
+                    "support", _director.SupportNeed(p).ToString(), "have", firm != null ? firm.Crew.Support.ToString() : "0"));
                 SayIf(box, TechText.OffSale(p));
                 if (p.K == ProductKind.Licence && p.Stage < 2 && firm != null)
                 {

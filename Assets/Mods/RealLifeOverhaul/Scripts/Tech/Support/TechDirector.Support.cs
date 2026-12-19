@@ -15,16 +15,26 @@ namespace RealLifeOverhaul.Tech
     {
         internal static readonly int HotDaySupport = HotSpots.Slot("Tech: day, support");
 
+        // What two of the player's firms settle for a day: one sum a pair, so each side is booked once. Booked is what was booked of it, cents at the day's prices.
+        private struct SupportSum
+        {
+            public string Maker, Provider;
+            public long Cents, Booked;
+        }
+
         private SupportFile _support;
         private bool _supportOn;
+        private bool _supFresh;                               // the pools stand as the records and the teams are now (a day ran, or a page asked since the last change)
         private readonly SupportDay _supDay = new SupportDay();
         private readonly List<SupportProvider> _supProviders = new List<SupportProvider>(8);
         private readonly List<int> _supWentBack = new List<int>(2);
-        private readonly Dictionary<string, long> _supSums = new Dictionary<string, long>(8, StringComparer.Ordinal);
+        private readonly List<SupportSum> _supSums = new List<SupportSum>(8);
+        private long _supPaid, _supBack, _supCharged, _supOutside;   // the last day's money as booked, cents at its prices: the fees out and in, the customers' charge, the outside bills
+        private int _supMoneyDay = -1;                        // ...and the day it was booked on
         private readonly SupportCard _supCard = new SupportCard();
         private int _supPickFor = -1, _supPickAt;             // the provider the product card offers: not saved
         private string _supOfferFor = string.Empty;           // the firm the offer, the term and the contract picked belong to
-        private int _supOfferAt, _supTermAt = 1, _supRunAt;
+        private int _supOfferAt, _supTermAt = 1, _supRunAt, _supLevelAt;   // ...and the level step of the talks held on the page (0 as asked, 1 a level up, 2 a level down)
 
         /// <summary>What the support companies keep; null while the part is off.</summary>
         public SupportFile Support => _supportOn ? _support : null;
@@ -44,6 +54,9 @@ namespace RealLifeOverhaul.Tech
             _support = file;
             _supportOn = true;
             _supPickFor = -1;
+            _supDay.Reset();
+            _supFresh = false;
+            _supMoneyDay = -1;
             CatchUpMoves(MoveRules.PartSupport);
             SupportProviders();
             _supWentBack.Clear();
@@ -78,10 +91,12 @@ namespace RealLifeOverhaul.Tech
             {
                 Logger?.Error(e);
             }
+            SupportRules.Calm(_sector);   // the rivals' products as they were before the part: nothing of it is left in their day
             _supportOn = false;
             _support = null;
-            _supDay.Handled.Clear();
-            _supDay.Pools.Clear();
+            _supDay.Reset();
+            _supFresh = false;
+            _supMoneyDay = -1;
             _supPickFor = -1;
         }
 
@@ -97,6 +112,16 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>What a product's day is handed of its support: nothing (the sale goes as it always did) unless the player gave it a service level, a support company or support only.</summary>
         internal Handled SupportHandled(int product) => _supportOn && _supDay.Handled.TryGetValue(product, out Handled h) ? h : default(Handled);
+
+        /// <summary>
+        /// The support people a product asks of its own firm's team: what its tickets need (FirmsRules.SupportNeeded), and none once a support company answers it, so the maker's pages
+        /// and its roles stop asking for people it no longer needs.
+        /// </summary>
+        internal int SupportNeed(Product p)
+        {
+            SupportRec r = _supportOn && p != null ? _support.RecOf(p.Id) : null;
+            return p == null ? 0 : r != null && r.Place.Length > 0 ? 0 : FirmsRules.SupportNeeded(p);
+        }
 
         /// <summary>True for a product on support only: it is given no engineering time and no testing, and its makers' points go to the firm's other products.</summary>
         internal bool SupportOnly(int product)
@@ -143,8 +168,9 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// The support companies' part of a game day, before the firms sell: offers lapse and are made, the pool is shared out, each product's cover and satisfaction are worked, and the money
-        /// between the firms is booked (the maker's fee and the support company's recharge, the customers' charge) with the day's outside bills and notices.
+        /// The support companies' part of a game day, before the firms sell: offers lapse and are made, the pool is shared out, each product's cover and satisfaction are worked, the rivals'
+        /// products take what their own support does to them, and the money is booked: between the player's firms the maker's fee and the support company's recharge, the same sum each way
+        /// (no sale, so the group's takings and tax never count it), the customers' charge as the maker's takings, and the outside clients' bills as the support company's.
         /// </summary>
         private void SupportBegin(int day)
         {
@@ -165,89 +191,165 @@ namespace RealLifeOverhaul.Tech
                     TellTech(NotificationType.Warning, "reallife_sup_note_back", Data("product", p.Name), TabProducts, TechApp.ProductRow + p.Id);
                 }
             }
-            SupportRules.Offers(_support, _sectorOn ? _sector : null, _supProviders, day, _supDay);
-            SupportRules.Run(_support, _firmsFile, _supProviders, day, _supDay);
-            _support.LastDay = day;
+            SupportRules.Day(_support, _firmsFile, _sectorOn ? _sector : null, _supProviders, day, _supDay);
+            _supFresh = true;
             int dated = day - 1;
+            _supPaid = _supBack = _supCharged = _supOutside = 0;
+            _supMoneyDay = day;
             _supSums.Clear();
             for (int i = 0; i < _supDay.Fees.Count; i++)
             {
-                SupportDay.Fee fee = _supDay.Fees[i];
-                string key = fee.Maker + "|" + fee.Provider;
-                _supSums.TryGetValue(key, out long sum);
-                _supSums[key] = sum + fee.Cents;
+                SupportSumAdd(_supDay.Fees[i].Maker, _supDay.Fees[i].Provider, _supDay.Fees[i].Cents);
             }
-            foreach (KeyValuePair<string, long> pair in _supSums)
+            for (int i = 0; i < _supSums.Count; i++)
             {
-                int bar = pair.Key.IndexOf('|');
-                FirmPlace maker = FirmOf(pair.Key.Substring(0, bar)), provider = FirmOf(pair.Key.Substring(bar + 1));
-                long cents = Level(pair.Value);
-                if (maker == null || provider == null || cents <= 0)
+                SupportSum sum = _supSums[i];
+                FirmPlace maker = FirmOf(sum.Maker), provider = FirmOf(sum.Provider);
+                long cents = Level(sum.Cents);
+                if (maker == null || provider == null || cents <= 0 || !SupportGame.Pay(cents, maker.Reg, provider.File.Name, dated))
                 {
                     continue;
                 }
-                SupportGame.Fee(cents, maker.Reg, maker.File.Name, provider.Reg, provider.File.Name, dated);
-                provider.Booked += cents;
-                provider.BookedSelf += cents;
+                _supPaid += cents;
+                if (SupportGame.Recharge(cents, provider.Reg, maker.File.Name, dated))
+                {
+                    _supBack += cents;
+                    sum.Booked = cents;
+                    _supSums[i] = sum;
+                }
+            }
+            for (int i = 0; i < _supProviders.Count; i++)
+            {
+                if (!_supProviders[i].Support)
+                {
+                    continue;
+                }
+                // every support company's thirty days roll each day, a day with nothing billed too. This is its page's figure and never its revenue: the group sold nothing by it.
+                long billed = 0;
+                for (int k = 0; k < _supSums.Count; k++)
+                {
+                    billed += _supSums[k].Provider == _supProviders[i].Place ? _supSums[k].Booked : 0;
+                }
+                SupportRules.RollIn(_support.DeskAt(_supProviders[i].Place, true), day, billed);
             }
             _supSums.Clear();
             for (int i = 0; i < _supDay.Charges.Count; i++)
             {
-                SupportDay.Charge c = _supDay.Charges[i];
-                _supSums.TryGetValue(c.Maker, out long sum);
-                _supSums[c.Maker] = sum + c.Cents;
+                SupportSumAdd(_supDay.Charges[i].Maker, null, _supDay.Charges[i].Cents);
             }
-            foreach (KeyValuePair<string, long> pair in _supSums)
+            for (int i = 0; i < _supSums.Count; i++)
             {
-                FirmPlace maker = FirmOf(pair.Key);
-                long cents = Level(pair.Value);
-                if (maker == null || cents <= 0)
+                FirmPlace maker = FirmOf(_supSums[i].Maker);
+                long cents = Level(_supSums[i].Cents);
+                if (maker != null && cents > 0 && SupportGame.Charge(cents, maker.Reg, maker.File.Name, dated))
                 {
-                    continue;
+                    maker.Booked += cents;   // the customers' money: the maker's takings, in its revenue with the rest
+                    _supCharged += cents;
                 }
-                SupportGame.Charge(cents, maker.Reg, maker.File.Name, dated);
-                maker.Booked += cents;
             }
             for (int i = 0; i < _supDay.Bills.Count; i++)
             {
-                SupportDay.Bill b = _supDay.Bills[i];
-                FirmPlace provider = FirmOf(b.Place);
-                SupportContract c = _support.ContractOf(b.Contract);
-                if (provider != null && c != null)
+                FirmPlace provider = FirmOf(_supDay.Bills[i].Place);
+                if (provider != null)
                 {
-                    long cents = Level(b.Cents);
-                    provider.Today += cents;   // an outside client's fee is the firm's takings as any contract's is
-                    if ((c.Told & SupportContract.ToldEnd) == 0 && Verbose)
-                    {
-                        Logger?.Info("Tech: support contract " + c.Id + " billed " + TechText.Cents(cents) + " to " + c.Name + " on day " + day + ".");
-                    }
+                    long cents = Level(_supDay.Bills[i].Cents);
+                    provider.Today += cents;   // an outside client's fee is the firm's takings as any contract's is: booked with them when the firm's day closes
+                    _supOutside += cents;
                 }
             }
             for (int i = 0; i < _supDay.Notes.Count; i++)
             {
-                SupportNote(_supDay.Notes[i], day);
+                SupportNote(_supDay.Notes[i]);
             }
             if (Verbose)
             {
-                Logger?.Info("Tech check (support, day " + day + "): " + _supProviders.Count + " provider(s), " + _supDay.Handled.Count + " product(s) answered, " + _supDay.Fees.Count + " fee(s), "
-                             + _supDay.Bills.Count + " bill(s), " + _supDay.Notes.Count + " notice(s): PASS");
+                Logger?.Info("Tech check (support, day " + day + "): " + _supProviders.Count + " provider(s), " + _supDay.Handled.Count + " product(s) answered, between the player's firms "
+                             + TechText.Cents(_supPaid) + " paid and " + TechText.Cents(_supBack) + " received, " + TechText.Cents(_supCharged) + " charged to customers, "
+                             + TechText.Cents(_supOutside) + " billed outside, " + _supDay.Notes.Count + " notice(s): " + (_supPaid == _supBack ? "PASS" : "FAIL"));
             }
         }
 
-        // One notice of the day: a contract that ended, was lost or runs short. A firm's name moves with it.
-        private void SupportNote(SupportDay.Note n, int day)
+        // A sum between two firms (or of one firm, with no provider) added to the day's list: a handful of entries, so a pass finds the pair.
+        private void SupportSumAdd(string maker, string provider, long cents)
         {
-            SupportContract c = _support.ContractOf(n.Contract);
-            FirmPlace firm = FirmOf(n.Place);
-            if (c == null || firm == null)
+            for (int i = 0; i < _supSums.Count; i++)
+            {
+                SupportSum s = _supSums[i];
+                if (s.Maker == maker && s.Provider == provider)
+                {
+                    s.Cents += cents;
+                    _supSums[i] = s;
+                    return;
+                }
+            }
+            _supSums.Add(new SupportSum { Maker = maker, Provider = provider, Cents = cents });
+        }
+
+        // The pools as they stand, for a page: worked out again after a load or a change of the player's, with nothing moved, billed or told (SupportRules.Preview).
+        private void SupportFreshen()
+        {
+            if (!_supportOn || _supFresh || Save == null)
             {
                 return;
             }
-            int name = SupportRules.NameFor(n.Kind);
-            firm.File.Reputation = TalentCatalogue.Clamp(firm.File.Reputation + name, 0, 1000);
-            string key = n.Kind == SupportDay.NoteLost ? "reallife_sup_note_lost" : n.Kind == SupportDay.NoteEnded ? "reallife_sup_note_ended" : "reallife_sup_note_short";
-            NotificationType type = n.Kind == SupportDay.NoteEnded ? NotificationType.Success : NotificationType.Warning;
-            TellTech(type, key, Data("client", c.Name, "firm", firm.File.Name, "level", TechText.T(LevelKey(c.Level))), TabFirms, TechApp.FirmRow + firm.File.Place);
+            SupportProviders();
+            SupportRules.Preview(_support, _firmsFile, _supProviders, Save.Day, _supDay);
+            _supFresh = true;
+        }
+
+        // Something the pools are made of changed (a hand-over, a level, a contract): the next page works them out again.
+        private void SupportChanged()
+        {
+            _supFresh = false;
+            ChangedTech();
+        }
+
+        // One notice of the day. A contract's end moves the firm's name with it.
+        private void SupportNote(SupportDay.Note n)
+        {
+            FirmPlace firm = FirmOf(n.Place);
+            if (firm == null)
+            {
+                return;
+            }
+            string pick = TechApp.FirmRow + firm.File.Place;
+            if (n.Kind == SupportDay.NoteProductShort)
+            {
+                Product p = _firmsFile.ProductOf(n.Product);
+                SupportRec r = p != null ? _support.RecOf(p.Id) : null;
+                if (r != null)
+                {
+                    TellTech(NotificationType.Warning, "reallife_sup_note_product", Data("product", p.Name, "firm", firm.File.Name, "cover", TechText.Mille(r.Cover)), TabProducts,
+                             TechApp.ProductRow + p.Id);
+                }
+                return;
+            }
+            SupportContract c = _support.ContractOf(n.Contract);
+            if (c == null)
+            {
+                return;
+            }
+            string level = TechText.T(LevelKey(c.Level));
+            switch (n.Kind)
+            {
+                case SupportDay.NoteOffer:
+                    // signed at the desk while desk sessions run, on the firm's page while they do not: each notice says where
+                    TellTech(NotificationType.Info, TechBridges.DesksNow() ? "reallife_sup_note_offer" : "reallife_sup_note_offer_here",
+                             Data("client", c.Name, "firm", firm.File.Name, "level", level, "fee", TechText.Cents(Level(c.Fee)), "days", SupportCatalogue.OfferDays.ToString(CultureInfo.InvariantCulture)),
+                             TabFirms, pick);
+                    break;
+                case SupportDay.NoteGone:
+                    TellTech(NotificationType.Info, "reallife_sup_note_gone", Data("client", c.Name, "firm", firm.File.Name), TabFirms, pick);
+                    break;
+                case SupportDay.NoteEnded:
+                case SupportDay.NoteLost:
+                case SupportDay.NoteShort:
+                    firm.File.Reputation = TalentCatalogue.Clamp(firm.File.Reputation + SupportRules.NameFor(n.Kind), 0, 1000);
+                    TellTech(n.Kind == SupportDay.NoteEnded ? NotificationType.Success : NotificationType.Warning,
+                             n.Kind == SupportDay.NoteLost ? "reallife_sup_note_lost" : n.Kind == SupportDay.NoteEnded ? "reallife_sup_note_ended" : "reallife_sup_note_short",
+                             Data("client", c.Name, "firm", firm.File.Name, "level", level), TabFirms, pick);
+                    break;
+            }
         }
 
         internal static string LevelKey(int level) => "reallife_sup_level_" + TalentCatalogue.Clamp(level, 0, SupportCatalogue.Levels - 1).ToString(CultureInfo.InvariantCulture);
@@ -299,11 +401,8 @@ namespace RealLifeOverhaul.Tech
             }
             r.Place = place;
             r.Since = Save.Day;
-            if (r.Level == SupportCatalogue.Basic)
-            {
-                r.Level = SupportCatalogue.Standard;   // a hand-over is for better service than the maker's own team gave: standard unless the player says otherwise
-            }
-            ChangedTech();
+            r.Told = false;
+            SupportChanged();
             return true;
         }
 
@@ -318,8 +417,9 @@ namespace RealLifeOverhaul.Tech
             }
             r.Place = string.Empty;
             r.Since = Save.Day;
+            r.Told = false;
             SupportTidy(p);
-            ChangedTech();
+            SupportChanged();
             return true;
         }
 
@@ -340,7 +440,7 @@ namespace RealLifeOverhaul.Tech
                 r.Sat = Math.Min(r.Sat, SupportCatalogue.SatisfactionAim[l] + 100);
             }
             SupportTidy(p);
-            ChangedTech();
+            SupportChanged();
             return true;
         }
 
@@ -356,7 +456,7 @@ namespace RealLifeOverhaul.Tech
             r.Only = only;
             r.Since = Save.Day;
             SupportTidy(p);
-            ChangedTech();
+            SupportChanged();
             return true;
         }
 
@@ -369,8 +469,46 @@ namespace RealLifeOverhaul.Tech
                 return false;
             }
             _support.DeskAt(place, true).Policy = TalentCatalogue.Clamp(policy, 0, SupportCatalogue.Policies - 1);
-            ChangedTech();
+            SupportChanged();
             return true;
+        }
+
+        /// <summary>Puts a support company's team on steady work, the queue or root causes for a week from today (the queue review's second step; the page's own while desk sessions are off).</summary>
+        internal bool SupportSetMode(string place, int mode)
+        {
+            FirmPlace f = _supportOn ? FirmOf(place) : null;
+            if (f == null || f.File.K != FirmKind.Support)
+            {
+                return false;
+            }
+            SupportDesk d = _support.DeskAt(place, true);
+            d.Mode = TalentCatalogue.Clamp(mode, 0, SupportCatalogue.Modes - 1);
+            d.ModeUntil = d.Mode == 0 ? 0 : Save.Day + SupportCatalogue.BoostDays;
+            SupportChanged();
+            return true;
+        }
+
+        /// <summary>The way to a support company's desk, where its review is held and its contracts are signed (the firms' own way to a desk).</summary>
+        internal void SupportToDesk(string place)
+        {
+            if (IsSupportAt(place))
+            {
+                SectorDo(SectorAct.Desk, place, 0);
+            }
+        }
+
+        /// <summary>The offers that wait at the player's support companies, for the Tech app's badge.</summary>
+        internal int SupportWaiting() => SupportWaitingAt(null);
+
+        /// <summary>The offers that wait at one support company (null: at all of them).</summary>
+        internal int SupportWaitingAt(string place)
+        {
+            int n = 0;
+            for (int i = 0; _supportOn && i < _support.Contracts.Count; i++)
+            {
+                n += _support.Contracts[i].Open && (place == null || _support.Contracts[i].Place == place) ? 1 : 0;
+            }
+            return n;
         }
 
         /// <summary>Signs an outside client's offer (a term of <see cref="SupportCatalogue.TermMonths"/>, and the level asked or another).</summary>
@@ -384,8 +522,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
-            _supDay.Pools.TryGetValue(c.Place, out SupportPool pool);
-            string why = SupportRules.CannotSign(_support, c, pool ?? new SupportPool { Agents = f.Crew.Agents }, Save.Day);
+            string why = SupportRules.CannotSign(_support, c, f.Crew.Agents, Save.Day);
             if (why != null)
             {
                 key = "reallife_sup_why_" + why;
@@ -395,7 +532,7 @@ namespace RealLifeOverhaul.Tech
             key = "reallife_sup_note_signed";
             pairs = new[] { "client", c.Name, "firm", f.File.Name, "fee", TechText.Cents(Level(c.Fee)), "months", c.Months.ToString(CultureInfo.InvariantCulture) };
             TellTech(NotificationType.Success, key, Data(pairs), TabFirms, TechApp.FirmRow + f.File.Place);
-            ChangedTech();
+            SupportChanged();
             return true;
         }
 
@@ -407,8 +544,8 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
-            SupportRules.Decline(c);
-            ChangedTech();
+            SupportRules.Decline(c, Save.Day);
+            SupportChanged();
             return true;
         }
 
@@ -422,9 +559,9 @@ namespace RealLifeOverhaul.Tech
                 return false;
             }
             long owed = SupportRules.EndEarly(c, Save.Day);
-            f.Today += Level(owed);
+            f.Today += Level(owed);   // the days served: booked with the firm's takings when its day closes
             f.File.Reputation = TalentCatalogue.Clamp(f.File.Reputation - SupportCatalogue.NameEnded, 0, 1000);
-            ChangedTech();
+            SupportChanged();
             return true;
         }
 
@@ -451,12 +588,32 @@ namespace RealLifeOverhaul.Tech
         internal string SupportQueueBlocked(string place) => IsSupportAt(place) ? null : "reallife_sup_desk_why_none";
 
         /// <summary>Why the contract talks cannot be held (a text key), or null while an offer waits.</summary>
-        internal string SupportTalksBlocked(string place) => SupportLead(place) != null ? null : "reallife_sup_desk_why_offer";
+        internal string SupportTalksBlocked(string place) => !IsSupportAt(place) ? "reallife_sup_desk_why_none" : SupportLead(place) != null ? null : "reallife_sup_desk_why_offer";
 
         internal string SupportTalksSubject(string place)
         {
             SupportContract c = SupportLead(place);
             return c == null ? string.Empty : TechText.Fill("reallife_sup_desk_talks_subject", "client", c.Name, "level", TechText.T(LevelKey(c.Level)), "fee", TechText.Cents(Level(c.Fee)));
+        }
+
+        /// <summary>
+        /// The sound choice of the queue review's steps, as a manager who holds it judges: the order of answering is left as the owner set it, and the team is put on the queue while tickets
+        /// go unanswered, on root causes while it keeps up and has engineers, and left steady otherwise.
+        /// </summary>
+        internal int SupportQueuePick(string place, int step)
+        {
+            if (!IsSupportAt(place))
+            {
+                return 0;
+            }
+            SupportDesk d = _support.DeskAt(place, false);
+            if (step == 0)
+            {
+                return d != null ? d.Policy : SupportCatalogue.PolicyType;
+            }
+            SupportFreshen();
+            FirmPlace f = FirmOf(place);
+            return SupportRules.ModeFor(_supDay.Pools.TryGetValue(place, out SupportPool pool) ? pool : null, f.Crew);
         }
 
         /// <summary>The queue review held: who the pool answers first (0 customer type, 1 all alike, 2 people first) and what the team is put on for a week (0 steady, 1 the queue, 2 root causes).</summary>
@@ -472,13 +629,13 @@ namespace RealLifeOverhaul.Tech
             int policy = choices != null && choices.Length > 0 ? choices[0] : 0, mode = choices != null && choices.Length > 1 ? choices[1] : 0;
             SupportDesk d = _support.DeskAt(place, true);
             d.Policy = TalentCatalogue.Clamp(policy, 0, SupportCatalogue.Policies - 1);
-            d.Mode = TalentCatalogue.Clamp(mode, 0, 2);
+            d.Mode = TalentCatalogue.Clamp(mode, 0, SupportCatalogue.Modes - 1);
             d.ModeUntil = d.Mode == 0 ? 0 : Save.Day + SupportCatalogue.BoostDays;
             d.Reviewed = Save.Day;
             key = "reallife_sup_desk_reviewed";
             pairs = new[] { "firm", f.File.Name, "policy", TechText.T("reallife_sup_policy_" + d.Policy.ToString(CultureInfo.InvariantCulture)),
                             "mode", TechText.T("reallife_sup_mode_" + d.Mode.ToString(CultureInfo.InvariantCulture)) };
-            ChangedTech();
+            SupportChanged();
             return true;
         }
 
@@ -487,7 +644,7 @@ namespace RealLifeOverhaul.Tech
         {
             pairs = Array.Empty<string>();
             key = "reallife_sup_desk_why_offer";
-            SupportContract c = SupportLead(place);
+            SupportContract c = IsSupportAt(place) ? SupportLead(place) : null;
             if (c == null)
             {
                 return false;
@@ -502,14 +659,13 @@ namespace RealLifeOverhaul.Tech
             }
             if (pass == 1)
             {
-                SupportRules.Decline(c);
+                SupportRules.Decline(c, Save.Day);
                 key = "reallife_sup_desk_passed";
-                pairs = new[] { "client", c.Name };
-                ChangedTech();
+                pairs = new[] { "client", c.Name, "provider", SupportRules.ProviderName(c.LostTo) };
+                SupportChanged();
                 return true;
             }
-            int level = TalentCatalogue.Clamp(c.Level + (step == 1 ? 1 : step == 2 ? -1 : 0), 0, SupportCatalogue.Levels - 1);
-            return SupportSign(c.Id, term, level, out key, out pairs);
+            return SupportSign(c.Id, term, SupportRules.LevelStep(c.Level, step), out key, out pairs);
         }
     }
 }

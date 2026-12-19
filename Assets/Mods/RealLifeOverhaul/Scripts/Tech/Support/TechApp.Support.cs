@@ -4,9 +4,9 @@ using RealLifeOverhaul.GameUi;
 namespace RealLifeOverhaul.Tech
 {
     /// <summary>
-    /// The support companies on the old interface: the support card of a product's page and the card of a support company's own page. The lines, steps and buttons are the director's
-    /// (<see cref="SupportCard"/>, the same data the kit draws); the game's own selector, buttons and question box carry the choices, and the page is written again when one is pressed.
-    /// COST: written when the page is, never per frame.
+    /// The support companies on the old interface: the support card of a product's page, and a support company's own page with its card and the card of the city's other providers. The
+    /// lines, steps and buttons are the director's (<see cref="SupportCard"/>, the same data the kit draws); the game's own selector, buttons and question box carry the choices, and the
+    /// page is written again when one is pressed. COST: written when the page is, never per frame.
     /// </summary>
     public sealed partial class TechApp
     {
@@ -68,31 +68,40 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // A support company's page: its team, its pool, products, contracts and offers. The sector's page (markets, products, tenders) says nothing of a firm that makes no product.
+        // A support company's page: who worked, what to do next, its team, its pool, products, contracts and offers, and the city's other providers. The sector's page (markets,
+        // products, tenders) says nothing of a firm that makes no product. With the part off the page says so: the firm answers nobody then.
         private void WriteSupportFirm(InfoBox box, FirmPlace firm, int day)
         {
             Firm m = firm.File;
-            Crew c = firm.Crew;
             string place = m.Place;
             box.Title(m.Name);
             box.Subtitle(TechText.FirmName(m.K));
             box.Chip(TechText.T(day < m.RegisteredUntil ? "reallife_ibox_chip_registered" : "reallife_ibox_chip_unregistered"), day < m.RegisteredUntil ? CellTone.Green : CellTone.Yellow);
             box.Section("reallife_ibox_sec_work");
             Idle idle = WorkLines(box, firm, -1, false);
-            WriteSupportCard(box, _director.SupportFirmCard(place));
+            if (_director.SupportFirmCardFor(place))
+            {
+                WriteSupportCard(box, _director.SupportFirmCard(place));
+                WriteSupportCard(box, _director.SupportRivalsCard(place));
+            }
+            else
+            {
+                box.Section("reallife_sup_firm_title");
+                ViewLine off = _director.SupportNext(firm, out _);
+                box.Line(Words(off), Tone(off.Tone));
+            }
             box.Section("reallife_ibox_sec_now");
             box.Line(day < m.RegisteredUntil ? TechText.T("reallife_tech_firm_registered", "day", m.RegisteredUntil.ToString())
                 : TechText.T("reallife_tech_firm_unregistered", "fee", TechText.Money(Prices.At(FirmsCatalogue.RegisterFee / 100))), day < m.RegisteredUntil ? CellTone.Plain : CellTone.Yellow);
-            box.Line(TechText.Fill("reallife_tech_firm_crew", "people", firm.People.ToString(), "engineering", c.Engineering.ToString(), "testing", c.Testing.ToString(), "design", c.Design.ToString(),
-                "product", c.Product.ToString(), "selling", c.Selling.ToString(), "support", c.Support.ToString(), "spare", string.Empty));
-            _director.OwnDeskLine(box, firm);
-            box.Line(TechText.Fill("reallife_sup_firm_standing", "reputation", TechText.Mille(m.Reputation), "takings", TechText.Cents(m.Revenue30)));
+            box.Line(TechText.T("reallife_sup_firm_standing", "reputation", TechText.Mille(m.Reputation)));
+            NetLine(box, firm);
             Transform buttons = box.ButtonRow();
             if (day >= m.RegisteredUntil - 7)
             {
                 InfoBox.Button(buttons, InfoBox.Positive, "reallife_tech_button_register", () => Do(() => _director.Register(place)));
             }
             InfoBox.Button(buttons, InfoBox.Additional, "common_close", ClosePick);
+            InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_tech_button_rivals", () => Set(() => _picked = RivalsRow + place));
             WorkButtons(box, firm, idle, true);
             Meta.Guide.Point(box, SupportGuideTitle);
         }

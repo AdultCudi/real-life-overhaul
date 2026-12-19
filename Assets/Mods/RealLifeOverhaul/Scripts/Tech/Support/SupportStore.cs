@@ -22,18 +22,22 @@ namespace RealLifeOverhaul.Tech
             w.Part('r');
             foreach (SupportRec r in f.Recs)
             {
-                w.Record().Add(r.Product).Place(r.Place).Add(r.Level).Add(r.Only).Add(r.Sat).Add(r.Since);
+                w.Record().Add(r.Product).Place(r.Place).Add(r.Level).Add(r.Only).Add(r.Sat).Add(r.Since).Add(r.Cover).Add(r.Told);
             }
             w.Part('f');
             foreach (SupportDesk d in f.Desks)
             {
-                w.Record().Place(d.Place).Add(d.Policy).Add(d.Mode).Add(d.ModeUntil).Add(d.Reviewed);
+                w.Record().Place(d.Place).Add(d.Policy).Add(d.Mode).Add(d.ModeUntil).Add(d.Reviewed).Add(d.In30);
+                for (int k = 0; k < d.InDays.Length; k++)
+                {
+                    w.Add(d.InDays[k]);
+                }
             }
             w.Part('c');
             foreach (SupportContract c in f.Contracts)
             {
                 w.Record().Add(c.Id).Place(c.Place).Add(c.Kind).Add(c.Client).Add(c.Name).Add(c.Segment).Add(c.Size).Add(c.Customers).Add(c.Volume).Add(c.Level).Add(c.Stage).Add(c.Offered)
-                    .Add(c.OfferEnd).Add(c.Start).Add(c.End).Add(c.Months).Add(c.Fee).Add(c.Owed).Add(c.LastBill).Add(c.Missed).Add(c.Told).Add(c.LostTo).Add(c.Earned);
+                    .Add(c.OfferEnd).Add(c.Start).Add(c.End).Add(c.Months).Add(c.Fee).Add(c.Owed).Add(c.LastBill).Add(c.Missed).Add(c.Told).Add(c.LostTo).Add(c.Earned).Add(c.Cover);
             }
             return w.ToString();
         }
@@ -52,7 +56,7 @@ namespace RealLifeOverhaul.Tech
                 var rec = new SupportRec
                 {
                     Product = x.Int(), Place = x.Place(), Level = TalentCatalogue.Clamp(x.Int(), 0, SupportCatalogue.Levels - 1), Only = x.Bool(),
-                    Sat = TalentCatalogue.Clamp(x.Int(SupportCatalogue.SatStart), 0, 1000), Since = x.Int()
+                    Sat = TalentCatalogue.Clamp(x.Int(SupportCatalogue.SatStart), 0, 1000), Since = x.Int(), Cover = TalentCatalogue.Clamp(x.Int(1000), 0, 1000), Told = x.Bool()
                 };
                 if (rec.Product > 0 && f.RecOf(rec.Product) == null && f.Recs.Count < FirmsCatalogue.ProductsRead)
                 {
@@ -63,9 +67,16 @@ namespace RealLifeOverhaul.Tech
             {
                 var d = new SupportDesk
                 {
-                    Place = x.Place(), Policy = TalentCatalogue.Clamp(x.Int(), 0, SupportCatalogue.Policies - 1), Mode = TalentCatalogue.Clamp(x.Int(), 0, 2), ModeUntil = x.Int(),
-                    Reviewed = x.Int(-1000)
+                    Place = x.Place(), Policy = TalentCatalogue.Clamp(x.Int(), 0, SupportCatalogue.Policies - 1), Mode = TalentCatalogue.Clamp(x.Int(), 0, SupportCatalogue.Modes - 1),
+                    ModeUntil = x.Int(), Reviewed = x.Int(-1000), In30 = Math.Max(0L, x.Long())
                 };
+                long sum = 0;
+                for (int k = 0; k < d.InDays.Length; k++)
+                {
+                    d.InDays[k] = Math.Max(0L, x.Long());
+                    sum += d.InDays[k];
+                }
+                d.In30 = sum;   // the sum of the days as read, whatever the line said: the ring and its total never part
                 if (!string.IsNullOrEmpty(d.Place) && f.DeskAt(d.Place, false) == null && f.Desks.Count < FirmsCatalogue.FirmsMost)
                 {
                     f.Desks.Add(d);
@@ -80,7 +91,8 @@ namespace RealLifeOverhaul.Tech
                     Size = TalentCatalogue.Clamp(x.Int(), 0, 2), Customers = Math.Max(0, x.Int()), Volume = Math.Max(0, x.Int()),
                     Level = TalentCatalogue.Clamp(x.Int(), 0, SupportCatalogue.Levels - 1), Stage = TalentCatalogue.Clamp(x.Int(), 0, (int)SupportStage.Count - 1), Offered = x.Int(),
                     OfferEnd = x.Int(), Start = x.Int(), End = x.Int(), Months = Math.Max(1, x.Int(12)), Fee = Math.Max(0L, x.Long()), Owed = Math.Max(0L, x.Long()), LastBill = x.Int(),
-                    Missed = Math.Max(0, x.Int()), Told = Math.Max(0, x.Int()), LostTo = x.Int(-1), Earned = Math.Max(0L, x.Long())
+                    Missed = Math.Max(0, x.Int()), Told = Math.Max(0, x.Int()), LostTo = TalentCatalogue.Clamp(x.Int(-1), -1, SupportCatalogue.RivalProviders.Length - 1),
+                    Earned = Math.Max(0L, x.Long()), Cover = TalentCatalogue.Clamp(x.Int(1000), 0, 1000)
                 };
                 perFirm.TryGetValue(c.Place, out int atFirm);
                 if (c.Id > 0 && f.ContractOf(c.Id) == null && atFirm < SupportCatalogue.RecordsMost * 2 && f.Contracts.Count < FirmsCatalogue.FirmsMost * SupportCatalogue.RecordsMost)

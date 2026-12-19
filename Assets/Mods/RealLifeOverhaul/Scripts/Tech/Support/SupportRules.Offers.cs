@@ -6,15 +6,13 @@ namespace RealLifeOverhaul.Tech
 {
     /// <summary>
     /// The support companies' outside clients: the city's companies and the rivals' products that ask a support company to answer for them, the offer, the table, the end. Every roll is a hash of
-    /// the file's seed, the day and the firm, so a reload gives the same offers; nothing here reads anything from outside the save. Game-free.
+    /// the file's seed, the day and the firm, so a reload gives the same offers; what a client is in itself (when it shops, the level it buys, whom it is with otherwise) is a hash of the
+    /// client alone, the same in every save. Nothing here reads anything from outside the save. Game-free.
     /// </summary>
     public static partial class SupportRules
     {
-        private const int StreamOffer = 101, StreamPick = 102, StreamLevel = 103, StreamWindow = 104, StreamBuys = 105, StreamLapse = 106, StreamRival = 107;
+        private const int StreamOffer = 101, StreamPick = 102, StreamLevel = 103, StreamWindow = 104, StreamBuys = 105, StreamRival = 107;
         public const int WorldSeed = 52052;
-
-        /// <summary>The names the rival providers go by when an offer lapses to them: a count, the texts are keyed <c>reallife_sup_provider_N</c>.</summary>
-        public const int ProviderNames = 6;
 
         /// <summary>A month's fee for a client, cents at the start's prices: its tickets at the level (billed at the outside rate), and a retainer for the account.</summary>
         public static long FeeOf(int volume, int size, int level, int term)
@@ -86,8 +84,9 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// A day of offers. Offers that were not answered in time lapse (a rival provider takes the client: only a name is kept); each support company with a team may be asked for a contract by one
-        /// client that is shopping, at a chance that rises with its name; the oldest records of the ended are dropped. <paramref name="world"/> is the rivals' file, null with their side off.
+        /// A day of offers. Offers that were not answered in time lapse (the client stays with the provider it has: <see cref="ProviderOf"/>); each support company with a team may be asked for
+        /// a contract by one client that is shopping, at a chance that rises with its name, and the day's notes say who asked; the oldest records of the ended are dropped.
+        /// <paramref name="world"/> is the rivals' file, null with their side off.
         /// </summary>
         public static void Offers(SupportFile f, SectorFile world, IReadOnlyList<SupportProvider> providers, int day, SupportDay into)
         {
@@ -97,7 +96,7 @@ namespace RealLifeOverhaul.Tech
                 if (c.Open && day > c.OfferEnd)
                 {
                     c.Stage = (int)SupportStage.Lapsed;
-                    c.LostTo = (int)(TechRandom.Hash(WorldSeed, c.Id, c.Client, StreamLapse) % (uint)ProviderNames);
+                    c.LostTo = ProviderOf(c.Kind, c.Client, day);
                 }
             }
             for (int pi = 0; pi < providers.Count; pi++)
@@ -114,13 +113,50 @@ namespace RealLifeOverhaul.Tech
                 }
                 int placeKey = TechRandom.Of(pv.Place);
                 int chance = SupportCatalogue.OfferChance + SupportCatalogue.OfferNameLift * (TalentCatalogue.Clamp(pv.Name, 0, 1000) - 500) / 500;
-                if (TechRandom.Mille(f.Seed, day, placeKey, StreamOffer) >= Math.Max(10, chance))
+                if (TechRandom.Mille(f.Seed, day, placeKey, StreamOffer) >= Math.Max(SupportCatalogue.OfferChanceLeast, chance))
                 {
                     continue;
                 }
-                Make(f, world, pv, placeKey, day, false);
+                SupportContract made = Make(f, world, pv, placeKey, day, false);
+                if (made != null)
+                {
+                    into?.Notes.Add(new SupportDay.Note { Kind = SupportDay.NoteOffer, Contract = made.Id, Place = pv.Place });
+                }
             }
             Trim(f, providers);
+        }
+
+        // A rival's product that is no longer sold takes its contract with it: the days served are billed and the contract ends; an open offer of its goes.
+        private static void Gone(SupportFile f, SectorFile world, int day, SupportDay into)
+        {
+            if (world == null || world.Rivals.Count == 0)
+            {
+                return;   // the rivals' side is off, or not read yet: nothing is known to be gone
+            }
+            for (int i = 0; i < f.Contracts.Count; i++)
+            {
+                SupportContract c = f.Contracts[i];
+                if (c.Kind != 1 || !(c.Open || c.Running) || RivalOf(world, c.Client) != null)
+                {
+                    continue;
+                }
+                if (c.Open)
+                {
+                    c.Stage = (int)SupportStage.Lapsed;
+                    c.OfferEnd = Math.Min(c.OfferEnd, day);
+                    continue;
+                }
+                if (c.Owed > 0)
+                {
+                    into.Bills.Add(new SupportDay.Bill { Contract = c.Id, Place = c.Place, Cents = c.Owed });
+                    c.Earned += c.Owed;
+                    c.Owed = 0;
+                }
+                c.LastBill = day;
+                c.Stage = (int)SupportStage.Ended;
+                c.End = day;
+                into.Notes.Add(new SupportDay.Note { Kind = SupportDay.NoteGone, Contract = c.Id, Place = c.Place });
+            }
         }
 
         // One offer at a firm from a client picked by the dice among those that are shopping and not held.
@@ -136,12 +172,16 @@ namespace RealLifeOverhaul.Tech
                 if (at < cities)
                 {
                     CompanyDef def = MarketCatalogue.All[at];
-                    if (!ClientFilter.Allows(def) || def.Holding || def.Pipeline || (!anyTime && !Shopping(0, def.Id, day)) || Holds(f, 0, def.Id, day))
+                    if (!CityClient(def) || (!anyTime && !Shopping(0, def.Id, day)) || Holds(f, 0, def.Id, day))
                     {
                         continue;
                     }
                     int size = SizeOf(def.Size);
-                    c = new SupportContract { Kind = 0, Client = def.Id, Name = def.Name, Segment = size == 0 ? 1 : 2, Size = size, Customers = 0, Volume = SupportCatalogue.SizeTickets[size] };
+                    c = new SupportContract
+                    {
+                        Kind = 0, Client = def.Id, Name = def.Name, Segment = size == 0 ? SupportCatalogue.SegmentBusinesses : SupportCatalogue.SegmentCompanies, Size = size, Customers = 0,
+                        Volume = SupportCatalogue.SizeTickets[size]
+                    };
                 }
                 else
                 {
@@ -152,12 +192,11 @@ namespace RealLifeOverhaul.Tech
                     }
                     c = new SupportContract
                     {
-                        Kind = 1, Client = r.Id, Name = r.Name, Segment = SectorRules.BuyersOf(r.Market), Size = RivalSize(r), Customers = (int)Math.Min(int.MaxValue, r.Customers), Volume = RivalVolume(r)
+                        Kind = 1, Client = r.Id, Name = r.Called, Segment = SectorRules.BuyersOf(r.Market), Size = RivalSize(r), Customers = (int)Math.Min(int.MaxValue, r.Customers),
+                        Volume = RivalVolume(r)
                     };
                 }
-                int roll = TechRandom.Mille(f.Seed, day, placeKey, StreamLevel);
-                c.Level = c.Size == 2 ? (roll < 500 ? SupportCatalogue.Premium : SupportCatalogue.Standard) : c.Size == 1 ? (roll < 300 ? SupportCatalogue.Premium : roll < 800 ? SupportCatalogue.Standard : SupportCatalogue.Basic)
-                    : (roll < 600 ? SupportCatalogue.Basic : SupportCatalogue.Standard);
+                c.Level = ClientLevel(c.Kind, c.Client, c.Size);   // the level it buys wherever it is
                 c.Id = f.Next();
                 c.Place = pv.Place;
                 c.Stage = (int)SupportStage.Offered;
@@ -207,8 +246,8 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- the table
 
-        /// <summary>The reason a contract cannot be signed now, or null.</summary>
-        public static string CannotSign(SupportFile f, SupportContract c, SupportPool pool, int day)
+        /// <summary>The reason a contract cannot be signed now (the end of a text key), or null. <paramref name="agents"/>: the firm's agents who worked yesterday.</summary>
+        public static string CannotSign(SupportFile f, SupportContract c, int agents, int day)
         {
             if (c == null || !c.Open)
             {
@@ -223,12 +262,11 @@ namespace RealLifeOverhaul.Tech
             {
                 return "full";
             }
-            if (pool == null || pool.Agents == 0)
-            {
-                return "nobody";
-            }
-            return null;
+            return agents <= 0 ? "nobody" : null;
         }
+
+        /// <summary>The level a contract is signed at by the talks' choice: 0 as the client asked, 1 a level up, 2 a level down, held to the levels there are.</summary>
+        public static int LevelStep(int asked, int step) => TalentCatalogue.Clamp(asked + (step == 1 ? 1 : step == 2 ? -1 : 0), 0, SupportCatalogue.Levels - 1);
 
         /// <summary>Signs an offer on a term (an index of <see cref="SupportCatalogue.TermMonths"/>) and, if the player says, at another level.</summary>
         public static void Sign(SupportContract c, int term, int level, int day)
@@ -246,10 +284,12 @@ namespace RealLifeOverhaul.Tech
             c.Told = 0;
         }
 
-        /// <summary>Turns an offer down.</summary>
-        public static void Decline(SupportContract c)
+        /// <summary>Turns an offer down: the client stays with the provider it has.</summary>
+        public static void Decline(SupportContract c, int day)
         {
             c.Stage = (int)SupportStage.Declined;
+            c.OfferEnd = Math.Min(c.OfferEnd, day);   // the day it was answered: the client does not ask again for a while from here
+            c.LostTo = ProviderOf(c.Kind, c.Client, day);
         }
 
         /// <summary>The owner ends a contract at work early: what it owed is paid for the days served, the client leaves.</summary>

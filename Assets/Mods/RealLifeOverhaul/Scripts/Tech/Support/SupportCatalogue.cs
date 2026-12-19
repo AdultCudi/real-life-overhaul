@@ -34,7 +34,13 @@ namespace RealLifeOverhaul.Tech
         public const int FixerCutMost = 300;      // ...and the most all of them take out
         public const int QueueBoost = 100;        // thousandths more tickets answered in a week the owner puts the team on the queue (the desk session)
         public const int RootsBoost = 1500;       // thousandths of the engineers' cut in a week the owner puts them on root causes
-        public const int BoostDays = 7;           // days a desk session's choice stands
+        public const int BoostDays = 7;           // days a desk session's choice stands, and the days between two queue reviews
+        public const int Modes = 3;               // what the team is put on for those days: 0 steady, 1 on the queue, 2 on root causes
+        public const int ModeSteady = 0, ModeQueue = 1, ModeRoots = 2;
+        public const int QueueCover = 900;        // a manager who holds the review puts the team on the queue while its cover is under this, thousandths
+
+        /// <summary>The desk sessions' ids, saved in each session's record: never renamed.</summary>
+        public const string QueueSession = "tech_support_queue", TalksSession = "tech_support_talks";
 
         // Satisfaction
         public const int SatStep = 40;            // thousandths a day it moves towards where the service puts it
@@ -52,13 +58,14 @@ namespace RealLifeOverhaul.Tech
         // Outside clients
         public const int OfferChance = 70;        // per mille a day that a support company with a team is asked for a contract, at a name of 500
         public const int OfferNameLift = 80;      // ...more at a name of 1000 (scaled by the name above 500)
+        public const int OfferChanceLeast = 10;   // ...and never under this, whatever the name
         public const int OfferDays = 7;           // an offer waits this long
         public const int OffersMost = 3;          // offers open at a firm at once
         public const int ContractsMost = 12;      // contracts at work at one firm
         public const int RecordsMost = 48;        // contract records kept at a firm, the ended ones too
         public const int RivalShare = 400;        // per mille of the rivals' products that buy support from outside at all (fixed by their number, never saved)
         public const int RivalLeast = 300;        // customers a rival's product needs before it buys support from outside
-        public const int RivalWindow = 14;        // days of every 120 a rival product shops for a provider, staggered by its number
+        public const int RivalWindow = 14;        // days of every cycle (WindowCycle) a client shops for a provider, staggered by its number
         public const int OutsidePremium = 1250;   // thousandths: an outside client pays this much over what a firm of the player's is billed for the same tickets
         public const int TermsKinds = 3;          // terms to choose at the table
         public static readonly int[] TermMonths = { 6, 12, 24 };
@@ -77,6 +84,20 @@ namespace RealLifeOverhaul.Tech
         public const int Cover = 1000;
         public const int OwnRepeat = 90;          // days a client that left or ended does not ask the same firm again
         public const int WindowCycle = 120;       // days of a client's shopping cycle
+
+        // The other providers: the city's companies that run customer support as a service. A client that is not with a firm of the player's is with one of them.
+        /// <summary>Their places in HiringCatalogue.RivalFirms: the four companies that take on managed work and make no product of their own (CompetitorRules.CompanySupports says the same).</summary>
+        public static readonly int[] RivalProviders = { 1, 7, 10, 11 };
+
+        /// <summary>The share of a client's tickets each of them answers, thousandths, in the same order: the service a client gets while it is with them.</summary>
+        public static readonly int[] RivalCover = { 990, 950, 970, 930 };
+
+        public const int RivalChurnLeast = 900;   // the least and the most that bought support makes of a rival product's churn, thousandths of what it was
+        public const int RivalChurnMost = 1150;
+
+        // Telling
+        public const int ProductShort = 600;      // a handed product's cover under this is told once...
+        public const int ProductFine = 900;       // ...and again only after it was back at this
 
         public const int SegmentConsumers = 0, SegmentBusinesses = 1, SegmentCompanies = 2;
     }

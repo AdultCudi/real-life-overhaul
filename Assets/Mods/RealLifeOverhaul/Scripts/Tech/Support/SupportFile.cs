@@ -20,11 +20,14 @@ namespace RealLifeOverhaul.Tech
         public bool Only;                         // no new features: its makers are free for other work
         public int Sat = SupportCatalogue.SatStart;   // how pleased its customers are, thousandths
         public int Since;                         // the day the hand-over, the level or the support-only began
-        public int Cover = 1000;                  // yesterday's cover (never saved)
-        public bool Told;                         // the notice of its cover falling short has been given (not saved)
+        public int Cover = 1000;                  // the share of its tickets answered on the last day worked, thousandths
+        public bool Told;                         // the notice of its cover falling short has been given, until it is fine again
     }
 
-    /// <summary>A support company's own settings: who it answers first and what the team was put on at the desk. Place is the firm's building.</summary>
+    /// <summary>
+    /// A support company's own settings and its billing within the group: who it answers first, what the team was put on at the desk, and what it billed the player's own firms in the last
+    /// thirty days. That billing is no takings (the group sold nothing by it), so it is kept here for the firm's page and never in the firm's revenue. Place is the firm's building.
+    /// </summary>
     public sealed class SupportDesk
     {
         public string Place = string.Empty;
@@ -32,6 +35,8 @@ namespace RealLifeOverhaul.Tech
         public int Mode;                          // 0 steady, 1 on the queue, 2 on root causes
         public int ModeUntil;                     // the last day of the mode
         public int Reviewed = -1000;              // the day of the last review at the desk
+        public long In30;                         // billed to the player's own firms in the last thirty days, cents at each day's prices
+        public readonly long[] InDays = new long[FirmsCatalogue.MonthDays];   // ...by day, the ring In30 is the sum of
     }
 
     /// <summary>An outside client's support contract, offered to a support company or at work.</summary>
@@ -56,8 +61,8 @@ namespace RealLifeOverhaul.Tech
         public int LastBill;                      // the day of the last bill
         public int Missed;                        // days in a row its cover fell under what its level asks
         public int Told;                          // bits of the notices given
-        public int LostTo = -1;                   // the rival provider an offer lapsed to (an index of SupportCatalogue's names), or -1
-        public int Cover = 1000;                  // yesterday's cover (never saved)
+        public int LostTo = -1;                   // the provider the client is with instead, once its offer lapsed or was turned down (an index of SupportCatalogue.RivalProviders), or -1
+        public int Cover = 1000;                  // the share of its tickets answered on the last day worked, thousandths
         public long Earned;                       // all it has paid, cents (for its page)
 
         public const int ToldShort = 1, ToldEnd = 2;

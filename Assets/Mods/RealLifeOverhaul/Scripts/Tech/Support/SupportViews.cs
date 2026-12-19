@@ -6,7 +6,8 @@ namespace RealLifeOverhaul.Tech
     /// <summary>What a button or a step of the support cards asks the director to do (<c>TechDirector.SupportAct</c>).</summary>
     public static class SupportActs
     {
-        public const int PickProvider = 1, Level = 2, Hand = 3, Back = 4, Only = 5, Policy = 6, PickOffer = 7, Term = 8, Sign = 9, Decline = 10, PickRunning = 11, End = 12, OfferLevel = 13;
+        public const int PickProvider = 1, Level = 2, Hand = 3, Back = 4, Only = 5, Policy = 6, PickOffer = 7, Term = 8, Sign = 9, Decline = 10, PickRunning = 11, End = 12, Mode = 13,
+            Desk = 14, Roles = 15, OfferLevel = 16;
     }
 
     /// <summary>A step of a support card (a choice among a few, one at a time): its label and value as words, and the argument each side asks for.</summary>

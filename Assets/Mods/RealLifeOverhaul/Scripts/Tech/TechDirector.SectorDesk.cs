@@ -517,7 +517,7 @@ namespace RealLifeOverhaul.Tech
                     s.ReadyId = p.Id;
                 }
                 s.Customers += SectorRules.Have(p);
-                s.SupportNeeded += FirmsRules.SupportNeeded(p);
+                s.SupportNeeded += SupportNeed(p);   // none for a product a support company answers (Tech/Support)
             }
             for (int i = 0; i < _firmsFile.Contracts.Count; i++)
             {

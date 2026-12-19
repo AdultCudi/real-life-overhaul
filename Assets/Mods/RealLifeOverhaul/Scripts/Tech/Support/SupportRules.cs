@@ -20,7 +20,9 @@ namespace RealLifeOverhaul.Tech
         public struct Bill { public int Contract; public string Place; public long Cents; }
         public struct Note { public int Kind; public int Contract; public int Product; public string Place; public long Cents; }
 
-        public const int NoteEnded = 1, NoteLost = 2, NoteShort = 3, NoteBill = 4, NoteBackToOwn = 5, NoteProviderGone = 6;
+        /// <summary>A contract ran its term; a client left for bad service; a contract's cover runs under its level; a client asks for a contract; a handed product's tickets go unanswered;
+        /// a rival's product under contract is no longer sold.</summary>
+        public const int NoteEnded = 1, NoteLost = 2, NoteShort = 3, NoteOffer = 4, NoteProductShort = 5, NoteGone = 6;
 
         public readonly Dictionary<string, SupportPool> Pools = new Dictionary<string, SupportPool>(8, StringComparer.Ordinal);
         public readonly Dictionary<int, Handled> Handled = new Dictionary<int, Handled>(16);
@@ -56,6 +58,13 @@ namespace RealLifeOverhaul.Tech
             }
             return p;
         }
+
+        /// <summary>Nothing worked out: as before the first day (a save loaded, the part stopped).</summary>
+        public void Reset()
+        {
+            Begin(-1);
+            Pools.Clear();
+        }
     }
 
     /// <summary>
@@ -73,6 +82,18 @@ namespace RealLifeOverhaul.Tech
             int covered = Math.Min(c.Agents, c.Leads * SupportCatalogue.AgentsPerLead);
             long milli = ((long)c.Agents * 1000 + (long)covered * SupportCatalogue.LeadLift) * FirmsCatalogue.TicketsPerPerson;
             return queue ? milli * (1000 + SupportCatalogue.QueueBoost) / 1000 : milli;
+        }
+
+        /// <summary>
+        /// What a manager who holds the queue review puts the team on for the week: the queue while tickets go unanswered, root causes while it keeps up and has engineers, steady otherwise.
+        /// </summary>
+        public static int ModeFor(SupportPool pool, in Crew c)
+        {
+            if (pool != null && pool.Demand > 0 && pool.Cover < SupportCatalogue.QueueCover)
+            {
+                return SupportCatalogue.ModeQueue;
+            }
+            return c.Fixers > 0 && pool != null && pool.Demand > 0 ? SupportCatalogue.ModeRoots : SupportCatalogue.ModeSteady;
         }
 
         /// <summary>The share of tickets the support engineers take out for good by fixing what raised them, thousandths.</summary>
@@ -96,6 +117,16 @@ namespace RealLifeOverhaul.Tech
             }
             return customers * (level == SupportCatalogue.Premium ? 2000 : 1000) / per;
         }
+
+        /// <summary>The agents whose whole days a load of answers takes, in tenths of a person and rounded up (before a team lead's coaching): for a page.</summary>
+        public static long AgentTenths(long demandMilli)
+        {
+            long day = FirmsCatalogue.TicketsPerPerson * 1000L;
+            return demandMilli <= 0 ? 0 : (demandMilli * 10 + day - 1) / day;
+        }
+
+        /// <summary>The account managers a product asks for at a level, in tenths of a person and rounded up: for a page.</summary>
+        public static long ManagerTenths(long customers, int segment, int level) => (ManagersAsked(customers, segment, level) + 99) / 100;
 
         // ---------------------------------------------------------------- sharing the answers out
 
@@ -296,18 +327,52 @@ namespace RealLifeOverhaul.Tech
         // ---------------------------------------------------------------- the day
 
         /// <summary>
-        /// A day of the support companies: each provider's team shares its answers out between the products handed to it (or levelled at its maker) and the outside contracts it holds, customers'
-        /// satisfaction moves, and what is billed and earned is listed in <paramref name="into"/> for the director to book. Contracts end, are lost or are billed; the day's notes say so.
+        /// A whole day of the support companies, before the firms sell: contracts whose product is gone end, offers lapse and are made, every pool is shared out (<see cref="Run"/>), and the
+        /// rivals' products take what their own support does to them. What is billed, earned and told is listed in <paramref name="into"/> for the director to book and say.
+        /// <paramref name="world"/> is the rivals' file, null with their side off.
         /// </summary>
-        public static void Run(SupportFile f, FirmsFile ff, IReadOnlyList<SupportProvider> providers, int day, SupportDay into)
+        public static void Day(SupportFile f, FirmsFile ff, SectorFile world, IReadOnlyList<SupportProvider> providers, int day, SupportDay into)
         {
             into.Begin(day);
+            Gone(f, world, day, into);
+            Offers(f, world, providers, day, into);
+            Run(f, ff, providers, day, into, false);
+            Rivals(f, world, day);
+            f.LastDay = day;
+        }
+
+        /// <summary>
+        /// The pools as they stand now with nothing moved, billed, counted or told: what the pages show between a load and the first day after it. Satisfaction, the contracts' days and the
+        /// money are left as they are.
+        /// </summary>
+        public static void Preview(SupportFile f, FirmsFile ff, IReadOnlyList<SupportProvider> providers, int day, SupportDay into)
+        {
+            into.Begin(day);
+            Run(f, ff, providers, day, into, true);
+        }
+
+        /// <summary>A day's billing within the group rolled into a support company's last thirty days (its page's figure, never takings).</summary>
+        public static void RollIn(SupportDesk d, int day, long cents)
+        {
+            int slot = ((day % FirmsCatalogue.MonthDays) + FirmsCatalogue.MonthDays) % FirmsCatalogue.MonthDays;
+            long billed = Math.Max(0L, cents);
+            d.In30 += billed - d.InDays[slot];
+            d.InDays[slot] = billed;
+        }
+
+        /// <summary>
+        /// Each provider's team shares its answers out between the products handed to it (or levelled at its maker) and the outside contracts it holds, customers' satisfaction moves, and what
+        /// is billed and earned is listed in <paramref name="into"/> for the director to book. Contracts end, are lost or are billed; the day's notes say so. With <paramref name="dry"/> only
+        /// the pools and the covers are worked out (<see cref="Preview"/>). <paramref name="into"/> was begun for the day by the caller.
+        /// </summary>
+        public static void Run(SupportFile f, FirmsFile ff, IReadOnlyList<SupportProvider> providers, int day, SupportDay into, bool dry)
+        {
             for (int pi = 0; pi < providers.Count; pi++)
             {
                 SupportProvider pv = providers[pi];
                 SupportDesk desk = f.DeskAt(pv.Place, false);
                 bool boosted = desk != null && day <= desk.ModeUntil;
-                bool queue = boosted && desk.Mode == 1, roots = boosted && desk.Mode == 2;
+                bool queue = boosted && desk.Mode == SupportCatalogue.ModeQueue, roots = boosted && desk.Mode == SupportCatalogue.ModeRoots;
                 int policy = desk != null ? desk.Policy : SupportCatalogue.PolicyType;
                 SupportPool pool = into.PoolOf(pv.Place);
                 pool.Clear();
@@ -385,49 +450,65 @@ namespace RealLifeOverhaul.Tech
                     SupportItem it = into.Items[i];
                     if (it.Kind == 0)
                     {
-                        Product(f, ff, pv, pool, it, into.ItemRec[i], cut, day, into);
+                        Product(f, ff, pv, pool, it, into.ItemRec[i], cut, into, dry);
                     }
                     else
                     {
-                        Contract(f, pv, pool, it, into.ItemRec[i], day, into);
+                        Contract(f, pool, it, into.ItemRec[i], day, into, dry);
                     }
                 }
             }
         }
 
-        // One product's day at its provider: its cover and satisfaction, what the maker is billed and what its customers are charged.
-        private static void Product(SupportFile f, FirmsFile ff, SupportProvider pv, SupportPool pool, SupportItem it, int recAt, int cut, int day, SupportDay into)
+        // One product's day at its provider: its cover and satisfaction, what the maker is billed and what its customers are charged. Dry: the cover and the pool's figures only.
+        private static void Product(SupportFile f, FirmsFile ff, SupportProvider pv, SupportPool pool, SupportItem it, int recAt, int cut, SupportDay into, bool dry)
         {
             SupportRec r = f.Recs[recAt];
             Product p = ff.ProductOf(it.Id);
-            int aim = Aim(r.Level, it.Cover, pool.AccountCover, p.Segment);
-            r.Sat = Step(r.Sat, aim);
+            if (!dry)
+            {
+                r.Sat = Step(r.Sat, Aim(r.Level, it.Cover, pool.AccountCover, p.Segment));
+            }
             r.Cover = it.Cover;
             into.Handled[p.Id] = new Handled { Active = true, Only = r.Only, Level = r.Level, Cover = it.Cover, Sat = r.Sat };
-            if (pv.Support)
+            long bill = pv.Support ? BillDay(FirmsRules.TicketsMilli(p), cut, it.Cover, r.Level, p.Segment, p.Users) : 0;
+            pool.FeesIn += bill;
+            if (dry)
             {
-                long bill = BillDay(FirmsRules.TicketsMilli(p), cut, it.Cover, r.Level, p.Segment, p.Users);
-                if (bill > 0)
-                {
-                    into.Fees.Add(new SupportDay.Fee { Product = p.Id, Maker = p.Place, Provider = pv.Place, Cents = bill });
-                    pool.FeesIn += bill;
-                }
+                return;
+            }
+            if (bill > 0)
+            {
+                into.Fees.Add(new SupportDay.Fee { Product = p.Id, Maker = p.Place, Provider = pv.Place, Cents = bill });
             }
             long charge = ChargeDay(p, r.Level);
             if (charge > 0)
             {
                 into.Charges.Add(new SupportDay.Charge { Product = p.Id, Maker = p.Place, Cents = charge });
             }
+            if (it.Cover < SupportCatalogue.ProductShort && !r.Told)
+            {
+                r.Told = true;   // told once, until the cover was fine again
+                into.Notes.Add(new SupportDay.Note { Kind = SupportDay.NoteProductShort, Product = p.Id, Place = pv.Place });
+            }
+            else if (it.Cover >= SupportCatalogue.ProductFine)
+            {
+                r.Told = false;
+            }
         }
 
-        // A contract's day: the cover it got, what that earned, a missed service level counted, and the bill, the end or the loss.
-        private static void Contract(SupportFile f, SupportProvider pv, SupportPool pool, SupportItem it, int at, int day, SupportDay into)
+        // A contract's day: the cover it got, what that earned, a missed service level counted, and the bill, the end or the loss. Dry: the cover and the pool's figures only.
+        private static void Contract(SupportFile f, SupportPool pool, SupportItem it, int at, int day, SupportDay into, bool dry)
         {
             SupportContract c = f.Contracts[at];
             c.Cover = it.Cover;
             long earned = c.Fee / FirmsCatalogue.MonthDays * it.Cover / 1000;
-            c.Owed += earned;
             pool.OutsideIn += earned;
+            if (dry)
+            {
+                return;
+            }
+            c.Owed += earned;
             if (it.Cover < SupportCatalogue.ServiceFloor[c.Level])
             {
                 c.Missed++;
