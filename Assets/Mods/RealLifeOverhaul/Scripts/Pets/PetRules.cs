@@ -68,7 +68,7 @@ namespace RealLifeOverhaul.Pets
         public const int OffersShelter = 3, OffersShop = 4;
 
         // The remarks made once.
-        public const int ToldPartner = 1, ToldKids = 2, ToldRoommates = 4, ToldLandlord = 8, ToldWalk = 16, ToldVet = 32, ToldOld = 64, ToldShow = 128;
+        public const int ToldPartner = 1, ToldKids = 2, ToldRoommates = 4, ToldWalk = 16, ToldVet = 32;
 
         // Who may feed and walk the pets beside the player (the save's Helpers; the same bits say who is at home).
         public const int HelpPartner = 1, HelpStaff = 2, HelpMate = 4, HelpChild = 8, HelpAll = 15;
@@ -406,7 +406,7 @@ namespace RealLifeOverhaul.Pets
             p.Metres = (int)Math.Min(int.MaxValue / 2, (long)p.Metres + part);
         }
 
-        /// <summary>Whether a stop of the dog's falls after so many walked seconds, by a draw of the save's own.</summary>
+        /// <summary>Whether the n-th place it could stop at is a stop, by a draw of the save's own.</summary>
         public static bool Stop(int seed, int petId, int n) => Roll(seed, petId, 41, n, 100) < 70;
 
         /// <summary>Which of the walk's sights is told, of so many lines.</summary>
@@ -415,14 +415,15 @@ namespace RealLifeOverhaul.Pets
         /// <summary>Whether a chance of meeting another owner is a meeting.</summary>
         public static bool Meet(int seed, int petId, int day, int n) => Roll(seed, petId, 42 + n, day, 100) < PetCatalogue.MeetChance;
 
-        /// <summary>Which of the other owner's dogs it is (a kind of dog) and which of the owners' lines is said.</summary>
-        public static int MeetKind(int seed, int petId, int day, int n) => Roll(seed, petId, 52 + n, day, 3);
-
+        /// <summary>Which of the owners' lines is said.</summary>
         public static int MeetLine(int seed, int petId, int day, int n, int lines) => Roll(seed, petId, 62 + n, day, lines);
 
         // ---- the day
 
-        /// <summary>One game day for a pet: its health, an illness, its age, its bond. The draw is the save's own; <paramref name="ageless"/> is the whole feature's option, which also stops an illness ending a life.</summary>
+        /// <summary>
+        /// One game day for a pet: its health, an illness, its age, its bond. The draw is the save's own; <paramref name="ageless"/> is the whole feature's option, which also
+        /// stops an illness ending a life.
+        /// </summary>
         public static PetDay Day(PetRecord p, int day, int daysPerYear, int seed, bool ageless)
         {
             PetDay events = PetDay.None;
@@ -560,7 +561,7 @@ namespace RealLifeOverhaul.Pets
             return each * (pets - old) + each * PetCatalogue.PlanOldPercent / 100 * old;
         }
 
-        /// <summary>What a policy pays of a bill (whole money): over its excess, its share, within what is left of the year's cap; nothing while it waits or for a thing that began before it.</summary>
+        /// <summary>What a policy pays of a bill (whole money): over its excess, its share, within what is left of the year's cap; nothing while it waits or for what began before it.</summary>
         public static int Claim(int plan, int bill, int paidThisYear, int sinceDay, int illSince, int today, bool cureBill)
         {
             if (plan <= 0 || plan > PetCatalogue.PlanFull || bill <= 0 || today < sinceDay + PetCatalogue.PlanWait)
@@ -749,10 +750,6 @@ namespace RealLifeOverhaul.Pets
             s.Pets.Add(p);
             return p;
         }
-
-        // ---- supplies
-
-        public static int MealCost(PetRecord p) => Math.Max(1, p.Def.Food10 / 10);
 
         // ---- the show
 

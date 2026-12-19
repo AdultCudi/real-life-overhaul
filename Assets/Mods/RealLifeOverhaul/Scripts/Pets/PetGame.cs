@@ -131,9 +131,7 @@ namespace RealLifeOverhaul.Pets
             return (int)Math.Max(0L, Math.Min(int.MaxValue / 4, (long)(today * PriceRules.Start / level)));
         }
 
-        public static Vector3 PlayerPos => PlayerHelper.GetPosition();
-
-        public static bool OnFootOutside => !BuildingManager.IsInsideBuilding && !PlayerHelper.IsUsingVehicle && PlayerHelper.PlayerController != null && PlayerHelper.PlayerController.Character != null;
+        public static bool OnFootOutside => !BuildingManager.IsInsideBuilding && !PlayerHelper.IsUsingVehicle && PlayerBody != null;
 
         public static Transform PlayerBody => PlayerHelper.PlayerController != null && PlayerHelper.PlayerController.Character != null ? PlayerHelper.PlayerController.Character.transform : null;
 

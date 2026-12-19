@@ -5,7 +5,10 @@ using UI.Notification;
 
 namespace RealLifeOverhaul.Pets
 {
-    /// <summary>The pets' words: every line the pages, the panels and the notices show, through the mod's one way of filling a text. Money is always the start's figure with today's prices on it.</summary>
+    /// <summary>
+    /// The pets' words: every line the pages, the panels and the notices show, through the mod's one way of filling a text. Money is always the start's figure with today's
+    /// prices on it.
+    /// </summary>
     public static class PetText
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -21,19 +24,13 @@ namespace RealLifeOverhaul.Pets
 
         public static string KindName(int kind) => T("reallife_pet_kind_" + PetCatalogue.Kind(kind).Id);
 
-        public static string SpeciesName(PetSpecies s) => T("reallife_pet_species_" + (int)s);
-
         public static string TraitName(int trait) => T("reallife_pet_trait_" + PetCatalogue.Traits[trait].Id);
 
         public static string MoodName(int tier) => T("reallife_pet_mood_" + tier);
 
-        public static string StageName(int stage) => T("reallife_pet_stage_" + stage);
-
         public static string BondName(int level) => T("reallife_pet_bond_" + level);
 
         public static string IllName(int ill) => T("reallife_pet_ill_" + ill);
-
-        public static string ActName(PetAct act) => T("reallife_pet_button_" + act.ToString().ToLowerInvariant());
 
         public static string ResultKey(PetResult r) => "reallife_pet_result_" + r.ToString().ToLowerInvariant();
 

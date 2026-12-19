@@ -36,9 +36,7 @@ namespace RealLifeOverhaul.Pets
         Tired = 6,
         CannotTrain = 7,
         Ill = 8,
-        Gone = 9,
-        Resting = 10,
-        NoWalk = 11
+        NoWalk = 9
     }
 
     /// <summary>The ways the vet's table can go: a clear check, a jab, a cure.</summary>
@@ -87,24 +85,33 @@ namespace RealLifeOverhaul.Pets
 
         public static readonly PetKindDef[] Kinds =
         {
-            new PetKindDef { Id = "retriever", Species = PetSpecies.Dog, Rig = "dog_retriever", Model = "pet_dog_retriever", Shelter = 140, Shop = 850, LifeMin = 11, LifeMax = 14, Food = 30, Fun = 26, Coat = 5, Mess = 14,
-                VetFee = 70, JabFee = 45, Plain = 0xEDBC66, Food10 = 70, Speed = 1.6f, Size = 0.55f },
-            new PetKindDef { Id = "terrier", Species = PetSpecies.Dog, Rig = "dog_terrier", Model = "pet_dog_terrier", Shelter = 110, Shop = 700, LifeMin = 13, LifeMax = 16, Food = 24, Fun = 30, Coat = 4, Mess = 11,
-                VetFee = 60, JabFee = 40, Plain = 0xF7F2E6, Food10 = 45, Speed = 1.5f, Size = 0.32f },
-            new PetKindDef { Id = "shepherd", Species = PetSpecies.Dog, Rig = "dog_shepherd", Model = "pet_dog_shepherd", Shelter = 150, Shop = 900, LifeMin = 10, LifeMax = 13, Food = 32, Fun = 26, Coat = 6, Mess = 15,
-                VetFee = 75, JabFee = 45, Plain = 0xCC9457, Food10 = 80, Speed = 1.7f, Size = 0.58f },
-            new PetKindDef { Id = "ginger", Species = PetSpecies.Cat, Rig = "cat", Model = "pet_cat_ginger", Shelter = 90, Shop = 450, LifeMin = 13, LifeMax = 17, Food = 22, Fun = 16, Coat = 4, Mess = 9,
-                VetFee = 55, JabFee = 40, Plain = 0xE68C40, Food10 = 35, Speed = 1.3f, Size = 0.28f },
-            new PetKindDef { Id = "tabby", Species = PetSpecies.Cat, Rig = "cat", Model = "pet_cat_tabby", Shelter = 80, Shop = 520, LifeMin = 13, LifeMax = 17, Food = 22, Fun = 16, Coat = 4, Mess = 9,
-                VetFee = 55, JabFee = 40, Plain = 0x99999E, Food10 = 35, Speed = 1.3f, Size = 0.28f },
-            new PetKindDef { Id = "black", Species = PetSpecies.Cat, Rig = "cat", Model = "pet_cat_black", Shelter = 70, Shop = 400, LifeMin = 13, LifeMax = 17, Food = 22, Fun = 16, Coat = 4, Mess = 9,
-                VetFee = 55, JabFee = 40, Plain = 0x212124, Food10 = 35, Speed = 1.3f, Size = 0.28f },
-            new PetKindDef { Id = "hamster", Species = PetSpecies.Hamster, Rig = "hamster", Model = "pet_hamster", Shelter = 15, Shop = 30, LifeMin = 2, LifeMax = 3, Food = 16, Fun = 14, Coat = 1, Mess = 8,
-                VetFee = 25, JabFee = 0, Plain = 0xDB9E4D, Food10 = 8, Speed = 0.3f, Size = 0.10f },
-            new PetKindDef { Id = "budgie", Species = PetSpecies.Bird, Rig = "budgie", Model = "pet_budgie", Shelter = 20, Shop = 45, LifeMin = 6, LifeMax = 9, Food = 20, Fun = 16, Coat = 1, Mess = 9,
-                VetFee = 35, JabFee = 0, Plain = 0x5CBF33, Food10 = 10, Speed = 0.3f, Size = 0.18f },
-            new PetKindDef { Id = "parrot", Species = PetSpecies.Bird, Rig = "parrot", Model = "pet_parrot", Shelter = 0, Shop = 650, LifeMin = 25, LifeMax = 35, Food = 22, Fun = 20, Coat = 1, Mess = 11,
-                VetFee = 50, JabFee = 0, Plain = 0xC92424, Food10 = 25, Speed = 0.3f, Size = 0.34f }
+            new PetKindDef { Id = "retriever", Species = PetSpecies.Dog, Rig = "dog_retriever", Model = "pet_dog_retriever", Shelter = 140, Shop = 850,
+                LifeMin = 11, LifeMax = 14, Food = 30, Fun = 26, Coat = 5, Mess = 14, VetFee = 70, JabFee = 45,
+                Plain = 0xEDBC66, Food10 = 70, Speed = 1.6f, Size = 0.55f },
+            new PetKindDef { Id = "terrier", Species = PetSpecies.Dog, Rig = "dog_terrier", Model = "pet_dog_terrier", Shelter = 110, Shop = 700,
+                LifeMin = 13, LifeMax = 16, Food = 24, Fun = 30, Coat = 4, Mess = 11, VetFee = 60, JabFee = 40,
+                Plain = 0xF7F2E6, Food10 = 45, Speed = 1.5f, Size = 0.32f },
+            new PetKindDef { Id = "shepherd", Species = PetSpecies.Dog, Rig = "dog_shepherd", Model = "pet_dog_shepherd", Shelter = 150, Shop = 900,
+                LifeMin = 10, LifeMax = 13, Food = 32, Fun = 26, Coat = 6, Mess = 15, VetFee = 75, JabFee = 45,
+                Plain = 0xCC9457, Food10 = 80, Speed = 1.7f, Size = 0.58f },
+            new PetKindDef { Id = "ginger", Species = PetSpecies.Cat, Rig = "cat", Model = "pet_cat_ginger", Shelter = 90, Shop = 450,
+                LifeMin = 13, LifeMax = 17, Food = 22, Fun = 16, Coat = 4, Mess = 9, VetFee = 55, JabFee = 40,
+                Plain = 0xE68C40, Food10 = 35, Speed = 1.3f, Size = 0.28f },
+            new PetKindDef { Id = "tabby", Species = PetSpecies.Cat, Rig = "cat", Model = "pet_cat_tabby", Shelter = 80, Shop = 520,
+                LifeMin = 13, LifeMax = 17, Food = 22, Fun = 16, Coat = 4, Mess = 9, VetFee = 55, JabFee = 40,
+                Plain = 0x99999E, Food10 = 35, Speed = 1.3f, Size = 0.28f },
+            new PetKindDef { Id = "black", Species = PetSpecies.Cat, Rig = "cat", Model = "pet_cat_black", Shelter = 70, Shop = 400,
+                LifeMin = 13, LifeMax = 17, Food = 22, Fun = 16, Coat = 4, Mess = 9, VetFee = 55, JabFee = 40,
+                Plain = 0x212124, Food10 = 35, Speed = 1.3f, Size = 0.28f },
+            new PetKindDef { Id = "hamster", Species = PetSpecies.Hamster, Rig = "hamster", Model = "pet_hamster", Shelter = 15, Shop = 30,
+                LifeMin = 2, LifeMax = 3, Food = 16, Fun = 14, Coat = 1, Mess = 8, VetFee = 25, JabFee = 0,
+                Plain = 0xDB9E4D, Food10 = 8, Speed = 0.3f, Size = 0.10f },
+            new PetKindDef { Id = "budgie", Species = PetSpecies.Bird, Rig = "budgie", Model = "pet_budgie", Shelter = 20, Shop = 45,
+                LifeMin = 6, LifeMax = 9, Food = 20, Fun = 16, Coat = 1, Mess = 9, VetFee = 35, JabFee = 0,
+                Plain = 0x5CBF33, Food10 = 10, Speed = 0.3f, Size = 0.18f },
+            new PetKindDef { Id = "parrot", Species = PetSpecies.Bird, Rig = "parrot", Model = "pet_parrot", Shelter = 0, Shop = 650,
+                LifeMin = 25, LifeMax = 35, Food = 22, Fun = 20, Coat = 1, Mess = 11, VetFee = 50, JabFee = 0,
+                Plain = 0xC92424, Food10 = 25, Speed = 0.3f, Size = 0.34f }
         };
 
         // ---- the traits (per mille: 1000 is as an ordinary pet)
@@ -182,7 +189,6 @@ namespace RealLifeOverhaul.Pets
         public const int IllGraveDays = 9;             // days ill in all before a serious illness may end its life, unless it never dies of illness
         public const int IllHealth = 5;                // a day ill, health falls so much more
         public const int CheckDays = 1;                // years between the vet's checks (the year of the game)
-        public const int CheckDueDays = 7;             // days before the check is due that the app says so
         public const int GraceDays = 14;               // days past a check's year before it counts as overdue for the illness chance
 
         // ---- the vet (the start's prices; the fee of each kind is in its row)
@@ -204,11 +210,10 @@ namespace RealLifeOverhaul.Pets
         // ---- walks
 
         public const int WalkMetres = 250;             // a full walk, as the pushchair walk is
-        public const int WalkLeast = 60;               // metres before the walk may be ended by the key
         public const int WalkPart = 100;               // metres from which a short walk is still a walk
-        public const int StopEvery = 34;               // seconds of walking between the dog's stops, about
+        public const int StopEvery = 34;               // metres of walking between the dog's stops
         public const int StopFor = 5;                  // seconds it stands sniffing
-        public const int MeetEvery = 120;              // seconds of walking between the chances of meeting another owner
+        public const int MeetEvery = 120;              // metres of walking between the chances of meeting another owner
         public const int MeetChance = 55;              // per cent that a chance is a meeting
         public const int WalkMessCuts = 100;           // per cent of a dog's mess a full walk takes away
         public const int WalkCityMost = 2;             // dogs walked by the city's people at once, near the player: a pool
@@ -255,7 +260,6 @@ namespace RealLifeOverhaul.Pets
 
         // ---- the rivals
 
-        public const int RivalsWithShops = 2;          // of the three tycoons, so many sell pet goods, the one who does not drawn from the save's seed
         public const int RivalRingDogs = 3;            // the first dogs of a show's ring are the tycoons' own, one each while they are in business
 
         // ---- the city's people and the family

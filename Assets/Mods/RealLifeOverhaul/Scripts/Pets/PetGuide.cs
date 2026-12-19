@@ -25,7 +25,6 @@ namespace RealLifeOverhaul.Pets
                     "reallife_pet_test_btn_walker", "reallife_pet_test_btn_customer", "reallife_pet_test_btn_back")
                 .Fact("pets_most", () => PetCatalogue.MostPets.ToString(Inv))
                 .Fact("pets_walk", () => PetCatalogue.WalkMetres.ToString(Inv))
-                .Fact("pets_walk_least", () => PetCatalogue.WalkLeast.ToString(Inv))
                 .Fact("pets_bag_meals", () => PetCatalogue.MealsPerBag.ToString(Inv))
                 .Fact("pets_bag", () => Money(PetCatalogue.BagPrice))
                 .Fact("pets_bag_door", () => Money(PetCatalogue.BagPrice + PetCatalogue.BagDeliveryFee))
