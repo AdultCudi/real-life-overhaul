@@ -20,6 +20,25 @@ namespace RealLifeOverhaul.Tech
 
         private static string FocusName(int focus, IStudioFormat fmt) => fmt.Text("reallife_tech_focus_" + ((Focus)focus).ToString().ToLowerInvariant());
 
+        /// <summary>
+        /// The number a plan is for, as a choice: first as things are (<paramref name="nowKey"/>, <paramref name="wanted"/> 0), then every step. The pages draw it as a slider or a stepper and
+        /// let a number be typed, in a box with the words of <paramref name="typeKey"/>. A product's plan and a support company's have it alike.
+        /// </summary>
+        public static ViewChoice WantChoice(string labelKey, string nowKey, string typeKey, long wanted, IStudioFormat fmt)
+        {
+            var c = new ViewChoice { LabelKey = labelKey, TypeKey = typeKey, Act = StudioAct.Want, Picked = wanted <= 0 ? 0 : PlanRules.ChoiceOf((int)wanted), Slider = true };
+            c.Options.Add(fmt.Text(nowKey));
+            for (int i = 0; i < PlanRules.Steps.Length; i++)
+            {
+                c.Options.Add(fmt.Whole(PlanRules.Steps[i]));
+            }
+            if (wanted > 0 && PlanRules.WantAt(c.Picked) != wanted)
+            {
+                c.Options[c.Picked] = fmt.Whole(wanted);   // a typed number between two steps: its choice shows the figure kept, not the step it stands nearest
+            }
+            return c;
+        }
+
         /// <summary>The most things (lines and choices) a studio's plan holds: a section of a studio screen holds no more, and a plan is one section.</summary>
         public const int StudioMost = 8;
 
@@ -47,17 +66,7 @@ namespace RealLifeOverhaul.Tech
             }
             if (withChoice)
             {
-                var c = new ViewChoice { LabelKey = P + "label_wanted", Act = StudioAct.Want, Picked = r.AsTeam ? 0 : PlanRules.ChoiceOf((int)r.Wanted), Slider = true };
-                c.Options.Add(fmt.Text(P + "want_team"));
-                for (int i = 0; i < PlanRules.Steps.Length; i++)
-                {
-                    c.Options.Add(fmt.Whole(PlanRules.Steps[i]));
-                }
-                if (!r.AsTeam && PlanRules.WantAt(c.Picked) != r.Wanted)
-                {
-                    c.Options[c.Picked] = fmt.Whole(r.Wanted);   // a typed pace between two steps: its choice shows the figure kept, not the step it stands nearest
-                }
-                sec.Choices.Add(c);
+                sec.Choices.Add(WantChoice(P + "label_wanted", P + "want_team", P + "type_placeholder", r.AsTeam ? 0 : r.Wanted, fmt));
             }
             for (int i = 0; i < PlanCraft.Count; i++)
             {

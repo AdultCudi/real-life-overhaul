@@ -42,7 +42,8 @@ namespace RealLifeOverhaul.Tech
             new[] { TalentCatalogue.Programmer, TalentCatalogue.CustomerService },
             new[] { TalentCatalogue.Programmer, TalentCatalogue.CustomerService },
             new[] { TalentCatalogue.Programmer },          // the game's web development agency
-            new[] { TalentCatalogue.GraphicDesigner }      // the game's graphic designer
+            new[] { TalentCatalogue.GraphicDesigner },     // the game's graphic designer
+            new[] { TalentCatalogue.CustomerService, TalentCatalogue.Programmer }   // a support company: its agents, leads and account managers, and its engineers
         };
 
         /// <summary>The game skills a firm of a kind (<see cref="FirmKind"/>) is hired under. Empty for a kind this does not know.</summary>

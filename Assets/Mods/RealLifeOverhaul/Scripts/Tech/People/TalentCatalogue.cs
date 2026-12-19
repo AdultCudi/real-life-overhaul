@@ -138,14 +138,17 @@ namespace RealLifeOverhaul.Tech
             new RoleDef(33, "data_protection_officer", Family.Security, string.Empty, Law, SecurityOps, 1100, Mid, Principal, true, true),
             new RoleDef(34, "research_scientist", Family.Data, Programmer, Learning, Statistics, 1350, Mid, Principal, true, true),
             new RoleDef(35, "data_centre_technician", Family.Infrastructure, string.Empty, Troubleshooting, Networking, 700, Junior, Senior, false, true),
-            new RoleDef(36, "chief_executive", Family.Corporate, string.Empty, Leadership, Delivery, 2600, Staff, Principal, true, true)
+            new RoleDef(36, "chief_executive", Family.Corporate, string.Empty, Leadership, Delivery, 2600, Staff, Principal, true, true),
+            new RoleDef(37, "support_agent", Family.Support, CustomerService, Troubleshooting, Relationships, 650, Junior, Senior, false, true),
+            new RoleDef(38, "support_team_lead", Family.Support, CustomerService, Leadership, Relationships, 950, Mid, Principal, false, true),
+            new RoleDef(39, "support_engineer", Family.Support, Programmer, Troubleshooting, Coding, 1000, Junior, Principal, true, true)
         };
 
-        public const int RoleCount = 37;
+        public const int RoleCount = 40;
         public const int SoftwareEngineer = 0, DevOps = 4, Sre = 5, DataEngineer = 6, DataScientist = 7, MlEngineer = 8, SecurityAnalyst = 9, QaTester = 10, ItSupport = 11,
             NetworkEngineer = 12, EngineeringManager = 13, Cto = 14, ProductManager = 17, UxDesigner = 18, GraphicDesignerRole = 19, WebDesigner = 20,
             AccountManager = 21, CustomerSuccess = 22, SalesExecutive = 23, Accountant = 28, FinancialAnalyst = 29, DataProtection = 33, ResearchScientist = 34, Technician = 35,
-            ChiefExecutive = 36;
+            ChiefExecutive = 36, SupportAgent = 37, SupportLead = 38, SupportEngineer = 39;
 
         public static RoleDef Role(int id)
         {

@@ -531,6 +531,9 @@ namespace RealLifeOverhaul.Meta
                     .Also("tech_profit_other", "profit profits revenue earnings takings margin money easier"),
                 S("techdeploy").For("tech_deploy").Opt("tech_deployments", "tech_sector")
                     .Also("deploy deployment deployments client clients licence royalty exclusive pilot meeting department company marks accuracy reliability product"),
+                S("techsupport").For("tech_support").Opt("tech_support", "tech_sector")
+                    .Also("support customer service helpdesk tickets agents team lead account manager service level basic standard premium churn satisfaction outsourcing contract "
+                          + "handover support only"),
                 S("startups").For("tech_startups").Opt("tech_startups", "tech_sector")
                     .Also("startup startups venture capital vc angel fund pitch term sheet valuation equity round board shares options dilution"),
                 S("techsites").For("tech_sites").Opt("tech_site_rooms", "tech_sector").Opts("tech_site_hq").Opt("tech_site_cloud", "tech_sector").Opt("tech_site_offices", "tech_sector")

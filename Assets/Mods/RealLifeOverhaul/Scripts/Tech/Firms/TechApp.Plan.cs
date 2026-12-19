@@ -6,7 +6,7 @@ namespace RealLifeOverhaul.Tech
 {
     /// <summary>
     /// The Tech app's plan section in the classic pages: a product's points per 100 by craft against what the team makes, on the new product's page, a product's own and a studio's
-    /// concept and game pages (which hand their plan's section here, so the pace is set the same way everywhere).
+    /// concept and game pages (which hand their plan's section here, so the pace is set the same way everywhere). A support company's page hands its own here too (Tech/Support).
     /// </summary>
     public sealed partial class TechApp
     {
@@ -38,7 +38,8 @@ namespace RealLifeOverhaul.Tech
                 if (GameUi.TextBox.CanType)
                 {
                     int want = _director.WantAt(place);
-                    InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_plan_button_type", () => GameUi.TextBox.Ask("reallife_plan_type_placeholder", "common_confirm",
+                    string hint = c.TypeKey ?? "reallife_plan_type_placeholder";
+                    InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_plan_button_type", () => GameUi.TextBox.Ask(hint, "common_confirm",
                         text => UiClone.Safe(() => Do(() => _director.SetWant(place, PlanRules.Typed(text)))), null, want > 0 ? want.ToString(CultureInfo.InvariantCulture) : string.Empty,
                         true, PlanRules.TypedLength));
                 }

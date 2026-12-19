@@ -130,6 +130,10 @@ namespace RealLifeOverhaul.Tech
             c.Product += own.Product;
             c.Selling += own.Selling;
             c.Support += own.Support;
+            c.Agents += own.Agents;
+            c.Leads += own.Leads;
+            c.Fixers += own.Fixers;
+            c.AccountMgrs += own.AccountMgrs;
             c.Lab += own.Lab;
         }
 

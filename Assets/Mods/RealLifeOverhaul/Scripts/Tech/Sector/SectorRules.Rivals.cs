@@ -269,6 +269,7 @@ namespace RealLifeOverhaul.Tech
             long pace = target > r.Customers ? ResearchEffect.Scale(SectorCatalogue.Pace[who], r.Edge.CustPace) : SectorCatalogue.Pace[who];   // customers come faster, never leave faster
             long micro = (target - r.Customers) * pace + r.Carry;
             long churn = ResearchEffect.Scale(FirmsCatalogue.Churn[who] * (2000L - Soundness(r.Bugs, RivalRoom(r))) / 1000, r.Edge.Churn);
+            churn = churn * r.SupportMille / 1000;   // the support it buys from outside, as a product of the player's has it (Tech/Support); 1000 leaves it as it was
             micro -= r.Customers * churn * 1000000 / 1000 / FirmsCatalogue.MonthDays;
             long whole = micro / 1000000;
             r.Carry = micro % 1000000;

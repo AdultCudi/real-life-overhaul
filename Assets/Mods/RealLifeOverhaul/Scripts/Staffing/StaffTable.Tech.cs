@@ -18,6 +18,7 @@ namespace RealLifeOverhaul.Staffing
             into.Add(Firm(FirmKind.AiLab, "ai_lab"));
             into.Add(Firm(FirmKind.WebAgency, "web_agency"));
             into.Add(Firm(FirmKind.Design, "design_studio"));
+            into.Add(SupportCompany("support_company"));
             into.Add(ScaleUp());
         }
 

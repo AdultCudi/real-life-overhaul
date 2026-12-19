@@ -46,10 +46,10 @@ internal static partial class Program
                 : role.Family == Family.Design ? Feed.Design : role.Family == Family.Product ? Feed.Product : role.Family == Family.Support ? Feed.Support : Feed.None;
             all &= f == expect && StudioFeeds.Of((int)role.Family, role.Id == TalentCatalogue.QaTester, role.Id == TalentCatalogue.Technician) == f;
         }
-        Check(all, "tech staff: every one of the 37 roles has the kind of work its family gives it for a game (engineers, designers, product people, testers, support, or none)");
+        Check(all && TalentCatalogue.RoleCount == 40, "tech staff: every one of the 40 roles has the kind of work its family gives it for a game (engineers, designers, product people, testers, support, or none)");
         string Ids(Feed f) => string.Join(",", seen.TryGetValue(f, out List<int> l) ? l : new List<int>());
         Check(Ids(Feed.Engineering) == "0,1,2,3,4,5,6,7,8,9,12,13,14,33,34" && Ids(Feed.Design) == "18,19,20" && Ids(Feed.Product) == "15,17,30" && Ids(Feed.Testing) == "10"
-              && Ids(Feed.Support) == "11,22",
+              && Ids(Feed.Support) == "11,22,37,38,39",   // the support companies' agent, team lead and engineer answer a studio's tickets too, as the card says of support people
             "tech staff: the roles in each kind of work are those the production card names (engineers " + Ids(Feed.Engineering) + "; designers " + Ids(Feed.Design) + "; product " + Ids(Feed.Product)
             + "; testers " + Ids(Feed.Testing) + "; support " + Ids(Feed.Support) + "), so a change to the sort must change the card's words too");
         Check(StudioFeeds.Of(null) == Feed.None && !StudioFeeds.Builds(Feed.Support) && !StudioFeeds.Builds(Feed.None) && StudioFeeds.Builds(Feed.Testing),

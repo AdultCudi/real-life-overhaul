@@ -15,10 +15,11 @@ namespace RealLifeOverhaul
         /// </summary>
         public static class FlareSessionLinks
         {
-            // The player's offices: the tech firms' and the game's two office businesses, as the weekly team meeting's.
+            // The player's offices: the tech firms' and the game's two office businesses, as the weekly team meeting's, and a support company's.
             private static readonly string[] Offices =
             {
-                TechTypes.SoftwareStudio, TechTypes.GameStudio, TechTypes.Consultancy, TechTypes.Security, TechTypes.AiLab, FirmsGame.WebAgency, FirmsGame.GraphicDesigner
+                TechTypes.SoftwareStudio, TechTypes.GameStudio, TechTypes.Consultancy, TechTypes.Security, TechTypes.AiLab, FirmsGame.WebAgency, FirmsGame.GraphicDesigner,
+                TechTypes.SupportCompany
             };
 
             private static SessionDef _kind;

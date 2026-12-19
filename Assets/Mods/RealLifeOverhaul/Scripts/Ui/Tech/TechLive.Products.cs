@@ -229,6 +229,7 @@ namespace RealLifeOverhaul.Ui
                 _m.Left = new[] { now.Build() };
                 UiFactCardModel move = p.K == ProductKind.Model ? MoveCard(p) : null, partner = PartnerCard(p);
                 UiFactCardModel clients = DeployCard(p);   // what clients see of it, while the part runs
+                UiFactCardModel support = SupportProductCard(p);   // who answers its customers and at what service level, while the part runs
                 var right = new List<UiFactCardModel>(4) { ProductSettings(p) };
                 if (move != null)
                 {
@@ -241,6 +242,10 @@ namespace RealLifeOverhaul.Ui
                 if (partner != null)
                 {
                     right.Add(partner);
+                }
+                if (support != null)
+                {
+                    right.Add(support);
                 }
                 // a game of the firms' own rules has a plan while it is built; a studio's game has its own page
                 UiFactCardModel plan = p.Stage < (p.K == ProductKind.Game ? 1 : 2) ? PlanCard(firm, p.K, p, p.Scope) : null;
@@ -314,7 +319,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     string support = TechText.Fill("reallife_tech_product_sales", "customers", TechText.Whole(p.Users), "free", TechText.Whole(p.Free), "monthly",
                         Cents(Level(_d.MonthOf(p))),
-                        "support", FirmsRules.SupportNeeded(p).ToString(Inv), "have", firm != null ? firm.Crew.Support.ToString(Inv) : "0");
+                        "support", _d.SupportNeed(p).ToString(Inv), "have", firm != null ? firm.Crew.Support.ToString(Inv) : "0");
                     if (_d.SectorOn)
                     {
                         card.Say(TechText.NextFeature(p, true));

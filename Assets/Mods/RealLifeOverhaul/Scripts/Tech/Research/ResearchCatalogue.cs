@@ -171,8 +171,10 @@ namespace RealLifeOverhaul.Tech
         public const int ShareStep = 100;             // thousandths of a firm's engineers' points each step of the research share takes
         public const int ShareMost = 4;               // steps: 0, 10, 20, 30 or 40 per cent of the engineers
 
-        /// <summary>A lab's bonus by kind of firm, thousandths: an AI lab researches best, a software studio and a game studio a little better than the rest.</summary>
-        public static readonly int[] KindBonus = { 565, 565, 514, 514, 642, 514, 514 };
+        /// <summary>
+        /// A lab's bonus by kind of firm, thousandths: an AI lab researches best, a software studio and a game studio a little better than the rest (a support company among the rest).
+        /// </summary>
+        public static readonly int[] KindBonus = { 565, 565, 514, 514, 642, 514, 514, 514 };
 
         /// <summary>The thousandths of a point a professional's day puts into the lab as well as the products, by role: scientists most, machine learning engineers and data scientists less.</summary>
         public static int LabWeight(int role)

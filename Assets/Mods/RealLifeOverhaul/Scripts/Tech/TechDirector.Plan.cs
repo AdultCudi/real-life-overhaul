@@ -40,14 +40,14 @@ namespace RealLifeOverhaul.Tech
         /// <summary>
         /// A firm's plan for a product built by the firms' rule, as a section of a page (PlanViews): the firm's own people by craft and the points they make a day, beside what the
         /// plan wants at the pace the player set, and the days to the release with the points that reach the product. <paramref name="p"/> is the product, or null on the new
-        /// product's page, where <paramref name="scope"/> is the size chosen for a game. Null where the firm has no plan to give, and for a studio's game, whose pages write their own
-        /// (StudioViews). COST: a pass over the people and the firm's products when a page is written.
+        /// product's page, where <paramref name="scope"/> is the size chosen for a game. Null where the firm has no plan to give, for a product on support only, and for a studio's game,
+        /// whose pages write their own (StudioViews). COST: a pass over the people and the firm's products when a page is written.
         /// </summary>
         internal ViewSection PlanSection(FirmPlace firm, ProductKind kind, Product p, int scope, IStudioFormat fmt, bool withChoice)
         {
-            if (!_firmsOn || firm == null || Save == null || kind == ProductKind.Game && StudioRuns(firm.File.K))
+            if (!_firmsOn || firm == null || Save == null || kind == ProductKind.Game && StudioRuns(firm.File.K) || p != null && SupportOnly(p.Id))
             {
-                return null;
+                return null;   // a product on support only is given no work, so it has no release to plan a team for (Tech/Support)
             }
             SectorTeam t = TeamAt(firm.File.Place);
             bool living = _sectorOn && SectorRules.MarketOf(kind, 0) >= 0;
@@ -62,7 +62,7 @@ namespace RealLifeOverhaul.Tech
         }
 
         // The engineers' points a day that reach a product: what its last day gave it, else (no day since the save was loaded, or a product not started yet) its share of the points the
-        // firm's contracts leave, by the weights of the firm's products, a new one at the weight every product starts with.
+        // firm's contracts leave, by the weights of the firm's products, a new one at the weight every product starts with. One on support only takes no share, as on the firm's day.
         private long PlanReach(FirmPlace firm, Product p)
         {
             if (p != null && p.Put >= 0)
@@ -73,7 +73,7 @@ namespace RealLifeOverhaul.Tech
             for (int i = _firmsFile.FirstAt(firm.File.Place); i >= 0; i = _firmsFile.NextAt(i))
             {
                 Product q = _firmsFile.Products[i];
-                shares += q.Place == firm.File.Place && q.Stage < 2 ? Math.Max(0, q.Share) : 0;
+                shares += q.Place == firm.File.Place && q.Stage < 2 && !SupportOnly(q.Id) ? Math.Max(0, q.Share) : 0;
             }
             long free = Math.Max(0L, firm.Crew.Engineering - firm.Contracted), mine = p == null ? new Product().Share : Math.Max(0, p.Share);
             return shares > 0 ? free * mine / shares : 0;
