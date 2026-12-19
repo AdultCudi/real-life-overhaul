@@ -5,11 +5,13 @@ namespace RealLifeOverhaul.Tech
     /// <summary>
     /// What the tech companies' takings are worth against the rules' figure, set by two options (the AI labs', every other tech company's): 50 to 400 per cent, 100 as the rules give it.
     /// Applied where the money is first made (a product's month, a licence deal, a game's sales, a contract's value, a deployment's value, a startup's takings), so every page, forecast and
-    /// valuation that reads those sums shows the figure that is true, and a rival's startup earns by the same factor as the player's firm. A startup's revenue is kept as the rules
-    /// grow it: what it takes in (its cash, its runway, the dividend a holding is paid, the revenue a page names) is that figure at the option (VentureRules.Takes), while what a
-    /// stake costs or fetches is still worked out from the rules' own revenue, so the options do not move the price of companies. A deal keeps the value it was agreed at. The
-    /// game-free rules read the two figures here; the director sets them from the options. Whole numbers only: at 100 per cent nothing is multiplied, so the default is exactly the
-    /// figures without the option.
+    /// valuation that reads those sums shows the figure that is true, and a rival's startup earns by the same factor as the player's firm. A studio's game is scaled in what its buyers
+    /// paid, so its net is never above its gross; a data centre in the rent of its racks and the compute its cloud sells to the city (what the player's own firms pay their own cloud
+    /// is a transfer, and left). A price a page or the Guide names for one customer is at the option too, so customers times the price is the month the firm is paid.
+    /// A startup's revenue is kept as the rules grow it: what it takes in (its cash, its runway, the dividend a holding is paid, the revenue a page names) is that figure at the option
+    /// (VentureRules.Takes), while what a stake costs or fetches is still worked out from the rules' own revenue, so the options do not move the price of companies. A deal keeps the
+    /// value it was agreed at. The game-free rules read the two figures here; the director sets them from the options. Whole numbers only: at 100 per cent nothing is multiplied, so the
+    /// default is exactly the figures without the option.
     /// </summary>
     public static class TechProfitRules
     {
