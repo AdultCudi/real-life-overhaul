@@ -1,0 +1,8 @@
+{
+ "budget": 5170,
+ "material": "lit",
+ "pivot": "see the note",
+ "note": "A golden retriever, 0.55 m at the shoulder, one skin moved by 21 bones (make_pets.py). Origin: the ground under its middle.",
+ "bones": "dog_retriever",
+ "triangles": 4692
+}

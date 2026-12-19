@@ -54,13 +54,14 @@ namespace RealLifeOverhaul.Pets
     {
         public string Id;            // "retriever": the key suffix of its name and its picture
         public PetSpecies Species;
-        public string Rig;           // the joints it is drawn by (PetRig) and its parts' prop names (pet_<rig>_body ...)
+        public string Rig;           // the bones it is moved by (PetRig)
+        public string Model;         // its skin in the props bundle of the pets
         public int Shelter;          // the shelter's adoption fee; 0: the shelter does not have this kind
         public int Shop;             // the pet shop's price
         public int LifeMin, LifeMax; // years the kind lives, the game's years
         public int Food, Fun, Coat, Mess;   // tenths of a point an hour: food and play and the coat run down, the mess grows
         public int VetFee, JabFee;   // the check and the year's jabs at the vet
-        public int Tint;             // the fur's colour, 0xRRGGBB (birds are drawn untinted)
+        public int Plain;            // 0xRRGGBB: the colour of the plain shape it has in an installation without the models
         public int Food10;           // the cost of a meal in tenths of the start's money
         public float Speed;          // metres a second at a walk; a run is twice that
         public float Size;           // the shoulder's height in metres, for the panel's reach and the leash
@@ -86,24 +87,24 @@ namespace RealLifeOverhaul.Pets
 
         public static readonly PetKindDef[] Kinds =
         {
-            new PetKindDef { Id = "retriever", Species = PetSpecies.Dog, Rig = "dog_retriever", Shelter = 140, Shop = 850, LifeMin = 11, LifeMax = 14, Food = 30, Fun = 26, Coat = 5, Mess = 14,
-                VetFee = 70, JabFee = 45, Tint = 0xEDBC66, Food10 = 70, Speed = 1.6f, Size = 0.55f },
-            new PetKindDef { Id = "terrier", Species = PetSpecies.Dog, Rig = "dog_terrier", Shelter = 110, Shop = 700, LifeMin = 13, LifeMax = 16, Food = 24, Fun = 30, Coat = 4, Mess = 11,
-                VetFee = 60, JabFee = 40, Tint = 0xF7F2E6, Food10 = 45, Speed = 1.5f, Size = 0.32f },
-            new PetKindDef { Id = "shepherd", Species = PetSpecies.Dog, Rig = "dog_shepherd", Shelter = 150, Shop = 900, LifeMin = 10, LifeMax = 13, Food = 32, Fun = 26, Coat = 6, Mess = 15,
-                VetFee = 75, JabFee = 45, Tint = 0xCC9457, Food10 = 80, Speed = 1.7f, Size = 0.58f },
-            new PetKindDef { Id = "ginger", Species = PetSpecies.Cat, Rig = "cat", Shelter = 90, Shop = 450, LifeMin = 13, LifeMax = 17, Food = 22, Fun = 16, Coat = 4, Mess = 9,
-                VetFee = 55, JabFee = 40, Tint = 0xE68C40, Food10 = 35, Speed = 1.3f, Size = 0.28f },
-            new PetKindDef { Id = "tabby", Species = PetSpecies.Cat, Rig = "cat", Shelter = 80, Shop = 520, LifeMin = 13, LifeMax = 17, Food = 22, Fun = 16, Coat = 4, Mess = 9,
-                VetFee = 55, JabFee = 40, Tint = 0x99999E, Food10 = 35, Speed = 1.3f, Size = 0.28f },
-            new PetKindDef { Id = "black", Species = PetSpecies.Cat, Rig = "cat", Shelter = 70, Shop = 400, LifeMin = 13, LifeMax = 17, Food = 22, Fun = 16, Coat = 4, Mess = 9,
-                VetFee = 55, JabFee = 40, Tint = 0x212124, Food10 = 35, Speed = 1.3f, Size = 0.28f },
-            new PetKindDef { Id = "hamster", Species = PetSpecies.Hamster, Rig = "hamster", Shelter = 15, Shop = 30, LifeMin = 2, LifeMax = 3, Food = 16, Fun = 14, Coat = 1, Mess = 8,
-                VetFee = 25, JabFee = 0, Tint = 0xDB9E4D, Food10 = 8, Speed = 0.3f, Size = 0.10f },
-            new PetKindDef { Id = "budgie", Species = PetSpecies.Bird, Rig = "budgie", Shelter = 20, Shop = 45, LifeMin = 6, LifeMax = 9, Food = 20, Fun = 16, Coat = 1, Mess = 9,
-                VetFee = 35, JabFee = 0, Tint = 0xFFFFFF, Food10 = 10, Speed = 0.3f, Size = 0.18f },
-            new PetKindDef { Id = "parrot", Species = PetSpecies.Bird, Rig = "parrot", Shelter = 0, Shop = 650, LifeMin = 25, LifeMax = 35, Food = 22, Fun = 20, Coat = 1, Mess = 11,
-                VetFee = 50, JabFee = 0, Tint = 0xFFFFFF, Food10 = 25, Speed = 0.3f, Size = 0.34f }
+            new PetKindDef { Id = "retriever", Species = PetSpecies.Dog, Rig = "dog_retriever", Model = "pet_dog_retriever", Shelter = 140, Shop = 850, LifeMin = 11, LifeMax = 14, Food = 30, Fun = 26, Coat = 5, Mess = 14,
+                VetFee = 70, JabFee = 45, Plain = 0xEDBC66, Food10 = 70, Speed = 1.6f, Size = 0.55f },
+            new PetKindDef { Id = "terrier", Species = PetSpecies.Dog, Rig = "dog_terrier", Model = "pet_dog_terrier", Shelter = 110, Shop = 700, LifeMin = 13, LifeMax = 16, Food = 24, Fun = 30, Coat = 4, Mess = 11,
+                VetFee = 60, JabFee = 40, Plain = 0xF7F2E6, Food10 = 45, Speed = 1.5f, Size = 0.32f },
+            new PetKindDef { Id = "shepherd", Species = PetSpecies.Dog, Rig = "dog_shepherd", Model = "pet_dog_shepherd", Shelter = 150, Shop = 900, LifeMin = 10, LifeMax = 13, Food = 32, Fun = 26, Coat = 6, Mess = 15,
+                VetFee = 75, JabFee = 45, Plain = 0xCC9457, Food10 = 80, Speed = 1.7f, Size = 0.58f },
+            new PetKindDef { Id = "ginger", Species = PetSpecies.Cat, Rig = "cat", Model = "pet_cat_ginger", Shelter = 90, Shop = 450, LifeMin = 13, LifeMax = 17, Food = 22, Fun = 16, Coat = 4, Mess = 9,
+                VetFee = 55, JabFee = 40, Plain = 0xE68C40, Food10 = 35, Speed = 1.3f, Size = 0.28f },
+            new PetKindDef { Id = "tabby", Species = PetSpecies.Cat, Rig = "cat", Model = "pet_cat_tabby", Shelter = 80, Shop = 520, LifeMin = 13, LifeMax = 17, Food = 22, Fun = 16, Coat = 4, Mess = 9,
+                VetFee = 55, JabFee = 40, Plain = 0x99999E, Food10 = 35, Speed = 1.3f, Size = 0.28f },
+            new PetKindDef { Id = "black", Species = PetSpecies.Cat, Rig = "cat", Model = "pet_cat_black", Shelter = 70, Shop = 400, LifeMin = 13, LifeMax = 17, Food = 22, Fun = 16, Coat = 4, Mess = 9,
+                VetFee = 55, JabFee = 40, Plain = 0x212124, Food10 = 35, Speed = 1.3f, Size = 0.28f },
+            new PetKindDef { Id = "hamster", Species = PetSpecies.Hamster, Rig = "hamster", Model = "pet_hamster", Shelter = 15, Shop = 30, LifeMin = 2, LifeMax = 3, Food = 16, Fun = 14, Coat = 1, Mess = 8,
+                VetFee = 25, JabFee = 0, Plain = 0xDB9E4D, Food10 = 8, Speed = 0.3f, Size = 0.10f },
+            new PetKindDef { Id = "budgie", Species = PetSpecies.Bird, Rig = "budgie", Model = "pet_budgie", Shelter = 20, Shop = 45, LifeMin = 6, LifeMax = 9, Food = 20, Fun = 16, Coat = 1, Mess = 9,
+                VetFee = 35, JabFee = 0, Plain = 0x5CBF33, Food10 = 10, Speed = 0.3f, Size = 0.18f },
+            new PetKindDef { Id = "parrot", Species = PetSpecies.Bird, Rig = "parrot", Model = "pet_parrot", Shelter = 0, Shop = 650, LifeMin = 25, LifeMax = 35, Food = 22, Fun = 20, Coat = 1, Mess = 11,
+                VetFee = 50, JabFee = 0, Plain = 0xC92424, Food10 = 25, Speed = 0.3f, Size = 0.34f }
         };
 
         // ---- the traits (per mille: 1000 is as an ordinary pet)

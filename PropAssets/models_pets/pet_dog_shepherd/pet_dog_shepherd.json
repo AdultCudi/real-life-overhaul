@@ -1,0 +1,8 @@
+{
+ "budget": 4690,
+ "material": "lit",
+ "pivot": "see the note",
+ "note": "A shepherd dog with a black saddle, 0.60 m at the shoulder, one skin moved by 21 bones (make_pets.py). Origin: the ground under its middle.",
+ "bones": "dog_shepherd",
+ "triangles": 4256
+}

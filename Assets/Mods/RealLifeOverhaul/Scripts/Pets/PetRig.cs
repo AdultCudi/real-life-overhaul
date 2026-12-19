@@ -2,113 +2,292 @@ using System;
 
 namespace RealLifeOverhaul.Pets
 {
+    /// <summary>Which bones an animal has: a trunk with four legs of four pieces, a hamster's six, or a bird's five.</summary>
+    public enum PetBones : byte
+    {
+        FourLegs = 0,
+        Hamster = 1,
+        Bird = 2
+    }
+
     /// <summary>
-    /// Where a four-legged animal's parts hang, in metres and in the modelling script's own axes (x to its right, y forward, z up): the numbers of the RIG table in
-    /// PropAssets/scripts/make_pets.py, which the offline check reads and compares, so a model that is changed there cannot drift from the body that poses it here.
+    /// One animal's joints and the numbers of its poses, in metres and radians and in the modelling script's own axes (x to its right, y forward, z up): a row of the RIG table in
+    /// PropAssets/scripts/make_pets.py. The offline check reads that table and compares, so a model changed there cannot drift from the body that moves it here.
     /// </summary>
-    public sealed class PetJoints
+    public sealed class PetRigDef
     {
         public string Id;
-        public float Hip, Torso;                  // the height of the hip joint and of the back
-        public float NeckY, NeckZ;                // the head's joint
-        public float TailY, TailZ;                // the tail's joint
-        public float LegX, LegFront, LegBack;     // half the legs' spread, and where the front and the hind pair stand
-        public float Length;
-        public float Belly;                       // how far the frame comes down when it lies
-        public float TailFlat;                    // degrees the tail is laid back when it sits or lies
-    }
+        public PetBones Bones;
+        public float Length;                             // the body's, which a stride is measured by
+        public float[] Neck, Head, Tail, Tail2;          // joints in the side plane: y, z
+        public float[] Front, Hind;                      // half the pair's spread, then y, z of its four joints, from the shoulder or the hip down to the toes
+        public float[] Sit;                              // sitting: how high the hips stay, and the share of their height the shoulders keep
+        public float Drop;                               // lying: how far the trunk comes down
+        public float[] SitFront, SitHind, LieFront, LieHind;   // where a paw is set: ahead of the joint it is measured from, its height, the way its last piece points
+        public float[] Nod;                              // the neck and the head let down to the ground, and lifted while it lies; a small animal's one nod
+        public float Bow, Lift;                          // how the trunk leans with the head down, and how high a paw is lifted in a step
+        public float[] TailSit, TailLie, TailUp;         // both pieces of the tail: sitting, lying, carried up
+        public float Open;                               // a bird's wing from folded to spread
+        public float[] Joints;                           // the hamster's and the birds' joints: x, y, z each
 
-    /// <summary>A bird's wing joint, each side of its body, in the modelling script's axes.</summary>
-    public sealed class PetWings
-    {
-        public string Id;
-        public float X, Y, Z;
+        // Worked out once from the numbers above (PetRig's type constructor).
+        internal float SitPitch;                         // the trunk's pitch when it sits
+        internal float[] FrontSize, HindSize;            // the lengths of a leg's three upper pieces
+        internal float[] FrontRest, HindRest;            // the ways they point at rest
     }
 
     /// <summary>
-    /// The joints of the animals (the dogs and the cat have a frame of parts; the hamster is one piece; a bird is a body and two wings) and the few angles a body moves by.
-    /// Game-free: the angles are the modelling script's own sense (a positive turn about x lifts the front), and the body turns them into the game's.
+    /// The animals' bones and how an animal holds itself and walks: the same maths as PropAssets/scripts/pets_pose.py, which draws the previews (change both together; the offline
+    /// check compares the two). Everything of a dog or a cat happens in its side plane. A leg is four pieces: its paw is set on the ground and the two upper pieces are found from it
+    /// (two lengths and the way between), so a paw never slides or floats, sitting, lying or walking. Game-free: an angle turns about x in the modelling script's sense, where a
+    /// positive one lifts the trunk's front; <see cref="PetBody"/> turns it into the game's. COST: some sixty sines and arc functions for a dog, nothing allocated.
     /// </summary>
     public static class PetRig
     {
-        public const float RumpShare = 0.27f;     // how high the hind hips stay of the hip's height when it sits
-        public const float SitMostSine = 0.95f;
-        public const float HindSit = 80f, FrontLie = 80f, HindLie = 74f;   // degrees a leg is folded forward
-        public const float HeadSitShare = 0.85f;  // the head stays level: it comes back by this share of the frame's pitch
-        public const float HeadLie = 11.46f;      // degrees (0.20 of a radian) the head is lifted when it lies
-        public const float BellyClear = 0.012f;
+        public const int Body = 0, Neck = 1, Head = 2, Tail = 3, Tail2 = 4, Legs = 5;   // a four-legged animal's bones; then four to a leg: front left, front right, hind left, hind right
+        public const int SmallHead = 1;                  // a hamster's and a bird's head
+        public const int Feet = 2;                       // a hamster's four feet, in the legs' order
+        public const int BirdTail = 2, WingLeft = 3, WingRight = 4;
+        public const float Duty = 0.58f;                 // the share of a stride a paw is on the ground
+        public const float NeckYaw = 0.35f;              // of a turn of the head, the neck's share
+        public const float Tail2Wag = 0.8f;              // of a wag, the end piece's share
+        public const float FootSwing = 0.75f;            // a hamster's running foot, radians each way
 
-        public static readonly PetJoints[] Frames =
+        // Each leg's place in the stride: the diagonal pairs together, the hind ones a touch first.
+        private static readonly float[] Offsets = { 0.06f, 0.56f, 0.50f, 0f };
+        private static readonly float[] FootOffsets = { 0f, 0.5f, 0.5f, 0f };
+
+        private static readonly string[] FourLegged =
         {
-            new PetJoints { Id = "dog_retriever", Hip = 0.350f, Torso = 0.395f, NeckY = 0.340f, NeckZ = 0.610f, TailY = -0.300f, TailZ = 0.495f,
-                LegX = 0.085f, LegFront = 0.215f, LegBack = -0.225f, Length = 0.68f, Belly = 0.245f, TailFlat = 22f },
-            new PetJoints { Id = "dog_terrier", Hip = 0.180f, Torso = 0.215f, NeckY = 0.190f, NeckZ = 0.335f, TailY = -0.165f, TailZ = 0.285f,
-                LegX = 0.054f, LegFront = 0.120f, LegBack = -0.125f, Length = 0.38f, Belly = 0.120f, TailFlat = 0f },
-            new PetJoints { Id = "dog_shepherd", Hip = 0.385f, Torso = 0.430f, NeckY = 0.375f, NeckZ = 0.665f, TailY = -0.330f, TailZ = 0.470f,
-                LegX = 0.082f, LegFront = 0.235f, LegBack = -0.250f, Length = 0.74f, Belly = 0.275f, TailFlat = -55f },
-            new PetJoints { Id = "cat", Hip = 0.150f, Torso = 0.200f, NeckY = 0.180f, NeckZ = 0.285f, TailY = -0.180f, TailZ = 0.250f,
-                LegX = 0.042f, LegFront = 0.115f, LegBack = -0.125f, Length = 0.40f, Belly = 0.130f, TailFlat = 50f }
+            "body", "neck", "head", "tail", "tail2", "fl.upper", "fl.lower", "fl.foot", "fl.toe", "fr.upper", "fr.lower", "fr.foot", "fr.toe",
+            "hl.upper", "hl.lower", "hl.foot", "hl.toe", "hr.upper", "hr.lower", "hr.foot", "hr.toe"
         };
 
-        public static readonly PetWings[] Birds =
+        private static readonly string[] HamsterNames = { "body", "head", "fl", "fr", "hl", "hr" };
+        private static readonly string[] BirdNames = { "body", "head", "tail", "wl", "wr" };
+
+        public static readonly PetRigDef[] Rigs =
         {
-            new PetWings { Id = "budgie", X = 0.034f, Y = 0.002f, Z = 0.106f },
-            new PetWings { Id = "parrot", X = 0.064f, Y = 0.004f, Z = 0.201f }
+            // rows: begin
+            new PetRigDef { Id = "dog_retriever", Length = 0.68f, Neck = new[] { 0.225f, 0.468f }, Head = new[] { 0.332f, 0.602f }, Tail = new[] { -0.29f, 0.478f }, Tail2 = new[] { -0.405f, 0.428f },
+                Front = new[] { 0.0755f, 0.213f, 0.378f, 0.166f, 0.257f, 0.195f, 0.093f, 0.206f, 0.038f },
+                Hind = new[] { 0.0765f, -0.222f, 0.388f, -0.138f, 0.253f, -0.284f, 0.13f, -0.262f, 0.038f },
+                Sit = new[] { 0.13f, 0.985f }, Drop = 0.236f, SitFront = new[] { -0.007f, 0.038f, 0.197f }, SitHind = new[] { 0.099f, 0.038f, 1.36f },
+                LieFront = new[] { 0.148f, 0.036f, 1.3f }, LieHind = new[] { 0.092f, 0.038f, 1.36f }, Nod = new[] { -1.62f, -0.1f, 0.1f }, Bow = 0.1f, Lift = 0.055f,
+                TailSit = new[] { 0.5f, -0.12f }, TailLie = new[] { 0.55f, -0.15f }, TailUp = new[] { 0.45f, 0.2f } },
+            new PetRigDef { Id = "dog_terrier", Length = 0.38f, Neck = new[] { 0.116f, 0.25f }, Head = new[] { 0.176f, 0.322f }, Tail = new[] { -0.16f, 0.27f }, Tail2 = new[] { -0.186f, 0.316f },
+                Front = new[] { 0.0455f, 0.115f, 0.2f, 0.09f, 0.1365f, 0.105f, 0.0515f, 0.111f, 0.023f },
+                Hind = new[] { 0.0455f, -0.124f, 0.204f, -0.078f, 0.134f, -0.159f, 0.0695f, -0.146f, 0.023f },
+                Sit = new[] { 0.074f, 0.985f }, Drop = 0.122f, SitFront = new[] { -0.004f, 0.023f, 0.206f }, SitHind = new[] { 0.051f, 0.023f, 1.36f },
+                LieFront = new[] { 0.08f, 0.022f, 1.3f }, LieHind = new[] { 0.045f, 0.023f, 1.36f }, Nod = new[] { -1.62f, -0.1f, 0.1f }, Bow = 0.1f, Lift = 0.032f,
+                TailSit = new[] { 0.3f, 0.1f }, TailLie = new[] { 0.3f, 0.1f }, TailUp = new[] { 0.15f, 0.1f } },
+            new PetRigDef { Id = "dog_shepherd", Length = 0.74f, Neck = new[] { 0.238f, 0.515f }, Head = new[] { 0.372f, 0.66f }, Tail = new[] { -0.318f, 0.44f }, Tail2 = new[] { -0.408f, 0.345f },
+                Front = new[] { 0.079f, 0.233f, 0.415f, 0.185f, 0.2785f, 0.218f, 0.101f, 0.234f, 0.041f },
+                Hind = new[] { 0.08f, -0.245f, 0.378f, -0.15f, 0.2525f, -0.329f, 0.1355f, -0.3f, 0.041f },
+                Sit = new[] { 0.13f, 0.985f }, Drop = 0.24f, SitFront = new[] { 0.001f, 0.041f, 0.261f }, SitHind = new[] { 0.068f, 0.041f, 1.36f },
+                LieFront = new[] { 0.195f, 0.039f, 1.3f }, LieHind = new[] { 0.07f, 0.041f, 1.45f }, Nod = new[] { -1.62f, -0.1f, 0.1f }, Bow = 0.1f, Lift = 0.058f,
+                TailSit = new[] { 0.0f, -0.75f }, TailLie = new[] { 0.1f, -0.75f }, TailUp = new[] { 0.55f, 0.35f } },
+            new PetRigDef { Id = "cat", Length = 0.4f, Neck = new[] { 0.11f, 0.218f }, Head = new[] { 0.159f, 0.266f }, Tail = new[] { -0.176f, 0.211f }, Tail2 = new[] { -0.242f, 0.196f },
+                Front = new[] { 0.036f, 0.108f, 0.174f, 0.082f, 0.1125f, 0.1f, 0.0405f, 0.106f, 0.0185f },
+                Hind = new[] { 0.038f, -0.118f, 0.176f, -0.068f, 0.1115f, -0.1515f, 0.056f, -0.137f, 0.0185f },
+                Sit = new[] { 0.064f, 0.985f }, Drop = 0.124f, SitFront = new[] { -0.002f, 0.0185f, 0.266f }, SitHind = new[] { 0.046f, 0.0185f, 1.36f },
+                LieFront = new[] { 0.04f, 0.018f, 1.3f }, LieHind = new[] { 0.022f, 0.0185f, 1.36f }, Nod = new[] { -1.55f, -0.1f, 0.08f }, Bow = 0.1f, Lift = 0.026f,
+                TailSit = new[] { 0.6f, -0.58f }, TailLie = new[] { 0.85f, -0.74f }, TailUp = new[] { 1.05f, 0.25f } },
+            new PetRigDef { Id = "hamster", Length = 0.15f, Bones = PetBones.Hamster, Nod = new[] { 0.35f }, Open = 0.0f,
+                Joints = new[] { 0.0f, -0.01f, 0.03f, 0.0f, 0.026f, 0.038f, -0.0185f, 0.042f, 0.014f, 0.0185f, 0.042f, 0.014f, -0.029f, -0.026f, 0.014f, 0.029f, -0.026f, 0.014f } },
+            new PetRigDef { Id = "budgie", Length = 0.12f, Bones = PetBones.Bird, Nod = new[] { 0.5f }, Open = 1.35f,
+                Joints = new[] { 0.0f, -0.005f, 0.07f, 0.0f, 0.011f, 0.124f, 0.0f, -0.036f, 0.049f, -0.0215f, 0.004f, 0.108f, 0.0215f, 0.004f, 0.108f } },
+            new PetRigDef { Id = "parrot", Length = 0.25f, Bones = PetBones.Bird, Nod = new[] { 0.5f }, Open = 1.35f,
+                Joints = new[] { 0.0f, -0.01f, 0.14f, 0.0f, 0.032f, 0.25f, 0.0f, -0.078f, 0.109f, -0.047f, 0.018f, 0.212f, 0.047f, 0.018f, 0.212f } }
+            // rows: end
         };
 
-        /// <summary>The frame of a rig ("dog_retriever", "cat"); null for an animal of one piece.</summary>
-        public static PetJoints Of(string rig)
+        static PetRig()
         {
-            for (int i = 0; i < Frames.Length; i++)
+            for (int i = 0; i < Rigs.Length; i++)
             {
-                if (Frames[i].Id == rig)
+                PetRigDef r = Rigs[i];
+                if (r.Bones != PetBones.FourLegs)
                 {
-                    return Frames[i];
+                    continue;
+                }
+                Measure(r.Front, out r.FrontSize, out r.FrontRest);
+                Measure(r.Hind, out r.HindSize, out r.HindRest);
+                float vy = r.Front[1] - r.Hind[1], vz = r.Front[2] - r.Hind[2];
+                float span = MathF.Sqrt(vy * vy + vz * vz);
+                r.SitPitch = MathF.Asin(MathF.Min(0.95f, (r.Front[2] * r.Sit[1] - r.Sit[0]) / span)) - MathF.Atan2(vz, vy);
+            }
+        }
+
+        private static void Measure(float[] leg, out float[] size, out float[] rest)
+        {
+            size = new float[3];
+            rest = new float[3];
+            for (int i = 0; i < 3; i++)
+            {
+                float dy = leg[3 + i * 2] - leg[1 + i * 2], dz = leg[4 + i * 2] - leg[2 + i * 2];
+                size[i] = MathF.Sqrt(dy * dy + dz * dz);
+                rest[i] = Way(dy, dz);
+            }
+        }
+
+        /// <summary>The rig of an id ("dog_retriever", "cat", "parrot"); null for none.</summary>
+        public static PetRigDef Of(string id)
+        {
+            for (int i = 0; i < Rigs.Length; i++)
+            {
+                if (Rigs[i].Id == id)
+                {
+                    return Rigs[i];
                 }
             }
             return null;
         }
 
-        /// <summary>A bird's wings by its kind ("budgie", "parrot"); null for another animal.</summary>
-        public static PetWings Wings(string kind)
+        /// <summary>The bones' names, in the order the models hold them.</summary>
+        public static string[] Names(PetRigDef r) => r.Bones == PetBones.FourLegs ? FourLegged : r.Bones == PetBones.Hamster ? HamsterNames : BirdNames;
+
+        /// <summary>The bone a bone hangs from; -1 for the animal itself. A hamster's feet stay on the ground while its body rocks.</summary>
+        public static int Parent(PetRigDef r, int bone)
         {
-            for (int i = 0; i < Birds.Length; i++)
+            if (bone == Body)
             {
-                if (Birds[i].Id == kind)
-                {
-                    return Birds[i];
-                }
+                return -1;
             }
-            return null;
+            if (r.Bones != PetBones.FourLegs)
+            {
+                return r.Bones == PetBones.Hamster && bone >= Feet ? -1 : Body;
+            }
+            return bone == Head ? Neck : bone == Tail2 ? Tail : bone < Legs || (bone - Legs) % 4 == 0 ? Body : bone - 1;
         }
 
-        /// <summary>How high the hind hips stay when it sits.</summary>
-        public static float Rump(PetJoints j) => j.Hip * RumpShare;
-
-        /// <summary>The frame's pitch when it sits, in radians: the hind hips down on the rump, the front legs still upright.</summary>
-        public static float SitAngle(PetJoints j)
+        /// <summary>A bone's joint at rest, in metres.</summary>
+        public static void Joint(PetRigDef r, int bone, out float x, out float y, out float z)
         {
-            float span = j.LegFront - j.LegBack;
-            return span <= 0.001f ? 0f : (float)Math.Asin(Math.Min(SitMostSine, (j.Hip - Rump(j)) / span));
+            if (r.Bones != PetBones.FourLegs)
+            {
+                x = r.Joints[bone * 3];
+                y = r.Joints[bone * 3 + 1];
+                z = r.Joints[bone * 3 + 2];
+                return;
+            }
+            x = 0f;
+            if (bone >= Legs)
+            {
+                int leg = (bone - Legs) / 4, piece = (bone - Legs) % 4;
+                float[] row = leg < 2 ? r.Front : r.Hind;
+                x = (leg & 1) == 0 ? -row[0] : row[0];
+                y = row[1 + piece * 2];
+                z = row[2 + piece * 2];
+                return;
+            }
+            float[] at = bone == Neck ? r.Neck : bone == Head ? r.Head : bone == Tail ? r.Tail : r.Tail2;
+            y = bone == Body ? r.Hind[1] : at[0];
+            z = bone == Body ? r.Hind[2] : at[1];
         }
 
-        /// <summary>A leg's swing in radians at a point of its stride (<paramref name="phase"/> in turns): the diagonal pairs move together, 0 and 3 against 1 and 2.</summary>
-        public static float Swing(float phase, int leg, float stride)
+        /// <summary>Metres the animal covers in one stride at a speed: short at a stroll, longer at a trot.</summary>
+        public static float Cycle(PetRigDef r, float speed) => r.Length * (0.42f + 0.58f * MathF.Min(1f, speed / (r.Length * 3.4f)));
+
+        /// <summary>
+        /// How a dog or a cat is held. <paramref name="sit"/>, <paramref name="lie"/> and <paramref name="going"/> (walking) are shares from 0 to 1, <paramref name="phase"/> the place
+        /// in the stride in turns, <paramref name="down"/> how far the head is let down to the ground, <paramref name="glad"/> how far the tail is carried up. Gives the place of the
+        /// trunk's joint and, for each bone, its turn about x against the bone it hangs from (the trunk's own pitch first).
+        /// </summary>
+        public static void Solve(PetRigDef r, float sit, float lie, float phase, float going, float speed, float down, float glad, float[] turns, out float y, out float z)
         {
-            float sign = leg == 0 || leg == 3 ? 1f : -1f;
-            return (float)Math.Sin(phase * 2.0 * Math.PI) * stride * sign;
+            float hipY = r.Hind[1], hipZ = r.Hind[2], shoulderY = r.Front[1];
+            float pitch = r.SitPitch * sit - r.Bow * down;
+            float sin = MathF.Sin(pitch), cos = MathF.Cos(pitch);
+            float vy = shoulderY - hipY, vz = r.Front[2] - hipZ;
+            y = shoulderY - (vy * cos - vz * sin);
+            z = hipZ + (r.Sit[0] - hipZ) * sit - r.Drop * lie;
+            turns[Body] = pitch;
+            float stride = Cycle(r, speed) * Duty * going, lift = r.Lift * going;
+            for (int leg = 0; leg < 4; leg++)
+            {
+                bool front = leg < 2;
+                float[] row = front ? r.Front : r.Hind, size = front ? r.FrontSize : r.HindSize, rest = front ? r.FrontRest : r.HindRest;
+                float rootY = front ? y + vy * cos - vz * sin : y, rootZ = front ? z + vy * sin + vz * cos : z;
+                float pawY = row[7], pawZ = row[8], heel = rest[2], toe = 0f;
+                if (going > 0f)
+                {
+                    float p = phase + Offsets[leg];
+                    p -= MathF.Floor(p);
+                    if (p < Duty)
+                    {
+                        float s = p / Duty;                      // on the ground: carried back under the body as fast as the body goes on
+                        pawY += stride * (0.5f - s);
+                        heel += (0.10f - 0.52f * s * s) * going;
+                    }
+                    else
+                    {
+                        float s = (p - Duty) / (1f - Duty);      // in the air: lifted and brought forward
+                        float arch = MathF.Sin(MathF.PI * s);
+                        pawY += stride * (s * s * (3f - 2f * s) - 0.5f);
+                        pawZ += lift * arch;
+                        heel += (-0.42f + 0.52f * s - (front ? 1f : 0.55f) * arch) * going;
+                        toe = -0.65f * arch * going;
+                    }
+                }
+                if (sit > 0f)
+                {
+                    Set(front ? r.SitFront : r.SitHind, sit, front ? shoulderY : rootY, ref pawY, ref pawZ, ref heel);
+                }
+                if (lie > 0f)
+                {
+                    Set(front ? r.LieFront : r.LieHind, lie, front ? shoulderY : rootY, ref pawY, ref pawZ, ref heel);
+                }
+                // From the paw up: the last piece's upper end, then the two pieces above it by their lengths and the way between.
+                float dy = pawY - MathF.Sin(heel) * size[2] - rootY, dz = pawZ + MathF.Cos(heel) * size[2] - rootZ;
+                float way = MathF.Max(0.0001f, MathF.Sqrt(dy * dy + dz * dz));
+                float far = MathF.Min(MathF.Max(way, MathF.Abs(size[0] - size[1]) + 0.002f), size[0] + size[1] - 0.0005f);
+                float bend = MathF.Acos(MathF.Max(-1f, MathF.Min(1f, (size[0] * size[0] + far * far - size[1] * size[1]) / (2f * size[0] * far))));
+                float first = Way(dy, dz) + (front ? -bend : bend);
+                float second = Way(dy / way * far - MathF.Sin(first) * size[0], dz / way * far + MathF.Cos(first) * size[0]);
+                int at = Legs + leg * 4;
+                float upper = first - rest[0], lower = second - rest[1], foot = heel - rest[2];
+                turns[at] = upper - pitch;
+                turns[at + 1] = lower - upper;
+                turns[at + 2] = foot - lower;
+                turns[at + 3] = toe - foot;
+            }
+            float up = glad * (1f - MathF.Max(sit, lie));
+            turns[Neck] = -pitch * 0.34f + lie * r.Nod[2] + down * r.Nod[0];
+            turns[Head] = -pitch * 0.52f - lie * r.Nod[2] + down * r.Nod[1];
+            turns[Tail] = lie * r.TailLie[0] + sit * (r.TailSit[0] - pitch) - up * r.TailUp[0];
+            turns[Tail2] = lie * r.TailLie[1] + sit * r.TailSit[1] - up * r.TailUp[1];
         }
 
-        /// <summary>The tail's wag in radians: wider and quicker the happier it is (0 miserable to 3 happy), still when miserable.</summary>
-        public static float Wag(float seconds, int moodTier)
+        // A paw brought by a share to where a pose has it.
+        private static void Set(float[] pose, float share, float from, ref float pawY, ref float pawZ, ref float heel)
+        {
+            pawY += (from + pose[0] - pawY) * share;
+            pawZ += (pose[1] - pawZ) * share;
+            heel += (pose[2] - heel) * share;
+        }
+
+        /// <summary>A hamster's scurry: the turn about x of one of its feet (0 to 3, in the legs' order).</summary>
+        public static float Foot(int foot, float phase, float going) => MathF.Sin(2f * MathF.PI * (phase + FootOffsets[foot])) * FootSwing * going;
+
+        /// <summary>...and how its body rocks and rises with it.</summary>
+        public static void Scurry(PetRigDef r, float phase, float going, out float rock, out float rise)
+        {
+            rock = MathF.Sin(4f * MathF.PI * phase) * 0.05f * going;
+            rise = r.Length * 0.022f * MathF.Abs(MathF.Sin(2f * MathF.PI * phase)) * going;
+        }
+
+        /// <summary>A dog's wag in radians: wider and quicker the happier it is (0 miserable to 3 happy), still when miserable. A cat's tail only sways.</summary>
+        public static float Wag(float seconds, int moodTier, bool dog)
         {
             if (moodTier <= 0)
             {
                 return 0f;
             }
-            float rate = 2.2f + moodTier * 2.1f;
-            float width = 0.10f + moodTier * 0.13f;
-            return (float)Math.Sin(seconds * rate) * width;
+            return dog ? MathF.Sin(seconds * (2.2f + moodTier * 2.1f)) * (0.10f + moodTier * 0.13f) : MathF.Sin(seconds * 1.1f) * 0.16f;
         }
+
+        // The way from a joint to the next: 0 straight down, positive forward.
+        private static float Way(float y, float z) => MathF.Atan2(y, -z);
     }
 }

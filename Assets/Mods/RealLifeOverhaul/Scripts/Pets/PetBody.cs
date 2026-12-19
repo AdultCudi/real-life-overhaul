@@ -2,6 +2,7 @@ using System;
 using RealLifeOverhaul.Family;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Rendering;
 
 namespace RealLifeOverhaul.Pets
 {
@@ -22,12 +23,12 @@ namespace RealLifeOverhaul.Pets
     }
 
     /// <summary>
-    /// One animal's body in the world: its parts (the prop library's meshes, the coat tinted) hung from the joints of <see cref="PetRig"/> and moved by code, no animation clip
-    /// and no skeleton. A dog or the cat is a frame (body, collar, head, tail, four legs) that stands, sits and lies as the modelling script's previews pose it; the hamster is
-    /// one piece; a bird is a body and two wings. A body exists only while the animal is near the player (at home with them, on a walk, in a shop's care, beside a city walker)
-    /// and is made and let go by the director. COST: one Update a body while it stands, and there are at most a handful: a few local rotations from sines, a step along a route
-    /// whose corners were read into a buffer when the goal was set, and the ground looked up five times a second while it follows somebody in the street. Nothing is allocated
-    /// or searched in a frame.
+    /// One animal's body in the world: its model's one skin (the prop library's mesh and atlas) over the bones of <see cref="PetRig"/>, which are turned by code, with no animation
+    /// clip. It stands, sits, lies, walks, eats and looks about as the modelling script's previews pose it. A body exists only while the animal is near the player (at home with
+    /// them, on a walk, in a shop's care, beside a city walker) and is made and let go by the director, which never has more than four out in the street. COST: one Update a body
+    /// while it stands: a step along a route whose corners were read into a buffer when the goal was set, the ground looked up five times a second while it follows somebody in the
+    /// street, and some twenty turns written to its bones, only while the skin is drawn: out of view the engine leaves the skin alone (updateWhenOffscreen is off) and so does this,
+    /// and beyond <see cref="SeenWithin"/> of the player it is not drawn at all. Nothing is allocated or searched in a frame.
     /// </summary>
     public sealed class PetBody : MonoBehaviour
     {
@@ -38,8 +39,13 @@ namespace RealLifeOverhaul.Pets
         private const float GroundEvery = 0.2f;   // seconds between looks at the ground under a following animal
         private const float Arrive = 0.22f;       // metres from a goal that is "there"
         private const float PoseRate = 3.2f;      // how fast it sits down or gets up, a second
+        private const float BandEvery = 0.5f;     // seconds between looks at how far off the player is
+        private const float HeadMost = 0.96f;     // how far the head turns to somebody, radians
         private const float LeadWidth = 0.012f;
         private const int LeadPieces = 3;
+
+        /// <summary>Metres from the player beyond which an animal is not drawn: the game's own first band.</summary>
+        public const float SeenWithin = CullRules.NearBand;
 
         private static NavMeshPath _path;
         private static Material _leadPaint;
@@ -53,112 +59,130 @@ namespace RealLifeOverhaul.Pets
         public Transform Target;                  // whom a following animal keeps beside
         public Vector3 Side = new Vector3(0.7f, 0f, 0.5f);   // where beside them, in their own frame
         public Transform LeadFrom;                // where its lead is held, or null for none
-        public Transform Look;                    // what its head turns to, or null
         public float Rest;                        // seconds it stays as it is before the director plans again
         public bool Sniffing;                     // nose down at something, and it does not come along until the lead is tight
         public bool Lively;                       // a skip in its step, wings beating
         public bool Gone;                         // let go by the director
 
         private readonly Vector3[] _route = new Vector3[24];
-        private readonly Transform[] _legs = new Transform[4];
-        private readonly Transform[] _wings = new Transform[2];
         private readonly Transform[] _lead = new Transform[LeadPieces];
         private int _corners, _corner;
-        private Transform _pivot, _frame, _head, _eyes, _tail;
-        private PetJoints _joints;
-        private float _sitDegrees;
-        private float _speed, _goalSpeed, _nextGround, _groundY, _time, _phase, _idle, _sit, _lie, _headYaw, _headPitch;
+        private PetRigDef _rig;
+        private SkinnedMeshRenderer _skin;        // null: the plain shape of an installation without the models
+        private Transform[] _bones;               // in the order of PetRig.Names
+        private float[] _turns;                   // each bone's turn, written anew for every drawn frame
+        private Transform _look;
+        private float _lookHigh;
+        private Vector3 _collar;                  // where the lead is fastened, in the neck's frame
+        private float _speed, _goalSpeed, _nextGround, _groundY, _time, _phase, _idle, _nextBand;
+        private float _sit, _lie, _going, _down, _glad, _headYaw, _headPitch;   // the pose's shares and the head's turn, each moved at its own rate
         private Vector3 _nudge;
-        private bool _nudging, _built, _leadShown;
+        private bool _nudging, _built, _leadShown, _far, _posed;
 
         public bool Built => _built;
         public float Speed => _speed;
         public bool Moving => _speed > 0.12f || _corner < _corners || _nudging;
         public bool Arrived => _corner >= _corners && !_nudging;
 
-        /// <summary>Makes the parts from the prop library; false while it has not got them (the director asks again a second later).</summary>
-        public bool Build(PetKindDef def, Color tint)
+        /// <summary>What its head turns to, or null: somebody's face, or another animal's.</summary>
+        public Transform Look
+        {
+            get => _look;
+            set
+            {
+                if (!ReferenceEquals(_look, value))
+                {
+                    _look = value;
+                    _lookHigh = value == null ? 0f : value.TryGetComponent(out PetBody other) && other.Def != null ? other.Def.Size : 1.5f;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Makes it from its model, or as a plain shape where the models are not installed, so that it can still be cared for; false while the library is still reading (the
+        /// director asks again a second later).
+        /// </summary>
+        public bool Build(PetKindDef def)
         {
             if (_built)
             {
                 return true;
             }
             Def = def;
-            _joints = PetRig.Of(def.Rig);
-            Transform root = transform;
-            if (_joints != null)
+            _rig = PetRig.Of(def.Rig);
+            if (_rig == null || !PropLibrary.Settled)
             {
-                string prefix = "pet_" + def.Rig;
-                if (!PropLibrary.Has(prefix + "_body") || !PropLibrary.Has(prefix + "_head") || !PropLibrary.Has(prefix + "_tail") || !PropLibrary.Has(prefix + "_leg"))
-                {
-                    return false;
-                }
-                Material coat = PropLibrary.Tinted(prefix + "_body", tint);
-                if (coat == null)
-                {
-                    return false;
-                }
-                PetJoints j = _joints;
-                _sitDegrees = PetRig.SitAngle(j) * Mathf.Rad2Deg;
-                _pivot = new GameObject("pivot").transform;
-                _pivot.SetParent(root, false);
-                _pivot.localPosition = new Vector3(0f, j.Hip, j.LegBack);
-                _frame = new GameObject("frame").transform;
-                _frame.SetParent(_pivot, false);
-                _frame.localPosition = new Vector3(0f, -j.Hip, -j.LegBack);
-                Part(prefix + "_body", _frame, coat, Vector3.zero);
-                if (PropLibrary.Has(prefix + "_collar"))
-                {
-                    Part(prefix + "_collar", _frame, null, Vector3.zero);
-                }
-                var neck = new Vector3(0f, j.NeckZ, j.NeckY);
-                _head = Part(prefix + "_head", _frame, coat, neck);
-                if (PropLibrary.Has(prefix + "_eyes"))
-                {
-                    _eyes = Part(prefix + "_eyes", _frame, null, neck);
-                }
-                _tail = Part(prefix + "_tail", _frame, coat, new Vector3(0f, j.TailZ, j.TailY));
-                for (int i = 0; i < 4; i++)
-                {
-                    float x = (i & 1) == 0 ? -j.LegX : j.LegX;
-                    _legs[i] = Part(prefix + "_leg", _frame, coat, new Vector3(x, j.Hip, i < 2 ? j.LegFront : j.LegBack));
-                }
+                return false;
             }
-            else
+            if (PropLibrary.Has(def.Model) && PropLibrary.TryGet(def.Model, out Mesh mesh, out Material coat) && mesh != null && mesh.bindposes.Length == PetRig.Names(_rig).Length)
             {
-                string id = "pet_" + def.Id;
-                if (!PropLibrary.Has(id))
-                {
-                    return false;
-                }
-                PetWings wings = PetRig.Wings(def.Id);
-                if (wings != null && !PropLibrary.Has(id + "_wing"))
-                {
-                    return false;
-                }
-                Part(id, root, def.Species == PetSpecies.Hamster ? PropLibrary.Tinted(id, tint) : null, Vector3.zero);
-                if (wings != null)
-                {
-                    for (int i = 0; i < 2; i++)
-                    {
-                        float side = i == 0 ? -1f : 1f;
-                        _wings[i] = Part(id + "_wing", root, null, new Vector3(side * wings.X, wings.Z, wings.Y));
-                        _wings[i].localScale = new Vector3(side, 1f, 1f);
-                    }
-                }
+                Skin(mesh, coat);
+            }
+            else if (!Plain(def))
+            {
+                return false;
             }
             _built = true;
-            _groundY = root.position.y;
+            _groundY = transform.position.y;
             return true;
         }
 
-        private static Transform Part(string id, Transform parent, Material paint, Vector3 at)
+        // The bones, each unturned at its joint as the model's bind poses want them, and the one skin over them.
+        private void Skin(Mesh mesh, Material coat)
         {
-            if (!PropLibrary.TryGet(id, out Mesh mesh, out Material material) || mesh == null)
+            string[] names = PetRig.Names(_rig);
+            _bones = new Transform[names.Length];
+            _turns = new float[names.Length];
+            for (int i = 0; i < names.Length; i++)
             {
-                return Shapes.Piece(id, parent, Shapes.Cube, Shapes.Paint(Color.grey), at, Vector3.one * 0.05f);
+                int parent = PetRig.Parent(_rig, i);
+                Transform bone = new GameObject(names[i]).transform;
+                bone.SetParent(parent >= 0 ? _bones[parent] : transform, false);
+                bone.localPosition = parent >= 0 ? Joint(i) - Joint(parent) : Joint(i);
+                _bones[i] = bone;
             }
-            return Shapes.Piece(id, parent, mesh, paint ?? material, at, Vector3.one);
+            if (_rig.Bones == PetBones.FourLegs)
+            {
+                // Behind the nape: half way up the neck, and out from its middle by nearly half its length, where the collar lies.
+                float ahead = _rig.Head[0] - _rig.Neck[0], up = _rig.Head[1] - _rig.Neck[1];
+                _collar = new Vector3(0f, up * 0.5f + ahead * 0.45f, ahead * 0.5f - up * 0.45f);
+            }
+            var holder = new GameObject("skin");
+            holder.transform.SetParent(transform, false);
+            _skin = holder.AddComponent<SkinnedMeshRenderer>();
+            _skin.sharedMesh = mesh;
+            _skin.sharedMaterial = coat;
+            _skin.bones = _bones;
+            _skin.rootBone = _bones[PetRig.Body];
+            Bounds at = mesh.bounds;
+            float reach = Mathf.Max(at.size.x, Mathf.Max(at.size.y, at.size.z)) * 1.5f;   // room for every pose, so the engine need not measure it
+            _skin.localBounds = new Bounds(at.center - Joint(PetRig.Body), Vector3.one * reach);
+            _skin.updateWhenOffscreen = false;
+            _skin.quality = SkinQuality.Bone4;
+            _skin.skinnedMotionVectors = false;
+            _skin.shadowCastingMode = ShadowCastingMode.On;
+            _skin.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        }
+
+        // A bone's joint at rest, from the modelling script's axes (z up) into the game's (y up).
+        private Vector3 Joint(int bone)
+        {
+            PetRig.Joint(_rig, bone, out float x, out float y, out float z);
+            return new Vector3(x, z, y);
+        }
+
+        // Two pieces in the coat's colour; false while the game's shader is not there.
+        private bool Plain(PetKindDef def)
+        {
+            Material paint = Shapes.Paint(new Color(((def.Plain >> 16) & 255) / 255f, ((def.Plain >> 8) & 255) / 255f, (def.Plain & 255) / 255f, 1f));
+            if (paint == null)
+            {
+                return false;
+            }
+            float size = def.Size;
+            Shapes.Piece("pet body", transform, Shapes.Cube, paint, new Vector3(0f, size * 0.6f, 0f), new Vector3(size * 0.36f, size * 0.44f, size * 1.1f));
+            Shapes.Piece("pet head", transform, Shapes.Cube, paint, new Vector3(0f, size * 0.98f, size * 0.62f), new Vector3(size * 0.30f, size * 0.30f, size * 0.42f));
+            return true;
         }
 
         /// <summary>Puts it on the floor at a place, facing a way, with nowhere to go.</summary>
@@ -169,6 +193,7 @@ namespace RealLifeOverhaul.Pets
             _nudging = false;
             _speed = 0f;
             _groundY = at.y;
+            _posed = false;
         }
 
         /// <summary>Sets off for a place on the navigation mesh by a route of its own; false when there is none (it stays as it was).</summary>
@@ -268,6 +293,7 @@ namespace RealLifeOverhaul.Pets
                     Rest -= dt;
                 }
                 _idle = _speed > 0.05f ? 0f : _idle + dt;
+                Band(t);
                 Posing(t, dt);
                 DrawLead();
             }
@@ -354,75 +380,138 @@ namespace RealLifeOverhaul.Pets
             }
             p.y = Mathf.MoveTowards(p.y, height, 2.5f * dt);
             t.position = p;
-            _phase += _speed * dt / Mathf.Max(0.12f, (_joints != null ? _joints.Length : 0.2f) * 1.15f);
+            _phase += _speed * dt / PetRig.Cycle(_rig, _speed);   // as far as the paws carry it: they do not slide
             if (_phase > 1f)
             {
                 _phase -= 1f;
             }
         }
 
-        private void Posing(Transform t, float dt)
+        // Far from the player it is not drawn and its bones rest. Looked at twice a second.
+        private void Band(Transform t)
         {
-            if (_joints == null)
+            if (_time < _nextBand || _skin == null)
             {
-                Small(t);
                 return;
             }
-            PetJoints j = _joints;
-            bool still = _speed < 0.05f && _corner >= _corners && !_nudging;
-            PetPose pose = !still ? PetPose.Stand : Mode == PetMode.Follow ? (_idle > 2.5f && !Sniffing ? PetPose.Sit : PetPose.Stand) : Pose;
-            _sit = Mathf.MoveTowards(_sit, pose == PetPose.Sit ? 1f : 0f, PoseRate * dt);
-            _lie = Mathf.MoveTowards(_lie, pose == PetPose.Lie ? 1f : 0f, PoseRate * dt);
-            float up = 1f - Mathf.Max(_sit, _lie);
-            // The frame: pitched about the hind hips to sit, let down on its belly to lie. (The modelling script's turn about x is the game's, the other way round.)
-            float skip = Lively && !still ? Mathf.Abs(Mathf.Sin(_time * 9f)) * 0.03f * j.Hip / 0.35f : 0f;
-            _pivot.localPosition = new Vector3(0f, j.Hip - (j.Hip - PetRig.Rump(j)) * _sit - (j.Belly - PetRig.BellyClear) * _lie + skip, j.LegBack);
-            _pivot.localRotation = Quaternion.Euler(-_sitDegrees * _sit, 0f, 0f);
-            float stride = Mathf.Clamp01(_speed / Mathf.Max(0.5f, Def.Speed * 1.6f)) * 0.55f;
-            for (int i = 0; i < 4; i++)
+            _nextBand = _time + BandEvery;
+            Transform player = PetGame.PlayerBody;
+            bool far = player != null && (player.position - t.position).sqrMagnitude > SeenWithin * SeenWithin;
+            if (far != _far)
             {
-                bool front = i < 2;
-                float swing = PetRig.Swing(_phase, i, stride) * Mathf.Rad2Deg * up;
-                float folded = (front ? -_sitDegrees : PetRig.HindSit - _sitDegrees) * _sit + (front ? PetRig.FrontLie : PetRig.HindLie) * _lie;
-                _legs[i].localRotation = Quaternion.Euler(-(swing + folded), 0f, 0f);
-            }
-            float wag = PetRig.Wag(_time, _lie > 0.5f ? Mathf.Min(1, MoodTier) : MoodTier) * Mathf.Rad2Deg;
-            float laid = (j.TailFlat - _sitDegrees) * _sit + j.TailFlat * _lie;
-            _tail.localRotation = Quaternion.Euler(-laid, wag, 0f);
-            float yaw = 0f;
-            if (Look != null && !Sniffing)
-            {
-                Vector3 local = t.InverseTransformPoint(Look.position);
-                yaw = Mathf.Clamp(Mathf.Atan2(local.x, Mathf.Max(0.1f, local.z)) * Mathf.Rad2Deg, -55f, 55f);
-            }
-            _headYaw = Mathf.MoveTowards(_headYaw, yaw, 170f * dt);
-            float pitch = _sitDegrees * PetRig.HeadSitShare * _sit - PetRig.HeadLie * _lie + (Sniffing ? 30f : 0f) + (Lively && still ? Mathf.Sin(_time * 6f) * 5f : 0f);
-            _headPitch = Mathf.MoveTowards(_headPitch, pitch, 120f * dt);
-            Quaternion head = Quaternion.Euler(_headPitch, _headYaw, 0f);
-            _head.localRotation = head;
-            if (_eyes != null)
-            {
-                _eyes.localRotation = head;
+                _far = far;
+                _skin.forceRenderingOff = far;
+                _posed = false;
             }
         }
 
-        // The hamster and the birds: a wing's beat, a little bob. (A wing's turn about the modelling script's y is the game's z, the other way round.)
-        private void Small(Transform t)
+        // How it holds itself: the shares go on whether it is seen or not, the bones are turned only while it is drawn (and once when it is put somewhere).
+        private void Posing(Transform t, float dt)
         {
-            if (_wings[0] == null)
+            bool still = _speed < 0.05f && _corner >= _corners && !_nudging;
+            PetPose pose = !still || Sniffing ? PetPose.Stand : Mode == PetMode.Follow ? (_idle > 2.5f ? PetPose.Sit : PetPose.Stand) : Pose;
+            _sit = Mathf.MoveTowards(_sit, pose == PetPose.Sit ? 1f : 0f, PoseRate * dt);
+            _lie = Mathf.MoveTowards(_lie, pose == PetPose.Lie ? 1f : 0f, PoseRate * dt);
+            _going = Mathf.MoveTowards(_going, _speed > 0.08f ? 1f : 0f, 5f * dt);
+            _down = Mathf.MoveTowards(_down, Sniffing && still ? 1f : 0f, 2.4f * dt);
+            _glad = Mathf.MoveTowards(_glad, Lively ? 1f : _going * MoodTier * 0.25f, 2f * dt);
+            bool bird = _rig.Bones == PetBones.Bird;
+            float yaw = 0f, pitch = 0f;
+            if (_look != null && !Sniffing)
+            {
+                Vector3 local = t.InverseTransformPoint(_look.position);
+                yaw = Mathf.Clamp(Mathf.Atan2(local.x, Mathf.Max(0.1f, local.z)), -HeadMost, HeadMost);
+                pitch = Mathf.Clamp(Mathf.Atan2(local.y + _lookHigh - Def.Size, Mathf.Max(0.4f, Mathf.Sqrt(local.x * local.x + local.z * local.z))), -0.2f, 0.55f);
+            }
+            else if (bird)
+            {
+                yaw = Mathf.Round(Mathf.Sin(_time * 0.9f + t.position.x) * 1.4f + Mathf.Sin(_time * 0.37f) * 1.2f) * 0.35f;   // a bird looks about in jerks
+            }
+            _headYaw = Mathf.MoveTowards(_headYaw, yaw, (bird ? 8f : 3f) * dt);
+            _headPitch = Mathf.MoveTowards(_headPitch, pitch, 2f * dt);
+            if (_skin == null || _far || (_posed && !_skin.isVisible))
             {
                 return;
             }
-            float flap = Lively ? Mathf.Abs(Mathf.Sin(_time * 19f)) * 52f : Mathf.Max(0f, Mathf.Sin(_time * 0.7f + t.position.x) - 0.96f) * 600f;
-            float open = 5.7f + flap;
-            _wings[0].localRotation = Quaternion.Euler(0f, 0f, -open);
-            _wings[1].localRotation = Quaternion.Euler(0f, 0f, open);
+            _posed = true;
+            if (_rig.Bones == PetBones.FourLegs)
+            {
+                FourLegs(still);
+            }
+            else if (bird)
+            {
+                Bird(t);
+            }
+            else
+            {
+                Hamster();
+            }
+        }
+
+        private void FourLegs(bool still)
+        {
+            PetRig.Solve(_rig, Ease(_sit), Ease(_lie), _phase, _going, _speed, Ease(_down), _glad, _turns, out float y, out float z);
+            float skip = Lively && !still ? Mathf.Abs(Mathf.Sin(_phase * 2f * Mathf.PI)) * _rig.Lift * 0.35f * _going : 0f;
+            // It breathes, nods at its bowl, and lifts its nose when it is glad of somebody.
+            float nod = Mathf.Sin(_time * 1.7f) * 0.014f + Mathf.Sin(_time * 7f) * 0.05f * _down + (Lively && still ? Mathf.Sin(_time * 6f) * 0.08f : 0f) + _headPitch;
+            float wag = PetRig.Wag(_time, _lie > 0.5f ? Mathf.Min(1, MoodTier) : MoodTier, Def.Species == PetSpecies.Dog);
+            Transform body = _bones[PetRig.Body];
+            body.localPosition = new Vector3(0f, z + skip, y);
+            body.localRotation = Turn(_turns[PetRig.Body]);
+            _bones[PetRig.Neck].localRotation = Turn(_turns[PetRig.Neck] + nod * 0.4f, _headYaw * PetRig.NeckYaw);
+            _bones[PetRig.Head].localRotation = Turn(_turns[PetRig.Head] + nod * 0.6f, _headYaw * (1f - PetRig.NeckYaw));
+            _bones[PetRig.Tail].localRotation = Turn(_turns[PetRig.Tail], wag);
+            _bones[PetRig.Tail2].localRotation = Turn(_turns[PetRig.Tail2], wag * PetRig.Tail2Wag);
+            for (int i = PetRig.Legs; i < _bones.Length; i++)
+            {
+                _bones[i].localRotation = Turn(_turns[i]);
+            }
+        }
+
+        private void Hamster()
+        {
+            PetRig.Scurry(_rig, _phase, _going, out float rock, out float rise);
+            var up = new Vector3(0f, rise, 0f);
+            _bones[PetRig.Body].localPosition = Joint(PetRig.Body) + up;
+            _bones[PetRig.Body].localRotation = Turn(rock);
+            float nibble = Mathf.Sin(_time * 11f) * (Lively || Sniffing ? 0.06f : 0.015f);
+            _bones[PetRig.SmallHead].localRotation = Turn(nibble - _down * _rig.Nod[0], _headYaw);
+            for (int i = 0; i < 4; i++)
+            {
+                _bones[PetRig.Feet + i].localPosition = Joint(PetRig.Feet + i) + up;
+                _bones[PetRig.Feet + i].localRotation = Turn(PetRig.Foot(i, _phase, _going));
+            }
+        }
+
+        private void Bird(Transform t)
+        {
+            // Beating while it is lively; else now and then a stretch, each bird in its own time.
+            float open = Lively ? Mathf.Abs(Mathf.Sin(_time * 19f)) * 0.75f : Mathf.Clamp((Mathf.Sin(_time * 0.7f + t.position.x) - 0.96f) * 9f, 0f, 0.35f);
+            float half = open * _rig.Open * 0.5f, sin = Mathf.Sin(half), cos = Mathf.Cos(half);
+            _bones[PetRig.WingLeft].localRotation = new Quaternion(0f, 0f, -sin, cos);
+            _bones[PetRig.WingRight].localRotation = new Quaternion(0f, 0f, sin, cos);
+            _bones[PetRig.BirdTail].localRotation = Turn(-open * 0.25f);
+            _bones[PetRig.SmallHead].localRotation = Turn(Mathf.Sin(_time * 5f) * 0.03f - Mathf.Abs(Mathf.Sin(_time * 4f)) * _down * _rig.Nod[0], _headYaw);
+        }
+
+        private static float Ease(float share) => share * share * (3f - 2f * share);
+
+        // A bone's turn about x in the modelling script's sense (positive lifts the front), then about the upright: the game's axes turn the other way round about x.
+        private static Quaternion Turn(float x, float yaw = 0f)
+        {
+            float sx = -Mathf.Sin(x * 0.5f), cx = Mathf.Cos(x * 0.5f);
+            if (yaw == 0f)
+            {
+                return new Quaternion(sx, 0f, 0f, cx);
+            }
+            float sy = Mathf.Sin(yaw * 0.5f), cy = Mathf.Cos(yaw * 0.5f);
+            return new Quaternion(cy * sx, sy * cx, -sy * sx, cy * cx);
         }
 
         // The lead: three thin pieces along a sagging line from the hand to the collar, put right each frame while it is held.
         private void DrawLead()
         {
-            bool wanted = LeadFrom != null && _head != null;
+            bool wanted = LeadFrom != null && !_far;
             if (!wanted)
             {
                 if (_leadShown)
@@ -459,7 +548,7 @@ namespace RealLifeOverhaul.Pets
                 }
             }
             Vector3 a = LeadFrom.position;
-            Vector3 b = _head.position - _frame.up * (_joints.NeckZ * 0.1f);
+            Vector3 b = _bones != null ? _bones[PetRig.Neck].TransformPoint(_collar) : transform.TransformPoint(new Vector3(0f, Def.Size * 0.95f, Def.Size * 0.4f));
             float reach = Vector3.Distance(a, b);
             float sag = Mathf.Clamp((1.9f - reach) * 0.22f, 0f, 0.3f);
             Vector3 last = a;
@@ -477,6 +566,12 @@ namespace RealLifeOverhaul.Pets
                 }
                 last = next;
             }
+        }
+
+        private void OnEnable()
+        {
+            _posed = false;   // a city dog taken from the pool again: posed before it is first seen
+            _nextBand = 0f;
         }
 
         private void OnDestroy()

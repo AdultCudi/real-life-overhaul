@@ -189,7 +189,7 @@ namespace RealLifeOverhaul.Pets
             {
                 if (!_counterBodies[i].Built)
                 {
-                    _counterBodies[i].Build(_counterBodies[i].Def, Tint(_counterBodies[i].Def));
+                    _counterBodies[i].Build(_counterBodies[i].Def);
                 }
             }
             if (_s.CounterLevel >= PetCatalogue.CounterGroomLevel && _counterSpotCount > 1)

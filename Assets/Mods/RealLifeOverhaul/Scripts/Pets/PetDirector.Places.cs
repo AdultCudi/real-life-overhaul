@@ -313,7 +313,7 @@ namespace RealLifeOverhaul.Pets
                 PetBody body = _offerBodies[i];
                 if (!body.Built)
                 {
-                    body.Build(body.Def, Tint(body.Def));
+                    body.Build(body.Def);
                     continue;
                 }
                 bool shown = _offerSlots[i] == _deskSlot && _deskPage == 0;

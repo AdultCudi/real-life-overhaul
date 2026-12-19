@@ -472,8 +472,8 @@ namespace RealLifeOverhaul.Pets
 
         // ---- the city's dogs (CityLife/Activities/DogWalkActivity through Wiring/PetLinks)
 
-        /// <summary>Whether the city's dog walkers are out at all: pets on, their walkers' option on, and the props there.</summary>
-        public bool CityDogs => !_broken && Settings.Pets && Settings.PetsCity && PropLibrary.Ready;
+        /// <summary>Whether the city's dog walkers are out at all: pets on, their walkers' option on, and the models there (no plain shapes on a stranger's lead).</summary>
+        public bool CityDogs => !_broken && Settings.Pets && Settings.PetsCity && PropLibrary.Has(PetCatalogue.Kind(0).Model);
 
         /// <summary>A dog on a lead beside one of the city's walkers, from the pool; -1 when every dog is out or none can be made.</summary>
         public int CityDogOut(Transform walker, Transform hand)

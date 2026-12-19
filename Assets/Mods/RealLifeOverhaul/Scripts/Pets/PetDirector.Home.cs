@@ -76,8 +76,6 @@ namespace RealLifeOverhaul.Pets
             _panelWhat = () => _panelWords;
         }
 
-        private static Color Tint(PetKindDef d) => new Color(((d.Tint >> 16) & 255) / 255f, ((d.Tint >> 8) & 255) / 255f, (d.Tint & 255) / 255f, 1f);
-
         // Nothing else has the player's attention or their key: no menu, no conversation, no panel of the home's other people.
         private static bool CanAct()
         {
@@ -383,7 +381,7 @@ namespace RealLifeOverhaul.Pets
             return thing;
         }
 
-        /// <summary>A body for an animal of a kind, at a place; its parts are asked of the prop library now and again a second later while it has not got them.</summary>
+        /// <summary>A body for an animal of a kind, at a place; its model is asked of the prop library now and again a second later while the library is still reading.</summary>
         internal PetBody MakeBody(PetKindDef def, PetRecord pet, Vector3 at, float yaw, int agentType)
         {
             var made = new GameObject("RealLifeOverhaul Pet");
@@ -394,7 +392,7 @@ namespace RealLifeOverhaul.Pets
             body.AgentType = agentType;
             body.MoodTier = pet != null ? PetRules.MoodTier(PetRules.Mood(pet)) : 2;
             body.Place(at, yaw);
-            body.Build(def, Tint(def));
+            body.Build(def);
             return body;
         }
 
@@ -479,7 +477,7 @@ namespace RealLifeOverhaul.Pets
                 }
                 if (!b.Built)
                 {
-                    b.Build(h.Pet.Def, Tint(h.Pet.Def));
+                    b.Build(h.Pet.Def);
                     continue;
                 }
                 PetRecord p = h.Pet;
