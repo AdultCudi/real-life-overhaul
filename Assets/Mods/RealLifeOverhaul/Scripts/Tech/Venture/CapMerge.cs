@@ -46,6 +46,7 @@ namespace RealLifeOverhaul.Tech
         public long Made;                 // shares anti-dilution gave the survivor's lines
         public long Cash;                 // paid by the player to outside owners of the other firm
         public long Bought;               // shares the player bought with it
+        public long Basis;                // what the player's joint line has cost: what was put into both firms' lines, and the cash paid here (the tax return's basis)
         public int RatioMille;            // survivor shares for 1000 of the other firm's, rounded
         public int PlayerBeforeS, PlayerBeforeO, PlayerAfter;   // the player's share, thousandths
         public bool ControlLost;          // the player holds under half of the joint firm
@@ -214,11 +215,12 @@ namespace RealLifeOverhaul.Tech
             }
             f.Issued = issued;
             var cashIn = new long[o.Holders.Count];
-            long playerNew = 0, poolNew = 0;
+            long playerNew = 0, poolNew = 0, playerPaid = 0;
             for (int i = 0; i < o.Holders.Count; i++)
             {
                 Holder h = o.Holders[i];
                 long take = swapped[i];
+                playerPaid += h.Kind == (int)HolderKind.Player ? h.Invested : 0L;   // what the player put into the other firm is still what their shares cost
                 if (take <= 0)
                 {
                     continue;
@@ -251,9 +253,13 @@ namespace RealLifeOverhaul.Tech
                     lines.Add(n);
                 }
             }
-            AddTo(lines, HolderKind.Player, playerNew, o);
-            AddTo(lines, HolderKind.Pool, poolNew, o);
+            AddTo(lines, HolderKind.Player, playerNew, playerPaid + f.Cash);   // the cash that buys outside owners out is the price of those shares
+            AddTo(lines, HolderKind.Pool, poolNew, 0L);
             MergeLines(lines);
+            for (int i = 0; i < lines.Count; i++)
+            {
+                f.Basis += lines[i].Kind == (int)HolderKind.Player ? lines[i].Invested : 0L;
+            }
             if (lines.Count > LinesMost)
             {
                 f.Why = MergeNo.TooManyLines;
@@ -307,9 +313,10 @@ namespace RealLifeOverhaul.Tech
             return f;
         }
 
-        private static void AddTo(List<Holder> lines, HolderKind kind, long shares, Cap o)
+        // New shares of the player's or the staff's go on their line, with what they cost; a line is made when there is none and there are shares to hold.
+        private static void AddTo(List<Holder> lines, HolderKind kind, long shares, long invested)
         {
-            if (shares <= 0)
+            if (shares <= 0 && invested == 0)
             {
                 return;
             }
@@ -317,11 +324,15 @@ namespace RealLifeOverhaul.Tech
             {
                 if (lines[i].Kind == (int)kind)
                 {
-                    lines[i].Shares += shares;
+                    lines[i].Shares += Math.Max(0L, shares);
+                    lines[i].Invested += invested;
                     return;
                 }
             }
-            lines.Add(new Holder { Kind = (int)kind, Shares = shares });
+            if (shares > 0)
+            {
+                lines.Add(new Holder { Kind = (int)kind, Shares = shares, Invested = invested });
+            }
         }
 
         // The player's, the staff's and the public's lines are one line each; a venture firm's lines stay as they were, each on its own terms.
@@ -528,6 +539,25 @@ namespace RealLifeOverhaul.Tech
             {
                 return "cash: the groups were paid " + cash + ", not " + f.Cash;
             }
+            long paidIn = 0, basis = 0;
+            bool holds = false;
+            for (int i = 0; i < s.Holders.Count; i++)
+            {
+                paidIn += s.Holders[i].Kind == (int)HolderKind.Player ? s.Holders[i].Invested : 0L;
+            }
+            for (int i = 0; i < o.Holders.Count; i++)
+            {
+                paidIn += o.Holders[i].Kind == (int)HolderKind.Player ? o.Holders[i].Invested : 0L;
+            }
+            for (int i = 0; i < f.Joint.Holders.Count; i++)
+            {
+                holds |= f.Joint.Holders[i].Kind == (int)HolderKind.Player;
+                basis += f.Joint.Holders[i].Kind == (int)HolderKind.Player ? f.Joint.Holders[i].Invested : 0L;
+            }
+            if (basis != f.Basis || (holds && basis != paidIn + f.Cash))
+            {
+                return "basis: the player's joint line cost " + basis + ", not the " + paidIn + " put into both firms and the " + f.Cash + " paid here";
+            }
             int vc = 0;
             for (int i = 0; i < f.Joint.Holders.Count; i++)
             {
@@ -546,6 +576,58 @@ namespace RealLifeOverhaul.Tech
                 return "control: the player's share is " + PlayerMille(f.Joint.Holders) + " and the plan says " + f.PlayerAfter;
             }
             return null;
+        }
+
+        // ------------------------------------------------------------------------------------------------- the firms of a joint table
+
+        /// <summary>The first firm folded into a table that still stands, or null.</summary>
+        public static string NextSite(Cap c, Func<string, bool> stands)
+        {
+            for (int i = 0; c != null && i < c.Sites.Count; i++)
+            {
+                if (stands(c.Sites[i]))
+                {
+                    return c.Sites[i];
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// A joint table after a firm of it is gone. A folded firm that no longer stands leaves the table. When the table's own firm is gone too (<paramref name="ownStands"/> false)
+        /// and a folded firm still stands, the table moves to the first that does: its place becomes the table's, and <paramref name="movedFrom"/> is the place it left (else null);
+        /// whoever keeps records under the place moves them with it. With no firm left standing the table is left where it is, to be wound down as any other. Not a share, not a
+        /// line and not a cent of the table changes. Returns how many folded firms left it.
+        /// </summary>
+        public static int KeepSites(Cap c, bool ownStands, Func<string, bool> stands, out string movedFrom)
+        {
+            movedFrom = null;
+            int gone = 0;
+            for (int i = c.Sites.Count - 1; i >= 0; i--)
+            {
+                if (stands(c.Sites[i]))
+                {
+                    continue;
+                }
+                c.Sites.RemoveAt(i);
+                if (i < c.SiteDays.Count)
+                {
+                    c.SiteDays.RemoveAt(i);
+                }
+                gone++;
+            }
+            if (ownStands || c.Sites.Count == 0)
+            {
+                return gone;
+            }
+            movedFrom = c.Place;
+            c.Place = c.Sites[0];
+            c.Sites.RemoveAt(0);
+            if (c.SiteDays.Count > 0)
+            {
+                c.SiteDays.RemoveAt(0);
+            }
+            return gone;
         }
 
         // ------------------------------------------------------------------------------------------------- the firm account

@@ -211,6 +211,14 @@ namespace RealLifeOverhaul.Tech
                 {
                     return c;
                 }
+                for (int k = 0; k < c.Sites.Count; k++)
+                {
+                    FirmPlace site = FirmOf(c.Sites[k]);   // a firm a board merger folded into the table: money spent there is spent on the joint firm
+                    if (site != null && site.Reg != null && site.Reg.Address == address)
+                    {
+                        return c;
+                    }
+                }
             }
             return null;
         }
@@ -418,7 +426,7 @@ namespace RealLifeOverhaul.Tech
         {
             try
             {
-                return (long)(Economy.Books.AverageProfit(firm.Reg.Address, days, out _) * days * 100f);
+                return (long)(Economy.Books.AverageProfit(firm.Reg.Address, days, out _) * days * 100f) + SitesProfit(firm.File.Place, days, true);
             }
             catch (Exception)
             {

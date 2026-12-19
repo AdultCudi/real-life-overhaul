@@ -233,7 +233,7 @@ namespace RealLifeOverhaul.Tech
             long arr = ArrNet(place);
             FoundedFirm founded = FoundingOf(place);   // fit and the articles price a raise; a firm not founded here is priced as it was
             long value = Math.Max(VentureCatalogue.FloorValue[0] * FoundRules.FitFactor(founded) / 1000, FirmsRules.Value(firm.File, arr, 500 + FoundRules.GrowthBp(founded)));
-            value = value * FoundRules.ArticlesFactor(founded) / 1000;
+            value = value * FoundRules.ArticlesFactor(founded) / 1000 + SitesValue(place, false);   // a round is priced on the whole of what the cap table stands for
             long amount = Math.Max(VentureCatalogue.TicketLeast * 4, value / 4);
             TermSheet t = VentureRules.Sheet(vc, value, amount, score, VentureRules.Mood(HiringGame.Cycle), Save.Day);
             t.Board |= FoundRules.SeatAsked(founded);
@@ -312,7 +312,7 @@ namespace RealLifeOverhaul.Tech
         {
             try
             {
-                return (long)(Economy.Books.AverageProfit(firm.Reg.Address, 7, out _) * 100f);
+                return (long)(Economy.Books.AverageProfit(firm.Reg.Address, 7, out _) * 100f) + SitesProfit(firm.File.Place, 7, false);
             }
             catch (Exception)
             {

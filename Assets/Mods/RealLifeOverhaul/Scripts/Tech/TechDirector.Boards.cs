@@ -10,7 +10,9 @@ namespace RealLifeOverhaul.Tech
         public string Place = string.Empty, Name = string.Empty;
         public long ValueCents, ProfitDay, DebtCents;
         public int GrowthBp, Staff;
-        public bool Listed, Capped;
+        public bool Listed, Capped;     // Capped: somebody but the player holds shares of it (a venture firm, the public, the staff, a co-founder)
+        public bool Held;               // a contract of its sale holds it: it is its buyer's
+        public bool OnWay;              // its bankers are at work on a listing priced on the firm as it stands
         public int Markets;             // a bit for each market the firm has a live product in
     }
 
@@ -71,10 +73,177 @@ namespace RealLifeOverhaul.Tech
             return null;
         }
 
+        /// <summary>The cap table a firm's shares are on: its own, or the one a board merger folded it into. Null with neither.</summary>
+        internal Cap JointCap(string place)
+        {
+            return _venture != null ? _venture.CapOf(place) ?? SiteCap(place) : null;
+        }
+
         private string SiteName(string place)
         {
             FirmPlace f = FirmOf(place);
             return f != null ? f.File.Name : string.Empty;
+        }
+
+        // ---------------------------------------------------------------- the joint firm's figures
+
+        // A firm folded into a cap table by its own books: its worth (on its steady month for a listing) and how it grows.
+        private long SiteValue(FirmPlace site, bool steady, out int growthBp)
+        {
+            growthBp = FirmsRules.Growth(site.File);
+            long arr = ArrNet(site.File.Place);
+            return Math.Max(0L, steady ? FirmsRules.Value(site.File, arr, growthBp, FirmsRules.Steady(site.File)) : FirmsRules.Value(site.File, arr, growthBp));
+        }
+
+        /// <summary>
+        /// The worth of the firms a board merger folded into a firm's cap table, each by its own books, is the joint firm's too: added to the firm's own, and the growth becomes the
+        /// mean of them all weighted by worth. Nothing changes for a firm with no such firms.
+        /// </summary>
+        private void SitesWorth(string place, ref long value, ref int growthBp)
+        {
+            Cap c = _ventureOn && _venture != null ? _venture.CapOf(place) : null;
+            if (c == null || c.Sites.Count == 0)
+            {
+                return;
+            }
+            decimal weighted = (decimal)Math.Max(0L, value) * growthBp, total = Math.Max(0L, value);
+            for (int i = 0; i < c.Sites.Count; i++)
+            {
+                FirmPlace site = FirmOf(c.Sites[i]);
+                if (site == null)
+                {
+                    continue;
+                }
+                long v = SiteValue(site, false, out int g);
+                value += v;
+                weighted += (decimal)v * g;
+                total += v;
+            }
+            growthBp = total > 0 ? (int)(weighted / total) : growthBp;
+        }
+
+        /// <summary>The worth of the firms folded into a firm's cap table alone, each by its own books; on their steady months for a listing. Cents at the start's prices.</summary>
+        internal long SitesValue(string place, bool steady)
+        {
+            Cap c = _ventureOn && _venture != null ? _venture.CapOf(place) : null;
+            long sum = 0;
+            for (int i = 0; c != null && i < c.Sites.Count; i++)
+            {
+                FirmPlace site = FirmOf(c.Sites[i]);
+                sum += site != null ? SiteValue(site, steady, out _) : 0L;
+            }
+            return sum;
+        }
+
+        /// <summary>The steady month of the firms folded into a firm's cap table, as a listing reads it (ExitRules.ListMonth of each). Cents at the start's prices.</summary>
+        internal long SitesMonth(string place)
+        {
+            Cap c = _ventureOn && _venture != null ? _venture.CapOf(place) : null;
+            long sum = 0;
+            for (int i = 0; c != null && i < c.Sites.Count; i++)
+            {
+                FirmPlace site = FirmOf(c.Sites[i]);
+                sum += site != null ? ExitRules.ListMonth(ArrNet(site.File.Place), FirmsRules.Steady(site.File)) : 0L;
+            }
+            return sum;
+        }
+
+        /// <summary>
+        /// The profit of the firms folded into a firm's cap table, cents at today's prices, from the game's statements: a day's mean over the last days, or with
+        /// <paramref name="sum"/> the total over them, each firm counted only for the days it has been in the table.
+        /// </summary>
+        internal long SitesProfit(string place, int days, bool sum)
+        {
+            Cap c = _ventureOn && _venture != null ? _venture.CapOf(place) : null;
+            if (c == null || c.Sites.Count == 0 || Save == null)
+            {
+                return 0L;
+            }
+            long total = 0;
+            for (int i = 0; i < c.Sites.Count; i++)
+            {
+                FirmPlace site = FirmOf(c.Sites[i]);
+                int span = sum ? Math.Min(days, Save.Day - (i < c.SiteDays.Count ? c.SiteDays[i] : 0)) : days;
+                if (site == null || site.Reg == null || span <= 0)
+                {
+                    continue;
+                }
+                try
+                {
+                    total += (long)(Economy.Books.AverageProfit(site.Reg.Address, span, out _) * (sum ? span : 1) * 100f);
+                }
+                catch (Exception)
+                {
+                    // a statement that cannot be read counts nothing, as the firm's own does
+                }
+            }
+            return total;
+        }
+
+        // ---------------------------------------------------------------- a firm of a joint table is gone
+
+        // A firm folded into a cap table still stands while its business is found or its record is kept (a move in hand keeps the record).
+        private bool SiteStands(string place)
+        {
+            return FirmOf(place) != null || !_firmsOn || _firmsFile == null || _firmsFile.FirmAt(place) != null;
+        }
+
+        /// <summary>
+        /// A cap table that holds folded firms, once a game day: a folded firm whose business is gone leaves the table. When the table's own firm is gone and a folded firm still stands,
+        /// the table is not wound down: after a day of waiting it moves to that firm with its listing, its stock record and the tax basis, and a listed firm's stock follows on the market
+        /// (it waits while the market cannot be asked). <paramref name="firm"/> is the table's firm, found again when it moved. False while it waits: nothing more is done for it today.
+        /// </summary>
+        private bool SitesDay(Cap c, ref FirmPlace firm, int day)
+        {
+            if (firm != null || !_firmsOn || _firmsFile == null || _firmsFile.FirmAt(c.Place) != null)
+            {
+                int gone = CapMerge.KeepSites(c, true, SiteStands, out _);
+                if (gone > 0)
+                {
+                    Logger?.Info("Tech: " + gone + " firm(s) folded into the cap table at " + Where(c.Place) + " are gone and left it.");
+                    ChangedTech();
+                }
+                return true;
+            }
+            if (!GoneFor(c, day))
+            {
+                return false;   // the first day its business is not found: a day of waiting, as before a wind down
+            }
+            string from = c.Place, to = CapMerge.NextSite(c, SiteStands);
+            if (to == null)
+            {
+                CapMerge.KeepSites(c, false, SiteStands, out _);
+                return true;   // no folded firm stands either: the table is wound down as any other
+            }
+            if (!ExitsLoaded)
+            {
+                return false;   // the listing, the stock record and the tax basis are kept under the place: they move with the table or it waits
+            }
+            FirmExit e = _exits.Exit(from, false);
+            bool listed = e != null && e.Stage == ListStage.Listed;
+            if (listed && StockBridges.LookNow(from).Live)
+            {
+                // its stock is kept under the old place: the table moves only on a day the market moves the stock with it
+                if (StockBridges.Move == null || !StockBridges.OpenNow() || StockBridges.Move(from, to, day, false) == StockBridges.StockMove.None)
+                {
+                    return false;
+                }
+            }
+            CapMerge.KeepSites(c, false, SiteStands, out _);
+            var n = new MoveCount();
+            MoveRules.Exits(_exits, from, c.Place, true, false, ref n);
+            MoveRules.Stock(_stock, from, c.Place, true, false, ref n);
+            MoveRules.Gains(_gains, from, c.Place, true, false, ref n);
+            c.Acc.Gone = 0;
+            firm = FirmOf(c.Place);
+            Logger?.Info("Tech: the firm at " + Where(from) + " is gone and a firm folded into its cap table stands: the table, " + (listed ? "its listing and its stock" : "with all it holds,")
+                         + " moved to " + (firm != null ? firm.File.Name : Where(c.Place)) + " on day " + day + ".");
+            if (firm != null)
+            {
+                TellTech(NotificationType.Info, "reallife_board_note_moved", Data("firm", firm.File.Name), TabFunding, TechApp.CapRow + c.Place);
+            }
+            ChangedTech();
+            return firm != null;
         }
 
         private string SiteMain(string place)
@@ -101,28 +270,53 @@ namespace RealLifeOverhaul.Tech
             {
                 return null;
             }
-            FirmValue(firm, out long value, out _);
+            FirmValue(firm, out long value, out int growth);   // with the firms folded into its cap table
             StockInfo info = StockOf(place);
             bool listed = info.Live;
             if (listed)
             {
                 value = StockWorth(place, value);
             }
-            int growth = FirmsRules.Growth(firm.File);
             Cap c = _venture.CapOf(place);
             long debt = value * Math.Max(0, firm.File.Debt) / 1000 + (c != null ? c.Acc.Loan + c.Bridge : 0L);
-            int markets = 0;
+            int markets = 0, staff = firm.People;
             for (int i = 0; _firmsFile != null && i < _firmsFile.Products.Count; i++)
             {
                 Product p = _firmsFile.Products[i];
-                int m = p.Place == place && p.Live ? SectorRules.MarketOf(p) : -1;
+                int m = p.Live && (p.Place == place || (c != null && c.Sites.Contains(p.Place))) ? SectorRules.MarketOf(p) : -1;
                 markets |= m >= 0 ? 1 << m : 0;
             }
+            bool capped = false;
+            for (int i = 0; c != null && i < c.Holders.Count; i++)
+            {
+                capped |= c.Holders[i].Kind != (int)HolderKind.Player && c.Holders[i].Shares > 0;
+            }
+            for (int i = 0; c != null && i < c.Sites.Count; i++)
+            {
+                FirmPlace site = FirmOf(c.Sites[i]);
+                staff += site != null ? site.People : 0;
+            }
+            FirmExit e = _exits != null ? _exits.Exit(place, false) : null;
             return new BoardRead
             {
-                Place = place, Name = firm.File.Name, ValueCents = Math.Max(0L, value), ProfitDay = FirmProfit(firm), DebtCents = Math.Max(0L, debt), GrowthBp = growth, Staff = firm.People,
-                Listed = listed, Capped = HasInvestors(place), Markets = markets
+                Place = place, Name = firm.File.Name, ValueCents = Math.Max(0L, value), ProfitDay = FirmProfit(firm), DebtCents = Math.Max(0L, debt), GrowthBp = growth, Staff = staff,
+                Listed = listed, Capped = capped, Held = ContractOf(place) != null, OnWay = e != null && e.OnTheWay, Markets = markets
             };
+        }
+
+        /// <summary>The firm at a place can be one side of the boards' talks: one of the player's tech firms, and not folded into another's cap table.</summary>
+        internal bool BoardFirm(string place) => _ventureOn && _firmsOn && FirmOf(place) != null && FirmOf(place).Reg != null && !IsSite(place);
+
+        /// <summary>The name a body of owners goes by on a cap table: a venture firm's own, else empty (the pages have words for the staff, the public, the co-founders and the player).</summary>
+        internal static string BoardOwnerName(int kind, int who)
+        {
+            return kind == (int)HolderKind.Vc ? VentureCatalogue.Firms[TalentCatalogue.Clamp(who, 0, VentureCatalogue.FirmCount - 1)].Name : string.Empty;
+        }
+
+        /// <summary>How hard a body of owners is to please, 0 to 1000: a venture firm's diligence, else the middle.</summary>
+        internal static int BoardTemper(int kind, int who)
+        {
+            return kind == (int)HolderKind.Vc ? VentureCatalogue.Firms[TalentCatalogue.Clamp(who, 0, VentureCatalogue.FirmCount - 1)].Diligence : 500;
         }
 
         /// <summary>The plan of merging the cap table of the firm at <paramref name="placeO"/> into the one at <paramref name="placeS"/> at terms. Null when either is not a firm of the player's.</summary>
@@ -162,6 +356,17 @@ namespace RealLifeOverhaul.Tech
             if (fs == null || fo == null || placeS == placeO || IsSite(placeS) || IsSite(placeO))
             {
                 done.Why = "reallife_board_why_gone";
+                return done;
+            }
+            if (ContractOf(placeS) != null || ContractOf(placeO) != null)
+            {
+                done.Why = "reallife_board_why_contract";   // a firm a contract of its sale holds is its buyer's: its shares are not the player's to swap
+                return done;
+            }
+            FirmExit es = _exits != null ? _exits.Exit(placeS, false) : null, eo = _exits != null ? _exits.Exit(placeO, false) : null;
+            if ((es != null && es.OnTheWay) || (eo != null && eo.OnTheWay))
+            {
+                done.Why = "reallife_board_why_way";   // a listing under way is priced on the firm as it stands
                 return done;
             }
             int day = Save.Day;
@@ -209,6 +414,7 @@ namespace RealLifeOverhaul.Tech
                 _venture.Caps.Remove(o);
             }
             _venture.Caps.Add(joint);
+            BoardBasis(placeS, placeO);
             if (info.Live)
             {
                 long player = 0;
@@ -238,6 +444,21 @@ namespace RealLifeOverhaul.Tech
                          + ", the player holds " + f.PlayerAfter + " thousandths" + (f.ControlLost ? ", control lost" : string.Empty) + ".");
             ChangedTech();
             return done;
+        }
+
+        // The tax basis follows the shares: what was noted of the other firm's (shares bought back, basis used by sales) joins the surviving firm's, whose line now holds both.
+        private void BoardBasis(string placeS, string placeO)
+        {
+            BasisLine from = _gains != null ? _gains.BasisOf(placeO, false) : null;
+            if (from == null)
+            {
+                return;
+            }
+            BasisLine to = _gains.BasisOf(placeS, true);
+            to.Sold += from.Sold;
+            to.Used += from.Used;
+            to.Bought += from.Bought;
+            _gains.Basis.Remove(from);
         }
 
         private static string NoKey(MergeNo why)

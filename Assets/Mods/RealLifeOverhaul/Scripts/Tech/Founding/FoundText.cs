@@ -16,7 +16,7 @@ namespace RealLifeOverhaul.Tech
             }
             if (h.Kind == (int)HolderKind.Founders)
             {
-                CoFounder co = file != null ? file.Cofounder(place, h.Who) : null;
+                CoFounder co = file != null ? file.Cofounder(place, h.Who) ?? file.CofounderNo(h.Who) : null;   // one of a firm a board merger folded into this table
                 return co != null ? co.Name : TechText.T("reallife_found_holder_cofounder");
             }
             if (h.Who == VentureCatalogue.FamilyId)

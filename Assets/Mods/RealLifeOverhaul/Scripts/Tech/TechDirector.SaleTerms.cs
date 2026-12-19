@@ -82,7 +82,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return 0;
             }
-            Cap c = _ventureOn ? _venture.CapOf(place) : null;
+            Cap c = _ventureOn ? JointCap(place) : null;   // a firm folded into another's cap table is owned as that table says
             return c != null ? VentureRules.PlayerShare(c) : 1000;
         }
 

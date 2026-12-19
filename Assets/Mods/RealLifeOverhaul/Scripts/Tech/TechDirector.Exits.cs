@@ -287,6 +287,7 @@ namespace RealLifeOverhaul.Tech
             growthBp = FirmsRules.Growth(firm.File);   // over three months, so one spike buys none
             long arr = ArrNet(firm.File.Place);   // a partner's share is its own: a buyer pays for the firm's part
             value = FirmsRules.Value(firm.File, arr, growthBp);
+            SitesWorth(firm.File.Place, ref value, ref growthBp);   // the firms a board merger folded into its cap table, each by its own books
         }
 
         private void GatherBuyers()
@@ -561,7 +562,7 @@ namespace RealLifeOverhaul.Tech
         /// </summary>
         internal long ListMonthOf(FirmPlace firm)
         {
-            return firm == null ? 0L : ExitRules.ListMonth(ArrNet(firm.File.Place), FirmsRules.Steady(firm.File));
+            return firm == null ? 0L : ExitRules.ListMonth(ArrNet(firm.File.Place), FirmsRules.Steady(firm.File)) + SitesMonth(firm.File.Place);
         }
 
         /// <summary>
@@ -574,8 +575,8 @@ namespace RealLifeOverhaul.Tech
             {
                 return 0L;
             }
-            FirmValue(firm, out _, out int growthBp);
-            long value = FirmsRules.Value(firm.File, ArrNet(firm.File.Place), growthBp, FirmsRules.Steady(firm.File));
+            int growthBp = FirmsRules.Growth(firm.File);
+            long value = FirmsRules.Value(firm.File, ArrNet(firm.File.Place), growthBp, FirmsRules.Steady(firm.File)) + SitesValue(firm.File.Place, true);
             Func<string, long> books = ExitBridges.BooksWorth;
             return ExitRules.ListValue(value, books != null ? books(firm.File.Place) : 0L);
         }

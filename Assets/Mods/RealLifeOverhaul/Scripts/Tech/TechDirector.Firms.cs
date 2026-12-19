@@ -736,7 +736,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>True if the firm at a place has outside investors: a venture firm or the public on its cap table. Such a firm cannot be merged into another company.</summary>
         internal bool HasInvestors(string place)
         {
-            Cap c = _ventureOn ? _venture.CapOf(place) : null;
+            Cap c = _ventureOn ? JointCap(place) : null;   // a firm folded into another's cap table has that table's investors
             for (int i = 0; c != null && i < c.Holders.Count; i++)
             {
                 if (StartupMoney.IsInvestor(c.Holders[i].Kind))

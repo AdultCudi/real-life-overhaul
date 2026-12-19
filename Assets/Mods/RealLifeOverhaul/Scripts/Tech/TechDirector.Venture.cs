@@ -289,7 +289,17 @@ namespace RealLifeOverhaul.Tech
         /// <summary>A firm's recurring revenue a month, at today's prices, cents.</summary>
         internal long FirmMrr(string place)
         {
-            return _firmsOn ? Level(FirmsRules.Arr(_firmsFile, place) / 12) : 0;
+            if (!_firmsOn)
+            {
+                return 0;
+            }
+            long arr = FirmsRules.Arr(_firmsFile, place);
+            Cap c = _ventureOn ? _venture.CapOf(place) : null;
+            for (int i = 0; c != null && i < c.Sites.Count; i++)
+            {
+                arr += FirmsRules.Arr(_firmsFile, c.Sites[i]);   // the firms a board merger folded into its cap table earn for the same owners
+            }
+            return Level(arr / 12);
         }
 
         private void CapsDay(int day, int mood)
@@ -299,6 +309,10 @@ namespace RealLifeOverhaul.Tech
             {
                 Cap c = _venture.Caps[i];
                 FirmPlace firm = FirmOf(c.Place);
+                if (c.Sites.Count > 0 && !SitesDay(c, ref firm, day))
+                {
+                    continue;   // its own firm is gone and a firm folded into it stands: it waits a day, or for the market to move its stock, and is not wound down
+                }
                 if (firm == null)
                 {
                     if (StartupMoney.Has(c) && _firmsOn && _firmsFile.FirmAt(c.Place) == null && GoneFor(c, day))
