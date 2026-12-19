@@ -835,7 +835,8 @@ internal static partial class Program
         Check(work.Contains("if (ShiftLost(j, day))") && work.IndexOf("if (ShiftLost(j, day))", StringComparison.Ordinal) < work.IndexOf("j.Warnings++;", StringComparison.Ordinal)
               && keptSrc.Contains("ProRules.LostWrite(j,") && keptSrc.Contains("_lostHonoured == day") && director.Contains("WorkSavedDone();") && work.Contains("LostRead();"),
             "police kept: only a stamp read from the save excuses a day (an autosave never does), the live job is cleaned once the line is written, and nothing is paid at a save");
-        Check(store.Contains(".Add(j.LostDay).Add(j.LostMinutes);") && store.Contains("j.LostDay = x.Int(-1);") && store.Contains("j.LostMinutes = x.Int();"), "police kept: the lost-day stamp is appended at the end of the job's record");
+        Check(store.Contains(".Add(j.LostDay).Add(j.LostMinutes).Add(MatterRules.Encode(j.Matters));") && store.Contains("j.LostDay = x.Int(-1);") && store.Contains("j.LostMinutes = x.Int();")
+              && store.IndexOf("j.LostMinutes = x.Int();", StringComparison.Ordinal) < store.IndexOf("MatterRules.Decode(x.Text(), j.Matters);", StringComparison.Ordinal), "police kept: the lost-day stamp is appended after the job's older fields, and the settled matters after it, read in the order they are written");
         Check(PoliceSource("Ragdoll/PedestrianIncidents.cs").Contains("PlayerStruck?.Invoke(") && links.Contains("PedestrianIncidents.PlayerStruck = Struck;") && links.Contains("PedestrianIncidents.PlayerStruck = null;")
               && keptSrc.Contains("PoliceRules.HitLoss(outcome)") && keptSrc.Contains("if (!_dutyOn || Save == null)"),
             "police kept: a person put down by the player's vehicle, whatever the vehicle, reaches an officer on a shift and no one else, and the bridge is taken down with the part");
