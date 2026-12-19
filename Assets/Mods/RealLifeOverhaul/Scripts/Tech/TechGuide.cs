@@ -58,6 +58,7 @@ namespace RealLifeOverhaul.Tech
         public static void AddSectorFacts(Feature f)
         {
             f.Fact("tech_segments", Segments)
+                .Fact("tech_more", () => TechText.Fill("reallife_guide_tech_more", "least", Whole(TechProfitRules.Least), "most", Whole(TechProfitRules.Most)))
                 .Fact("tech_design_boost", () => Mille(FirmsCatalogue.DesignAppealMost))
                 .Fact("tech_product_boost", () => Mille(FirmsCatalogue.ProductBoostMost))
                 .Fact("tech_selling_boost", () => Mille(FirmsCatalogue.SellingBoostMost))

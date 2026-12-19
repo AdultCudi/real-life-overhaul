@@ -59,7 +59,7 @@ namespace RealLifeOverhaul.Tech
             }
             if (r.DaysNow > 0 || r.DaysWanted > 0)
             {
-                sec.Lines.Add(Line(P + "days", ViewTone.Plain, "now", fmt.Whole(r.DaysNow > 0 ? r.DaysNow : 0), "wanted", fmt.Whole(r.Wanted), "after", fmt.Whole(r.DaysWanted),
+                sec.Lines.Add(Line(r.DaysNow > 0 ? P + "days" : P + "days_none", ViewTone.Plain, "now", fmt.Whole(r.DaysNow > 0 ? r.DaysNow : 0), "wanted", fmt.Whole(r.Wanted), "after", fmt.Whole(r.DaysWanted),
                     "have", fmt.Whole(r.Have[0] + r.Have[1] + r.Have[2] + r.Have[3])));
             }
             if (!game)
