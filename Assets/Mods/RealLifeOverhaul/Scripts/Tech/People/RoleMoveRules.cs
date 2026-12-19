@@ -225,5 +225,30 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>The count a stepper shows: its words are "All" and then 1 up to how many can move; the number asked for is that word's index, 0 meaning all.</summary>
         public static int Asked(int stepAt, int able) => stepAt <= 0 ? 0 : Math.Min(stepAt, Math.Max(0, able));
+
+        /// <summary>The size of a press on the kit's plus and minus: one for a small firm, more for a large one so the figure is reached in about twenty presses (a number can also be typed).</summary>
+        public static int StepFor(int able) => Math.Max(1, able / 20);
+
+        /// <summary>The most digits a typed count is read from: more than any firm holds, so a long string of digits cannot overflow.</summary>
+        public const int TypedLength = 6;
+
+        /// <summary>
+        /// The step a typed count stands at: its digits as a number, clamped from 1 to how many can move; a count of as many as can (or more) is the step of "all" (0), and
+        /// text with no digit (or a 0) is "all" too. Only digits count, so a stray space or sign does no harm.
+        /// </summary>
+        public static int Typed(string text, int able)
+        {
+            long n = 0;
+            int digits = 0;
+            for (int i = 0; text != null && i < text.Length && digits < TypedLength; i++)
+            {
+                if (text[i] >= '0' && text[i] <= '9')
+                {
+                    n = n * 10 + (text[i] - '0');
+                    digits++;
+                }
+            }
+            return n <= 0 || n >= Math.Max(1, able) ? 0 : (int)n;
+        }
     }
 }
