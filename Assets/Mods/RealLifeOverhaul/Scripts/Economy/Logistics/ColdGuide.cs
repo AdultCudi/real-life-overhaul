@@ -30,6 +30,9 @@ namespace RealLifeOverhaul.Economy
                 .Fact("cs_pieces_sqm", () => Whole(ColdRoomRules.PiecesPerSqm))
                 .Fact("cs_fit_chilled", () => Money(ColdRoomRules.FitChilledCents))
                 .Fact("cs_fit_frozen", () => Money(ColdRoomRules.FitFrozenCents))
+                .Fact("cs_frozen_produce", () => Whole(SpoilRules.UsualFrozen("ba:itemname_lettuce", false)))   // at the usual shelf life, as the Guide says; bakery the same
+                .Fact("cs_frozen_dairy", () => Whole(SpoilRules.UsualFrozen("ba:itemname_milk", false)))        // and made food
+                .Fact("cs_frozen_meat", () => Whole(SpoilRules.UsualFrozen("ba:itemname_groundbeef", false)))
                 .Fact("cs_service_base", () => Money(ColdRoomRules.ServiceBaseCents))
                 .Fact("cs_service_sqm", () => Money(ColdRoomRules.ServiceSqmCents))
                 .Fact("cs_rush", () => Whole(ColdRoomRules.RushShare))

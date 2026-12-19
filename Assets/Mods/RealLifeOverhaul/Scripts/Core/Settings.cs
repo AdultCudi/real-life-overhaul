@@ -803,7 +803,7 @@
         public static bool LivingRivalsSeen = true;      // ...rivals seen around the city: at the places their week has them, their cars, the sightings (RivalsSeen)
         public static bool LivingSpoilage = true;        // ...food spoils: shelf life by kind, longer in a fridge or freezer, oldest sold first (Economy/Logistics)
         public static bool LivingSpoilageGive = false;   // ...food that would be thrown out tomorrow is given to charity this evening (Economy/Logistics, FoodGiftRules); off by default
-        public static bool LivingColdRooms = true;       // ...a warehouse's or factory's floor fitted out as a cold room, counted with its fridges and freezers, and the stock page's planner (Economy/Logistics, ColdRoomRules)
+        public static bool LivingColdRooms = true;       // ...a warehouse's or factory's floor as a cold room, counted with its fridges and freezers, and the stock page's planner (ColdRoomRules)
         public static bool LivingColdFridges = true;     // ...an industrial fridge or freezer keeps four times as much at a warehouse or a factory as at a shop (ColdRoomRules.FridgeFactor)
         public static bool LivingDeliveryDays = true;    // ...the days of the week orders from the importers and wholesalers are delivered, and the days a route departs (DeliveryDayRules)
         public static int LivingSpoilagePace = 100;      // per cent of the usual shelf life, 25 to 400; 100 in a Going Public session (SpoilRules)

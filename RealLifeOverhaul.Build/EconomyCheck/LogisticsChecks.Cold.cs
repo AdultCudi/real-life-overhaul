@@ -1671,7 +1671,7 @@ internal static partial class Program
             facts &= guide.Contains("{" + m.Groups[1].Value + "}");
             facts &= pt["reallife_guide_coldstore"].Contains("{" + m.Groups[1].Value + "}") && zh["reallife_guide_coldstore"].Contains("{" + m.Groups[1].Value + "}");
         }
-        Check(facts && filled == 24 && named >= filled, "cold store texts: the Guide page names every figure its entry fills, 24 of them, in the three languages, and fills every figure it names");
+        Check(facts && filled == 27 && named >= filled, "cold store texts: the Guide page names every figure its entry fills, 27 of them, in the three languages, and fills every figure it names");
         string unknown = "none";
         foreach (string code in new[] { "en", "pt", "zh-cn" })
         {
@@ -1693,6 +1693,7 @@ internal static partial class Program
         Check(guide.Contains("# What trips cover") && guide.Contains("Orders from importers and wholesalers are not trips") && guide.Contains("The game gives a factory no wholesale deliveries")
               && guide.Contains("on Monday at 08:00") && guide.Contains("from the next Monday") && guide.Contains("no sooner than tomorrow")
               && en["reallife_trips_covers"].Contains("an importer can deliver straight to a factory") && en["reallife_cold_trips_note"].Contains("not trips")
+              && guide.Contains("to warehouses, other factories and exporters") && en["reallife_trips_covers"].Contains("to warehouses, other factories and exporters")
               && en["reallife_cold_days_note"].Contains("The amount set on an order is the week's") && en["reallife_cold_days_note"].Contains("A choice counts from the next Monday")
               && guide.Contains("a day late comes with every part it was due") && guide.Contains("A manager who sets a place's stock orders sets the week's amount")
               && guide.Contains("delivery days wait for a guest") && en["reallife_cold_days_guest"].Contains("guest of a Going Public session")

@@ -36,7 +36,7 @@ namespace RealLifeOverhaul.Economy
         private static readonly List<string> CoverNames = new List<string>(8);
         private static readonly List<int> CoverShare = new List<int>(8);
         private static readonly List<int> CoverWeight = new List<int>(8);
-        private static readonly List<int> Outside = new List<int>(8);     // per product of the look in hand: the pieces held outside a fridge or a freezer (what a cold room covers of the goods with a cold shelf)
+        private static readonly List<int> Outside = new List<int>(8);     // per product: the pieces held outside a fridge or a freezer (what a cold room covers of the goods with a cold shelf)
 
         /// <summary>
         /// The cold room at a place, read each time the place's goods are looked at: set by the director while cold rooms run, null otherwise (no room). Its pieces

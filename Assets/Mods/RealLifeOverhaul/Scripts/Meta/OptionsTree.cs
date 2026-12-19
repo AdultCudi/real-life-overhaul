@@ -505,7 +505,8 @@ namespace RealLifeOverhaul.Meta
                     .Opt("living_cold_rooms", "living_population", "living_spoilage")
                     .Opt("living_cold_fridges", "living_population", "living_spoilage")
                     .Opt("living_delivery_days", "living_population")
-                    .Also("logistics route routes delivery deliveries trip trips van truck vehicle driver fuel departure warehouse spoil spoilage spoiled shelf life fresh fridge freezer food cold room store chilled frozen planner delivery days importer wholesaler weekly"),
+                    .Also("logistics route routes delivery deliveries trip trips van truck vehicle driver fuel departure warehouse spoil spoilage spoiled shelf life fresh fridge freezer "
+                        + "food cold room store chilled frozen planner delivery days importer wholesaler weekly"),
                 S("parties").For("parties").Opt("living_parties", "living_population")
                     .Also("party parties host guests friends invite invitation dinner drinks staff event lunch evening team day morale satisfaction standing company"),
                 S("partiespaid").For("parties_paid").Opt("wealth_party", "wealth", "living_parties")
