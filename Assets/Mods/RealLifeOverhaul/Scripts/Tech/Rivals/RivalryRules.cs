@@ -198,7 +198,7 @@ namespace RealLifeOverhaul.Tech
                 return false;
             }
             Startup s = w.Venture.StartupOf(r.Startup);
-            return s != null && s.Alive && s.Stage >= (int)RoundStage.Seed && VentureRules.Runway(s.Cash, s.Burn, s.Mrr) >= RivalryCatalogue.FundedRunway;
+            return s != null && s.Alive && s.Stage >= (int)RoundStage.Seed && VentureRules.Runway(s.Cash, s.Burn, VentureRules.Takes(s)) >= RivalryCatalogue.FundedRunway;
         }
 
         /// <summary>

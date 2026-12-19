@@ -260,7 +260,7 @@ namespace RealLifeOverhaul.Tech
                     s.Revealed |= 4;
                     return TechText.Fill("reallife_vc_heard_market", "sector", TechText.VentureName((Venture)s.Sector), "hype", s.Sector == (int)Venture.Ai ? TechText.Mille(_director.HypeNow) : "-");
                 case TopicBurn:
-                    int runway = VentureRules.Runway(s.Cash, s.Burn, s.Mrr);
+                    int runway = VentureRules.Runway(s.Cash, s.Burn, VentureRules.Takes(s));
                     return TechText.Fill("reallife_vc_heard_burn", "burn", TechText.Cents(s.Burn), "days", runway == int.MaxValue ? "-" : runway.ToString());
                 default:
                     return TechText.T(s.Quality >= 600 ? "reallife_vc_heard_terms_firm" : "reallife_vc_heard_terms_soft", "founder", s.Founder);

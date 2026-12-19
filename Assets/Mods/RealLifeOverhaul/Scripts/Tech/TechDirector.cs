@@ -115,6 +115,7 @@ namespace RealLifeOverhaul.Tech
                 _newsOf = Save;
             }
             StartCards.Keep();   // BizMan's start screen; a null test once it stands
+            TechProfitRules.Set(Settings.TechProfitAi, Settings.TechProfitOther);   // the profit options, read where the money is made (two whole numbers, nothing to allocate)
             bool people = Settings.TechPeople;
             if (people && !_peopleOn)
             {

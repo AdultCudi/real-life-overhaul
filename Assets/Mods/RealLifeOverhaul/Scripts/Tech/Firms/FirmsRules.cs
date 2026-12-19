@@ -406,7 +406,10 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>A product's recurring revenue a month, cents: subscriptions, an app's advertising, a licence's upkeep.</summary>
-        public static long MonthlyRevenue(Product p)
+        public static long MonthlyRevenue(Product p) => TechProfitRules.Of(p.K, RuleRevenue(p));
+
+        // The rules' own figure, before the profit options (Tech/Firms/TechProfitRules).
+        private static long RuleRevenue(Product p)
         {
             switch (p.K)
             {
@@ -450,7 +453,7 @@ namespace RealLifeOverhaul.Tech
                 p.Carry %= 1000000;
                 r.Won = whole;
                 p.Users += whole;
-                r.Takings = whole * FirmsCatalogue.GamePrice[TalentCatalogue.Clamp(p.Scope, 0, 2)] * (1000 - FirmsCatalogue.AppStoreCut) / 1000;
+                r.Takings = TechProfitRules.Of(p.K, whole * FirmsCatalogue.GamePrice[TalentCatalogue.Clamp(p.Scope, 0, 2)] * (1000 - FirmsCatalogue.AppStoreCut) / 1000);
                 p.Revenue += r.Takings;
                 return r;
             }
@@ -464,7 +467,7 @@ namespace RealLifeOverhaul.Tech
                 long deals = Math.Min(open, p.Carry / 1000000);
                 p.Carry -= deals * 1000000;
                 r.Won = deals;
-                r.Takings += deals * FirmsCatalogue.LicenceDeal * FirmsCatalogue.PriceTiers[TalentCatalogue.Clamp(p.Tier, 0, 2)] / 1000;
+                r.Takings += TechProfitRules.Of(p.K, deals * FirmsCatalogue.LicenceDeal * FirmsCatalogue.PriceTiers[TalentCatalogue.Clamp(p.Tier, 0, 2)] / 1000);
             }
             else
             {

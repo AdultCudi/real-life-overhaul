@@ -406,7 +406,7 @@ namespace RealLifeOverhaul.Tech
                 g.RoyaltyGross += r.Gross;
                 r.Net -= r.Royalty;
             }
-            r.Net = Math.Max(0L, r.Net);
+            r.Net = TechProfitRules.OfOther(Math.Max(0L, r.Net));
             if (g.Published)
             {
                 long before = Math.Max(0L, g.Royalties - g.Advance);

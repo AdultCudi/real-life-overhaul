@@ -525,8 +525,8 @@ namespace RealLifeOverhaul.Meta
                 S("jobsboard").For("tech_jobs").Opt("tech_jobs", "tech_people").Opt("tech_search_rush", "tech_jobs")
                     .Also("jobs board hire hiring recruit recruitment applicants interview offer headhunter search labour market candidates rush rushed faster sooner quicker expedite days saved"),
                 S("techsector").For("tech_sector").Opt("tech_sector", "tech_people").Opt("tech_offer_notes", "tech_sector").Opt("tech_infra_offer", "tech_sector")
-                    .Opt("tech_deal_kinds", "tech_sector")
-                    .Also("tech software saas app game studio consultancy cybersecurity security breach outage product subscription contract tender developer"),
+                    .Opt("tech_deal_kinds", "tech_sector").Opt("tech_profit_ai", "tech_sector").Opt("tech_profit_other", "tech_sector")
+                    .Also("profit revenue income earnings margin easy ai lab labs money slider tech software saas app game studio consultancy cybersecurity security breach outage product subscription contract tender developer"),
                 S("techdeploy").For("tech_deploy").Opt("tech_deployments", "tech_sector")
                     .Also("deploy deployment deployments client clients licence royalty exclusive pilot meeting department company marks accuracy reliability product"),
                 S("startups").For("tech_startups").Opt("tech_startups", "tech_sector")

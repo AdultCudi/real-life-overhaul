@@ -156,7 +156,7 @@ namespace RealLifeOverhaul.Tech
             box.Line(s.Diligence
                 ? TechText.Fill("reallife_vc_startup_diligence", "quality",
                     TechText.T(s.Quality >= 700 ? "reallife_vc_quality_strong" : s.Quality >= 400 ? "reallife_vc_quality_fair" : "reallife_vc_quality_weak"),
-                    "claim", TechText.Bp(s.ClaimBp), "runway", VentureRules.Runway(s.Cash, s.Burn, s.Mrr) == int.MaxValue ? "-" : VentureRules.Runway(s.Cash, s.Burn, s.Mrr).ToString())
+                    "claim", TechText.Bp(s.ClaimBp), "runway", VentureRules.Runway(s.Cash, s.Burn, VentureRules.Takes(s)) == int.MaxValue ? "-" : VentureRules.Runway(s.Cash, s.Burn, VentureRules.Takes(s)).ToString())
                 : TechText.T("reallife_vc_startup_no_diligence", "fee", TechText.Cents(_director.Level(VentureCatalogue.DiligenceFee))));
             WriteStartupTerms(box, s);
             bool followOn = put > 0 && VentureRules.FollowOnOpen(s, day);   // once a round: gone when taken
