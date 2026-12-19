@@ -146,6 +146,57 @@ namespace RealLifeOverhaul.Goods
             }
         }
 
+        /// <summary>
+        /// Which of a place's shelves the player buys from by hand show which goods. A wholesale store keeps most of its goods on
+        /// two pallets and a rival's shop on two or more shelves; one of them is given to a good, so everything the place sold
+        /// before it still sells from at least one shelf. <paramref name="sells"/> is what each shelf sells now and
+        /// <paramref name="shows"/> which kinds of good it can show (a bit for each GoodKind), both in an order that is the same on
+        /// every machine. A good first takes a spare shelf of the game's good it stands in for (a rose a flower stand, a shake an
+        /// energy drink's fridge), then any spare shelf that can show it. Written to <paramref name="into"/>: for each of
+        /// <paramref name="goods"/>, its shelf's place in the lists, or -1 where no shelf is to spare.
+        /// </summary>
+        public static void Stands(IReadOnlyList<string> sells, IReadOnlyList<int> shows, IReadOnlyList<GoodDef> goods, List<int> into)
+        {
+            into.Clear();
+            for (int g = 0; g < goods.Count; g++)
+            {
+                into.Add(-1);
+            }
+            for (int pass = 0; pass < 2; pass++)
+            {
+                for (int g = 0; g < goods.Count; g++)
+                {
+                    if (into[g] >= 0 || goods[g] == null)
+                    {
+                        continue;
+                    }
+                    int bit = 1 << (int)goods[g].Kind;
+                    string own = GoodsCatalogue.StandIn(goods[g]);
+                    for (int i = 0; i < sells.Count && i < shows.Count; i++)
+                    {
+                        if ((shows[i] & bit) != 0 && !into.Contains(i) && (pass > 0 || sells[i] == own) && Spare(sells, into, i))
+                        {
+                            into[g] = i;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        // True while another shelf that is not given away sells what this one sells.
+        private static bool Spare(IReadOnlyList<string> sells, List<int> given, int shelf)
+        {
+            for (int j = 0; j < sells.Count; j++)
+            {
+                if (j != shelf && sells[j] == sells[shelf] && !given.Contains(j))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         /// <summary>A shop's address as the rules name it: the street, a tilde and the number.</summary>
         public static string Key(string street, int number)
         {

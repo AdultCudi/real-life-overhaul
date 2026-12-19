@@ -18,6 +18,7 @@ namespace RealLifeOverhaul.Goods
         private const byte Wholesale = 1, Rival = 2;
 
         private static readonly Dictionary<Address, byte> Listed = new Dictionary<Address, byte>(128);
+        private static readonly Dictionary<Address, int> ListedGoods = new Dictionary<Address, int>(128);   // a bit for each good a place lists
         private static readonly List<BuildingRegistration> Work = new List<BuildingRegistration>(128);
         private static readonly List<int> WorkGoods = new List<int>(128);   // by the place in Work: a bit for each good the place lists
         private static readonly List<BuildingRegistration> Shops = new List<BuildingRegistration>(128);   // the pass's rival shops that could sell a good
@@ -196,10 +197,12 @@ namespace RealLifeOverhaul.Goods
                 {
                     Count(Listed[address], -1);
                     Listed.Remove(address);
+                    ListedGoods.Remove(address);
                 }
                 return;   // a place that offers nothing (no layout): it stays so
             }
             ContractItemsForSaleService.SetItemsForAddress(address, list);
+            ListedGoods[address] = goods;
             if (!mine)
             {
                 Listed[address] = wholesale ? Wholesale : Rival;
@@ -263,6 +266,7 @@ namespace RealLifeOverhaul.Goods
             }
             ContractItemsForSaleService.SetItemsForAddress(address, null);
             Listed.Remove(address);
+            ListedGoods.Remove(address);
             Count(kind, -1);
             if (requeue && kind == Rival)
             {
@@ -316,6 +320,7 @@ namespace RealLifeOverhaul.Goods
             Work.Clear();
             WorkGoods.Clear();
             _workAt = 0;
+            ListedGoods.Clear();
             if (Listed.Count == 0)
             {
                 WholesalersListed = RivalsListed = 0;

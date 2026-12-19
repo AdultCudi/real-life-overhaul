@@ -10,7 +10,8 @@ namespace RealLifeOverhaul.Goods
     /// The goods (docs/features/goods.md) in a city. When the city stands, and whenever the option or a Going Public session's
     /// rule changes what is allowed, the goods are given to or taken from the shops' kinds, the shelves, the importers and the
     /// market (GoodsGame.Apply). Each day their sales ratios follow the season and the two holidays, and the wholesale stores'
-    /// and the rivals' ranges are made again, ten places a step, both behind the turn of the day (Core/DaySpread). No Update:
+    /// and the rivals' ranges are made again, ten places a step, both behind the turn of the day (Core/DaySpread). When the
+    /// player walks into a wholesale store or a rival's shop that lists goods, its spare shelves sell them. No Update:
     /// a once-a-second look compares a few numbers. What a save keeps of the goods is GoodsGame.Save's; this only sees that
     /// what a save's step took out of the game's lists is back in them a frame later, should the game's own word that the file
     /// is written not have come.
@@ -21,12 +22,14 @@ namespace RealLifeOverhaul.Goods
         private static readonly int HotTick = HotSpots.Slot("Goods: GoodsDirector.Tick");
         private static readonly int HotDay = HotSpots.Slot("Goods: the day's ratios");
         private static readonly int HotLists = HotSpots.Slot("Goods: the shops' ranges");
+        private static readonly int HotEnter = HotSpots.Slot("Goods: GoodsDirector.OnEnter");
 
         public static IModLogger Logger;
         public static GoodsDirector Instance { get; private set; }
 
         private readonly WaitForSecondsRealtime _wait = new WaitForSecondsRealtime(1f);
         private Func<bool> _dayStep, _listsStep;
+        private Action<Address> _onEnter, _enterSeen;
         private GameInstance _appliedFor;
         private bool _on;         // the goods trade in this city (the option and the session's rule at the last apply)
         private bool _planned;    // the day's pass over the shops has its plan
@@ -44,12 +47,14 @@ namespace RealLifeOverhaul.Goods
             Instance = this;
             _dayStep = DayStep;
             _listsStep = ListsStep;
+            _onEnter = Guard.Wrap<Address>(FrameGuard, OnEnter);
             StartCoroutine(Guard.Routine(Tick()));
         }
 
         private void OnDestroy()
         {
             DaySpread.Shared.Drop(this);
+            GlobalEvents.onEnterBuildingDelayed -= _onEnter;
             if (Instance == this)
             {
                 Instance = null;
@@ -95,6 +100,7 @@ namespace RealLifeOverhaul.Goods
             {
                 return;
             }
+            EventHold.Keep(ref GlobalEvents.onEnterBuildingDelayed, _onEnter, ref _enterSeen);
             bool on = GoodsGame.Allowed();
             if (!ReferenceEquals(_appliedFor, save) || _on != on)
             {
@@ -182,6 +188,7 @@ namespace RealLifeOverhaul.Goods
                 {
                     return false;
                 }
+                GoodsGame.StandHere();   // the room the player stood in while its place got its list
             }
             catch (Exception e)
             {
@@ -189,6 +196,24 @@ namespace RealLifeOverhaul.Goods
             }
             _planned = false;
             return true;
+        }
+
+        // The game has built the room the player walked into: where the place lists goods, its spare shelves sell them by hand.
+        private void OnEnter(Address address)
+        {
+            using var hotSpot = HotSpots.Time(HotEnter);
+            if (!_on || FrameGuard.Off)
+            {
+                return;
+            }
+            try
+            {
+                GoodsGame.Stand(InstanceBehavior<BuildingManager>.Instance);
+            }
+            catch (Exception e)
+            {
+                Guard.Fail(FrameGuard, e, this);
+            }
         }
 
         /// <summary>

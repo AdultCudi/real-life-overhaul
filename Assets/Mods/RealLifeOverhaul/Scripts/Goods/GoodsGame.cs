@@ -16,7 +16,8 @@ namespace RealLifeOverhaul.Goods
     /// <summary>
     /// The goods' side that touches the game (docs/features/goods.md), in parts. This one makes the items and gives a city its
     /// trade; Looks hands the game their prefabs and pictures; Lists puts them in the wholesale stores' and the rivals' ranges;
-    /// Save keeps their names out of the places of a save's file where the game without the mod would trip over them.
+    /// Stands gives them a shelf in the rooms the player buys in; Save keeps their names out of the places of a save's file
+    /// where the game without the mod would trip over them.
     ///
     /// At the game's start, whatever the option says (a save that holds one must find its item), every good is made an item of
     /// the game's own kind and handed to its item list, where the game's market gives it a price and a demand in every district
@@ -607,6 +608,7 @@ namespace RealLifeOverhaul.Goods
             }
             Imported.Clear();
             ListsEnd();
+            StandsEnd();
             WriteRatios(false, 1);
             TypesGiven = ShelvesGiven = ImportersGiven = 0;
             EntriesMade = 0;
@@ -618,7 +620,8 @@ namespace RealLifeOverhaul.Goods
         {
             return Registered + " of " + GoodsCatalogue.All.Length + " items registered, " + LooksMade + " looks of " + LooksWanted + ", " + PicturesGiven
                    + " pictures, " + TypesGiven + " kinds of shop given the goods, " + ShelvesGiven + " shelves, " + ImportersGiven + " importers, "
-                   + WholesalersListed + " wholesale stores, " + RivalsListed + " rival shops";
+                   + WholesalersListed + " wholesale stores, " + RivalsListed + " rival shops, " + StandsHere + " shelves selling them by hand in this room ("
+                   + StandRooms + " rooms so far)";
         }
     }
 }

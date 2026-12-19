@@ -44,10 +44,7 @@ namespace RealLifeOverhaul.Goods
         {
             try
             {
-                _shelf = GetComponent<ShelfController>();
-                _plan = _shelf != null ? GoodsGame.PlanOf(_shelf.itemName) : null;
-                _visuals = transform.Find(Visuals);
-                if (_plan == null || _visuals == null)
+                if (!Found())
                 {
                     return;   // not one of the five shelves after all
                 }
@@ -60,6 +57,53 @@ namespace RealLifeOverhaul.Goods
             {
                 Guard.Fail(ShelfGuard, e, this);
             }
+        }
+
+        // The shelf, its plan and the place its goods stand in, looked up once. False for a shelf that is not one of the five.
+        private bool Found()
+        {
+            if (_shelf == null)
+            {
+                _shelf = GetComponent<ShelfController>();
+                _plan = _shelf != null ? GoodsGame.PlanOf(_shelf.itemName) : null;
+                _visuals = transform.Find(Visuals);
+            }
+            return _plan != null && _visuals != null;
+        }
+
+        /// <summary>
+        /// A shelf of a rival's shop is to sell a good by hand (GoodsGame.Stand): its row is made now, before the game looks for
+        /// it, whether or not this shelf has woken yet. True when the shelf can show the good's kind.
+        /// </summary>
+        public bool Offer(GoodDef good)
+        {
+            try
+            {
+                if (good == null || !Found() || GoodsGame.RowOf(_plan, good.Kind) == null)
+                {
+                    return false;
+                }
+                Row(good);
+                return Shows(good);
+            }
+            catch (Exception e)
+            {
+                Guard.Fail(ShelfGuard, e, this);
+                return false;
+            }
+        }
+
+        // True when the shelf has a row for the good, which the game finds by the good's id.
+        private bool Shows(GoodDef good)
+        {
+            for (int c = 0; c < _visuals.childCount; c++)
+            {
+                if (string.Equals(_visuals.GetChild(c).name, good.Id, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         // The shelf has its record (the game's item instance), or another one: its call for a change of stock is joined, and a
