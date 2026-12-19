@@ -248,7 +248,7 @@ namespace RealLifeOverhaul.Tech
                     {
                         Key = "reallife_sup_button_end", Act = SupportActs.End, Arg = pickRunning.Id, Danger = true,
                         ConfirmTitle = TechText.T("reallife_sup_end_title"),
-                        ConfirmBody = TechText.Fill("reallife_sup_end_body", "client", pickRunning.Name, "name", SupportCatalogue.NameEnded.ToString(Inv2))
+                        ConfirmBody = TechText.Fill("reallife_sup_end_body", "client", pickRunning.Name, "name", (SupportCatalogue.NameEnded / 10).ToString(Inv2))
                     });
                 }
             }

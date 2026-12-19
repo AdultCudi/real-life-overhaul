@@ -46,6 +46,7 @@ namespace RealLifeOverhaul.Economy
         {
             P + "tech_takings", P + "tech_cloud_takings", P + "tech_related_takings", P + "tech_bakeoff", P + "broadband_takings", P + "ownbank_takings",
             P + "tech_partner_costs",   // the part of a product's costs a partner carries: money in at the firm
+            P + "tech_support_charge",   // what a product's customers pay for its service level: money in at the maker
             P + "study_academy", P + "bld_contract", P + "estate_agency_fee", P + "estate_agency_letting",
             P + "ownbank_cards", P + "ownbank_desk",   // a bank's cards and its trading desk
             P + "broadband_lines", P + "broadband_lines_install",   // the lines the broadband company sells the cloud firms, and their installations
@@ -65,6 +66,8 @@ namespace RealLifeOverhaul.Economy
             P + "tech_partner_share", P + "tech_partner_fee",   // a partner's share of a product's takings, paid out, and the fee for signing it
             P + "tech_founding_fees", P + "tech_founding_expand", P + "tech_founding_reseller",   // a startup's incorporation, a neighbouring niche opened, a partner's cut of what it resells
             P + "tech_related_cost",   // what a firm pays another business of the player's for work, at the firm
+            P + "tech_support_fee",   // what a maker pays its own support company for answering a product's customers, at the maker
+            P + "tech_support_recharge",   // the same money at the support company, positive and counted against its costs as a refund is: the group's statement nets to nothing
             P + "tech_listing_bankers",   // the bankers' retainer on the way to the market, at the firm
             P + "tech_desk_costs",   // what a desk session's answer costs: data, credits to customers, an award's fee, a power price fixed
             P + "tech_recruitment_ad", P + "tech_recruitment_checks", P + "tech_recruitment_search",
