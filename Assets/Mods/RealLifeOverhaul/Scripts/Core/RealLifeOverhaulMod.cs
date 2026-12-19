@@ -60,6 +60,8 @@ namespace RealLifeOverhaul
             Economy.Dealership.DealerType.Logger = log;
             Guard.Step("the car dealership's business type", () => Economy.Dealership.DealerType.Register());   // before any save is read
             Guard.Step("the mod's own cars", () => ModCars.Start(context));   // their vehicle types, before any save is read
+            Goods.GoodsGame.Logger = context.Logger;
+            Guard.Step("the gym goods and flowers", () => Goods.GoodsGame.Start(context));   // their items, before any save is read: a save that holds one finds it
             Meta.Dev.Gated(context);   // the option has been read now
             Guard.Step("the player's company names", () => RealNamesGame.Start(context.Logger, Wiring.RealNamesLinks.Register));   // the options page makes the names file in the main menu too
             Guard.Start(context.Logger);   // the game contract, the game's build and the notice for an older game
@@ -520,6 +522,7 @@ namespace RealLifeOverhaul
                 .Guarded(o => o.AddInteriors())   // interiors and decor that matter (Scripts/Interiors)
                 .Guarded(o => Loyalty.LoyaltyOptions.AddLoyalty(o))   // loyalty cards for the player's shops (Scripts/Loyalty)
                 .Guarded(o => Designs.DesignsOptions.AddDesigns(o))   // the installation firms' designs for the mod's types (Scripts/Designs)
+                .Guarded(o => Goods.GoodsOptions.AddGoods(o))   // the gym goods and the new flowers (Scripts/Goods)
                 .Guarded(o => Shops.ShopsOptions.AddShops(o))   // the ice cream parlour, tea bar and tobacconist (Scripts/Shops)
                 .AddHeader("reallife_home_header")
                 .AddToggle(Settings.HomeLifeId, "reallife_home_enabled", Settings.HomeLife,
@@ -1882,6 +1885,7 @@ namespace RealLifeOverhaul
             Guard.Step("the bank branch's business type", () => Economy.BranchType.Register());   // dressed as the city's banks once their type is known
             Guard.Step("the construction company's business type", () => Construction.ConstructionType.Register());   // furnished as the game's design studio once its type is known
             Guard.Step("the new kinds of shop", Shops.ShopsDirector.CityLoaded);   // trading as the game's shops they are made like once those are loaded
+            Guard.Step("the gym goods and flowers in the city", () => Goods.GoodsGame.Ready(SaveGameManager.Current));   // for a load that did not pass the main menu
             Guard.Step("other authors' mods", () => OtherMods.Look(context.Logger));   // one walk over the loaded assemblies
             Guard.Step("GoingPublic", () => GoingPublic.Logger = context.Logger);
             Guard.Step("GoingPublicLink", () => GoingPublicLink.Logger = context.Logger);
@@ -2254,6 +2258,8 @@ namespace RealLifeOverhaul
             Guard.Step("Outlook.OutlookDirector", () => Guard.Add<Outlook.OutlookDirector>(_root));
             Guard.Step("DaySeries.DaySeriesDirector", () => DaySeries.DaySeriesDirector.Logger = context.Logger);
             Guard.Step("DaySeries.DaySeriesDirector", () => Guard.Add<DaySeries.DaySeriesDirector>(_root));
+            Guard.Step("Goods.GoodsDirector", () => Goods.GoodsDirector.Logger = context.Logger);
+            Guard.Step("Goods.GoodsDirector", () => Guard.Add<Goods.GoodsDirector>(_root));   // the goods put in the city's shops once the models are read
             Guard.Step("Population.PopulationDirector", () => Population.PopulationDirector.Logger = context.Logger);
             // The city's people: after the city's economy, the company, the estate and Uptown's buildings, whose figures it reads. No Update.
             Guard.Step("Population.PopulationDirector", () => Guard.Add<Population.PopulationDirector>(_root));

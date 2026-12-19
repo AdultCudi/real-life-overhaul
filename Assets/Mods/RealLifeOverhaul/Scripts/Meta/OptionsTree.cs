@@ -576,6 +576,8 @@ namespace RealLifeOverhaul.Meta
                     .Also("loyalty card cards members points rewards scheme repeat customers regulars sign up members day bizman tab chain brand"),
                 S("designs").For("designs").Opts("designs")
                     .Also("ready made design designs interior installation installer firm layout furniture fit out showroom studio academy office shop"),
+                S("goods").For("goods").Opts("goods")
+                    .Also("goods gym protein shake bar supplements shaker bottle flowers roses lilies tulips orchids sunflower lavender daisy florist gift shop valentine"),
                 S("newshops").For("newshops").Opts("new_shops")
                     .Also("new shops kinds business types ice cream parlour gelato tea bar bubble tea slush tobacconist tobacco vape cigarettes cigars bizman start")),
 

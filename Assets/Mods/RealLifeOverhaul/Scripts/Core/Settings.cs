@@ -494,6 +494,7 @@
         public const string InteriorsStaffId = "interiors_staff";
         public const string DesignsId = "designs";
         public const string NewShopsId = "new_shops";
+        public const string GoodsId = "goods";
         public const string LoyaltyId = "loyalty";
         public const string PermadeathId = "permadeath";
         public const string NewGroundTestRoadId = "newground_test_road";   // NewGround: a developer's test road, read at each load
@@ -1000,6 +1001,7 @@
         public static bool InteriorsStanding = true;        // a well kept place lifts its brand's standards and Standing's customers, and makes the news; a shabby one the other way
         public static bool Designs = true;                  // the interior installation firms offer the mod's business types ready-made designs
         public static bool Loyalty = true;                  // loyalty cards for the player's shops (off: no scheme runs, none costs or brings anything, and the tab is gone)
+        public static bool Goods = true;                    // the gym goods and the new flowers are sold in the game's shops, wholesale stores and importers (the items stay either way)
         public static bool NewShops = true;                 // the ice cream parlour, tea bar and tobacconist are offered when a business is started
         public static bool InteriorsStaff = true;           // plants, good light and a rest corner lift staff; a good office helps hiring and a firm's bids
         public static bool Permadeath = false;           // what the options page shows; the switch itself is kept per save, off unless switched on
@@ -1552,6 +1554,7 @@
             UptownHeights = Bool(modId, UptownHeightsId, UptownHeights);
             UptownAmenities = Bool(modId, UptownAmenitiesId, UptownAmenities);
             NewShops = Bool(modId, NewShopsId, NewShops);
+            Goods = Bool(modId, GoodsId, Goods);
             Loyalty = Bool(modId, LoyaltyId, Loyalty);
         }
 
