@@ -58,7 +58,6 @@ namespace RealLifeOverhaul.Tech
         public static void AddSectorFacts(Feature f)
         {
             f.Fact("tech_segments", Segments)
-                .Fact("tech_more", () => TechText.Fill("reallife_guide_tech_more", "least", Whole(TechProfitRules.Least), "most", Whole(TechProfitRules.Most)))
                 .Fact("tech_design_boost", () => Mille(FirmsCatalogue.DesignAppealMost))
                 .Fact("tech_product_boost", () => Mille(FirmsCatalogue.ProductBoostMost))
                 .Fact("tech_selling_boost", () => Mille(FirmsCatalogue.SellingBoostMost))
@@ -158,16 +157,25 @@ namespace RealLifeOverhaul.Tech
             return (FirmsCatalogue.TicketsPerPerson * 1000 / FirmsCatalogue.Tickets[(int)segment]).ToString("N0", Inv);
         }
 
+        // Who a product is sold to, with what the figure of customers is: today's buyers where the tech markets run (they have no limit but the city), the fixed limit where they
+        // are off, and the line that says which. Then what a product's pages offer since 0.5.2 (the team plan, the whole market, the income options), in the page's own bullets: the
+        // page's text is left as it is, so its eleven languages keep the facts they name.
         private static string Segments()
         {
             var text = new StringBuilder();
+            TechDirector d = TechDirector.Instance;
+            bool live = d != null && d.SectorOn;
             for (int s = 0; s < (int)Segment.Count; s++)
             {
-                text.Append("- ").Append(TechText.Fill("reallife_guide_tech_segment", "segment", TechText.SegmentName((Segment)s),
-                    "market", FirmsCatalogue.Market[s].ToString("N0", Inv), "price", Guide.Money(Prices.At(FirmsCatalogue.Price[s]) / 100f),
-                    "churn", Mille(FirmsCatalogue.Churn[s]))).Append('\n');
+                long now = live ? d.BuyersToday(ProductKind.Saas, s) : -1;
+                string price = Guide.Money(Prices.At(FirmsCatalogue.Price[s]) / 100f), churn = Mille(FirmsCatalogue.Churn[s]);
+                text.Append("- ").Append(now >= 0
+                    ? TechText.Fill("reallife_guide_tech_segment_live", "segment", TechText.SegmentName((Segment)s), "now", now.ToString("N0", Inv), "price", price, "churn", churn)
+                    : TechText.Fill("reallife_guide_tech_segment", "segment", TechText.SegmentName((Segment)s), "market", FirmsCatalogue.Market[s].ToString("N0", Inv), "price", price,
+                        "churn", churn)).Append('\n');
             }
-            text.Append(TechText.T(TechDirector.Instance != null && TechDirector.Instance.SectorOn ? "reallife_guide_tech_limit_soft" : "reallife_guide_tech_limit_hard")).Append('\n');
+            text.Append("- ").Append(TechText.T(live ? "reallife_guide_tech_limit_soft" : "reallife_guide_tech_limit_hard")).Append('\n');
+            text.Append(TechText.Fill("reallife_guide_tech_more", "least", Whole(TechProfitRules.Least), "most", Whole(TechProfitRules.Most))).Append('\n');
             return text.ToString();
         }
 

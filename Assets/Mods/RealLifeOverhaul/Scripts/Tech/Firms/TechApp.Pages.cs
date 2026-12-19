@@ -458,6 +458,7 @@ namespace RealLifeOverhaul.Tech
                         _newName = null;
                         _newTurn = 0;
                         _newSeek = false;
+                        _newWide = false;   // the next product starts in the firm's industry again, as the page says, unless the whole market is chosen again
                     }
                 }));
                 if (GameUi.TextBox.CanType)
@@ -479,7 +480,7 @@ namespace RealLifeOverhaul.Tech
             InfoBox.Button(buttons, InfoBox.Additional, "common_close", ClosePick);
             box.Line(Need(kind));
             box.Line(TechText.T(Mod + "_tech_new_about_" + kind.ToString().ToLowerInvariant()));
-            WritePlan(box, firm, kind, null);
+            WritePlan(box, firm, kind, null, _newScope);
             Meta.Guide.Point(box, SectorGuide);
         }
 
@@ -578,6 +579,10 @@ namespace RealLifeOverhaul.Tech
             box.Subtitle(TechText.ProductName(p.K) + (p.K == ProductKind.Model ? ", " + TechText.SegmentName(p.S) : string.Empty));
             box.Chip(State(p, day));
             box.Section("reallife_ibox_sec_now");
+            if (p.Wide)
+            {
+                box.Line(TechText.T("reallife_tech_product_wide"));   // made for the whole market: said where the product is read, since its firm's other products sell to the industry
+            }
             if (p.K == ProductKind.Game)
             {
                 int scope = FirmsCatalogue.GameScope[TalentCatalogue.Clamp(p.Scope, 0, 2)];
@@ -644,9 +649,9 @@ namespace RealLifeOverhaul.Tech
                 box.Line(TechText.Fill("reallife_tech_product_quality", "quality", TechText.Mille(FirmsRules.Quality(p)), "bugs", p.Bugs.ToString(),
                     "appeal", firm != null ? TechText.Mille(FirmsRules.Appeal(p, firm.File, firm.Crew)) : "-"));
             }
-            if (p.Stage < 2 && p.K != ProductKind.Game)
+            if (p.Stage < (p.K == ProductKind.Game ? 1 : 2))
             {
-                WritePlan(box, firm, p.K, p);
+                WritePlan(box, firm, p.K, p, p.Scope);   // a game of the firms' own rules has a plan while it is built; a studio's game has its own page
             }
             if (box.HasSelector && p.Stage < 2)
             {

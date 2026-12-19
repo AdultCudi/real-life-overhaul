@@ -340,7 +340,7 @@ namespace RealLifeOverhaul.Tech
                     }
                     break;
                 case StudioAct.Share: SetProduct(id, -1, -1, StudioRules.Clamp(value, 0, 4) * 25); break;
-                case StudioAct.Want: SetWant(place, PlanRules.Steps[StudioRules.Clamp(value, 0, PlanRules.Steps.Length - 1)]); break;
+                case StudioAct.Want: SetWant(place, PlanRules.WantAt(StudioRules.Clamp(value, 0, PlanRules.Choices - 1))); break;
                 case StudioAct.LaunchNow: LaunchNow(g, day); break;
                 case StudioAct.OpenEarly: OpenEarly(g, day); break;
                 case StudioAct.Project: Project(g, value); break;

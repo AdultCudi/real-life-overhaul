@@ -253,7 +253,7 @@ namespace RealLifeOverhaul.Tech
                 ? Words(P + "price_trade_free", ViewTone.Plain, "spend", fmt.Money(StudioRules.UsualPrice(scope, platform) * StudioCatalogue.F2PSpend / 1000))
                 : Words(d.Model == (int)GameModel.Subscription ? P + "price_trade_month" : P + "price_trade", ViewTone.Plain,
                     "usual", fmt.Money(StudioRules.PriceShown(d.Model, 2, scope, platform)));
-            Plan(v, s, mine, fmt);
+            Plan(v, s, mine, s.PointsADay, fmt);
             ViewSection outlook = v.Section(P + "sec_outlook");
             Line(outlook, P + "outlook_seen", ViewTone.Plain, "share", fmt.Mille(StudioRules.Visibility(budget)), "people", fmt.Whole(people * StudioRules.Visibility(budget) / 1000));
             Line(outlook, P + "outlook_bar", ViewTone.Plain, "genre", fmt.Text(GenreKey(genre)), "expect", fmt.Whole(StudioRules.Expect(genre, day, d.Sequel > 0, year)));
@@ -493,7 +493,7 @@ namespace RealLifeOverhaul.Tech
                 Line(b, P + "build_out", ViewTone.Plain, "share", fmt.Mille(g.Outsourced), "paid", fmt.Money(g.OutsourcedPaid));
             }
             Makers(v.Section(P + "sec_makers"), g, s, points, fmt);   // which roles make each part, and what the team lacks, in a section of its own
-            Plan(v, s, Math.Max(0L, g.Work - g.Done), fmt);
+            Plan(v, s, Math.Max(0L, g.Work - g.Done), points, fmt);
             if (days > 0)
             {
                 // the pace chosen, in game years of the save's own length, and what a faster one costs a day (StudioPace)
@@ -520,20 +520,22 @@ namespace RealLifeOverhaul.Tech
 
         private static readonly List<string> GapKeys = new List<string>(5);
 
-        // Under the parts: who builds each of them, taken from the studio's rules (StudioFeeds), and a line for each thing the team lacks that leaves a part at nothing.
         private static readonly PartBehind[] BehindParts = new PartBehind[(int)Part.Count];
 
-        // The plan for a game at the pace the player set: every 100 points by craft against what the studio makes, who is short and what the days to the end are.
-        private static void Plan(StudioScreen v, StudioPlace s, long left, IStudioFormat fmt)
+        // The plan for a game at the pace the player set: every 100 points by craft against what the studio makes, who is short and what the days to the end are. The points that
+        // reach the work are the page's own figure (the concept's whole team, a game's build points), so the plan's days are the days the page names.
+        private static void Plan(StudioScreen v, StudioPlace s, long left, long reach, IStudioFormat fmt)
         {
             var input = new PlanInput
             {
-                Kind = ProductKind.Game, Crew = s.Crew, Wanted = s.Want, Left = left,
+                Kind = ProductKind.Game, Studio = true, Crew = s.Crew, Wanted = s.Want, Left = left, Now = Math.Max(0L, reach),
                 People = new[] { s.FeedPeople[(int)Feed.Engineering], s.FeedPeople[(int)Feed.Design], s.FeedPeople[(int)Feed.Product], s.FeedPeople[(int)Feed.Testing] }
             };
-            v.Sections.Add(PlanViews.Section(PlanRules.Build(input), string.Empty, string.Empty, fmt, 0, true));
+            v.Sections.Add(PlanViews.Section(PlanRules.Build(input), string.Empty, fmt, true));
         }
 
+        // Under the parts: who builds each of them, taken from the studio's rules (StudioFeeds), a line for each thing the team lacks that leaves a part at nothing, and a line for
+        // each part today's team will leave far short of its share, said while there is time to hire (StudioBehind).
         private static void Makers(ViewSection b, GameDev g, StudioPlace s, long points, IStudioFormat fmt)
         {
             Line(b, P + "build_makers", ViewTone.Plain, "design", fmt.Text(StudioFeeds.MakersKey((int)Part.Design)), "tech", fmt.Text(StudioFeeds.MakersKey((int)Part.Tech)),
@@ -545,13 +547,12 @@ namespace RealLifeOverhaul.Tech
                 bool wait = GapKeys[i] == "reallife_studio_gap_polish_wait";
                 Line(b, GapKeys[i], wait ? ViewTone.Plain : ViewTone.Warn, "studio", s.Name, "share", fmt.Mille(StudioCatalogue.PhaseShare[(int)GamePhase.Polish]));
             }
-            // a part built slower than the game: said early, with the roles that build it and how many would catch it up (StudioBehind)
-            int behind = StudioBehind.Find(g, s.FeedPeople, points, BehindParts);
+            int behind = StudioBehind.Find(g, s.Crew, s.FeedPeople, points, BehindParts);
             for (int i = 0; i < behind; i++)
             {
                 PartBehind pb = BehindParts[i];
-                Line(b, pb.More > 0 ? P + "behind_more" : P + "behind", ViewTone.Warn, "part", fmt.Text(PartKey(pb.Part)), "built", fmt.Mille(pb.Built), "expected", fmt.Mille(pb.Expected),
-                    "makers", fmt.Text(StudioFeeds.MakersKey(pb.Part)), "more", fmt.Whole(pb.More), "who", fmt.Text(PlanViewsKey(pb.Feeder)));
+                Line(b, pb.More > 0 ? P + "behind_more" : P + "behind", ViewTone.Warn, "part", fmt.Text(PartKey(pb.Part)), "built", fmt.Mille(pb.Built), "ends", fmt.Mille(pb.Ends),
+                    "mark", fmt.Mille(StudioBehind.Mark), "makers", fmt.Text(StudioFeeds.MakersKey(pb.Part)), "more", fmt.Whole(pb.More), "who", fmt.Text(PlanViewsKey(pb.Feeder)));
             }
         }
 

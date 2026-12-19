@@ -15,7 +15,17 @@ namespace RealLifeOverhaul.Tech
             return _sectorOn && _sector != null && market >= 0 && market < _sector.Markets.Length && _sector.Markets[market] != null ? Math.Max(0L, _sector.Markets[market].Buyers) : -1L;
         }
 
-        /// <summary>Sets the points a day a firm's plan page is worked out for (one of <see cref="PlanRules.Steps"/>, or a typed number held to the range); 0 puts it back to the team as it is.</summary>
+        /// <summary>The points a day a firm's plan is worked out for, as it is kept: 0 while the plan is for the team as it is.</summary>
+        internal int WantAt(string place)
+        {
+            Firm file = _firmsOn && place != null ? _firmsFile.FirmAt(place) : null;
+            return file != null ? file.Want : 0;
+        }
+
+        /// <summary>
+        /// Sets the points a day a firm's plan page is worked out for (a step of <see cref="PlanRules.Steps"/>, or a typed number held to the range); 0 puts it back to the team as
+        /// it is.
+        /// </summary>
         internal void SetWant(string place, int points)
         {
             Firm file = _firmsOn && place != null ? _firmsFile.FirmAt(place) : null;
@@ -23,41 +33,83 @@ namespace RealLifeOverhaul.Tech
             {
                 return;
             }
-            file.Want = points <= 0 ? 0 : Math.Max(PlanRules.Steps[0], Math.Min(PlanRules.Most, points));
+            file.Want = PlanRules.Kept(points);
             ChangedTech();
         }
 
         /// <summary>
-        /// A firm's plan for a kind of product as a section of a page (PlanViews), or null where the firm or the kind has none: the firm's own people by craft and the points they make a day,
-        /// beside what the plan wants at the pace the player set. <paramref name="left"/> is the work points left to the release it names the days of (0: none to name).
+        /// A firm's plan for a product built by the firms' rule, as a section of a page (PlanViews): the firm's own people by craft and the points they make a day, beside what the
+        /// plan wants at the pace the player set, and the days to the release with the points that reach the product. <paramref name="p"/> is the product, or null on the new
+        /// product's page, where <paramref name="scope"/> is the size chosen for a game. Null where the firm has no plan to give, and for a studio's game, whose pages write their own
+        /// (StudioViews). COST: a pass over the people and the firm's products when a page is written.
         /// </summary>
-        internal ViewSection PlanSection(FirmPlace firm, ProductKind kind, long left, IStudioFormat fmt, bool withChoice)
+        internal ViewSection PlanSection(FirmPlace firm, ProductKind kind, Product p, int scope, IStudioFormat fmt, bool withChoice)
         {
-            if (!_firmsOn || firm == null || Save == null)
+            if (!_firmsOn || firm == null || Save == null || kind == ProductKind.Game && StudioRuns(firm.File.K))
             {
                 return null;
             }
             SectorTeam t = TeamAt(firm.File.Place);
+            bool living = _sectorOn && SectorRules.MarketOf(kind, 0) >= 0;
+            bool full = p != null && !living && p.K != ProductKind.Game && p.Features >= FirmsCatalogue.FeaturesMost;   // the firms' own rule builds no feature past its most
             var input = new PlanInput
             {
-                Kind = kind, Focus = firm.File.Focus, Crew = firm.Crew, Wanted = firm.File.Want, Left = left,
-                People = new[] { t.Builders + t.Ml, t.Designers, t.Product, t.Testers }
+                Kind = kind, Living = living, Focus = firm.File.Focus, Crew = firm.Crew, Wanted = firm.File.Want, Left = full ? 0 : p != null ? PointsLeft(p) : PointsToLaunch(kind, scope),
+                People = new[] { t.Builders + t.Ml, t.Designers, t.Product, t.Testers }, Now = PlanReach(firm, p), Extra = living && p != null ? p.Edge.Pace : 0, Debt = firm.File.Debt
             };
-            PlanResult r = PlanRules.Build(input);
-            return PlanViews.Section(r, TechText.ProductName(kind), TechText.FocusName((Focus)r.Focus), fmt, firm.Crew.Faults, withChoice);
+            return PlanViews.Section(PlanRules.Build(input), TechText.ProductName(kind), fmt, withChoice);
         }
 
-        /// <summary>The work points left to a service product's next release: what the launch needs while it is being built, the next feature's cost once it is on sale.</summary>
+        // The engineers' points a day that reach a product: what its last day gave it, else (no day since the save was loaded, or a product not started yet) its share of the points the
+        // firm's contracts leave, by the weights of the firm's products, a new one at the weight every product starts with.
+        private long PlanReach(FirmPlace firm, Product p)
+        {
+            if (p != null && p.Put >= 0)
+            {
+                return p.Put;
+            }
+            long shares = p == null ? new Product().Share : 0;
+            for (int i = _firmsFile.FirstAt(firm.File.Place); i >= 0; i = _firmsFile.NextAt(i))
+            {
+                Product q = _firmsFile.Products[i];
+                shares += q.Place == firm.File.Place && q.Stage < 2 ? Math.Max(0, q.Share) : 0;
+            }
+            long free = Math.Max(0L, firm.Crew.Engineering - firm.Contracted), mine = p == null ? new Product().Share : Math.Max(0, p.Share);
+            return shares > 0 ? free * mine / shares : 0;
+        }
+
+        /// <summary>The work points a new product of a kind needs before it can launch: its first features, or a game's whole size.</summary>
+        internal static long PointsToLaunch(ProductKind kind, int scope)
+        {
+            if (kind == ProductKind.Game)
+            {
+                return FirmsCatalogue.GameScope[TalentCatalogue.Clamp(scope, 0, 2)];
+            }
+            long left = 0;
+            for (int f = 0; f < FirmsCatalogue.LaunchFeatures; f++)
+            {
+                left += FirmsRules.FeatureCost(f);
+            }
+            return left;
+        }
+
+        /// <summary>
+        /// The work points left to a product's next release by the firms' rule: what the launch needs while it is being built (a game's whole size), the next feature's cost once it is
+        /// on sale. None for a withdrawn product, or a game on sale.
+        /// </summary>
         internal static long PointsLeft(Product p)
         {
-            if (p == null || p.K == ProductKind.Game || p.Stage >= 2)
+            if (p == null || p.Stage >= 2)
             {
                 return 0;
             }
+            if (p.K == ProductKind.Game)
+            {
+                return p.Stage == 0 ? Math.Max(0L, FirmsCatalogue.GameScope[TalentCatalogue.Clamp(p.Scope, 0, 2)] - (long)p.Progress) : 0;
+            }
             long left = 0;
-            int from = p.Features;
-            int to = p.Stage == 0 ? FirmsCatalogue.LaunchFeatures : p.Features + 1;
-            for (int f = from; f < to; f++)
+            int to = p.Stage == 0 ? Math.Max(p.Features + 1, FirmsCatalogue.LaunchFeatures) : p.Features + 1;
+            for (int f = p.Features; f < to; f++)
             {
                 left += FirmsRules.FeatureCost(f);
             }

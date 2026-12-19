@@ -242,7 +242,8 @@ namespace RealLifeOverhaul.Ui
                 {
                     right.Add(partner);
                 }
-                UiFactCardModel plan = p.Stage < 2 && p.K != ProductKind.Game ? PlanCard(firm, p.K, p) : null;
+                // a game of the firms' own rules has a plan while it is built; a studio's game has its own page
+                UiFactCardModel plan = p.Stage < (p.K == ProductKind.Game ? 1 : 2) ? PlanCard(firm, p.K, p, p.Scope) : null;
                 if (plan != null)
                 {
                     right.Add(plan);
@@ -299,6 +300,10 @@ namespace RealLifeOverhaul.Ui
             // The lines the old page wrote for a product, in the order it wrote them.
             private void ProductLines(TechCard card, Product p, FirmPlace firm)
             {
+                if (p.Wide)
+                {
+                    card.Say(TechText.T("reallife_tech_product_wide"), UiRole.Text2);   // made for the whole market, where its firm's other products sell to the industry
+                }
                 if (p.K == ProductKind.Game)
                 {
                     int scope = FirmsCatalogue.GameScope[TalentCatalogue.Clamp(p.Scope, 0, 2)];
@@ -547,6 +552,7 @@ namespace RealLifeOverhaul.Ui
                                     _newName = null;
                                     _newTurn = 0;
                                     _newSeek = false;
+                                    _newWide = false;   // the next product starts in the firm's industry again unless the whole market is chosen again
                                     _v.Pick = "prod:" + made.Id;
                                     _v.From = null;
                                     if (_firm == null)
@@ -560,7 +566,7 @@ namespace RealLifeOverhaul.Ui
                         })
                     };
                 }
-                UiFactCardModel plan = PlanCard(firm, kind, null);
+                UiFactCardModel plan = PlanCard(firm, kind, null, _newScope);
                 _m.Left = plan != null ? new[] { card.Build(), plan } : new[] { card.Build() };
             }
 

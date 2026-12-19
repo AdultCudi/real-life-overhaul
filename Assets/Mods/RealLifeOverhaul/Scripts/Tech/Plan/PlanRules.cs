@@ -10,23 +10,30 @@ namespace RealLifeOverhaul.Tech
         public static Feed FeedOf(int craft) => (Feed)(craft + 1);
     }
 
-    /// <summary>What a plan is worked out from: the kind of product and the firm's focus, the firm's crew and people, the pace wanted, and the points left to the next release.</summary>
+    /// <summary>What a plan is worked out from: the kind of product and the rules that build it, the firm's focus, crew and people, the pace wanted, and the work left to the next release.</summary>
     public struct PlanInput
     {
         public ProductKind Kind;
-        public int Focus;                 // Focus: the firm's share of builders' time for features, fixes and debt (services only)
+        public bool Studio;               // a game built by the studio's rules (its five parts); else the firms' own build rule, which builds a game outside a studio too
+        public bool Living;               // the tech markets' curves give the designers' lift and the product people's boost (SectorRules); else the firms' own (FirmsRules)
+        public int Focus;                 // Focus: the firm's share of engineers' time for features, fixes and debt (not a studio's game)
         public Crew Crew;                 // the firm's points a day by craft, as it makes them now
         public int[] People;              // the firm's people by craft (PlanCraft), null for none
         public int Wanted;                // the points a day the player wants (the whole team's); 0: the team as it is
         public long Left;                 // the work points left to the next release; 0 when there is none to name
+        public long Now;                  // the points a day that reach this work today (a game's build points, a product's share of the engineers'); under 0: all the team makes
+        public int Extra;                 // thousandths added to feature points beside the product people's boost (what a lab has learned); not a studio's game
+        public int Debt;                  // the firm's debt, thousandths: it slows features; not a studio's game
     }
 
     /// <summary>A plan: for every 100 points of a day's work, how many each craft makes, set beside what the team makes now and what is short.</summary>
     public sealed class PlanResult
     {
         public ProductKind Kind;
+        public bool Studio, Living;
         public int Focus;
         public long Wanted;               // points a day the plan is for
+        public bool AsTeam;               // no pace was asked for: the plan is for the points the team makes now (or for 100 where it makes none)
         public readonly int[] Per100 = new int[PlanCraft.Count];      // points of every 100 by craft; they add up to 100
         public readonly long[] Need = new long[PlanCraft.Count];      // points a day by craft at the wanted pace
         public readonly long[] Have = new long[PlanCraft.Count];      // points a day the team makes now
@@ -34,25 +41,45 @@ namespace RealLifeOverhaul.Tech
         public readonly int[] MorePeople = new int[PlanCraft.Count];  // people to take on to make up what is short (0 when there is enough)
         public readonly int[] SparePeople = new int[PlanCraft.Count]; // people the craft has beyond what the plan wants
         public readonly long[] Each = new long[PlanCraft.Count];      // points a day one person of the craft makes (the team's average, or a middle-level person's with none)
-        public int[] Parts;                                           // a game: points of every 100 by part (design, tech, art, content, polish); null for a service
-        public int DaysNow, DaysWanted;                               // days to the next release at the team's pace now and at the wanted pace; 0 when none to name
+        public int[] Parts;                                           // a studio's game: points of every 100 by part (design, tech, art, content, polish); null otherwise
+        public long Reach;                                            // the points a day that reach this work today (PlanInput.Now, or all the team makes)
+        public int DaysNow, DaysWanted;                               // days to the next release at today's pace and with the plan's team; 0 when none to name
+        public readonly int[] FocusDays = new int[PlanRules.Focuses];  // days to the next release at each focus with today's team; 0 when none to name (not a studio's game)
+        public readonly int[] FocusTest = new int[PlanRules.Focuses];  // testers' points of every 100 at each focus (not a studio's game)
         public int FromCraft = -1, ToCraft = -1, Move;                // people who could move from the craft with the most spare to the one with the most short; -1 none
     }
 
     /// <summary>
-    /// A product's plan (the owner's players, 19 Dec 2026: "break down the points per 100 by craft against what the team makes now, what roles to hire, and how the focus changes it").
-    /// The crafts are the four that make points: builders, designers, product people and testers. For a service (an app, software as a service, a licence, an AI model) the mix is what the rules
-    /// ask of the builders' points: designers at half the lift they can give (<see cref="TeamNeedRules.Designers"/>), product people at half the boost, and the testers that keep up with
-    /// the bugs the builders make at the focus (<see cref="TeamNeedRules.Testers"/>); a game's is found by building games on the studio's own rules (<see cref="GameMix"/>). Whole numbers
-    /// only and nothing a frame: it is worked out when a page is written. Game-free; EconomyCheck's TechBreakdownChecks hold it to the rules it reads.
+    /// A product's plan (players, 19 Dec 2026: "for every 100 points, how many go into front end, back end, QA ... It does not show me what my current team are producing, thus what
+    /// roles I need to recruit for ... Roll into how the different focus types affect the studio balance"). The crafts are the four that make points: engineers, designers, product
+    /// people and testers (the rules do not tell one engineering role from another). A product built by the firms' rule (a service, an app, a licence, an AI model, a game outside a
+    /// studio) is built by the engineers' points alone, so its mix is the balance the rules reward: designers at half the lift they can give and product people at half their boost
+    /// (<see cref="SectorCatalogue.NeedHalf"/>, the team lines' own first mark), and the testers that fix what the engineers' share for fixes leaves at the focus. A studio's game takes
+    /// points into five parts by craft, and its mix is found by building games on the studio's own rules (<see cref="GameMix"/>). Whole numbers only and nothing a frame: a plan is
+    /// worked out when a page is written. Game-free; EconomyCheck's TechBreakdownChecks hold every figure to the rule it reads.
     /// </summary>
     public static class PlanRules
     {
-        /// <summary>The steps the wanted pace moves by, points a day.</summary>
-        public static readonly int[] Steps = { 40, 60, 80, 100, 150, 200, 300, 400, 500, 600, 800, 1000, 1500, 2000, 3000, 5000 };
+        /// <summary>How many focuses a firm can take: a plan says what each makes of the team.</summary>
+        public const int Focuses = (int)Focus.Count;
 
-        /// <summary>The most points a day a plan can want (the last step).</summary>
-        public static int Most => Steps[Steps.Length - 1];
+        /// <summary>The steps the wanted pace moves by, points a day.</summary>
+        public static readonly int[] Steps = { 40, 60, 80, 100, 150, 200, 300, 400, 500, 600, 800, 1000, 1500, 2000, 3000, 5000, 8000, 12000, 20000 };
+
+        /// <summary>The least and the most points a day a plan can be asked for (a typed number is held between them).</summary>
+        public const int Least = 10, Most = 20000;
+
+        /// <summary>The points a plan is for where the team makes none yet and none were asked for: the mix reads as "of every 100".</summary>
+        public const int Hundred = 100;
+
+        /// <summary>The choices of the wanted pace: the team as it is, then every step.</summary>
+        public static int Choices => Steps.Length + 1;
+
+        /// <summary>The pace a choice stands for: 0 (the team as it is) for the first, then the steps.</summary>
+        public static int WantAt(int choice) => choice <= 0 ? 0 : Steps[Math.Min(choice, Steps.Length) - 1];
+
+        /// <summary>The choice a kept pace shows as: the first for none, else the step nearest it (a typed number between two steps shows as the nearer).</summary>
+        public static int ChoiceOf(int wanted) => wanted <= 0 ? 0 : 1 + StepOf(wanted);
 
         /// <summary>The step nearest a pace, the first when under it.</summary>
         public static int StepOf(long wanted)
@@ -71,7 +98,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The most digits a typed pace is read from.</summary>
         public const int TypedLength = 5;
 
-        /// <summary>A typed pace: its digits as a number held to the range of the steps; 0 (no digit, or nothing but zeros) puts the pace back to the team as it is.</summary>
+        /// <summary>A typed pace: its digits as a number held from the least to the most; 0 (no digit, or nothing but zeros) puts the plan back to the team as it is.</summary>
         public static int Typed(string text)
         {
             long n = 0;
@@ -84,41 +111,83 @@ namespace RealLifeOverhaul.Tech
                     digits++;
                 }
             }
-            return n <= 0 ? 0 : (int)Math.Max(Steps[0], Math.Min(Most, n));
+            return Kept((int)n);
         }
 
-        /// <summary>The pace a plan is for: the one asked for, held to the steps' range, else the step the team's points a day are nearest.</summary>
-        public static int Pace(int wanted, long have) => wanted > 0 ? Math.Max(Steps[0], Math.Min(Most, wanted)) : Steps[StepOf(Math.Max(0L, have))];
+        /// <summary>A pace as it is kept: 0 for the team as it is, else held from the least to the most.</summary>
+        public static int Kept(int wanted) => wanted <= 0 ? 0 : Math.Max(Least, Math.Min(Most, wanted));
 
-        // ---------------------------------------------------------------- a service
+        /// <summary>The pace a plan is for: the one asked for, else what the team makes now, else a hundred points.</summary>
+        public static long Pace(int wanted, long have) => wanted > 0 ? Kept(wanted) : have > 0 ? have : Hundred;
 
-        // The people points of each craft that a pace of the builders' own asks for, at a focus and a crew's faults: designers and product people at half their top, testers to keep up.
-        private static void ServiceAt(long build, int focus, int faults, long[] points)
+        // ---------------------------------------------------------------- the firms' build rule
+
+        /// <summary>
+        /// The feature points a day of engineers' points gives a product at a focus, with a boost on them and the firm's debt against them: the sum
+        /// <see cref="FirmsRules.Build"/> makes, in its order, so the days a plan names are the days the rule takes.
+        /// </summary>
+        public static long FeaturePoints(long points, int focus, int boost, int debt)
         {
-            long half = SectorCatalogue.DesignGain * SectorCatalogue.NeedHalf / 1000;
-            long design = TeamNeedRules.AmountFor((int)half, SectorRules.DesignHalf(build), SectorCatalogue.DesignGain);
-            long shareHalf = TeamNeedRules.AmountFor(SectorCatalogue.ProductGain * SectorCatalogue.NeedHalf / 1000, 100, SectorCatalogue.ProductGain);
-            long product = Math.Max(0L, TeamNeedRules.ProductPointsFor((int)Math.Max(0L, shareHalf), build));
-            var c = new Crew { Engineering = (int)Math.Min(int.MaxValue / 4, build), Product = (int)Math.Min(int.MaxValue / 4, product), Faults = faults };
-            long test = TeamNeedRules.Testers(c, new SectorTeam(), focus).Points;
-            points[PlanCraft.Build] = build;
-            points[PlanCraft.Design] = Math.Max(0L, design);
-            points[PlanCraft.Product] = product;
-            points[PlanCraft.Test] = test;
+            int[] split = FirmsCatalogue.FocusSplit[TalentCatalogue.Clamp(focus, 0, (int)Focus.Count - 1)];
+            return Math.Max(0L, points) * split[0] / 1000 * (1000 + boost) / 1000 * 1000 / (1000 + Math.Max(0, debt));
+        }
+
+        /// <summary>The product people's boost on feature points by the rules in force, thousandths: the tech markets' curve, or the firms' own.</summary>
+        public static int Boost(long engineering, long product, bool living)
+        {
+            var c = new Crew { Engineering = (int)Math.Min(int.MaxValue / 4, Math.Max(0L, engineering)), Product = (int)Math.Min(int.MaxValue / 4, Math.Max(0L, product)) };
+            return living ? SectorRules.ProductBoost(c) : FirmsRules.ProductBoost(c);
         }
 
         /// <summary>
-        /// The points of each craft that make a day's <paramref name="wanted"/> points of a service, by the rules above: the builders' points are found so that the four add up to the pace
-        /// (the others grow with the builders').
+        /// The testers' points a day that fix what is left of the bugs the engineers make at a focus: their feature points (the boost on them) leave bugs at the crew's faults, the
+        /// focus's share for fixes mends some at <see cref="FirmsCatalogue.PointsPerFix"/> points a bug, and a tester's point mends one (<see cref="FirmsRules.Build"/>). Before the
+        /// firm's debt slows features, so a little over what is made, as the team lines count it (<see cref="TeamNeedRules.Testers"/>).
         /// </summary>
-        public static void ServiceMix(int focus, int faults, long wanted, long[] into)
+        public static long TestPoints(long engineering, int focus, int boost, int faults)
+        {
+            int[] split = FirmsCatalogue.FocusSplit[TalentCatalogue.Clamp(focus, 0, (int)Focus.Count - 1)];
+            long e = Math.Max(0L, engineering);
+            long made = e * split[0] / 1000 * (1000 + boost) / 1000 * Math.Max(30, faults) / 1000, self = e * split[1] / 1000 / FirmsCatalogue.PointsPerFix;
+            return Math.Max(0L, made - self);
+        }
+
+        // The points of each craft that go with so many engineers' points: designers and product people at half of the most they can add, testers to keep up.
+        private static void ServiceAt(long build, int focus, int faults, bool living, long[] points)
+        {
+            long design, product;
+            if (living)
+            {
+                int gain = SectorCatalogue.DesignGain;
+                design = TeamNeedRules.AmountFor(gain * SectorCatalogue.NeedHalf / 1000, SectorRules.DesignHalf(build), gain);
+                long share = TeamNeedRules.AmountFor(SectorCatalogue.ProductGain * SectorCatalogue.NeedHalf / 1000, 100, SectorCatalogue.ProductGain);
+                product = TeamNeedRules.ProductPointsFor((int)Math.Max(0L, share), build);
+            }
+            else
+            {
+                // the firms' own: appeal rises by the designers' points over the engineers', and feature points by the product people's share of the build times the gain
+                long lift = FirmsCatalogue.DesignAppealMost * SectorCatalogue.NeedHalf / 1000, boost = FirmsCatalogue.ProductBoostMost * SectorCatalogue.NeedHalf / 1000;
+                design = (lift * (build + 1) + 999) / 1000;
+                product = (boost * build + FirmsCatalogue.ProductBoostGain - boost - 1) / (FirmsCatalogue.ProductBoostGain - boost);
+            }
+            points[PlanCraft.Build] = build;
+            points[PlanCraft.Design] = Math.Max(0L, design);
+            points[PlanCraft.Product] = Math.Max(0L, product);
+            points[PlanCraft.Test] = TestPoints(build, focus, Boost(build, Math.Max(0L, product), living), faults);
+        }
+
+        /// <summary>
+        /// The points of each craft that make a day's <paramref name="wanted"/> points of a product built by the firms' rule: the engineers' points are found so that the four add up to
+        /// the pace (the others grow with the engineers').
+        /// </summary>
+        public static void ServiceMix(int focus, int faults, long wanted, bool living, long[] into)
         {
             var at = new long[PlanCraft.Count];
             long lo = 0, hi = Math.Max(1L, wanted);
             for (int i = 0; i < 40 && lo < hi; i++)
             {
                 long mid = (lo + hi + 1) / 2;
-                ServiceAt(mid, focus, faults, at);
+                ServiceAt(mid, focus, faults, living, at);
                 long total = at[0] + at[1] + at[2] + at[3];
                 if (total <= wanted)
                 {
@@ -129,7 +198,7 @@ namespace RealLifeOverhaul.Tech
                     hi = mid - 1;
                 }
             }
-            ServiceAt(lo, focus, faults, into);
+            ServiceAt(lo, focus, faults, living, into);
         }
 
         /// <summary>Whole numbers adding up to exactly 100 in the ratio of the given shares (the largest remainders take the few left over).</summary>
@@ -165,15 +234,16 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // ---------------------------------------------------------------- a game
+        // ---------------------------------------------------------------- a studio's game
 
         private static int[] _gameMix;
-        private static long[] _gameShares;
 
         /// <summary>
-        /// The mix of a studio's points that fills every part of a game: found by building a game on the studio's own rules (<see cref="StudioRules.Build"/>) with a mix of builders, designers,
-        /// product people and testers, and moving a point from one craft to another while the part that came out the least built gets better. The same for every scope and genre (the parts'
-        /// plan is shares of the game's), so it is found once. Points of every 100, in <see cref="PlanCraft"/> order.
+        /// The mix of a studio's points that fills the parts of a game most evenly: found by building a game on the studio's own rules (<see cref="StudioRules.Build"/>) with a mix of
+        /// engineers, designers, product people and testers, and moving a point from one craft to another while the part that came out the least built gets better. No mix fills every
+        /// part (content is fed by engineers and designers both, so it runs over while tech and art are met), which is why the least built part is what a mix is judged by. The same
+        /// for every budget and genre (the parts' plan is shares of the game's), so it is found once: a few hundred short builds the first time a page asks, never again.
+        /// Points of every 100, in <see cref="PlanCraft"/> order.
         /// </summary>
         public static int[] GameMix()
         {
@@ -212,11 +282,6 @@ namespace RealLifeOverhaul.Tech
                         break;
                     }
                 }
-                _gameShares = new long[PlanCraft.Count];
-                for (int i = 0; i < PlanCraft.Count; i++)
-                {
-                    _gameShares[i] = mix[i];
-                }
                 _gameMix = mix;
             }
             return _gameMix;
@@ -225,7 +290,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The thousandths of its plan the least built part of a game reaches when it is built with a mix (points of every 100), to the end, on the rules' own sums.</summary>
         public static int GameScore(int[] mix)
         {
-            const int scale = 4, work = 16000;   // 400 points a day: a game of forty days, so that a day's rounding is a small share of a part
+            const int scale = 40, work = 160000;   // 4,000 points a day: a game of forty days, so that a day's rounding is a small share of a part
             var g = new GameDev { Plan = work, Work = work };
             var c = new StudioCrew
             {
@@ -261,13 +326,16 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The plan for a kind of product at a focus and a pace, beside what the team makes now.</summary>
         public static PlanResult Build(in PlanInput input)
         {
-            var r = new PlanResult { Kind = input.Kind, Focus = TalentCatalogue.Clamp(input.Focus, 0, (int)Focus.Count - 1) };
+            bool studio = input.Studio && input.Kind == ProductKind.Game;
+            var r = new PlanResult { Kind = input.Kind, Studio = studio, Living = input.Living, Focus = TalentCatalogue.Clamp(input.Focus, 0, (int)Focus.Count - 1) };
             Crew c = input.Crew;
+            int faults = Math.Max(30, c.Faults);
             r.Have[PlanCraft.Build] = Math.Max(0, c.Engineering);
             r.Have[PlanCraft.Design] = Math.Max(0, c.Design);
             r.Have[PlanCraft.Product] = Math.Max(0, c.Product);
             r.Have[PlanCraft.Test] = Math.Max(0, c.Testing);
             long haveAll = r.Have[0] + r.Have[1] + r.Have[2] + r.Have[3];
+            r.AsTeam = input.Wanted <= 0;
             r.Wanted = Pace(input.Wanted, haveAll);
             for (int i = 0; i < PlanCraft.Count; i++)
             {
@@ -275,7 +343,7 @@ namespace RealLifeOverhaul.Tech
                 r.Each[i] = TeamNeedRules.BuilderEach(r.Have[i], r.HavePeople[i]);
             }
             var shares = new long[PlanCraft.Count];
-            if (input.Kind == ProductKind.Game)
+            if (studio)
             {
                 int[] mix = GameMix();
                 for (int i = 0; i < PlanCraft.Count; i++)
@@ -286,7 +354,7 @@ namespace RealLifeOverhaul.Tech
             }
             else
             {
-                ServiceMix(r.Focus, Math.Max(30, c.Faults), r.Wanted, shares);
+                ServiceMix(r.Focus, faults, r.Wanted, input.Living, shares);
             }
             Per100Of(shares, r.Per100);
             for (int i = 0; i < PlanCraft.Count; i++)
@@ -314,36 +382,51 @@ namespace RealLifeOverhaul.Tech
                 r.ToCraft = to;
                 r.Move = Math.Min(r.MorePeople[to], r.SparePeople[from]);
             }
-            if (input.Left > 0)
+            r.Reach = input.Now >= 0 ? input.Now : studio ? haveAll : r.Have[PlanCraft.Build];
+            if (studio)
             {
-                bool game = input.Kind == ProductKind.Game;
-                r.DaysNow = DaysTo(game, r.Focus, input.Left, game ? haveAll : r.Have[PlanCraft.Build]);
-                r.DaysWanted = DaysTo(game, r.Focus, input.Left, game ? r.Wanted : r.Need[PlanCraft.Build]);
+                GameDays(r, input.Left, haveAll);
+            }
+            else
+            {
+                ServiceDays(r, input, faults);
             }
             return r;
         }
 
-        // Days to build so many points at a builders' pace: a game's work is the points of all the crafts together (the pace given is the whole team's then); a service's features take the
-        // focus's share of the builders' time, with the product people's boost on it.
-        private static int DaysTo(bool game, int focus, long left, long builders)
+        // A studio's game: every craft's points are work, so the days are the work left over the points that reach it, and the plan's team reaches it in the same share.
+        private static void GameDays(PlanResult r, long left, long haveAll)
         {
-            if (game)
+            if (left <= 0)
             {
-                return StudioRules.DaysLeft(left, builders);
+                return;
             }
-            int[] split = FirmsCatalogue.FocusSplit[TalentCatalogue.Clamp(focus, 0, (int)Focus.Count - 1)];
-            long perDay = Math.Max(0L, builders) * split[0] / 1000;
-            return StudioRules.DaysLeft(left, perDay);
+            r.DaysNow = StudioRules.DaysLeft(left, r.Reach);
+            r.DaysWanted = StudioRules.DaysLeft(left, haveAll > 0 && r.Reach > 0 ? r.Wanted * r.Reach / haveAll : r.Wanted);
         }
 
-        /// <summary>The share of testers in every 100 points of a service at a focus (the focus lines of the plan): how a focus moves the balance.</summary>
-        public static int TestersPer100(int focus, int faults, long wanted)
+        // The firms' rule: the engineers' points that reach the product become feature points by the focus, the boost and the debt; and what each focus makes of today's team.
+        private static void ServiceDays(PlanResult r, in PlanInput input, int faults)
         {
+            long have = r.Have[PlanCraft.Build];
+            int boostNow = Boost(have, r.Have[PlanCraft.Product], input.Living) + input.Extra;
+            int boostPlan = Boost(r.Need[PlanCraft.Build], r.Need[PlanCraft.Product], input.Living) + input.Extra;
             var at = new long[PlanCraft.Count];
             var per = new int[PlanCraft.Count];
-            ServiceMix(focus, Math.Max(30, faults), Math.Max(1L, wanted), at);
-            Per100Of(at, per);
-            return per[PlanCraft.Test];
+            for (int f = 0; f < (int)Focus.Count; f++)
+            {
+                ServiceMix(f, faults, r.Wanted, input.Living, at);
+                Per100Of(at, per);
+                r.FocusTest[f] = per[PlanCraft.Test];
+                r.FocusDays[f] = input.Left > 0 ? StudioRules.DaysLeft(input.Left, FeaturePoints(r.Reach, f, boostNow, input.Debt)) : 0;
+            }
+            if (input.Left <= 0)
+            {
+                return;
+            }
+            r.DaysNow = r.FocusDays[r.Focus];
+            long planned = have > 0 && r.Reach > 0 ? r.Need[PlanCraft.Build] * r.Reach / have : r.Need[PlanCraft.Build];
+            r.DaysWanted = StudioRules.DaysLeft(input.Left, FeaturePoints(planned, r.Focus, boostPlan, input.Debt));
         }
     }
 }

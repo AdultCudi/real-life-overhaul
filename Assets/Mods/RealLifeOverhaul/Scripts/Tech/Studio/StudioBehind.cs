@@ -2,84 +2,166 @@ using System;
 
 namespace RealLifeOverhaul.Tech
 {
-    /// <summary>A part of a game that is being built slower than the game as a whole.</summary>
+    /// <summary>A part of a game that today's team will leave far short of its share when the game is finished.</summary>
     public struct PartBehind
     {
         public int Part;
-        public int Built, Expected;       // thousandths of the part's plan built so far, and what a game built evenly would have built of it by now
-        public int Feeder;                // the Feed that builds the most of it among those the studio has (or all the kinds there are, when it has none)
-        public int More;                  // people of that kind to add to catch up by the game's end at the pace now; 0 when it cannot be said
+        public int Built;                 // thousandths of the part's share of the game built so far
+        public int Ends;                  // thousandths of its share it will hold when the game's work is done, with the team as it is
+        public int Feeder;                // the Feed whose points go into it the most
+        public int More;                  // people of that kind to add so that it ends at the mark; 0 when no number of them would (too little of the game is left)
     }
 
     /// <summary>
-    /// The early warning a game's page gives when a part falls behind (a player, 19 Dec 2026: art stood at a tenth while everything else was done, and nothing said why). A game is
-    /// finished when its work is done, and every point a team builds counts, so a team of engineers finishes the game with its art barely begun: the part is fed by designers only
-    /// (<see cref="StudioFeeds"/>). Game-free; it reads what the game has built and the people the studio has, and changes nothing.
+    /// The early warning a game's page gives when a part is being left behind (a player, 19 Dec 2026: "their progress was only around 10%, while everything else was essentially at
+    /// 100%"). No rule was at fault there: a game is finished when its work is done, whichever parts the points went into, and art is fed by designers alone
+    /// (<see cref="StudioFeeds"/>), so a studio of engineers finishes with its art barely begun, and nothing said so while there was time to hire. This reads the game's own sums
+    /// forward: what each craft's points put into each part a day (<see cref="StudioRules.Build"/>, the polish phase's half to polish and the testers' points in it), over the work
+    /// left before and in the polish phase, gives what every part will hold at the end. A part that ends under <see cref="Mark"/> of its share is named from the first day, with the
+    /// roles that feed it and how many more would bring it to the mark. A part's share is of the game's work as it stands (a lean scope or a cut lowers every part alike, which is
+    /// the scope's doing and not the team's). Bugs to fix are left out, so the figures are a little kind to tech and content. Game-free; it reads and changes nothing.
+    /// COST: a few hundred sums when a game's page is written, never per frame.
     /// </summary>
     public static class StudioBehind
     {
-        /// <summary>Thousandths of a game's work that must be built before a part can be judged: before it the day's few points say nothing.</summary>
-        public const int Judge = 80;
+        /// <summary>A part is named when it will end under this share of its own, thousandths: the most even team ends its least part above it, so that team is never warned.</summary>
+        public const int Mark = 700;
 
-        /// <summary>A part is behind when it is built under this share of what an even build would have.</summary>
-        public const int Slack = 700;
+        /// <summary>The most people of one kind a warning names: past it the line says no number would do.</summary>
+        public const int MostMore = 2000;
 
         /// <summary>
-        /// The parts of a game that are behind, in the order of the parts, into <paramref name="into"/> (the parts' count at most): each against the whole game's progress on the plan. Polish
-        /// is only judged once its phase has begun (nobody builds it before). <paramref name="people"/> is how many of each <see cref="Feed"/> the studio has and
-        /// <paramref name="points"/> its points a day on this game, which gives how many more of a kind would catch the part up before the game's end.
+        /// The parts of a game that today's team leaves behind, in the order of the parts, into <paramref name="into"/> (the parts' count at most). <paramref name="crew"/> is the
+        /// studio's points a day by craft and <paramref name="people"/> its people by <see cref="Feed"/>; <paramref name="points"/> the points a day that go into this game (its share
+        /// of the studio's time, the pace and any boost in them). A part nobody at the studio feeds is left to the lines that say so (<see cref="StudioFeeds.Gaps"/>).
         /// </summary>
-        public static int Find(GameDev g, int[] people, long points, PartBehind[] into)
+        public static int Find(GameDev g, in Crew crew, int[] people, long points, PartBehind[] into)
         {
-            int n = 0;
-            if (g == null || !g.Building || g.Plan <= 0 || g.Work <= 0 || g.Done * 1000 / g.Work < Judge)
+            if (g == null || !g.Building || g.Work <= 0 || points <= 0 || into == null)
             {
                 return 0;
             }
-            long expected = Math.Min(1000L, g.Done * 1000 / g.Plan);
-            long days = StudioRules.DaysLeft(Math.Max(0L, g.Work - g.Done), points);
-            int builders = 0;
-            for (int f = (int)Feed.Engineering; f <= (int)Feed.Testing; f++)
+            var day = new long[(int)Feed.Count];
+            if (!ByKind(crew, points, day) || day[(int)Feed.Engineering] + day[(int)Feed.Design] + day[(int)Feed.Product] <= 0)
             {
-                builders += Math.Max(0, people[f]);
+                return 0;   // testers alone build nothing before the polish phase: the page says nobody builds it
             }
-            long each = builders > 0 ? Math.Max(1L, points / builders) : FirmsCatalogue.PointsPerDay;
+            int n = 0;
             for (int p = 0; p < (int)Part.Count && n < into.Length; p++)
             {
-                if (p == (int)Part.Polish && g.Phase < (int)GamePhase.Polish)
+                long share = g.Work * StudioCatalogue.PartNeed[p] / 1000;
+                if (share <= 0 || Feeding(day, p) <= 0)
                 {
                     continue;
                 }
-                long need = g.Plan * StudioCatalogue.PartNeed[p] / 1000;
-                if (need <= 0)
+                int ends = Ends(g, day, p, share);
+                if (ends >= Mark)
                 {
                     continue;
                 }
-                long built = Math.Min(1000L, g.PartDone[p] * 1000 / need);
-                if (built >= 1000 || built >= expected * Slack / 1000)
+                int feeder = Feeder(p);
+                into[n++] = new PartBehind
                 {
-                    continue;
-                }
-                int feeder = Feeder(p, people);
-                int more = 0;
-                if (days > 0 && feeder > 0)
-                {
-                    long perDay = Math.Max(0L, need - g.PartDone[p]) / days;
-                    long now = 0;
-                    for (int f = (int)Feed.Engineering; f <= (int)Feed.Testing; f++)
-                    {
-                        now += Math.Max(0, people[f]) * each * StudioFeeds.Share((Feed)f, p) / 1000;
-                    }
-                    long one = Math.Max(1L, each * StudioFeeds.Share((Feed)feeder, p) / 1000);
-                    more = (int)Math.Min(999L, Math.Max(0L, (perDay - now + one - 1) / one));
-                }
-                into[n++] = new PartBehind { Part = p, Built = (int)built, Expected = (int)expected, Feeder = feeder, More = more };
+                    Part = p, Built = (int)Math.Min(9999L, g.PartDone[p] * 1000 / share), Ends = ends, Feeder = feeder, More = More(g, day, p, share, feeder, Each(day, people, feeder))
+                };
             }
             return n;
         }
 
-        /// <summary>The kind of work that builds the most of a part (the studio's own people count first: a kind it has none of is named only where nobody it has builds the part).</summary>
-        public static int Feeder(int part, int[] people)
+        // The game's points a day by kind of work: the crew's own shares of the points that reach the game. False with no crew.
+        private static bool ByKind(in Crew c, long points, long[] day)
+        {
+            long e = Math.Max(0, c.Engineering), d = Math.Max(0, c.Design), r = Math.Max(0, c.Product), t = Math.Max(0, c.Testing), all = e + d + r + t;
+            if (all <= 0)
+            {
+                return false;
+            }
+            day[(int)Feed.Engineering] = points * e / all;
+            day[(int)Feed.Design] = points * d / all;
+            day[(int)Feed.Product] = points * r / all;
+            day[(int)Feed.Testing] = points * t / all;
+            return true;
+        }
+
+        // The points a day the team puts into a part before the polish phase (testers build nothing then).
+        private static long Feeding(long[] day, int part)
+        {
+            long a = 0;
+            for (int f = (int)Feed.Engineering; f <= (int)Feed.Product; f++)
+            {
+                a += day[f] * StudioFeeds.Share((Feed)f, part) / 1000;
+            }
+            return part == (int)Part.Polish ? a + day[(int)Feed.Testing] : a;
+        }
+
+        /// <summary>
+        /// The thousandths of its share a part holds when the game's work is done, with so many points a day by kind of work: what it holds, what the work left before the polish
+        /// phase puts into it, and what the polish phase does (half of every other part's points go to polish then, with the testers').
+        /// </summary>
+        public static int Ends(GameDev g, long[] day, int part, long share)
+        {
+            long build = day[(int)Feed.Engineering] + day[(int)Feed.Design] + day[(int)Feed.Product], test = day[(int)Feed.Testing];
+            long left = Math.Max(0L, g.Work - g.Done);
+            long before = g.Phase >= (int)GamePhase.Polish ? 0 : Math.Min(left, Math.Max(0L, g.Work * (StudioCatalogue.PhaseShare[0] + StudioCatalogue.PhaseShare[1]) / 1000 - g.Done));
+            long polishing = left - before;
+            long own = 0;
+            for (int f = (int)Feed.Engineering; f <= (int)Feed.Product; f++)
+            {
+                own += day[f] * StudioFeeds.Share((Feed)f, part) / 1000;
+            }
+            // in the polish phase a part keeps what the phase leaves of its points, and polish takes the rest of everybody's with the testers'
+            long inPolish = part == (int)Part.Polish ? own + (build - own) * StudioCatalogue.PolishPhaseShare / 1000 + test : own - own * StudioCatalogue.PolishPhaseShare / 1000;
+            long held = g.PartDone[part] + (build > 0 ? before * own / build : 0) + (build + test > 0 ? polishing * inPolish / (build + test) : 0);
+            return (int)Math.Min(9999L, held * 1000 / Math.Max(1L, share));
+        }
+
+        // What one more person of a kind brings the game a day: the kind's own average, else the whole team's, else a middle-level person's day.
+        private static long Each(long[] day, int[] people, int feeder)
+        {
+            int have = people != null && feeder < people.Length ? Math.Max(0, people[feeder]) : 0;
+            if (have > 0 && day[feeder] > 0)
+            {
+                return Math.Max(1L, day[feeder] / have);
+            }
+            long all = 0;
+            int heads = 0;
+            for (int f = (int)Feed.Engineering; f <= (int)Feed.Testing; f++)
+            {
+                all += day[f];
+                heads += people != null && f < people.Length ? Math.Max(0, people[f]) : 0;
+            }
+            return heads > 0 && all > 0 ? Math.Max(1L, all / heads) : FirmsCatalogue.PointsPerDay;
+        }
+
+        // The fewest people of the feeding kind whose points bring the part to the mark by the end: more of them fill it faster and end the game sooner, so it is found by halving.
+        private static int More(GameDev g, long[] day, int part, long share, int feeder, long each)
+        {
+            var with = new long[(int)Feed.Count];
+            Array.Copy(day, with, day.Length);
+            with[feeder] = day[feeder] + each * MostMore;
+            if (Ends(g, with, part, share) < Mark)
+            {
+                return 0;
+            }
+            int lo = 1, hi = MostMore;
+            while (lo < hi)
+            {
+                int mid = (lo + hi) / 2;
+                with[feeder] = day[feeder] + each * mid;
+                if (Ends(g, with, part, share) >= Mark)
+                {
+                    hi = mid;
+                }
+                else
+                {
+                    lo = mid + 1;
+                }
+            }
+            return lo;
+        }
+
+        /// <summary>The kind of work whose points go into a part the most: the one a studio takes on to fill it.</summary>
+        public static int Feeder(int part)
         {
             int best = 0, bestShare = 0;
             for (int f = (int)Feed.Engineering; f <= (int)Feed.Testing; f++)
