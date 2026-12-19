@@ -407,7 +407,7 @@ namespace RealLifeOverhaul.Tech
             Cap joint = f.Joint;
             joint.SiteDays[ss.Sites.Count] = day;
             done.Accounts = Whole(CapMerge.JoinAccounts(joint, ss, oo, day));
-            CapMerge.JoinRights(joint, ss);
+            CapMerge.JoinRights(joint, ss, oo, day);
             if (s != null)
             {
                 _venture.Caps.Remove(s);

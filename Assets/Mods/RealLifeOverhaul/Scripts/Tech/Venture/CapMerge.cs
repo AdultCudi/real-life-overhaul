@@ -276,7 +276,9 @@ namespace RealLifeOverhaul.Tech
             // the joint table's scalars: the survivor's, the other's brought in
             Cap j = new Cap { Place = s.Place, Stage = Math.Max(s.Stage, o.Stage), Post = valueS + valueO, Ceo = s.Ceo, Meetings = s.Meetings + o.Meetings, Bridge = s.Bridge + o.Bridge,
                 BridgeDay = s.Bridge > 0 ? s.BridgeDay : o.BridgeDay, LastMrr = s.LastMrr + o.LastMrr, TargetMrr = s.TargetMrr + o.TargetMrr, TargetDay = s.TargetDay > 0 ? s.TargetDay : o.TargetDay,
-                Unassigned = s.Unassigned + o.Unassigned, OptionsChecked = s.OptionsChecked & o.OptionsChecked };
+                Unassigned = s.Unassigned + o.Unassigned, OptionsChecked = s.OptionsChecked & o.OptionsChecked,
+                // what either board holds against the firm's figures stays: the targets missed, and a warning; a chief executive the joining firm's board put in runs the joint firm no more
+                Misses = Math.Max(s.Misses, o.Misses), Pressure = s.Pressure == 2 ? 2 : s.Pressure > 0 || o.Pressure > 0 ? 1 : 0 };
             for (int i = 0; i < lines.Count; i++)
             {
                 j.Holders.Add(lines[i]);
@@ -721,17 +723,23 @@ namespace RealLifeOverhaul.Tech
             return balance;
         }
 
-        /// <summary>The board's say over a firm (the provision's approvals, breaches and salary vote) follows the survivor into the joint table; the other firm's is dropped.</summary>
-        public static void JoinRights(Cap joint, Cap s)
+        /// <summary>
+        /// What the two boards have said and hold on record is one board's from <paramref name="day"/> on: the breaches of either that still weigh count together from the later one, the longer
+        /// refusal stands, the larger of two big spends agreed and still in force stays agreed, a salary vote of this round is not asked again, and the later slip in a pack stays. So a merger
+        /// wipes nothing a board knows.
+        /// </summary>
+        public static void JoinRights(Cap joint, Cap s, Cap o, int day)
         {
-            CapRights to = joint.Rt, from = s.Rt;
-            to.Breaches = from.Breaches;
-            to.BreachDay = from.BreachDay;
-            to.Approved = from.Approved;
-            to.ApprovedUntil = from.ApprovedUntil;
-            to.RefusedUntil = from.RefusedUntil;
-            to.RaiseStage = from.RaiseStage;
-            to.SlipDay = from.SlipDay;
+            CapRights to = joint.Rt, x = s.Rt, y = o.Rt;
+            bool bx = x.Breaches > 0 && day - x.BreachDay < TermsCatalogue.BreachDays, by = y.Breaches > 0 && day - y.BreachDay < TermsCatalogue.BreachDays;
+            to.Breaches = (bx ? x.Breaches : 0) + (by ? y.Breaches : 0);
+            to.BreachDay = Math.Max(bx ? x.BreachDay : 0, by ? y.BreachDay : 0);
+            CapRights agreed = y.ApprovedUntil >= day && (x.ApprovedUntil < day || y.Approved > x.Approved) ? y : x;
+            to.Approved = agreed.Approved;
+            to.ApprovedUntil = agreed.ApprovedUntil;
+            to.RefusedUntil = Math.Max(x.RefusedUntil, y.RefusedUntil);
+            to.RaiseStage = Math.Max(x.RaiseStage, y.RaiseStage);
+            to.SlipDay = Math.Max(x.SlipDay, y.SlipDay);
         }
     }
 }

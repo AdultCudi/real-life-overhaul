@@ -228,6 +228,57 @@ internal static partial class Program
         MergeFigures m = CapMerge.Plan(one, two, 1000000, 1000000, default(MergeTerms));
         CapMerge.JoinAccounts(m.Joint, one, two, 90);
         Check(m.Joint.Acc.Step == 3 && m.Joint.Acc.Loan == 500, "board merger: the worse step of the board's ladder and a director's loan come into the joint account");
+        BoardRecordChecks();
+    }
+
+    // What the two boards hold on record is one board's after a merger: nothing a board knows is wiped, and nothing is asked twice.
+    private static void BoardRecordChecks()
+    {
+        var one = BoardRandomCap(new Random(3), "S", false, true);
+        var two = BoardRandomCap(new Random(4), "O", false, true);
+        two.Rt.Breaches = 2;
+        two.Rt.BreachDay = 60;
+        two.Rt.RefusedUntil = 95;
+        two.Rt.SlipDay = 70;
+        two.Misses = 1;
+        two.Pressure = 1;
+        MergeFigures m = CapMerge.Plan(one, two, 1000000, 1000000, default(MergeTerms));
+        CapMerge.JoinRights(m.Joint, one, two, 90);
+        CapRights r = m.Joint.Rt;
+        Check(r.Breaches == 2 && r.BreachDay == 60 && r.RefusedUntil == 95 && r.SlipDay == 70 && VentureTerms.Extra(m.Joint, 90) == VentureTerms.Extra(two, 90) && VentureTerms.Extra(two, 90) > 0,
+            "board merger: the joining firm's breaches, a refusal and a slip in its pack weigh on the joint firm as they did on it");
+        Check(m.Joint.Misses == 1 && m.Joint.Pressure == 1, "board merger: a target the joining firm missed and its board's warning stay on the joint firm's record");
+        one.Rt.Breaches = 1;
+        one.Rt.BreachDay = 80;
+        CapMerge.JoinRights(m.Joint, one, two, 90);
+        Check(r.Breaches == 3 && r.BreachDay == 80, "board merger: the live breaches of both firms count together from the later one");
+        one.Rt.BreachDay = 300;
+        CapMerge.JoinRights(m.Joint, one, two, 60 + TermsCatalogue.BreachDays);
+        Check(r.Breaches == 1 && r.BreachDay == 300, "board merger: a breach that no longer weighs is not brought back by the other firm's");
+        one.Rt.Approved = 100;
+        one.Rt.ApprovedUntil = 99;
+        two.Rt.Approved = 900;
+        two.Rt.ApprovedUntil = 95;
+        CapMerge.JoinRights(m.Joint, one, two, 90);
+        bool larger = r.Approved == 900 && r.ApprovedUntil == 95;
+        CapMerge.JoinRights(m.Joint, one, two, 97);
+        Check(larger && r.Approved == 100 && r.ApprovedUntil == 99, "board merger: the larger big spend agreed stays agreed, and one that has run out is never taken for the one that stands");
+        one.Stage = 1;
+        one.Rt.RaiseStage = 1;
+        two.Stage = 3;
+        two.Rt.RaiseStage = 3;
+        MergeFigures n = CapMerge.Plan(one, two, 1000000, 1000000, default(MergeTerms));
+        CapMerge.JoinRights(n.Joint, one, two, 90);
+        bool asked = n.Joint.Rt.RaiseStage == n.Joint.Stage;
+        two.Rt.RaiseStage = -2;
+        CapMerge.JoinRights(n.Joint, one, two, 90);
+        Check(asked && n.Joint.Rt.RaiseStage != n.Joint.Stage, "board merger: a salary vote of this round is not asked again, and one of an earlier round does not bar the next");
+        two.Pressure = 2;
+        one.Pressure = 0;
+        bool warned = CapMerge.Plan(one, two, 1000000, 1000000, default(MergeTerms)).Joint.Pressure == 1;
+        one.Pressure = 2;
+        Check(warned && CapMerge.Plan(one, two, 1000000, 1000000, default(MergeTerms)).Joint.Pressure == 2,
+            "board merger: a chief executive put in by the board stays with the firm that runs the joint one, and is a warning for the other's");
     }
 
     private static BoardPlan BoardPlanOf(long vs, long vo, long ps, long po, int gs, int go, int playerAfter, params BoardGroup[] groups)
