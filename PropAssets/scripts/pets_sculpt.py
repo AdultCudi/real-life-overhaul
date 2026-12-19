@@ -3,7 +3,7 @@
 An animal is written as blobs (round cones and ellipsoids) joined softly, in the order they are added: a signed distance. From it come
 the skin (surface nets on a fine grid, then thinned to the triangles wanted, the head and the paws kept finer), its exact normals, the
 direction its fur lies, the parts' shares for the paint and how much each bone carries each point. What a soft union cannot draw (an
-eye, a lid, an ear's thin shell, a tuft, a whisker, a feather, a collar) is added as a strip: a small grid of its own, moved by the
+eye, a lid, an ear's thin shell, a hem of long hair, a whisker, a feather, a collar) is added as a strip: a small grid of its own, moved by the
 bones of the skin it stands on. Both halves share one half's patches of the picture, so a texel is spent once.
 
 The picture is painted per texel from the point in space it covers (the coat), never unwrapped by hand, so no seam shows.
@@ -289,27 +289,52 @@ class Sculpt:
         self.strips.append(Strip(tag, V, N, F, M, W, abs(G[..., 0].mean()) > 1e-4 if both is None else both, bone, scale, root, flow))
         return self.strips[-1]
 
-    def tuft(self, root, way, length, width, thick=None, droop=(0, 0, 0), tag="tuft", bone="skin", both=None, sink=0.25, soft=0.65, scale=0.8):
-        """A pointed lock of fur: it leaves the skin at root along way, bends by droop towards its tip, and is shaded like the skin it
-        grows from, so it reads as fur and not as a thorn. Nine triangles."""
-        p = self.onto(root)[0]
-        n = self.slope(p[None])[0]
-        way = unit(way)
+    def fringe(self, path, ways, lengths, lock, seed, droop=(0, 0, 0), thick=0.005, sink=0.35, both=None, tag="tuft", soft=0.72, scale=0.7):
+        """A hem of long hair: locks side by side, each broad at its root and running out to a point, grown from a line on the skin. path:
+        the line (points near the skin); ways and lengths: the hair's way and length at even places along it; lock: about how wide a lock
+        is. Every column hangs from its own place on the skin, so the hem goes with the body in every pose. It has two faces that meet at
+        the points and at both ends. Six triangles a lock."""
+        rnd = np.random.RandomState(seed)
+        path = np.asarray(path, dtype=float).reshape(-1, 3)
+        run = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+        n = max(2, int(round(run[-1] / lock)))
+        cut = np.linspace(0.0, 1.0, n + 1)
+        cut[1:-1] += rnd.uniform(-0.28, 0.28, n - 1) / n                             # no two locks are as wide
+        at = np.concatenate([cut, cut[:-1] + np.diff(cut) * rnd.uniform(0.34, 0.66, n)])                                    # the columns, then the points
+        line = path[:, 0].max() < 1e-6
+        along = np.stack([np.interp(at * run[-1], run, path[:, i]) for i in range(3)], -1)
+        root = self.onto(along)
+        if line:
+            root[:, 0] = 0.0
+        skin = self.slope(root)
+        ways, lengths = np.asarray(ways, dtype=float).reshape(-1, 3), np.atleast_1d(np.asarray(lengths, dtype=float))
+        way = unit(np.stack([np.interp(at, np.linspace(0, 1, len(ways)), ways[:, i]) for i in range(3)], -1))
+        size = np.interp(at, np.linspace(0, 1, len(lengths)), lengths)
+        size[n + 1:] *= rnd.uniform(0.74, 1.14, n)
+        dip = rnd.uniform(0.30, 0.62, n + 1)                                         # how far down two locks part
+        tangent = unit(np.gradient(along[:n + 1], axis=0))
+        tangent = np.concatenate([tangent, unit(tangent[:-1] + tangent[1:])])
+        face = unit(np.cross(tangent, way))
+        if face[:, 0].mean() < 0:
+            face = -face
+        cols, tips = np.arange(n + 1), np.arange(n + 1, 2 * n + 1)
+        ends = np.where((cols == 0) | (cols == n), 0.0, 1.0)[:, None]
         droop = np.asarray(droop, dtype=float)
-        side = unit(np.cross(way, n))
-        out = unit(np.cross(side, way))
-        thick = thick or width * 0.5
-        start = p - way * (length * sink) - n * (thick * 0.8)
-        rows = []
-        for t, w in ((0.0, 1.0), (0.56, 0.62)):
-            c = start + (way + droop * t) * (length * (1.0 + sink) * t)
-            rows.append([c - side * (width * w), c + out * (thick * w), c + side * (width * w)])
-        tip = start + (way + droop) * (length * (1.0 + sink))
-        G = np.array(rows)
-        own = [[-side + out * 0.4, out, side + out * 0.4]] * 2
-        N = unit(np.array(own).reshape(-1, 3) * (1.0 - soft) + n * soft)
-        N = np.concatenate([N, [unit(n * soft + out * (1.0 - soft))]])
-        return self.grid(tag, G, N=N, wrap=True, both=both, bone=bone, root=p if bone == "skin" else None, flow=way, rows_ends=(None, tip), scale=scale, solid=True)
+        start = root[cols] - way[cols] * size[cols][:, None] * sink
+        split = root[cols] + (way[cols] + droop * dip[:, None]) * (size[cols] * dip)[:, None]
+        point = root[tips] + (way[tips] + droop) * size[tips][:, None]
+        reach = float(size.max()) * (1.0 + sink)
+        x = np.concatenate([at[cols], at[cols], at[tips]]) * run[-1]
+        y = np.concatenate([np.zeros(n + 1), (sink + dip) * size[cols], (sink + 1.0) * size[tips]])
+        for k in (1.0, -1.0):
+            V = np.concatenate([start + face[cols] * thick * k * ends, split + face[cols] * thick * 0.75 * k * ends, point])
+            F = np.array([t for j in range(n) for t in ((j, j + 1, n + 2 + j), (j, n + 2 + j, n + 1 + j), (n + 1 + j, n + 2 + j, 2 * n + 2 + j))])
+            own = np.concatenate([face[cols], face[cols], face[tips]]) * k
+            if (np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]) * own[F].mean(1)).sum() < 0:
+                F = F[:, ::-1]
+            N = unit(own * (1.25 - soft if line else 1.0 - soft) + np.concatenate([skin[cols], skin[cols], skin[tips]]) * soft)
+            self.strips.append(Strip(tag, V, N, F, np.stack([x[F], y[F]], -1), np.stack([x[F] / run[-1], y[F] / reach], -1), (not line) if both is None else both, "skin", scale,
+                                     np.concatenate([root[cols], root[cols], root[tips]]), unit(way.mean(0))))
 
     def whisker(self, root, tip, bend, width, tag="whisker", bone="head", both=True):
         """A whisker: a thin leaf seen from both sides, bent once."""
@@ -631,10 +656,23 @@ class Sculpt:
             mine = group == g
             M[mine] *= own[mine].mean()
         parts = [("skin", V, N, F, M, np.full(F.shape + (2,), 0.5), True, W, None)]
+        tree = BVHTree.FromPolygons(V.tolist(), F.tolist())
         for s in self.strips:
             if s.bone == "skin":
-                at = np.repeat(s.root[None], len(s.V), 0) if s.root is not None else s.V
-                w = self.carried(np.abs(at) * (1, 0, 0) + at * (0, 1, 1))
+                # What grows from the skin is moved as the thinned skin is moved there, and stands on it: each point goes with the three
+                # corners of the triangle its root is in. So no root is ever seen, however far a thigh swings.
+                at = np.repeat(s.root[None], len(s.V), 0) if s.root.ndim == 1 else s.root
+                w = np.zeros((len(at), len(self.bones)))
+                for i, p in enumerate(at):
+                    q, _, k, _ = tree.find_nearest(p)
+                    a, b, c = V[F[k]]
+                    e0, e1, e2 = b - a, c - a, np.array(q) - a
+                    d00, d01, d11, d20, d21 = e0 @ e0, e0 @ e1, e1 @ e1, e2 @ e0, e2 @ e1
+                    den = max(d00 * d11 - d01 * d01, 1e-24)
+                    g, h = np.clip((d11 * d20 - d01 * d21) / den, 0, 1), np.clip((d00 * d21 - d01 * d20) / den, 0, 1)
+                    w[i] = np.clip(1.0 - g - h, 0, 1) * W[F[k][0]] + g * W[F[k][1]] + h * W[F[k][2]]
+                    s.V[i] = s.V[i] + np.array(q) - p
+                w = self._four(w)
                 if not s.both:
                     w = self._four((w + w[:, mirror]) / 2)
             else:

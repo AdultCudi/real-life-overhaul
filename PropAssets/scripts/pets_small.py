@@ -56,7 +56,7 @@ def hamster_coat(S):
         rgb = lids(S, rgb, (0.12, 0.07, 0.06))
     rgb = mix(rgb, PINK * (0.75 + 0.25 * S["ao"])[:, None], sstep(0.35, 0.65, feet))
     gloss = np.full(len(P), 0.07)
-    rgb, gloss = dark_line(S, rgb, gloss, (0.62, 0.40, 0.36), front=0.0600, wide=0.0006, drop=(0.0242, 0.0312, 0.0725), low=0.0240)
+    rgb, gloss = dark_line(S, rgb, gloss, (0.62, 0.40, 0.36), front=0.0600, wide=0.0010, drop=(0.0242, 0.0312, 0.0725), low=0.0240)   # wider than a texel, or it breaks into dots
     nose = sstep(0.35, 0.60, tags["nose"])
     hole = near(np.stack([x, y, z], -1), (0.0019, 0.0824, 0.0333), 0.0013)
     rgb = mix(rgb, mix(np.broadcast_to(PINK, P.shape), PINK * 0.35, hole), nose)

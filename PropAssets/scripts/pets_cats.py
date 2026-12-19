@@ -4,7 +4,7 @@ import numpy as np
 from pets_coat import collar, dark_line, eyeball, furred, lids, rough
 from pets_dogs import collar_band, paws, upright
 from pets_kit import col, mix, near, noise, sstep
-from pets_sculpt import Sculpt, unit
+from pets_sculpt import Sculpt
 
 COATS = {
     # the coat, its stripes, the pale parts (chin, chest, belly, toes), the nose, the eyes, the eye's rim, how strong the stripes and the
@@ -64,7 +64,7 @@ def cat_coat(name):
         marks = trunk * np.clip(across + spine * 0.9, 0, 1)
         shin = _bars(z / 0.0235 + 0.15, thin, wob * 0.5) * sstep(0.024, 0.040, z) * (0.35 + 0.65 * sstep(-0.35, 0.45, outside))
         high = sstep(0.122, 0.150, z)
-        marks = np.maximum(marks, leg * (shin * (1.0 - high) + across * high))
+        marks = np.maximum(marks, leg * (shin * sstep(0.127, 0.117, z) + across * high))
         along = np.hypot(y + 0.181, z - 0.211)
         marks = np.maximum(marks, tail * np.maximum(_bars(along / 0.0345, 0.46, wob * 0.4), sstep(0.205, 0.228, along)))
         # The face: the M over the brow, the lines from the eyes' corners over the cheeks.
@@ -103,7 +103,7 @@ def cat_coat(name):
 def cat(name):
     s = Sculpt("pet_cat_" + name, "A %s cat, 0.25 m at the shoulder, one skin moved by 21 bones (make_pets.py). Origin: the ground under its middle."
                % {"tabby": "grey tabby"}.get(name, name), 4000, cat_coat(name), cell=0.0012, soft=0.0075, picture=448, floor=0.0025, ao=(0.006, 0.015, 0.032),
-               finer=(((0, 0.160, 0.266), ("head",), 1.75), ((0.036, 0.106, 0.020), ("fr.toe",), 1.6), ((0.038, -0.137, 0.020), ("hr.toe",), 1.5)),
+               finer=(((0, 0.160, 0.266), ("head",), 1.75), ((0.036, 0.106, 0.020), ("fr.toe",), 1.6), ((0.038, -0.137, 0.020), ("hr.toe",), 1.5), ((0, -0.242, 0.196), ("tail2",), 1.7)),
                density={"head": 1.75, "toe": 1.1, "eye": 1.3, "collar": 0.8, "whisker": 0.5})
     back = (0, -1, -0.12)
     s.ball((0, 0.028, 0.197), (0.0530, 0.1120, 0.0600), rot=(-1, 0, 0), flow=back)
@@ -137,19 +137,15 @@ def cat(name):
     s.cone((0, -0.1740, 0.2110), (0, -0.2420, 0.1960), 0.0185, 0.0155, k=0.030, bone="tail", tag="tail", flow=(0, -1, -0.2))
     s.cone((0, -0.2420, 0.1960), (0, -0.3150, 0.1970), 0.0155, 0.0148, k=0.012, bone="tail2", tag="tail", flow=(0, -1, 0))
     s.cone((0, -0.3150, 0.1970), (0, -0.3800, 0.2250), 0.0148, 0.0130, k=0.012, bone="tail2", tag="tail", flow=(0, -1, 0.3))
-    s.cone((0, -0.3800, 0.2250), (0, -0.4120, 0.2620), 0.0130, 0.0085, k=0.010, bone="tail2", tag="tail", flow=(0, -0.7, 0.8))
+    s.cone((0, -0.3800, 0.2250), (0, -0.4100, 0.2590), 0.0130, 0.0105, k=0.010, bone="tail2", tag="tail", flow=(0, -0.7, 0.8))
+    s.ball((0, -0.4125, 0.2625), (0.0096, 0.0100, 0.0112), k=0.008, bone="tail2", tag="tail", flow=(0, -0.7, 0.8))
     s.eye((0.0198, 0.2205, 0.2880), 0.0094, (0.44, 1.0, 0.05), (0.98, 0.74, 0.66), tilt=15, lid=1.10, skirt=1.55, scale=3.4)
     upright(s, (0.0262, 0.1840, 0.3115), (0.0372, 0.1890, 0.3495), 0.0430, 0.0026, 0.0140, turn_out=0.60, sunk=0.014, round_=1.8, scale=1.7)
     for i, (dy, dz, oy, oz) in enumerate(((0.0020, 0.0040, -0.012, 0.016), (0.0035, 0.0015, -0.004, 0.006), (0.0035, -0.0010, -0.002, -0.004), (0.0020, -0.0035, -0.006, -0.014))):
         root = np.array((0.0135, 0.2310 + dy, 0.2690 + dz))
         s.whisker(root, root + np.array((0.050 - 0.004 * abs(i - 1), oy, oz)), (0, 0.002, -0.0028), 0.00048)
-    rnd = np.random.RandomState(5)
-    for px, py, pz, way, l in ((0.0, 0.158, 0.205, (0, 0.10, -1), 0.020), (0.014, 0.152, 0.196, (0.1, 0.05, -1), 0.020), (0.0, 0.152, 0.178, (0, -0.05, -1), 0.018)):
-        j = rnd.uniform(-1, 1, 3) * 0.10
-        s.tuft((px, py, pz), unit(way) + j * np.array((px > 0, 1, 1)), l, 0.0062, droop=(0, -0.1, 0), sink=0.5)
-    s.tuft((0, -0.4100, 0.2620), (0, -0.6, 1), 0.018, 0.0060, sink=0.6)
     collar_band(s, (0, 0.1330, 0.2420), (0, 0.72, -0.70), 0.0046, 0.0030, seg=16)
-    return s, 2700
+    return s, 2900
 
 
 SCULPTS = {"cat_" + name: (lambda name=name: cat(name)) for name in COATS}
