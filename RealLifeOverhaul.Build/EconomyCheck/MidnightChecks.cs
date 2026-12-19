@@ -611,7 +611,47 @@ internal static partial class Program
             beginAt = step.IndexOf("_sim.BeginDay(_jobDay, Inputs(_state), new List<BusinessSeed>(_seeds));", StringComparison.Ordinal);
         Check(staffAt > 0 && peopleAt > staffAt && beginAt > peopleAt && step.Substring(staffAt, peopleAt - staffAt).Contains("return false;") && step.Substring(peopleAt, beginAt - peopleAt).Contains("return false;"),
             "midnight: the population's day links the staff, then the others' people, then begins the sim's day, each in a step call of its own and in that order");
-        Check(MemberText(game, "public static BuildingRegistration Registration(string key)").Contains("BuildingHelper.GetBuilding(address) != null"),
-            "midnight: the population asks the game for a registration only at an address the city has a building at");
+        string look = MemberText(game, "public static BuildingRegistration Registration(string key)");
+        int tryAt = look.IndexOf("try", StringComparison.Ordinal), catchAt = look.IndexOf("catch (NullReferenceException)", StringComparison.Ordinal);
+        Check(look.Contains("if (BuildingHelper.GetBuilding(address) != null)") && Occurs(look, "return BuildingHelper.GetBuildingRegistration(address);") == 2
+              && tryAt > 0 && catchAt > tryAt && look.Substring(catchAt).Contains("return null;"),
+            "midnight: a business whose building has gone gives no registration instead of the game's fault, and every other asking is the game's own answer");
+        MidnightProbeSources(scripts);
+    }
+
+    // The performance probe names the mod's own parts whether Developer diagnostics is on or off, and counts the game's queues.
+    private static void MidnightProbeSources(string scripts)
+    {
+        string probe = System.IO.File.ReadAllText(System.IO.Path.Combine(scripts, @"Performance\PerfProbe.cs"));
+        string whose = System.IO.File.ReadAllText(System.IO.Path.Combine(scripts, @"Performance\PerfProbe.Whose.cs"));
+        string lend = System.IO.File.ReadAllText(System.IO.Path.Combine(scripts, @"Diagnostics\SessionWatch.Lend.cs"));
+        string spots = System.IO.File.ReadAllText(System.IO.Path.Combine(scripts, @"Core\HotSpots.cs"));
+        string calculators = System.IO.File.ReadAllText(System.IO.Path.Combine(scripts, @"Population\PopulationGame.Calculators.cs"));
+        string begin = MemberText(probe, "public void Begin()"), cancel = MemberText(probe, "public void Cancel()"), finish = MemberText(probe, "private void Finish()"),
+               step = MemberText(probe, "public void Step()");
+        Check(begin.Contains("OpenWhose();") && InOrder(begin, "OpenWhose();", "Running = true;") && cancel.Contains("CloseWhose();") && finish.Contains("CloseWhose();")
+              && InOrder(finish, "CloseWhose();", "_sampler.Close();") && InOrder(step, "WatchGame();", "Finish();"),
+            "probe: the window on the mod's own parts opens with every capture, is looked at each frame and closes with it, kept or dropped");
+        Check(MemberText(probe, "private string Describe(PerfWindow window, PerfLoopResult loop)").Contains("DescribeWhose(text, window, loop);"),
+            "probe: its report has the part that says whose the scripts were");
+        string open = MemberText(whose, "private void OpenWhose()"), close = MemberText(whose, "private void CloseWhose()"), watch = MemberText(whose, "private void WatchGame()");
+        Check(InOrder(open, "_lent = SessionWatch.Lend();", "HotSpots.WindowOpen();") && InOrder(close, "HotSpots.WindowClose();", "SessionWatch.LendEnd();")
+              && watch.Contains("if (!HotSpots.On && SessionWatch.Lend())"),
+            "probe: with Developer diagnostics off it borrows the timing for its window and gives it back, and takes it again if the record stops inside the window");
+        string lending = MemberText(lend, "public static bool Lend()"), ending = MemberText(lend, "public static void LendEnd()");
+        Check(InOrder(lending, "if (Recording || HotSpots.On)", "HotSpots.Reset();") && InOrder(lending, "HotSpots.Reset();", "HotSpots.On = true;") && lending.Contains("HotSpots.HeapSource = null;")
+              && InOrder(ending, "if (!Recording)", "HotSpots.On = false;"),
+            "probe: the timing is lent only while the record is off, starts from nothing, reads no heap, and stops with the loan unless the record has started");
+        string roll = MemberText(spots, "private static void Roll(int frame)");
+        Check(InOrder(roll, "_lastTotal = _nowTotal;", "if (_window && _nowCount > 0)") && InOrder(roll, "WindowFrame();", "_nowCount = 0;"),
+            "probe: a frame goes into the window as it closes, with all its parts, before the next one starts");
+        string read = MemberText(whose, "private static bool ReadQueues(out int prices, out int values)"), queues = MemberText(whose, "private bool Queues(out int prices, out int values)");
+        Check(whose.Contains("[MethodImpl(MethodImplOptions.NoInlining)]   // by itself, so a missing member faults here and not in the caller")
+              && read.Contains("game.pendingRetailPriceRecalculations.Count") && read.Contains("game.pendingDailyValuationUpdates.Count")
+              && InOrder(queues, "try", "return ReadQueues(out prices, out values);") && InOrder(queues, "catch (Exception e)", "_queuesOff = true;"),
+            "probe: the game's two queues are read in a method of their own, so a game without them costs the report one line and not the probe");
+        string scaled = MemberText(calculators, "private static float Scaled(BuildingRegistration reg, float initial, float promotionNow, bool usesPromotion)");
+        Check(InOrder(scaled, "using var hotSpot = HotSpots.Time(HotScaled);", "if (!PopulationCustomers.On"),
+            "probe: the mod's share of an hour's customers the game asks for is timed by itself, so it shows inside the game's own work");
     }
 }

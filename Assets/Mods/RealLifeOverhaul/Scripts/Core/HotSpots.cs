@@ -18,7 +18,9 @@ namespace RealLifeOverhaul
     /// the innermost scope the clock and the heap's growth are the game's, kept out of every scope round it and out of
     /// the frame's total and counted apart (<see cref="FrameGameMs"/>, <see cref="GameMs"/>); a scope of the mod's that
     /// the game runs inside it (a handler of its events) is the mod's again. Game-free (the frame count and heap are
-    /// handed in), checked by NavCheck.
+    /// handed in), checked by NavCheck. The performance probe reads a window of its own (<see cref="WindowOpen"/>): every
+    /// frame closed while it is open is added to the window's sums, whatever the session record keeps, so a probe taken
+    /// with Developer diagnostics off still names the mod's own parts.
     /// COST: one flag test a scope while the record is off, as the mod ships; while on, about five microseconds a frame;
     /// nothing allocated after the arrays.
     /// </summary>
@@ -31,7 +33,10 @@ namespace RealLifeOverhaul
         /// <summary>One frame in this many is a sample of the heap: <see cref="AllocEvery"/>, or 1 where the reads are exact.</summary>
         public static int SampleEvery = AllocEvery;
 
-        /// <summary>True while the session record runs: only then is anything measured.</summary>
+        /// <summary>
+        /// True while the session record runs, or the performance probe has borrowed the timing for its window
+        /// (Diagnostics/SessionWatch.Lend): only then is anything measured.
+        /// </summary>
         public static bool On;
 
         /// <summary>The engine's frame count, handed in by Diagnostics/SessionWatch.</summary>
@@ -83,6 +88,13 @@ namespace RealLifeOverhaul
         private static int _worstSlot = -1;     // the scope that took the most in the stretch's worst frame
         private static long _worstSlotTicks;
         private static int _frames, _sampled;
+
+        // The window a second reader keeps for a few seconds (the performance probe): every frame closed while it is open.
+        private static readonly long[] WindowSum = new long[Most];
+        private static readonly long[] WindowWorst = new long[Most];
+        private static long _windowTotal, _windowWorstTotal;
+        private static int _windowFrames;
+        private static bool _window;
 
         /// <summary>
         /// The number for a name ("Feature: Class.Method"), the same for the same name, so a component made again with
@@ -354,6 +366,10 @@ namespace RealLifeOverhaul
             _lastCount = _nowCount;
             _lastTotal = _nowTotal;
             _lastBytesTotal = _nowBytesTotal;
+            if (_window && _nowCount > 0)
+            {
+                WindowFrame();
+            }
             _lastGame = _gameTicks - _frameGameAt;
             _frameGameAt = _gameTicks;
             _lastFrame = _frame;
@@ -364,6 +380,88 @@ namespace RealLifeOverhaul
             _inGame = false;
             _frame = frame;
             _sampling = SampleEvery <= 1 || frame % SampleEvery == 0;
+        }
+
+        // The frame just closed goes into the window's sums (its scopes are in Last by now).
+        private static void WindowFrame()
+        {
+            for (int i = 0; i < _lastCount; i++)
+            {
+                int slot = LastTouched[i];
+                long spent = Last[slot];
+                WindowSum[slot] += spent;
+                if (spent > WindowWorst[slot])
+                {
+                    WindowWorst[slot] = spent;
+                }
+            }
+            _windowTotal += _lastTotal;
+            if (_lastTotal > _windowWorstTotal)
+            {
+                _windowWorstTotal = _lastTotal;
+            }
+            _windowFrames++;
+        }
+
+        /// <summary>
+        /// Opens the window: from now every frame the scopes close is added to its sums, beside whatever the session record
+        /// keeps. The caller switches <see cref="On"/> on for it where the record is off (and <see cref="Reset"/>s first, since
+        /// nothing is being kept then), and off again after <see cref="WindowClose"/>.
+        /// </summary>
+        public static void WindowOpen()
+        {
+            Array.Clear(WindowSum, 0, Most);
+            Array.Clear(WindowWorst, 0, Most);
+            _windowTotal = _windowWorstTotal = 0L;
+            _windowFrames = 0;
+            _window = true;
+        }
+
+        /// <summary>Closes the window: its sums stand until the next one opens. The frame under way is not in it.</summary>
+        public static void WindowClose()
+        {
+            _window = false;
+        }
+
+        /// <summary>True while a window is open.</summary>
+        public static bool WindowIsOpen => _window;
+
+        /// <summary>Frames of the window in which a scope of the mod's ran, their time in all and the most in one frame.</summary>
+        public static int WindowFrames => _windowFrames;
+        public static double WindowTotalMs => Ms(_windowTotal);
+        public static double WindowWorstFrameMs => Ms(_windowWorstTotal);
+
+        /// <summary>The slot after <paramref name="skip"/> larger ones by the window's time, its time in all and its most in one frame; false when there is none.</summary>
+        public static bool WindowTop(int skip, out int slot, out double totalMs, out double worstMs)
+        {
+            slot = -1;
+            long under = long.MaxValue;
+            int underSlot = -1;
+            for (int n = 0; n <= skip; n++)
+            {
+                long best = 0L;
+                int bestSlot = -1;
+                for (int i = 0; i < Most; i++)
+                {
+                    long v = WindowSum[i];
+                    if (v > best && (v < under || (v == under && i > underSlot)))
+                    {
+                        best = v;
+                        bestSlot = i;
+                    }
+                }
+                if (bestSlot < 0)
+                {
+                    totalMs = worstMs = 0.0;
+                    return false;
+                }
+                under = best;
+                underSlot = bestSlot;
+            }
+            slot = underSlot;
+            totalMs = Ms(WindowSum[slot]);
+            worstMs = Ms(WindowWorst[slot]);
+            return true;
         }
 
         /// <summary>Called once a frame by the reader before reading: "the frame before" is then the last one any scope ran in.</summary>
