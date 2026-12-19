@@ -181,8 +181,9 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>
         /// The concept screen: the game (genre, setting, platform, model, engine, a sequel), its budget and price with the
-        /// market's usual price, and what they mean (the audience, the critics' bar, rival games, the hot genre, the work at
-        /// the team's pace). The one primary action sends the player to the desk, where the pitch makes it a game.
+        /// market's usual price, which roles the plan's four kinds of work are, the team's plan, and what they mean (the
+        /// audience, the critics' bar, rival games, the hot genre, the work at the team's pace). The one primary action
+        /// sends the player to the desk, where the pitch makes it a game.
         /// </summary>
         public static StudioScreen Concept(StudioFile f, GameDraft d, StudioPlace s, int day, IStudioFormat fmt)
         {
@@ -253,6 +254,8 @@ namespace RealLifeOverhaul.Tech
                 ? Words(P + "price_trade_free", ViewTone.Plain, "spend", fmt.Money(StudioRules.UsualPrice(scope, platform) * StudioCatalogue.F2PSpend / 1000))
                 : Words(d.Model == (int)GameModel.Subscription ? P + "price_trade_month" : P + "price_trade", ViewTone.Plain,
                     "usual", fmt.Money(StudioRules.PriceShown(d.Model, 2, scope, platform)));
+            // The plan names people by four kinds of work, and a concept has no game's page yet to say which roles those are: that page's line, in that page's section.
+            Line(v.Section(P + "sec_makers"), P + "build_groups", ViewTone.Plain);
             Plan(v, s, mine, s.PointsADay, fmt);
             ViewSection outlook = v.Section(P + "sec_outlook");
             Line(outlook, P + "outlook_seen", ViewTone.Plain, "share", fmt.Mille(StudioRules.Visibility(budget)), "people", fmt.Whole(people * StudioRules.Visibility(budget) / 1000));

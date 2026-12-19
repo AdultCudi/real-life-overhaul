@@ -486,7 +486,6 @@ internal static partial class Program
         return late;
     }
 
-    // The lines a game's page writes for the parts left behind, and its plan, from the page itself.
     // The things (lines and choices) the plan's section of a studio screen holds; none when the screen has no plan.
     private static int Shape52Things(StudioScreen page)
     {
@@ -498,6 +497,45 @@ internal static partial class Program
             }
         }
         return 0;
+    }
+
+    // The most lines the section that says who builds a game holds, over teams of every shape with their games built day by day on the studio's own rules: its two lines of who
+    // builds what, a line for each kind of work the studio lacks, and a warning for each part the team will leave behind.
+    private static int Shape52MakersMost(out string at)
+    {
+        int most = 0;
+        at = "none";
+        int[] heads = { 0, 1, 6, 90 };
+        var words = new PlainWords();
+        StudioFile f = StudioFileFor(4);
+        const int each = 36, work = 16000;
+        for (int n = 1; n < heads.Length * heads.Length * heads.Length * heads.Length; n++)
+        {
+            int e = heads[n % 4], d = heads[n / 4 % 4], p = heads[n / 16 % 4], t = heads[n / 64 % 4];
+            var place = new StudioPlace { Place = "p", Name = "Studio", PointsADay = (long)(e + d + p + t) * each, People = e + d + p + t, Crew = Behind52Crew(e * each, d * each, p * each, t * each) };
+            Array.Copy(new[] { 0, e, d, p, t, 0 }, place.FeedPeople, 6);
+            StudioCrew crew = Plan52Crew(e * each, d * each, p * each, t * each);
+            GameDev g = Plan52Game(work, work);
+            int step = Math.Max(1, work / (int)Math.Max(1L, place.PointsADay) / 24);
+            for (int day = 0; day < 1200 && g.Phase < (int)GamePhase.Ready; day++)
+            {
+                if (day % step == 0)
+                {
+                    StudioScreen page = StudioViews.Game(f, g, "Game", place, 1000, 0, day, StudioYear, 0, 0, words);
+                    foreach (ViewSection s in page.Sections)
+                    {
+                        if (s.TitleKey == "reallife_studio_sec_makers" && s.Lines.Count > most)
+                        {
+                            most = s.Lines.Count;
+                            at = e + " engineers, " + d + " designers, " + p + " product people, " + t + " testers on day " + day;
+                        }
+                    }
+                }
+                StudioRules.Build(g, crew, 1000, day);
+                StudioRules.Advance(g, day);
+            }
+        }
+        return most;
     }
 
     // A studio's screens hold six sections and eight things a section at most (StudioChecks' ScreenFine, which the studio's own checks hold every screen to): the plan is one section
@@ -531,6 +569,28 @@ internal static partial class Program
         Check(fine && most == PlanViews.StudioMost && least >= 7 && PlanViews.StudioMost == 8,
             "plan shape: the concept and a game being built carry the plan as one section of at most eight things, with every text, on screens the studio's own rule passes ("
             + (fine ? "most " + most + ", least " + least : why) + ")");
+        // an early access game sells while it is built: the page with the most sections, six with the plan, which is all a studio screen holds
+        game.Phase = (int)GamePhase.Production;
+        game.Launched = 450;
+        game.Early = true;
+        game.Score = 70;
+        StudioScreen early = StudioViews.Game(f, game, "Copper Crown", place, 1000, 100, 500, 365, 0, 0, words);
+        Check(ScreenFine(early, en, out why) && early.Sections.Count == 6 && Shape52Things(early) > 0,
+            "plan shape: an early access game being built has the page with the most sections, six with the plan, and it passes the studio's rule (" + early.Sections.Count + ", " + why + ")");
+        game.Early = false;
+        game.Launched = -1;
+        game.Score = -1;
+        ViewSection who = null;
+        foreach (ViewSection s in concept.Sections)
+        {
+            who = s.TitleKey == "reallife_studio_sec_makers" ? s : who;
+        }
+        Check(who != null && who.Lines.Count == 1 && who.Lines[0].Key == "reallife_studio_build_groups" && concept.Sections.IndexOf(who) == concept.Sections.FindIndex(PlanViews.Is) - 1
+              && concept.Sections.Count == 5,
+            "plan shape: the concept says which roles the plan's four kinds of work are, in the section before the plan, since the plan's own eight things have no room for it");
+        int lines = Shape52MakersMost(out string at);
+        Check(lines > 5 && lines <= 8, "plan shape: whatever the team and however far the build, the section that warns of parts left behind holds eight lines at most (most " + lines
+            + ", for " + at + ")");
         ViewSection service = PlanViews.Section(PlanRules.Build(new PlanInput { Kind = ProductKind.Saas, Living = true, Crew = crew, People = new[] { 90, 5, 2, 3 }, Left = 900, Now = 500, Wanted = 800 }),
             "Kind", words, true);
         ViewSection studio = PlanViews.Section(PlanRules.Build(new PlanInput { Kind = ProductKind.Game, Studio = true, Crew = crew, People = new[] { 90, 5, 2, 3 }, Left = 900, Now = 500, Wanted = 800 }),
@@ -542,6 +602,7 @@ internal static partial class Program
             "plan shape twin: a product's plan in the Tech app holds more, and the game's one line gives both splits, a part's share beside a craft's");
     }
 
+    // The lines a game's page writes for the parts left behind, and its plan, from the page itself.
     private static List<ViewLine> Behind52Lines(GameDev g, Crew crew, int[] people, out ViewSection plan)
     {
         var place = new StudioPlace { Place = "p", Name = "Studio", PointsADay = 4000, People = 100, Crew = crew };
