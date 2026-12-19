@@ -185,7 +185,8 @@ namespace RealLifeOverhaul
                     RealNamesBook.Apply(null);
                     return;
                 }
-                string text = ReadFile();
+                string files;
+                string text = ReadAll(say, out files);
                 if (text == null)
                 {
                     RealNamesBook.Apply(null);
@@ -198,7 +199,7 @@ namespace RealLifeOverhaul
                 }
                 RealNamesResult result = RealNamesRules.Parse(text, RealNamesBook.Origins);
                 RealNamesBook.Apply(result);
-                Report(result, say, "the names file");
+                Report(result, say, files);
             }
             catch (Exception e)
             {
@@ -206,10 +207,90 @@ namespace RealLifeOverhaul
             }
         }
 
-        // At most the cap's bytes of the file; null when it is not there or cannot be read.
-        private static string ReadFile()
+        private const int MostJson = 3;   // .json names files read besides the text file: the first three by name, so a stray file cannot swallow a folder
+
+        // The text file and, after it, the pairs of any .json file in the folder of the plain shape {"Original": "New"}, as the lines of one [Names] part. Null when
+        // there is neither. files says which were read, for the log and the notice; a .json that is no such object is said (once per press) and left out.
+        private static string ReadAll(bool say, out string files)
         {
-            string path = FilePath;
+            files = FileName;
+            string text = ReadFile(FilePath);
+            string[] json = JsonFiles();
+            if (json.Length == 0)
+            {
+                files = text == null ? string.Empty : FileName;
+                return text;
+            }
+            var all = new StringBuilder(text ?? string.Empty);
+            var used = new StringBuilder(text == null ? string.Empty : FileName);
+            bool head = false;
+            for (int i = 0; i < json.Length; i++)
+            {
+                string name = Path.GetFileName(json[i]);
+                int pairs, left;
+                string lines = RealNamesRules.FromJson(ReadFile(json[i]), out pairs, out left);
+                if (lines == null)
+                {
+                    Logger?.Info("Real names: " + name + " is not a file of pairs ({\"Original\": \"New\"}), so it was not read.");
+                    if (say)
+                    {
+                        Say(NotificationType.Warning, "reallife_real_names_json_bad", "file", Cut(name));
+                    }
+                    continue;
+                }
+                if (!head)
+                {
+                    all.Append("\n[Names]\n");   // after the text file's own parts: its line numbers stay the ones the player sees
+                    head = true;
+                }
+                all.Append(lines);
+                if (used.Length > 0)
+                {
+                    used.Append(", ");
+                }
+                used.Append(name);
+                Logger?.Info("Real names: " + name + " gave " + pairs + " pairs" + (left > 0 ? " (" + left + " entries cannot be one)" : string.Empty) + ".");
+            }
+            files = used.ToString();
+            if (files.Length == 0)
+            {
+                return text;
+            }
+            return all.ToString();
+        }
+
+        private static string Cut(string name)
+        {
+            return RealNamesRules.Cut(name);
+        }
+
+        // The .json files of the names folder, the first three by name; none when the folder is not there.
+        private static string[] JsonFiles()
+        {
+            try
+            {
+                if (!Directory.Exists(Folder))
+                {
+                    return new string[0];
+                }
+                string[] found = Directory.GetFiles(Folder, "*.json");
+                Array.Sort(found, StringComparer.OrdinalIgnoreCase);
+                if (found.Length > MostJson)
+                {
+                    Array.Resize(ref found, MostJson);
+                }
+                return found;
+            }
+            catch (Exception e)
+            {
+                Meta.MetaLog.Error(e);
+                return new string[0];
+            }
+        }
+
+        // At most the cap's bytes of the file; null when it is not there or cannot be read.
+        private static string ReadFile(string path)
+        {
             try
             {
                 if (!File.Exists(path))
@@ -261,6 +342,10 @@ namespace RealLifeOverhaul
                 return;
             }
             Say(NotificationType.Success, "reallife_real_names_read", "taken", r.Taken.ToString(), "left", r.LeftOut.ToString());
+            if (from.IndexOf(".json", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Say(NotificationType.Info, "reallife_real_names_files", "files", from);   // which files the names came from, when it is more than the text file
+            }
             if (r.FirstLine > 0)
             {
                 Say(NotificationType.Warning, RefusedKey, "line", r.FirstLine.ToString(), "why", Why(r.FirstWhy), "text", r.FirstText);
@@ -299,14 +384,59 @@ namespace RealLifeOverhaul
                     Say(NotificationType.Warning, "reallife_real_names_no_folder", "folder", folder);
                     return;
                 }
-                if (!GigMusicGame.Explore(folder))
+                if (!GigMusicGame.Explore(folder, FilePath))
                 {
                     Application.OpenURL(Meta.BugReportRules.FileUrl(folder));
+                    Say(NotificationType.Info, "reallife_real_names_path", "path", Meta.BugReportRules.WindowsPath(FilePath));   // the path in words, where the explorer cannot be started
                 }
             }
             catch (Exception e)
             {
                 Meta.MetaLog.Error(e);
+            }
+        }
+
+        /// <summary>The options page's button "Open the names file": makes the file if there is none, then opens it in the player's own text editor.</summary>
+        public static void OpenFile()
+        {
+            try
+            {
+                string folder = Folder;
+                if (!Made(folder))
+                {
+                    Say(NotificationType.Warning, "reallife_real_names_no_folder", "folder", folder);
+                    return;
+                }
+                if (!StartFile(FilePath))
+                {
+                    Application.OpenURL(Meta.BugReportRules.FileUrl(FilePath));
+                    Say(NotificationType.Info, "reallife_real_names_path", "path", Meta.BugReportRules.WindowsPath(FilePath));
+                }
+            }
+            catch (Exception e)
+            {
+                Meta.MetaLog.Error(e);
+            }
+        }
+
+        // The file opened by the system, as a double click would (a try of its own: a machine with no program for .txt files says so by throwing).
+        private static bool StartFile(string path)
+        {
+            if (Application.platform != RuntimePlatform.WindowsPlayer && Application.platform != RuntimePlatform.WindowsEditor)
+            {
+                return false;
+            }
+            try
+            {
+                using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Meta.BugReportRules.WindowsPath(path)) { UseShellExecute = true }))
+                {
+                    return true;
+                }
+            }
+            catch (Exception e)
+            {
+                Meta.MetaLog.Error(e);
+                return false;
             }
         }
 
