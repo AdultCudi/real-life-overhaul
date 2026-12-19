@@ -108,6 +108,15 @@ def pendant(s, top, way, length, width, thick, fold=0.005, gap=0.0025, bow=0.011
     s.flap("ear", rows, thick, tip=(sum(xs) / 2 - 0.002, y, z), inner="earin", flow=(0.05, way[0], way[1]), scale=scale, cols=5)
 
 
+def button(s, rows, tip, thick, scale=1.6):
+    """A terrier's ear: up out of the side of the crown, folded over and lying on the temple. rows: for each its two edges seen from the
+    side (y, z), how far off the skull they are, how far its middle bows out and the way out; tip: (y, z, how far off)."""
+    def on(at, off):
+        return s.side(*at) + off, at[0], at[1]
+
+    s.flap("ear", [(on(a, off), on(b, off), bow, out) for a, b, off, bow, out in rows], thick, tip=on(tip[:2], tip[2]), inner="earin", flow=(0.1, 0.5, -0.7), scale=scale, cols=5)
+
+
 def retriever():
     s = Sculpt("pet_dog_retriever", "A golden retriever, 0.55 m at the shoulder, one skin moved by 21 bones (make_pets.py). Origin: the ground under its middle.", 4200,
                retriever_coat, cell=0.0026, soft=0.016, picture=512, floor=0.006,
@@ -264,11 +273,10 @@ def terrier():
     s.cone((0, -0.160, 0.268), (0, -0.186, 0.316), 0.0215, 0.0155, k=0.024, bone="tail", tag="tail", flow=(0, -0.4, 1))
     s.cone((0, -0.186, 0.316), (0, -0.183, 0.366), 0.0155, 0.0085, k=0.010, bone="tail2", tag="tail", flow=(0, 0, 1))
     s.eye((0.0248, 0.2490, 0.3570), 0.0088, (0.46, 1.0, 0.06), (0.92, 0.78, 0.66), tilt=-4, lid=1.12, skirt=1.65)
-    # the button ears: up from the side of the crown, over, and forward, the tip at the eye's corner
-    s.flap("ear", [((0.0220, 0.2200, 0.3700), (0.0340, 0.1790, 0.3620), 0.0030, (1, 0, 0.5)), ((0.0290, 0.2240, 0.3900), (0.0455, 0.1765, 0.3830), 0.0045, (1, -0.1, 0.6)),
-                   ((0.0360, 0.2310, 0.3930), (0.0520, 0.1830, 0.3860), 0.0050, (0.6, 0.1, 1)), ((0.0440, 0.2390, 0.3820), (0.0560, 0.1960, 0.3720), 0.0055, (1, 0.1, 0.45)),
-                   ((0.0480, 0.2450, 0.3680), (0.0565, 0.2120, 0.3570), 0.0050, (1, 0.1, 0.2)), ((0.0480, 0.2460, 0.3550), (0.0525, 0.2270, 0.3470), 0.0030, (1, 0.1, 0.1))],
-           0.0036, tip=(0.0470, 0.2400, 0.3410), inner="earin", flow=(0.1, 0.5, -0.7), scale=1.6, cols=5)
+    # the button ears: up from the side of the crown, over, and forward, the tip behind the eye's corner
+    button(s, [((0.2220, 0.3730), (0.1810, 0.3640), -0.0060, 0.0020, (1, 0, 0.5)), ((0.2280, 0.3850), (0.1820, 0.3790), 0.0050, 0.0055, (0.75, 0, 1)),
+               ((0.2340, 0.3780), (0.1900, 0.3690), 0.0052, 0.0060, (1, 0.1, 0.5)), ((0.2365, 0.3655), (0.2020, 0.3545), 0.0036, 0.0050, (1, 0.1, 0.2)),
+               ((0.2355, 0.3545), (0.2160, 0.3460), 0.0028, 0.0030, (1, 0.1, 0.1))], (0.2290, 0.3385, 0.0020), 0.0036)
     rnd = np.random.RandomState(3)
 
     def lock(root, way, length, width, droop=(0, 0, 0), **more):

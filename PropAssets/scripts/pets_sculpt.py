@@ -355,9 +355,10 @@ class Sculpt:
         self.grid(tag, G, N=np.concatenate(N + [poles]), wrap=True, both=both, bone=bone, scale=scale, flow=flow, solid=True,
                   rows_ends=(c + poles[0] * r[2], c + poles[1] * r[2]))
 
-    def eye(self, c, r, way, almond, tilt=0.0, lid=1.14, skirt=1.9, bone="head", seg=12, seat=0.0006, close=75.0, scale=3.0):
+    def eye(self, c, r, way, almond, tilt=0.0, lid=1.14, skirt=1.9, bone="head", seg=12, seat=0.05, close=75.0, scale=3.0, point=1.25):
         """An eyeball and the lids round it. almond: half its width, the upper lid's height and the lower one's, in the ball's radii; tilt
-        lifts the outer corner, in degrees. The lids' outer edge lies on the skin, so they grow out of it."""
+        lifts the outer corner, in degrees; point draws the corners out (1 is an oval). The lids' outer edge lies on the skin, so they
+        grow out of it."""
         c, way = np.asarray(c, dtype=float), unit(way)
         side = unit(np.cross((0.0, 0.0, 1.0), way))
         if side[0] * c[0] < 0:
@@ -380,7 +381,7 @@ class Sculpt:
         for g in angles:
             ex = W * math.cos(g)
             s = math.sin(g)
-            ey = (top if s > 0 else low) * math.copysign(abs(s) ** 1.25, s)
+            ey = (top if s > 0 else low) * math.copysign(abs(s) ** point, s)
             q = math.sqrt(max(1.03 ** 2 - ex * ex - ey * ey, 0.01))
             inner.append(c + r * (ex * side + ey * up + q * way))
             f = 1.34
@@ -389,7 +390,7 @@ class Sculpt:
             outer.append(c + r * (math.cos(g) * skirt * W * side + s * skirt * max(top, low) * up + 0.35 * way))
         outer = self.onto(outer, 6)
         on = self.slope(outer)
-        rows = np.array([inner, middle, outer - on * seat])
+        rows = np.array([inner, middle, outer - on * (r * seat)])
         n0 = unit(np.array(inner) - c)
         n1 = unit(unit(np.array(middle) - c) * 0.6 + on * 0.6)
         self.grid("lid", rows, N=np.concatenate([n0, n1, on]), wrap=True, both=True, bone=bone, scale=1.8)
@@ -689,9 +690,9 @@ class Sculpt:
 
     @staticmethod
     def _other(bone):
-        if "." not in bone:
-            return bone
-        return bone[0] + ("l" if bone[1] == "r" else "r") + bone[2:]
+        if bone[:2] in ("fl", "fr", "hl", "hr", "wl", "wr"):
+            return bone[0] + ("l" if bone[1] == "r" else "r") + bone[2:]
+        return bone
 
     def _paint(self, parts, which, V, N, F, W, uv, folder):
         size = self.picture

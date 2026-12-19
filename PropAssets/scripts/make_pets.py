@@ -22,8 +22,11 @@ A four-legged rig, all in metres in the side plane (y forward, z up) and radians
                               piece of the leg points (0 straight down, forward positive)
     nod                       the neck's and the head's turn with the head let down to the ground, and the neck's when it lies
     bow                       how far the trunk leans down with it
-    tail_flat                 the tail's two turns when it sits or lies
+    tail_sit, tail_lie        the tail's two turns then (the trunk's own pitch taken off), laid on the ground
+    tail_up                   how far its two pieces are carried up when it is glad
     lift                      how high a paw is lifted in a stride
+The hamster and the birds have few bones, listed with their joints (x, y, z): nod is how far the head goes down, open how far a wing
+is opened (radians); face is only for the previews (where to look at it closely: y, z, how far round it).
 """
 import json
 import math
@@ -44,17 +47,28 @@ RIG = json.loads("""
   "front": [0.0755, [0.213, 0.378], [0.166, 0.257], [0.195, 0.093], [0.206, 0.038]],
   "hind": [0.0765, [-0.222, 0.388], [-0.138, 0.253], [-0.284, 0.130], [-0.262, 0.038]],
   "sit": [0.130, 0.985], "drop": 0.236, "sit_front": [-0.007, 0.038, 0.197], "sit_hind": [0.150, 0.038, 1.36],
-  "lie_front": [0.170, 0.036, 1.30], "lie_hind": [0.130, 0.038, 1.36], "nod": [-1.62, -0.10, 0.10], "bow": 0.10, "tail_flat": [0.50, -0.12], "lift": 0.055},
+  "lie_front": [0.170, 0.036, 1.30], "lie_hind": [0.130, 0.038, 1.36], "nod": [-1.62, -0.10, 0.10], "bow": 0.10, "tail_sit": [0.50, -0.12], "tail_lie": [0.55, -0.15], "tail_up": [0.45, 0.20], "lift": 0.055},
  "dog_terrier": {"length": 0.38, "neck": [0.116, 0.250], "head": [0.176, 0.322], "tail": [-0.160, 0.270], "tail2": [-0.186, 0.316],
   "front": [0.0455, [0.115, 0.200], [0.090, 0.1365], [0.105, 0.0515], [0.111, 0.0230]],
   "hind": [0.0455, [-0.124, 0.204], [-0.078, 0.134], [-0.159, 0.0695], [-0.146, 0.0230]],
   "sit": [0.074, 0.985], "drop": 0.122, "sit_front": [-0.004, 0.0230, 0.206], "sit_hind": [0.086, 0.0230, 1.36],
-  "lie_front": [0.100, 0.0220, 1.30], "lie_hind": [0.074, 0.0230, 1.36], "nod": [-1.62, -0.10, 0.10], "bow": 0.10, "tail_flat": [0.30, 0.10], "lift": 0.032},
+  "lie_front": [0.100, 0.0220, 1.30], "lie_hind": [0.074, 0.0230, 1.36], "nod": [-1.62, -0.10, 0.10], "bow": 0.10, "tail_sit": [0.30, 0.10], "tail_lie": [0.30, 0.10], "tail_up": [0.15, 0.10], "lift": 0.032},
  "dog_shepherd": {"length": 0.74, "neck": [0.238, 0.515], "head": [0.372, 0.660], "tail": [-0.318, 0.440], "tail2": [-0.408, 0.345],
   "front": [0.0790, [0.233, 0.415], [0.185, 0.2785], [0.218, 0.101], [0.234, 0.041]],
   "hind": [0.0800, [-0.245, 0.378], [-0.150, 0.2525], [-0.329, 0.1355], [-0.300, 0.041]],
   "sit": [0.130, 0.985], "drop": 0.248, "sit_front": [0.001, 0.041, 0.261], "sit_hind": [0.160, 0.041, 1.36],
-  "lie_front": [0.185, 0.039, 1.30], "lie_hind": [0.140, 0.041, 1.36], "nod": [-1.62, -0.10, 0.10], "bow": 0.10, "tail_flat": [0.10, -0.45], "lift": 0.058}
+  "lie_front": [0.185, 0.039, 1.30], "lie_hind": [0.140, 0.041, 1.36], "nod": [-1.62, -0.10, 0.10], "bow": 0.10, "tail_sit": [0.00, -0.75], "tail_lie": [0.10, -0.75], "tail_up": [0.55, 0.35], "lift": 0.058},
+ "cat": {"length": 0.40, "neck": [0.110, 0.218], "head": [0.159, 0.266], "tail": [-0.176, 0.211], "tail2": [-0.242, 0.196],
+  "front": [0.0360, [0.108, 0.174], [0.082, 0.1125], [0.100, 0.0405], [0.106, 0.0185]],
+  "hind": [0.0380, [-0.118, 0.176], [-0.068, 0.1115], [-0.1515, 0.056], [-0.137, 0.0185]],
+  "sit": [0.064, 0.985], "drop": 0.124, "sit_front": [-0.002, 0.0185, 0.266], "sit_hind": [0.060, 0.0185, 1.36],
+  "lie_front": [0.078, 0.0180, 1.30], "lie_hind": [0.022, 0.0185, 1.36], "nod": [-1.55, -0.10, 0.08], "bow": 0.10, "tail_sit": [0.60, -0.58], "tail_lie": [0.85, -0.74], "tail_up": [1.05, 0.25], "lift": 0.026},
+ "hamster": {"length": 0.15, "bones": ["body", "head", "fl", "fr", "hl", "hr"], "nod": 0.35, "face": [0.052, 0.038, 0.040],
+  "joints": [[0, -0.010, 0.030], [0, 0.026, 0.038], [-0.0185, 0.042, 0.014], [0.0185, 0.042, 0.014], [-0.029, -0.026, 0.014], [0.029, -0.026, 0.014]]},
+ "budgie": {"length": 0.12, "bones": ["body", "head", "tail", "wl", "wr"], "nod": 0.5, "open": 1.35, "face": [0.022, 0.140, 0.032],
+  "joints": [[0, -0.005, 0.070], [0, 0.011, 0.124], [0, -0.036, 0.049], [-0.0215, 0.004, 0.108], [0.0215, 0.004, 0.108]]},
+ "parrot": {"length": 0.25, "bones": ["body", "head", "tail", "wl", "wr"], "nod": 0.5, "open": 1.35, "face": [0.062, 0.282, 0.066],
+  "joints": [[0, -0.010, 0.140], [0, 0.032, 0.250], [0, -0.078, 0.109], [-0.047, 0.018, 0.212], [0.047, 0.018, 0.212]]}
 }
 """)
 # RIG-END
@@ -186,9 +200,10 @@ THINGS = (bed, bowls, litter, cage, birdcage, perch, scratch_post, ball, bone, f
 
 def animals():
     """Every animal's name and who sculpts it."""
+    import pets_cats
     import pets_dogs
-    out = dict(pets_dogs.SCULPTS)
-    return out
+    import pets_small
+    return {**pets_dogs.SCULPTS, **pets_cats.SCULPTS, **pets_small.SCULPTS}
 
 
 def rig_of(name):

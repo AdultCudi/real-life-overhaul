@@ -53,16 +53,19 @@ def lids(S, rgb, rim, wide=0.34):
     return mix(rgb, rim, sstep(wide + 0.16, wide - 0.10, S["v"]))
 
 
-def dark_line(S, rgb, gloss, dark, front, wide=0.0024, drop=None, corner=None):
-    """The line of the mouth: where the jaw's own shapes are as near as the upper lip's, from the corner (front) forward. drop is where
-    the short line from the nose down to it runs: (its lowest and its highest point's z, how far forward the face must be there); corner the two ends (y, z) of the stroke that lifts its
-    corner, seen from the side, which is what makes a face look content."""
+def dark_line(S, rgb, gloss, dark, front, wide=0.0024, drop=None, corner=None, low=None):
+    """The line of the mouth: where the jaw's own shapes are as near as the upper lip's, from the corner (front) forward, and never below
+    low, where a small jaw meets the throat. drop is where the short line from the nose down to it runs: (its lowest and its highest
+    point's z, how far forward the face must be there); corner the two ends (y, z) of the stroke that lifts its corner, seen from the
+    side, which is what makes a face look content."""
     own = S["own"]
     if "jaw" not in own:
         return rgb, gloss
     P = S["P"]
     apart = np.abs(own["jaw"] - np.minimum(own["muzzle"], own["head"]))
     line = sstep(wide, wide * 0.35, apart) * sstep(front - 0.004, front + 0.010, P[:, 1]) * sstep(0.45, 0.2, S["tags"]["nose"])
+    if low is not None:
+        line = line * (P[:, 2] > low)
     if drop is not None:
         line = np.maximum(line, sstep(wide * 0.75, wide * 0.25, np.abs(P[:, 0])) * (P[:, 2] > drop[0]) * (P[:, 2] < drop[1]) * (P[:, 1] > drop[2]))
     if corner is not None:

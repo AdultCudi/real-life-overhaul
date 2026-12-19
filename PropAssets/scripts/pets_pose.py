@@ -21,6 +21,8 @@ def lerp(a, b, t):
 
 def joints(rig):
     """Every bone's joint at rest (x, y, z)."""
+    if "joints" in rig:                     # the hamster and the birds: their few bones are listed with their joints
+        return {name: np.array(at, dtype=float) for name, at in zip(rig["bones"], rig["joints"])}
     out = {"body": (0.0,) + tuple(rig["hind"][1]), "neck": (0.0,) + tuple(rig["neck"]), "head": (0.0,) + tuple(rig["head"]),
            "tail": (0.0,) + tuple(rig["tail"]), "tail2": (0.0,) + tuple(rig["tail2"])}
     for leg, side in (("fl", -1), ("fr", 1), ("hl", -1), ("hr", 1)):
@@ -51,9 +53,9 @@ def sit_pitch(rig):
     return math.asin(min(0.95, (sz * rig["sit"][1] - rig["sit"][0]) / far)) - math.atan2(vz, vy)
 
 
-def solve(rig, sit=0.0, lie=0.0, phase=0.0, going=0.0, speed=0.0, down=0.0):
+def solve(rig, sit=0.0, lie=0.0, phase=0.0, going=0.0, speed=0.0, down=0.0, glad=0.0):
     """The trunk's place and pitch and each bone's turn about x. sit, lie and going (walking) are shares, 0 to 1; down is how far the
-    head is let down to the ground. Returns (trunk y, trunk z, {bone: turn against its parent})."""
+    head is let down to the ground, glad how far the tail is carried up. Returns (trunk y, trunk z, {bone: turn against its parent})."""
     hip, shoulder = rig["hind"][1], rig["front"][1]
     pitch = sit_pitch(rig) * sit - rig["bow"] * down
     z = hip[1] + (rig["sit"][0] - hip[1]) * sit - rig["drop"] * lie
@@ -106,9 +108,9 @@ def solve(rig, sit=0.0, lie=0.0, phase=0.0, going=0.0, speed=0.0, down=0.0):
     nod = rig["nod"]
     turns["neck"] = -pitch * 0.34 + lie * nod[2] + down * nod[0]
     turns["head"] = -pitch * 0.52 - lie * nod[2] + down * nod[1]
-    flat = rig["tail_flat"]
-    turns["tail"] = lie * flat[0] + sit * (flat[0] - pitch)
-    turns["tail2"] = (lie + sit) * flat[1]
+    up = glad * (1.0 - max(sit, lie))
+    turns["tail"] = lie * rig["tail_lie"][0] + sit * (rig["tail_sit"][0] - pitch) - up * rig["tail_up"][0]
+    turns["tail2"] = lie * rig["tail_lie"][1] + sit * rig["tail_sit"][1] - up * rig["tail_up"][1]
     return y, z, pitch, turns
 
 
@@ -120,8 +122,36 @@ def _rz(a):
     return np.array(((math.cos(a), -math.sin(a), 0), (math.sin(a), math.cos(a), 0), (0, 0, 1)))
 
 
+def _ry(a):
+    return np.array(((math.cos(a), 0, math.sin(a)), (0, 1, 0), (-math.sin(a), 0, math.cos(a))))
+
+
+def small(rig, names, yaw=0.0, phase=0.0, going=0.0, open=0.0, down=0.0, nod=0.0):
+    """The hamster's scurry (its feet run in diagonal pairs, its body rocks) and a bird's wings, opened and beating about the line that
+    runs forward through the shoulder; the head of either turns and nods."""
+    rest = joints(rig)
+    R = {n: np.eye(3) for n in names}
+    T = {n: rest[n].copy() for n in names}
+    if "hl" in rest:
+        lift = np.array((0.0, 0.0, rig["length"] * 0.022 * abs(math.sin(2.0 * math.pi * phase)) * going))
+        R["body"] = _rx(math.sin(4.0 * math.pi * phase) * 0.05 * going)
+        T["body"] = rest["body"] + lift
+        for name, offset in (("fl", 0.0), ("fr", 0.5), ("hl", 0.5), ("hr", 0.0)):
+            R[name] = _rx(math.sin(2.0 * math.pi * (phase + offset)) * 0.75 * going)
+            T[name] = rest[name] + lift
+    else:
+        for name, side in (("wl", -1), ("wr", 1)):
+            R[name] = _ry(-side * open * rig["open"])
+        R["tail"] = _rx(-open * 0.25)
+    R["head"] = R["body"] @ _rz(yaw) @ _rx(nod - down * rig["nod"])
+    T["head"] = T["body"] + R["body"] @ (rest["head"] - rest["body"])
+    return R, T
+
+
 def bones(rig, names, yaw=0.0, wag=0.0, **how):
     """Each bone's turn (3 x 3) and the place of its joint, posed."""
+    if "joints" in rig:
+        return small(rig, names, yaw=yaw, **how)
     y, z, pitch, turns = solve(rig, **how)
     rest = joints(rig)
     R, T = {}, {}

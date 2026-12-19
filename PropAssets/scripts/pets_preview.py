@@ -50,7 +50,7 @@ def animal(name, shipped):
                 "b": np.array(m["boneIndex"]).reshape(-1, 4), "w": np.array(m["boneWeight"], dtype=float).reshape(-1, 4)}
         names = m["bones"]
         folder = os.path.join(BUILD, "textures")
-        pictures = os.path.join(folder, "atlas_base.png"), os.path.join(folder, "atlas_mask.png")
+        pictures = os.path.join(folder, "props_base.png"), os.path.join(folder, "props_mask.png")
     else:
         z = np.load(os.path.join(MODELS, pid, pid + ".npz"))
         made = {k: z[k] for k in z.files}
@@ -181,6 +181,7 @@ def four_legged(name, shipped):
     yield "face", "the head, front", [dict()], (0.0, 1.0, 0.06), dict(target=head, radius=l * 0.24)
     yield "sit", "sitting", [dict(sit=1.0, yaw=math.radians(-40))], (0.15, 1.0, 0.28), dict(fill=1.15)
     yield "lie", "lying", [dict(lie=1.0, yaw=math.radians(-50))], (0.15, 1.0, 0.42), dict(fill=1.15)
+    yield "lieside", "lying, from the side", [dict(lie=1.0)], (1.0, 0.0, 0.08), dict(fill=1.15)
     yield "walk", "walking", [dict(phase=0.10, going=1.0, speed=1.5, wag=0.35, turn=0.0, yaw=math.radians(-72))], (0.1, 1.0, 0.22), dict(fill=1.15)
     yield "sitside", "sitting, from the side", [dict(sit=1.0)], (1.0, 0.0, 0.08), dict(fill=1.15)
     yield "down", "its head down at a bowl", [dict(down=1.0, yaw=math.radians(-60))], (0.1, 1.0, 0.25), dict(fill=1.15)
