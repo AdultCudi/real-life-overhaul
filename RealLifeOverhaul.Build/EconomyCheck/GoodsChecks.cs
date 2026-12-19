@@ -82,6 +82,11 @@ internal static partial class Program
             "goods: no name, a game's name and an unknown one are none of the goods");
         Check(all.Count(g => GoodsCatalogue.Stands(g)) == 16 && !GoodsCatalogue.Stands(GoodsCatalogue.ById("proteinshake")) && !GoodsCatalogue.Stands(GoodsCatalogue.ById("proteinbar")),
             "goods: the flowers, the tub and the bottle can be put down, the shake and the bar are stock");
+        // The Guide says so: the spoilage feature knows the game's two flowers as cut ones and the goods as packaged, which never go off.
+        Check(all.All(g => RealLifeOverhaul.Economy.SpoilRules.Of(g.Item, false) == RealLifeOverhaul.Economy.SpoilClass.Packaged)
+              && RealLifeOverhaul.Economy.SpoilRules.Of("ba:itemname_cheapflower", false) == RealLifeOverhaul.Economy.SpoilClass.Produce
+              && RealLifeOverhaul.Economy.SpoilRules.Of("ba:itemname_expensiveflower", false) == RealLifeOverhaul.Economy.SpoilClass.Produce,
+            "goods: with food spoilage on the game's cut flowers wilt and none of the goods goes off");
     }
 
     // The table against the game's own data: the names that are taken, the shops, the shelves, the importers, and what it all earns.
