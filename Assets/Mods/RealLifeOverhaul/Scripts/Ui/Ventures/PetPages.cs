@@ -369,7 +369,7 @@ namespace RealLifeOverhaul.Ui
                 }
                 left.Add(new VentBlock { Kind = VentBlockKind.Items, Items = items });
                 left.Add(VentBlock.Note(w.T("reallife_pet_vet_note", "The sum is what a visit costs today: the check, the jabs when they are due and the cure when it is ill."
-                    + " Take the animal's part at the vet's desk. A dog comes along on its lead.")));
+                    + " Go to the vet's desk to have it seen to. A dog can come along on its lead.")));
             }
             left.Add(VentBlock.Link(w.T("reallife_pet_way_vet", "Show the way to the vet's practice"), runs.Add(() => { act.Guide(PetFacts.VetPlace); return true; })));
             right.Add(VentBlock.Section(w.T("reallife_pet_sec_cover", "Pet insurance")));
