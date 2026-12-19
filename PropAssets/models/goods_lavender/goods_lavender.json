@@ -1,6 +1,6 @@
 {
- "budget": 560,
+ "budget": 460,
  "material": "lit",
  "pivot": "ground centre",
- "note": "Lavender in a clay pot: 0.108 m wide, 0.103 m deep, 0.251 m high. Made by scripts/goods_models.py for the mod's Goods feature (item prefabs and shelf displays; Goods/GoodsGame.cs); plain finishes only."
+ "note": "Lavender in a clay pot: 0.110 m wide, 0.105 m deep, 0.261 m high. Made by scripts/goods_models.py for the mod's Goods feature (item prefabs and shelf displays; Goods/GoodsGame.cs); plain finishes only."
 }

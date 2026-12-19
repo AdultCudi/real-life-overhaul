@@ -60,7 +60,8 @@ def material(name):
 
 
 class Build:
-    """One model: shapes added by swatch, joined into a single mesh with one slot a swatch."""
+    """One model: shapes added by swatch, joined into a single mesh with one slot a swatch. Every shape winds its faces outward
+    itself (the game draws a face from its front only): a thin leaf or petal has a face on each side, an open pot its inner wall."""
 
     def __init__(self):
         self.parts = []   # (swatch, bmesh)
@@ -84,14 +85,47 @@ class Build:
             bm.faces.new(ring1)
         return bm
 
-    def ball(self, swatch, x, y, z, rx, ry=None, rz=None, seg=6, rings=3):
-        """A low-poly ellipsoid."""
-        ry = rx if ry is None else ry
-        rz = rx if rz is None else rz
+    def lip(self, swatch, z0, z1, outer, inner, seg=10):
+        """A pot's rim: its outer wall from z0 to z1, the ring on top, and the inner wall back down to z0."""
         bm = self._bm(swatch)
-        bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=rings + 1, radius=1.0)
-        for v in bm.verts:
-            v.co = Vector((x + v.co.x * rx, y + v.co.y * ry, z + v.co.z * rz))
+        rings = [[bm.verts.new((r * math.cos(2 * math.pi * i / seg), r * math.sin(2 * math.pi * i / seg), z)) for i in range(seg)]
+                 for r, z in ((outer, z0), (outer, z1), (inner, z1), (inner, z0))]
+        for a, b in zip(rings, rings[1:]):
+            for i in range(seg):
+                j = (i + 1) % seg
+                bm.faces.new((a[i], a[j], b[j], b[i]))
+        return bm
+
+    def cup(self, swatch, x, y, z, rows, tips, heart, seg=6):
+        """A closed flower cup about the point (x, y): from its foot at z over rings of (radius, height over z), the last one's
+        every second corner raised by tips (its petals' points), closed over its heart, a point at that height."""
+        bm = self._bm(swatch)
+        rings = []
+        for n, (r, h) in enumerate(rows):
+            last = n == len(rows) - 1
+            rings.append([bm.verts.new((x + r * math.cos(2 * math.pi * i / seg), y + r * math.sin(2 * math.pi * i / seg),
+                                        z + h + (tips if last and i % 2 == 0 else 0.0))) for i in range(seg)])
+        foot = bm.verts.new((x, y, z))
+        for i in range(seg):
+            bm.faces.new((foot, rings[0][(i + 1) % seg], rings[0][i]))
+        for a, b in zip(rings, rings[1:]):
+            for i in range(seg):
+                j = (i + 1) % seg
+                bm.faces.new((a[i], a[j], b[j], b[i]))
+        middle = bm.verts.new((x, y, z + heart))
+        for i in range(seg):
+            bm.faces.new((rings[-1][i], rings[-1][(i + 1) % seg], middle))
+        return bm
+
+    def bead(self, swatch, x, y, z, r, low, high, seg=5):
+        """A floret: a ring of radius r at z, drawn to a point low under it and to one high over it."""
+        bm = self._bm(swatch)
+        ring = [bm.verts.new((x + r * math.cos(2 * math.pi * i / seg), y + r * math.sin(2 * math.pi * i / seg), z)) for i in range(seg)]
+        foot, tip = bm.verts.new((x, y, z - low)), bm.verts.new((x, y, z + high))
+        for i in range(seg):
+            j = (i + 1) % seg
+            bm.faces.new((ring[i], ring[j], tip))
+            bm.faces.new((foot, ring[j], ring[i]))
         return bm
 
     def box(self, swatch, x0, y0, z0, x1, y1, z1):
@@ -118,21 +152,38 @@ class Build:
             bm.faces.new((ring0[i], ring0[j], ring1[j], ring1[i]))
         return bm
 
-    def petals(self, swatch, x, y, z, n, length, width, tilt, spin=0.0, up=0.0):
-        """A ring of n flat petals around (x, y, z), each tilted out by tilt degrees from straight up."""
+    def petals(self, swatch, x, y, z, n, length, width, tilt, spin=0.0, aim=None, off=0.0, round_tip=0.0):
+        """A ring of n flat petals around (x, y, z), each tilted out by tilt degrees from the way the flower looks (straight up, or
+        along aim), from off metres beside its middle. round_tip: how much of its width a petal keeps at its tip (0: a point)."""
         bm = self._bm(swatch)
+        turn = Vector(aim).normalized().to_track_quat("Z", "Y").to_matrix() if aim else Matrix.Identity(3)
         for i in range(n):
             ang = spin + 2 * math.pi * i / n
             out = Vector((math.cos(ang), math.sin(ang), 0))
             side = Vector((-math.sin(ang), math.cos(ang), 0))
             axis = (Vector((0, 0, math.cos(math.radians(tilt)))) + out * math.sin(math.radians(tilt))).normalized()
-            base = Vector((x, y, z))
-            tip = base + axis * length
-            mid = base + axis * (length * 0.55) + out * (up)
-            v = [bm.verts.new(base), bm.verts.new(mid + side * width), bm.verts.new(tip), bm.verts.new(mid - side * width)]
-            bm.faces.new(v)
-            back = [bm.verts.new(w.co) for w in reversed(v)]   # its own corners: seen from both sides
-            bm.faces.new(back)
+            base = out * off
+            tip, mid = base + axis * length, base + axis * (length * 0.55)
+            if round_tip > 0:
+                corners = [base, mid + side * width, tip + side * width * round_tip, tip - side * width * round_tip, mid - side * width]
+            else:
+                corners = [base, mid + side * width, tip, mid - side * width]
+            corners = [Vector((x, y, z)) + turn @ c for c in corners]
+            bm.faces.new([bm.verts.new(c) for c in corners])
+            bm.faces.new([bm.verts.new(c) for c in reversed(corners)])   # its own corners: seen from both sides
+        return bm
+
+    def disc(self, swatch, x, y, z, aim, r0, r1, h, seg=8):
+        """A short closed cylinder at (x, y, z) that looks along aim: a flower's heart."""
+        bm = self._bm(swatch)
+        turn = Vector(aim).normalized().to_track_quat("Z", "Y").to_matrix()
+        rings = [[bm.verts.new(Vector((x, y, z)) + turn @ Vector((r * math.cos(2 * math.pi * i / seg), r * math.sin(2 * math.pi * i / seg), up)))
+                  for i in range(seg)] for r, up in ((r0, 0.0), (r1, h))]
+        for i in range(seg):
+            j = (i + 1) % seg
+            bm.faces.new((rings[0][i], rings[0][j], rings[1][j], rings[1][i]))
+        bm.faces.new(list(reversed(rings[0])))
+        bm.faces.new(rings[1])
         return bm
 
     def finish(self, name):
@@ -146,7 +197,6 @@ class Build:
                 slots.append(swatch)
         for swatch, bm in self.parts:
             bmesh.ops.triangulate(bm, faces=bm.faces[:])
-            bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
             index = slots.index(swatch)
             offset = {}
             for v in bm.verts:
@@ -170,9 +220,10 @@ class Build:
 # ---------------------------------------------------------------------------------------------- the pot every flower stands in
 
 def pot(b, radius=0.052, height=0.075):
-    b.cyl("pot_clay", 0, 0, 0.0, radius * 0.72, radius, height, seg=10, cap_top=False)
-    b.cyl("pot_clay", 0, 0, height - 0.008, radius * 1.04, radius * 1.04, 0.008, seg=10, cap_bottom=False, cap_top=False)
-    b.cyl("soil", 0, 0, height - 0.012, radius * 0.92, radius * 0.92, 0.002, seg=10, cap_bottom=False)
+    b.cyl("pot_clay", 0, 0, 0.0, radius * 0.72, radius * 0.98, height - 0.014, seg=10, cap_top=False)
+    b.lip("pot_clay", height - 0.016, height, radius * 1.06, radius * 0.94)
+    soil = b._bm("soil")
+    soil.faces.new([soil.verts.new((radius * 0.95 * math.cos(2 * math.pi * i / 10), radius * 0.95 * math.sin(2 * math.pi * i / 10), height - 0.010)) for i in range(10)])
     return height
 
 
@@ -180,9 +231,12 @@ def rose(petal):
     b = Build()
     top = pot(b)
     for i, (dx, dy, h) in enumerate(((0.0, 0.0, 0.205), (0.026, 0.012, 0.17), (-0.024, -0.014, 0.185))):
-        b.stem("stem", dx * 0.3, dy * 0.3, top - 0.01, dx, dy, h, r=0.0035)
-        b.ball(petal, dx, dy, h + 0.012, 0.026, 0.026, 0.024, seg=7, rings=3)
-        b.petals("stem", dx, dy, h - 0.006, 4, 0.03, 0.012, 70, spin=0.4 * i)
+        look = (dx * 6, dy * 6 + 0.12, 1.0)   # each bloom leans out a little
+        b.stem("stem", dx * 0.3, dy * 0.3, top - 0.012, dx, dy, h, r=0.0035)
+        b.petals(petal, dx, dy, h, 5, 0.034, 0.018, 48, spin=0.5 * i, aim=look, off=0.002, round_tip=0.62)
+        b.petals(petal, dx, dy, h + 0.002, 5, 0.034, 0.015, 24, spin=0.5 * i + 0.63, aim=look, off=0.004, round_tip=0.62)
+        b.petals(petal, dx, dy, h + 0.004, 3, 0.032, 0.012, 4, spin=0.5 * i, aim=look, off=0.006, round_tip=0.7)
+        b.petals("stem", dx, dy, h - 0.003, 4, 0.022, 0.006, 75, spin=0.4 * i, aim=look)
     return b
 
 
@@ -190,8 +244,8 @@ def lily(petal):
     b = Build()
     top = pot(b)
     for i, (dx, dy, h, ts) in enumerate(((0.0, 0.0, 0.2, 0.0), (0.03, 0.01, 0.16, 0.8), (-0.028, -0.012, 0.175, 1.5))):
-        b.stem("stem", dx * 0.3, dy * 0.3, top - 0.01, dx, dy, h, r=0.0035)
-        b.petals(petal, dx, dy, h - 0.012, 6, 0.058, 0.014, 58, spin=ts, up=0.0)
+        b.stem("stem", dx * 0.3, dy * 0.3, top - 0.012, dx, dy, h - 0.006, r=0.0035)
+        b.petals(petal, dx, dy, h - 0.012, 6, 0.058, 0.014, 58, spin=ts)
         b.stem("bloom_yellow", dx, dy, h - 0.004, dx, dy, h + 0.022, r=0.0022, seg=3)
     return b
 
@@ -200,10 +254,9 @@ def tulip(petal):
     b = Build()
     top = pot(b)
     for i, (dx, dy, h) in enumerate(((0.0, 0.0, 0.2), (0.03, 0.008, 0.17), (-0.03, -0.01, 0.185))):
-        b.stem("stem", dx * 0.3, dy * 0.3, top - 0.01, dx, dy, h, r=0.0035)
-        b.cyl(petal, dx, dy, h - 0.004, 0.012, 0.027, 0.018, seg=6, cap_bottom=True, cap_top=False)
-        b.cyl(petal, dx, dy, h + 0.014, 0.027, 0.008, 0.022, seg=6, cap_bottom=False, cap_top=True)
-        b.petals("stem", dx, dy, top + 0.01, 2, 0.1, 0.012, 22, spin=i)
+        b.stem("stem", dx * 0.3, dy * 0.3, top - 0.012, dx, dy, h - 0.002, r=0.0035)
+        b.cup(petal, dx, dy, h - 0.006, ((0.021, 0.012), (0.0235, 0.026), (0.019, 0.038)), 0.011, 0.03, seg=8)
+        b.petals("stem", dx * 0.5, dy * 0.5, top - 0.012, 2, 0.115, 0.012, 20, spin=i)
     return b
 
 
@@ -214,20 +267,24 @@ def orchid(petal):
     pts = [(0.0, 0.0, top - 0.01), (0.012, 0.0, 0.14), (0.035, 0.004, 0.19), (0.062, 0.006, 0.205)]
     for a, c in zip(pts, pts[1:]):
         b.stem("stem", a[0], a[1], a[2], c[0], c[1], c[2], r=0.0035)
-    for i, (x, z) in enumerate(((0.016, 0.15), (0.032, 0.178), (0.052, 0.196), (0.066, 0.2), (0.008, 0.125))):
-        b.petals(petal, x, 0.006, z, 5, 0.032, 0.012, 80, spin=0.3 * i)
-        b.ball("bloom_yellow", x, 0.006, z + 0.002, 0.006, seg=5, rings=2)
-    b.petals("stem", 0.0, 0.0, top, 3, 0.1, 0.015, 40, spin=0.4)
+    for i, (x, z) in enumerate(((0.016, 0.152), (0.034, 0.184), (0.056, 0.204), (0.074, 0.196), (0.004, 0.12))):
+        look = (0.5 * (-1) ** i, 1.0, 0.55)   # the blooms look to the front, turned a little to either side
+        b.petals(petal, x, 0.009, z, 5, 0.026, 0.012, 78, spin=math.pi / 2 + 0.15 * i, aim=look, round_tip=0.45)
+        b.disc("bloom_yellow", x, 0.009, z, look, 0.006, 0.004, 0.006, seg=5)
+    b.petals("stem", 0.0, 0.0, top - 0.012, 3, 0.105, 0.015, 40, spin=0.4)
     return b
 
 
 def sunflower(petal="bloom_yellow"):
     b = Build()
     top = pot(b, 0.056, 0.08)
-    b.stem("stem", 0, 0, top - 0.01, 0.0, 0.0, 0.22, r=0.0055)
-    b.petals(petal, 0.0, 0.0, 0.2, 12, 0.06, 0.012, 82, spin=0.0)
-    b.cyl("sun_brown", 0.0, -0.006, 0.2, 0.034, 0.03, 0.014, seg=10)
-    b.petals("stem", 0.0, 0.0, top + 0.02, 2, 0.1, 0.02, 55, spin=0.5)
+    look = (0.0, 1.0, 0.75)   # its face to the front, half up
+    b.stem("stem", 0, 0, top - 0.012, 0.0, 0.0, 0.2, r=0.0055)
+    b.stem("stem", 0, 0, 0.2, 0.0, 0.012, 0.209, r=0.0039)
+    b.petals(petal, 0.0, 0.012, 0.21, 12, 0.062, 0.012, 84, spin=0.0, aim=look)
+    b.petals(petal, 0.0, 0.013, 0.211, 12, 0.052, 0.010, 78, spin=math.pi / 12, aim=look)
+    b.disc("sun_brown", 0.0, 0.012, 0.209, look, 0.028, 0.024, 0.013, seg=10)
+    b.petals("stem", 0.0, 0.0, top + 0.02, 2, 0.085, 0.02, 55, spin=0.5)
     return b
 
 
@@ -238,9 +295,9 @@ def lavender(petal="bloom_violet"):
         ang = 2 * math.pi * i / 7
         dx, dy = 0.022 * math.cos(ang), 0.022 * math.sin(ang)
         h = 0.2 + 0.02 * (i % 3)
-        b.stem("stem", dx * 0.4, dy * 0.4, top - 0.01, dx * 1.2, dy * 1.2, h - 0.05, r=0.002, seg=3)
-        for k in range(3):
-            b.ball(petal, dx * 1.2, dy * 1.2, h - 0.045 + k * 0.021, 0.0075, 0.0075, 0.014, seg=5, rings=2)
+        b.stem("stem", dx * 0.4, dy * 0.4, top - 0.012, dx * 1.2, dy * 1.2, h - 0.05, r=0.002, seg=3)
+        for k in range(4):
+            b.bead(petal, dx * 1.2, dy * 1.2, h - 0.05 + k * 0.017, 0.0085 - 0.0012 * k, 0.008, 0.02)
     return b
 
 
@@ -248,9 +305,10 @@ def daisy(petal="bloom_white"):
     b = Build()
     top = pot(b)
     for i, (dx, dy, h) in enumerate(((0.0, 0.0, 0.17), (0.028, 0.012, 0.145), (-0.026, -0.014, 0.155))):
-        b.stem("stem", dx * 0.3, dy * 0.3, top - 0.01, dx, dy, h, r=0.003, seg=3)
-        b.petals(petal, dx, dy, h, 8, 0.03, 0.008, 80, spin=0.2 * i)
-        b.cyl("bloom_yellow", dx, dy, h - 0.002, 0.009, 0.007, 0.007, seg=6)
+        look = (dx * 8, dy * 8 + 0.3, 1.0)   # each looks up and out, the way it grows
+        b.stem("stem", dx * 0.3, dy * 0.3, top - 0.012, dx, dy, h, r=0.003, seg=3)
+        b.petals(petal, dx, dy, h, 9, 0.03, 0.0075, 80, spin=0.2 * i, aim=look, round_tip=0.5)
+        b.disc("bloom_yellow", dx, dy, h - 0.001, look, 0.009, 0.007, 0.007, seg=6)
     return b
 
 
@@ -303,9 +361,9 @@ def shaker():
 
 # id -> (builder, size note, what it is)
 MODELS_TABLE = {
-    "goods_rose_red": (lambda: rose("bloom_red"), "a red rose in a clay pot", 420),
-    "goods_rose_pink": (lambda: rose("bloom_pink"), "a pink rose in a clay pot", 420),
-    "goods_rose_white": (lambda: rose("bloom_white"), "a white rose in a clay pot", 420),
+    "goods_rose_red": (lambda: rose("bloom_red"), "a red rose in a clay pot", 460),
+    "goods_rose_pink": (lambda: rose("bloom_pink"), "a pink rose in a clay pot", 460),
+    "goods_rose_white": (lambda: rose("bloom_white"), "a white rose in a clay pot", 460),
     "goods_lily_white": (lambda: lily("bloom_white"), "a white lily in a clay pot", 420),
     "goods_lily_orange": (lambda: lily("bloom_orange"), "an orange lily in a clay pot", 420),
     "goods_tulip_red": (lambda: tulip("bloom_red"), "a red tulip in a clay pot", 420),
@@ -314,7 +372,7 @@ MODELS_TABLE = {
     "goods_orchid_purple": (lambda: orchid("bloom_purple"), "a purple orchid in a clay pot", 420),
     "goods_orchid_white": (lambda: orchid("bloom_white"), "a white orchid in a clay pot", 420),
     "goods_sunflower": (lambda: sunflower(), "a sunflower in a clay pot", 420),
-    "goods_lavender": (lambda: lavender(), "lavender in a clay pot", 560),
+    "goods_lavender": (lambda: lavender(), "lavender in a clay pot", 460),
     "goods_daisy": (lambda: daisy(), "daisies in a clay pot", 420),
     "goods_succulent": (lambda: succulent(), "a succulent in a clay pot", 420),
     "goods_protein_shake": (protein_shake, "a bottle of protein shake", 300),
@@ -352,6 +410,7 @@ def icon_render(model_id, obj):
     except TypeError:
         scene.render.engine = next(e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items if "EEVEE" in e.identifier)
     scene.render.film_transparent = True
+    scene.view_settings.view_transform = "Standard"   # the swatches' own colours, not a film's
     scene.render.resolution_x = scene.render.resolution_y = 128
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
@@ -364,19 +423,19 @@ def icon_render(model_id, obj):
     cam_data.ortho_scale = max(dims.z, dims.x, dims.y) * 1.35
     cam = bpy.data.objects.new("cam", cam_data)
     scene.collection.objects.link(cam)
-    direction = Vector((0.55, -1.0, 0.55)).normalized()
+    direction = Vector((0.55, 1.0, 0.55)).normalized()   # from the front, which looks along +Y
     cam.location = centre + direction * 2.0
     cam.rotation_euler = (centre - cam.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = cam
     sun_data = bpy.data.lights.new("sun", "SUN")
-    sun_data.energy = 3.2
+    sun_data.energy = 3.6
     sun = bpy.data.objects.new("sun", sun_data)
-    sun.rotation_euler = (math.radians(50), math.radians(10), math.radians(35))
+    sun.rotation_euler = (math.radians(50), math.radians(10), math.radians(215))   # from behind the camera, over its shoulder
     scene.collection.objects.link(sun)
     fill_data = bpy.data.lights.new("fill", "SUN")
     fill_data.energy = 1.0
     fill = bpy.data.objects.new("fill", fill_data)
-    fill.rotation_euler = (math.radians(70), 0, math.radians(-120))
+    fill.rotation_euler = (math.radians(70), 0, math.radians(60))
     scene.collection.objects.link(fill)
     world = scene.world or bpy.data.worlds.new("w")
     scene.world = world

@@ -2,5 +2,5 @@
  "budget": 420,
  "material": "lit",
  "pivot": "ground centre",
- "note": "A white orchid in a clay pot: 0.148 m wide, 0.113 m deep, 0.208 m high. Made by scripts/goods_models.py for the mod's Goods feature (item prefabs and shelf displays; Goods/GoodsGame.cs); plain finishes only."
+ "note": "A white orchid in a clay pot: 0.149 m wide, 0.117 m deep, 0.230 m high. Made by scripts/goods_models.py for the mod's Goods feature (item prefabs and shelf displays; Goods/GoodsGame.cs); plain finishes only."
 }

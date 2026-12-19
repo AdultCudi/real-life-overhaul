@@ -1,6 +1,6 @@
 {
- "budget": 420,
+ "budget": 460,
  "material": "lit",
  "pivot": "ground centre",
- "note": "A white rose in a clay pot: 0.108 m wide, 0.103 m deep, 0.241 m high. Made by scripts/goods_models.py for the mod's Goods feature (item prefabs and shelf displays; Goods/GoodsGame.cs); plain finishes only."
+ "note": "A white rose in a clay pot: 0.114 m wide, 0.105 m deep, 0.242 m high. Made by scripts/goods_models.py for the mod's Goods feature (item prefabs and shelf displays; Goods/GoodsGame.cs); plain finishes only."
 }

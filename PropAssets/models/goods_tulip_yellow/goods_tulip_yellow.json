@@ -2,5 +2,5 @@
  "budget": 420,
  "material": "lit",
  "pivot": "ground centre",
- "note": "A yellow tulip in a clay pot: 0.114 m wide, 0.103 m deep, 0.236 m high. Made by scripts/goods_models.py for the mod's Goods feature (item prefabs and shelf displays; Goods/GoodsGame.cs); plain finishes only."
+ "note": "A yellow tulip in a clay pot: 0.110 m wide, 0.105 m deep, 0.243 m high. Made by scripts/goods_models.py for the mod's Goods feature (item prefabs and shelf displays; Goods/GoodsGame.cs); plain finishes only."
 }

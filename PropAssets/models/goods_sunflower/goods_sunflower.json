@@ -2,5 +2,5 @@
  "budget": 420,
  "material": "lit",
  "pivot": "ground centre",
- "note": "A sunflower in a clay pot: 0.144 m wide, 0.119 m deep, 0.220 m high. Made by scripts/goods_models.py for the mod's Goods feature (item prefabs and shelf displays; Goods/GoodsGame.cs); plain finishes only."
+ "note": "A sunflower in a clay pot: 0.123 m wide, 0.113 m deep, 0.263 m high. Made by scripts/goods_models.py for the mod's Goods feature (item prefabs and shelf displays; Goods/GoodsGame.cs); plain finishes only."
 }
