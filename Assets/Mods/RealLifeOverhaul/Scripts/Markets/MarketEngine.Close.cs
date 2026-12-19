@@ -311,7 +311,7 @@ namespace RealLifeOverhaul.Markets
             s.Distress = MarketValuation.DistressOf(s, env);
             double after = MarketValuation.Fair(s, env);
             // Priced at once: what the shares are worth now, traded from the next open.
-            s.LogFair = MarketLife.LogFairOf(s, env, State.Day, Year);
+            s.LogFair = LogFairNow(s, env, State.Day);
             if (session)
             {
                 s.Last = s.MidCents;

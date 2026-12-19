@@ -322,11 +322,16 @@ namespace RealLifeOverhaul.Markets
         private bool MergerVote(Stock s, int day)
         {
             Stock x = State.Stock(s.BidderId);
-            int against = -1, chance = 0;
-            if (x != null && x.Listed)
+            if (x == null || !x.Listed)
             {
-                chance = MergerRules.Chance(s, x, out against);   // a holding that left the market since has no offer to vote on
+                // the holding left the market since (its tycoon is out of play): the offer falls as any bid does, and there is nothing to vote on
+                s.BidCents = 0;
+                s.BidEndDay = 0;
+                s.BidDay = 0;
+                Say(new MarketNews { Day = day, Kind = MarketNewsKind.BidFailed, Stock = s.Id });
+                return false;
             }
+            int chance = MergerRules.Chance(State, s, x, out int against);
             if (MarketRandom.Unit(_secret, MarketRandom.Takeover, s.Id, 2) * 1000.0 >= chance)
             {
                 s.BidCents = 0;
@@ -340,13 +345,38 @@ namespace RealLifeOverhaul.Markets
             return true;
         }
 
-        // The holding takes the company on: its turnover and its debt, and what its holders are paid as debt of the holding's own. Nothing is made of it: the holding's price
-        // stays where it closed, eased by what was paid over the company's worth (the same settling as every close's, MarketEngine.Settle).
+        // The chance a standing merger falls through, from its vote's own chance as the two companies' figures stand, so the company's price says what the vote is likely to
+        // give; -1 for any other bid, which the market prices at its flat chance. Worked out before every pricing from what is saved, so every machine prices it alike.
+        private double MergerFail(Stock s)
+        {
+            if (s.BidCents <= 0 || s.BidderId <= 0 || s.Own != null || !MergerRules.IsMerger(State, s))
+            {
+                return -1.0;
+            }
+            Stock x = State.Stock(s.BidderId);
+            return x.Listed ? 1.0 - MergerRules.Chance(State, s, x, out int _) / 1000.0 : 1.0;
+        }
+
+        // A company's fair price now (its logarithm), a merger's offer priced by its own chance.
+        private double LogFairNow(Stock s, in MarketEnv env, int day)
+        {
+            s.BidFail = MergerFail(s);
+            return MarketLife.LogFairOf(s, env, day, Year);
+        }
+
+        // The holding takes the company on: its turnover (the margin and the growth of the two weighed by turnover) and its debt, and what its holders are paid as debt of
+        // the holding's own. Nothing is made of it: the holding's worth is what it closed at less what was paid over the company's worth, so the two companies' holders
+        // have between them what they had (the same settling as every close's, MarketEngine.Settle).
         private void Absorb(Stock x, Stock y, double paid, int day)
         {
-            double over = Math.Max(0.0, paid - y.MarketValue);
-            double ease = Math.Min(0.2, over / Math.Max(1.0, x.MarketValue));
-            x.Rev += y.Rev;
+            double ease = MergerRules.Ease(x.MarketValue, MergerRules.Worth(State, y), paid);
+            double rev = x.Rev + y.Rev;
+            if (rev > 0.0)
+            {
+                x.Margin = (x.Rev * x.Margin + y.Rev * y.Margin) / rev;
+                x.Growth = (x.Rev * x.Growth + y.Rev * y.Growth) / rev;
+            }
+            x.Rev = rev;
             x.Debt += y.Debt + paid;
             x.Distress = MarketValuation.DistressOf(x, State.Env);
             x.Mis += Math.Log(1.0 - ease);

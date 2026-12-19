@@ -544,7 +544,8 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             return new BoardOwnerFacts
             {
-                Name = g != null ? g.Name : string.Empty, Kind = v.Kind, Who = v.Who, Chance = v.Chance, Lean = v.Lean, Want = v.Want, Against = v.Against, ScoreWant = v.ScoreWant,
+                Name = g != null ? g.Name : string.Empty, Kind = v.Kind, Who = v.Who, Sides = g != null ? g.Sides : 0, Chance = v.Chance, Lean = v.Lean, Want = v.Want, Against = v.Against,
+                ScoreWant = v.ScoreWant,
                 ScoreAgainst = v.ScoreAgainst, Required = v.Required, Votes = v.Votes, ValueBefore = g != null ? g.ValueBefore : 0, ValueAfter = g != null ? g.ValueAfter : 0,
                 CashIn = g != null ? g.CashIn : 0, ShareBeforeMille = g != null ? g.ShareBeforeMille : 0, ShareAfterMille = g != null ? g.ShareAfterMille : 0, Seats = g != null ? g.Seats : 0,
                 SeatsAfter = g != null ? g.SeatsAfter : 0
@@ -601,7 +602,7 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             bad = true;
             string who = BoardView.OwnerName(o.Kind, GroupName(p, o.Kind, o.Who), HoldingText.Words), want = HoldingText.T(BoardView.SayKey(o.Want, false));
-            string act = HoldingText.T(BoardView.ActKey(o.Want));
+            string act = HoldingText.T(BoardView.ActKey(o.Want, SidesOf(p, o.Kind, o.Who)));
             if (t.Sittings >= HoldingCatalogue.TalksSittingsMost)
             {
                 EndTalks(t, day, HoldingCatalogue.TalksRestFailedDays, LogKind.TalksRefused, BoardRules.Key(o.Kind, o.Who), o.Want);
@@ -645,6 +646,19 @@ namespace RealLifeOverhaul.Economy.Holding
                 }
             }
             return string.Empty;
+        }
+
+        // The firms a body of owners holds in (BoardGroup.Sides); the joining firm's when it is not found.
+        private static int SidesOf(BoardPlan p, int kind, int who)
+        {
+            for (int i = 0; p != null && i < p.Groups.Count; i++)
+            {
+                if (p.Groups[i].Kind == kind && p.Groups[i].Who == who)
+                {
+                    return p.Groups[i].Sides;
+                }
+            }
+            return 2;
         }
 
         private void Sat(BoardTalks t, BoardPlan p, SittingOutcome o, int overall, bool agreed)
@@ -721,7 +735,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 }
                 EndTalks(t, day, HoldingCatalogue.TalksRestFailedDays, LogKind.TalksRefused, BoardRules.Key(BoardRules.KindPublic, 0), pub.Against);
                 HoldingGame.Tell(NotificationType.Warning, "reallife_board_vote_lost", HoldingGame.Data("a", a, "b", b, "chance", HoldingView.Percent(chance),
-                    "want", HoldingText.T(BoardView.SayKey(pub.Against, false)), "act", HoldingText.T(BoardView.ActKey(pub.Against)),
+                    "want", HoldingText.T(BoardView.SayKey(pub.Against, false)), "act", HoldingText.T(BoardView.ActKey(pub.Against, SidesOf(p, BoardRules.KindPublic, 0))),
                     "days", Num(HoldingCatalogue.TalksRestFailedDays)), () => Open(TabBoards));
                 Changed();
                 return true;
@@ -1181,7 +1195,8 @@ namespace RealLifeOverhaul.Economy.Holding
                     TestRefusals.TellKey(Logger, "Listed merger", "reallife_board_test_rival_none");
                     return;
                 }
-                TestDone(told, TabBoards);
+                Logger?.Warn("Holding test: " + told);   // asked for by a button: written whether or not diagnostics are on
+                HoldingGame.Tell(NotificationType.Info, "reallife_board_test_rival_done", HoldingGame.Data("what", told));   // the market's own news line: nothing of the group changed
             });
         }
     }

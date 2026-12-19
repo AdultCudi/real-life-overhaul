@@ -35,11 +35,6 @@ namespace RealLifeOverhaul.Economy.Holding
     {
         public const int BtnPremium = 0, BtnCash = 1, BtnSeat = 2, BtnSwap = 3, BtnStaff = 4, BtnLines = 5, BtnOpinion = 6, BtnHq = 7, BtnVote = 8, BtnWalk = 9;
 
-        public static readonly string[] WantKeys =
-        {
-            "reallife_board_want_value", "reallife_board_want_profit", "reallife_board_want_growth", "reallife_board_want_debt", "reallife_board_want_control", "reallife_board_want_terms"
-        };
-
         public static readonly string[] GoodKeys =
         {
             "reallife_board_good_value", "reallife_board_good_profit", "reallife_board_good_growth", "reallife_board_good_debt", "reallife_board_good_control", "reallife_board_good_terms"
@@ -54,6 +49,12 @@ namespace RealLifeOverhaul.Economy.Holding
         {
             "reallife_board_act_value", "reallife_board_act_profit", "reallife_board_act_growth", "reallife_board_act_debt", "reallife_board_act_control", "reallife_board_act_terms"
         };
+
+        // For a body that holds in the firm that runs the joint company alone: a sweeter exchange is what it loses by, so its worth and its say are answered the other way.
+        public const string ActValueRun = "reallife_board_act_value_run", ActControlRun = "reallife_board_act_control_run";
+
+        // Why talks ended with no merger and nobody's no, by the number the log keeps: the player walked away, a company or a firm was gone, the proposal ran out.
+        public static readonly string[] EndedKeys = { "reallife_board_log_walked", "reallife_board_log_gone", "reallife_board_log_lapsed" };
 
         // By the holder's kind (BoardRules.KindFounders and the others); a venture firm goes by its own name.
         public static readonly string[] OwnerKeys =
@@ -72,13 +73,27 @@ namespace RealLifeOverhaul.Economy.Holding
 
         private static string N(int n) => n.ToString(Inv);
 
-        private static int Want(int want) => want < 0 ? 0 : want >= WantKeys.Length ? WantKeys.Length - 1 : want;
+        private static int Want(int want) => want < 0 ? 0 : want >= GoodKeys.Length ? GoodKeys.Length - 1 : want;
 
         /// <summary>What a body of owners says of a want: that it is met, or that it is not.</summary>
         public static string SayKey(int want, bool met) => (met ? GoodKeys : BadKeys)[Want(want)];
 
-        /// <summary>What the player can do about a want that is not met.</summary>
-        public static string ActKey(int want) => ActKeys[Want(want)];
+        /// <summary>
+        /// What the player can do about a want that is not met, for a body that holds in the firms <paramref name="sides"/> says (1 the one that runs the joint company, 2 the one
+        /// that joins, 3 both): the exchange that pleases one side costs the other.
+        /// </summary>
+        public static string ActKey(int want, int sides)
+        {
+            int k = Want(want);
+            if (sides == 1 && k == (int)BoardWant.Value)
+            {
+                return ActValueRun;
+            }
+            return sides == 1 && k == (int)BoardWant.Control ? ActControlRun : ActKeys[k];
+        }
+
+        /// <summary>Why talks ended with no merger and nobody's no, in words (the log's number: 0 walked away, 1 gone, 2 ran out).</summary>
+        public static string EndedWord(long why, HoldingWords w) => w(EndedKeys[why < 0 ? 0 : why >= EndedKeys.Length ? EndedKeys.Length - 1 : (int)why]);
 
         /// <summary>The text of why the boards cannot talk; its names are days, most and pool.</summary>
         public static string WhyKey(BoardWhy why)
@@ -255,12 +270,26 @@ namespace RealLifeOverhaul.Economy.Holding
         /// <summary>How a body's answer counts, as a cell's tone.</summary>
         public static HoldingTone OwnerTone(BoardOwnerFacts o) => ChanceTone(o);
 
-        /// <summary>What a body says of the terms, and what the player can do about a want that is not met.</summary>
+        /// <summary>
+        /// What a body says of the terms: what speaks for them with it, what weighs against them, and what the player can do about a want that is not met.
+        /// </summary>
         public static string SaysAndAct(BoardOwnerFacts o, HoldingWords w, out bool unmet)
         {
             string says = Says(o, w);
             unmet = o.Kind != BoardRules.KindPlayer && o.Against >= 0 && o.ScoreAgainst < 0;
-            return unmet ? says + " " + w(ActKey(o.Against)) : says;
+            if (!unmet)
+            {
+                return says;
+            }
+            string act = w(ActKey(o.Against, o.Sides));
+            bool likes = o.Want >= 0 && o.Want != o.Against && o.ScoreWant > 0;
+            return likes ? w("reallife_board_say_both", "good", w(SayKey(o.Want, true)), "say", says, "act", act) : w("reallife_board_say_act", "say", says, "act", act);
+        }
+
+        /// <summary>A body by name with its share and worth before and after: one line for the page that lists the bodies beside it.</summary>
+        public static string OwnerLine(BoardOwnerFacts o, HoldingWords w, Func<long, string> money)
+        {
+            return w("reallife_board_owner_line", "who", OwnerName(o.Kind, o.Name, w), "figures", OwnerFigures(o, w, money));
         }
 
         /// <summary>The body the page shows first while none is picked: of those whose yes is needed or who vote, the least likely to agree; else the first.</summary>
@@ -400,23 +429,25 @@ namespace RealLifeOverhaul.Economy.Holding
                 }
                 if (t.Last == SittingResult.Adjourned)
                 {
-                    Note(into, w("reallife_board_last_adjourned", "who", OwnerName(t.LastKind, LastName(b, t), w), "want", w(SayKey(t.LastWant, false)), "act", w(ActKey(t.LastWant))), HoldingTone.Warn);
+                    BoardOwnerFacts last = LastOwner(b, t);
+                    Note(into, w("reallife_board_last_adjourned", "who", OwnerName(t.LastKind, last != null ? last.Name : string.Empty, w), "want", w(SayKey(t.LastWant, false)),
+                        "act", w(ActKey(t.LastWant, last != null ? last.Sides : 2))), HoldingTone.Warn);
                 }
             }
             Row(into, w("reallife_board_row_lapse"), w("reallife_hold_days_left", "days", N(b.ExpiresIn)), b.ExpiresIn <= 7 ? HoldingTone.Warn : HoldingTone.Plain);
         }
 
-        // The name of the venture firm that held the last sitting up, from the owners as they stand now.
-        private static string LastName(BoardFacts b, BoardTalks t)
+        // The body that held the last sitting up, from the owners as they stand now; null when it holds nothing any more.
+        private static BoardOwnerFacts LastOwner(BoardFacts b, BoardTalks t)
         {
             for (int i = 0; i < b.Owners.Count; i++)
             {
                 if (b.Owners[i].Kind == t.LastKind && b.Owners[i].Who == t.LastWho)
                 {
-                    return b.Owners[i].Name;
+                    return b.Owners[i];
                 }
             }
-            return string.Empty;
+            return null;
         }
 
         /// <summary>The buttons of the talks that stand, in the page's order: the terms while the boards have not agreed, the opinion, the way to the desk or the vote, and the way out.</summary>

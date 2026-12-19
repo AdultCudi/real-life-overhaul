@@ -506,7 +506,7 @@ namespace RealLifeOverhaul.Markets
         {
             if (k.BidCents > 0)
             {
-                return MarketText.Fill("reallife_mkt_status_bid", "price", MarketText.Price(k.BidCents), "day", k.BidEndDay.ToString());
+                return MarketText.BidStatus(k);
             }
             if (k.SplitDay > 0)
             {

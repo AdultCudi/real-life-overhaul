@@ -229,7 +229,18 @@ namespace RealLifeOverhaul.Economy.Holding
         public static string LogText(HoldingLogFacts r, HoldingWords w, Func<long, string> money)
         {
             string key = LogKeys[HoldingCatalogue.Clamp((int)r.Kind, 0, LogKeys.Length - 1)];
-            return w(key, "name", r.Name ?? string.Empty, "a", N(r.A), "b", N(r.B), "money", money(r.A), "money_b", money(r.B));
+            string name = r.Name ?? string.Empty;
+            switch (r.Kind)
+            {
+                case LogKind.TalksMerged:
+                    return w(key, "name", name, "money", money(r.A), "share", Percent((int)r.B));   // what it cost in all, and the player's thousandths of the joint firm
+                case LogKind.TalksRefused:
+                    // who said no (BoardRules.Key: the kind in the thousands) and the want that weighed most against it
+                    return w(key, "name", name, "who", BoardView.OwnerName((int)(r.A / 1000), string.Empty, w), "want", w(BoardView.SayKey((int)r.B, false)));
+                case LogKind.TalksEnded:
+                    return w(key, "name", name, "why", BoardView.EndedWord(r.A, w));
+            }
+            return w(key, "name", name, "a", N(r.A), "b", N(r.B), "money", money(r.A), "money_b", money(r.B));
         }
 
         /// <summary>The words under a subsidiary's page: what being in the pool does and what it costs.</summary>

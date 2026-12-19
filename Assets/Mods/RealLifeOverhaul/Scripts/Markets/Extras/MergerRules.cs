@@ -22,6 +22,22 @@ namespace RealLifeOverhaul.Markets
             return bidder != null && bidder.Def != null && bidder.Def.Holding && target.Def != null && !target.Def.Holding;
         }
 
+        /// <summary>The same from the company alone, for a line that has no market at hand: its bidder's number is a holding's in the catalogue.</summary>
+        public static bool IsMergerOf(Stock target)
+        {
+            CompanyDef by = target != null && target.Own == null && target.BidderId > 0 ? MarketCatalogue.Find(target.BidderId) : null;
+            return by != null && by.Holding && target.Def != null && !target.Def.Holding;
+        }
+
+        /// <summary>
+        /// What a company is worth by its own figures, without the offer for it: the price its books give a share (MarketValuation.Fair) on all its shares. A company under an offer
+        /// trades near the offer, so its price says what is offered and not what is given up.
+        /// </summary>
+        public static double Worth(MarketState s, Stock k)
+        {
+            return Math.Max(1.0, MarketValuation.Fair(k, s.Env) * k.Shares);
+        }
+
         /// <summary>
         /// A company a holding may merge with: one of the city's own (never a player's, a tycoon's holding, an arm or a builder), on the market, with no bid and no split waiting,
         /// and small enough beside the holding for it to pay for.
@@ -102,8 +118,8 @@ namespace RealLifeOverhaul.Markets
             return ExtrasCatalogue.MergerPremiumLeastBp + step * ExtrasCatalogue.MergerPremiumStepBp;
         }
 
-        /// <summary>A listed company as the boards' rules read a firm: its worth at the last price, its profit a day, how it grows and what it owes. Money at today's prices.</summary>
-        public static BoardSide Side(Stock k)
+        /// <summary>A listed company as the boards' rules read a firm: its worth, its profit a day, how it grows and what it owes. Money at today's prices.</summary>
+        public static BoardSide Side(Stock k, double worth)
         {
             double year = k.Rev * k.Margin - k.Debt * k.DebtRate;   // as things stand, until it has reported
             int n = Math.Min(4, k.Results.Count);
@@ -118,7 +134,7 @@ namespace RealLifeOverhaul.Markets
             }
             return new BoardSide
             {
-                Place = string.Empty, Name = k.Name, Value = (long)Math.Max(1.0, k.MarketValue), ProfitDay = (long)(year / 360.0), Debt = (long)Math.Max(0.0, k.Debt),
+                Place = string.Empty, Name = k.Name, Value = (long)Math.Max(1.0, worth), ProfitDay = (long)(year / 360.0), Debt = (long)Math.Max(0.0, k.Debt),
                 GrowthBp = (int)Math.Max(-5000.0, Math.Min(20000.0, k.Growth * 10000.0)), Listed = true
             };
         }
@@ -127,25 +143,42 @@ namespace RealLifeOverhaul.Markets
         public static double Paid(Stock target) => target.Shares * (double)target.BidCents / 100.0;
 
         /// <summary>
-        /// The chance, in thousandths, that the company's shareholders take the merger at the price offered, and what weighs most against it (a BoardWant; -1 when nothing does):
-        /// the answer the boards' rules give a body of public shareholders from these figures, with an adviser's opinion on the table as a listed company's board always has.
+        /// The share of its worth the holding gives up by paying <paramref name="paid"/> for a company worth <paramref name="worth"/>: what it pays over the worth, of its own
+        /// worth. Never over half, which a company a holding may merge with cannot come near.
         /// </summary>
-        public static int Chance(Stock target, Stock holding, out int against)
+        public static double Ease(double holdingWorth, double worth, double paid)
+        {
+            return Math.Min(0.5, Math.Max(0.0, paid - worth) / Math.Max(1.0, holdingWorth));
+        }
+
+        /// <summary>True for a line of news about a merger with a rival's listed holding: the line names the holding, which a takeover's line never is.</summary>
+        public static bool IsLine(MarketState s, int stockId, int holdingId)
+        {
+            Stock k = s != null && stockId > 0 ? s.Stock(stockId) : null, holding = s != null && holdingId > 0 ? s.Stock(holdingId) : null;
+            return k != null && holding != null && holding.Def != null && holding.Def.Holding && k.Own == null && k.Def != null && !k.Def.Holding;
+        }
+
+        /// <summary>
+        /// The chance, in thousandths, that the company's shareholders take the merger at the price offered, and what weighs most against it (a BoardWant; -1 when nothing does):
+        /// the answer the boards' rules give a body of public shareholders from these figures. They weigh what they are paid against what the company is worth by its own figures
+        /// (<see cref="Worth"/>), and its profit, growth and debt alone against the two together: a company that does better alone holds out for more. An adviser's opinion is on
+        /// the table, as a listed company's board always has one, and it backs any price that is not under the worth.
+        /// </summary>
+        public static int Chance(MarketState s, Stock target, Stock holding, out int against)
         {
             against = -1;
-            if (target == null || holding == null)
+            if (s == null || target == null || holding == null)
             {
                 return 0;
             }
-            var p = new BoardPlan { Why = BoardWhy.Ok, S = Side(holding), O = Side(target), PublicS = true };
+            var p = new BoardPlan { Why = BoardWhy.Ok, S = Side(holding, holding.MarketValue), O = Side(target, Worth(s, target)), PublicS = true };
             long before = p.O.Value, paid = (long)Paid(target);
             var g = new BoardGroup
             {
                 Kind = BoardRules.KindPublic, Who = 0, Sides = 2, Temper = 500, ValueBefore = before, ValueAfter = 0, CashIn = paid, ShareBeforeMille = 1000, ShareAfterMille = 0
             };
             p.Groups.Add(g);
-            long premiumBp = (paid - before) * 10000L / Math.Max(1L, before);
-            BoardVerdict v = BoardRules.Verdict(p, g, false, BoardRules.EmphasisNone, Math.Abs(premiumBp) <= HoldingCatalogue.FairBandBp, true);
+            BoardVerdict v = BoardRules.Verdict(p, g, false, BoardRules.EmphasisNone, paid >= before, true);
             against = v.Unmet ? v.Against : -1;
             return v.Chance;
         }

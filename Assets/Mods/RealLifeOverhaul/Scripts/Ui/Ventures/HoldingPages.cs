@@ -729,7 +729,7 @@ namespace RealLifeOverhaul.Ui
                 if (at >= 0)
                 {
                     BoardOwnerFacts o = b.Owners[at];
-                    right.Add(VentBlock.Note(BoardView.OwnerName(o.Kind, o.Name, hw) + ": " + BoardView.OwnerFigures(o, hw, w.Money)));
+                    right.Add(VentBlock.Note(BoardView.OwnerLine(o, hw, w.Money)));
                     string says = BoardView.SaysAndAct(o, hw, out bool unmet);
                     right.Add(VentBlock.Note(says, unmet && (o.Required || o.Votes) ? UiRole.Warn : UiRole.None));
                 }

@@ -411,7 +411,7 @@ namespace RealLifeOverhaul.Markets
                 return string.Empty;
             }
             Stock k = s.Stock(target);
-            int chance = MergerRules.Chance(k, holding, out int _);
+            int chance = MergerRules.Chance(s, k, holding, out int _);
             if (Meta.Dev.Verbose)
             {
                 Logger?.Info("Stock market check (a holding's merger): " + holding.Name + " and " + k.Name + " at " + k.BidCents + " cents a share (" + premium + " bp over the close), "

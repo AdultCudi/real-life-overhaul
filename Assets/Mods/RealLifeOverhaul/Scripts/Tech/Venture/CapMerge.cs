@@ -30,7 +30,8 @@ namespace RealLifeOverhaul.Tech
         public long ValueBefore, ValueAfter;   // what its lines are worth in a sale of the whole, by the waterfall, before (in both firms) and after
         public long CashIn;               // what the player pays it for shares bought
         public long PrefBefore, PrefAfter;     // the preference its lines carry
-        public int ShareBeforeMille;      // of the shares of the firm it holds in (of the two, the larger share)
+        public int ShareBeforeMille;      // of the shares of the firm it holds in, all its lines there together (of the two firms, the larger share)
+        internal long SideShares;         // its shares in the firm being read (Collect): no figure of the plan
         public int ShareAfterMille;       // of the joint firm's shares
         public int SeatsAfter;
     }
@@ -428,6 +429,10 @@ namespace RealLifeOverhaul.Tech
         private static void Collect(MergeFigures f, Cap own, int side, long[] before, long[] cashIn)
         {
             long ownTotal = own.Total;
+            for (int k = 0; k < f.Groups.Count; k++)
+            {
+                f.Groups[k].SideShares = 0;
+            }
             for (int i = 0; i < own.Holders.Count; i++)
             {
                 Holder h = own.Holders[i];
@@ -445,8 +450,15 @@ namespace RealLifeOverhaul.Tech
                 g.PrefBefore += h.Preference;
                 g.Seats += h.Kind == (int)HolderKind.Vc && h.Board ? 1 : 0;
                 g.CashIn += cashIn != null ? cashIn[i] : 0;
-                int mille = ownTotal > 0 ? (int)(h.Shares * 1000 / ownTotal) : 0;
-                g.ShareBeforeMille = Math.Max(g.ShareBeforeMille, mille);
+                g.SideShares += h.Shares;
+            }
+            for (int k = 0; k < f.Groups.Count; k++)
+            {
+                MergeGroup g = f.Groups[k];   // every line of a body in this firm together: two co-founders with 150 each hold 300 of the thousand between them
+                if (g.SideShares > 0 && ownTotal > 0)
+                {
+                    g.ShareBeforeMille = Math.Max(g.ShareBeforeMille, (int)(g.SideShares * 1000 / ownTotal));
+                }
             }
         }
 

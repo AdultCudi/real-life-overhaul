@@ -109,12 +109,14 @@ namespace RealLifeOverhaul.Markets
             "reallife_mkt_news_merger_refused_debt", "reallife_mkt_news_merger_refused", "reallife_mkt_news_merger_refused"
         };
 
-        // True for a line about a merger of a company with a rival's listed holding: the line names the holding (C), which a takeover's never is.
-        private static bool Merger(in MarketNews n, MarketState s, Stock k)
+        /// <summary>A company's standing offer in a few words: a bid for it, or the merger its shareholders are to vote on (Extras/MergerRules).</summary>
+        public static string BidStatus(Stock k)
         {
-            Stock holding = n.C > 0 && s != null && k != null ? s.Stock(n.C) : null;
-            return holding != null && holding.Def != null && holding.Def.Holding && k.Own == null && k.Def != null && !k.Def.Holding;
+            return Fill(MergerRules.IsMergerOf(k) ? "reallife_mkt_status_merger" : "reallife_mkt_status_bid", "price", Price(k.BidCents), "day", k.BidEndDay.ToString());
         }
+
+        // True for a line about a merger of a company with a rival's listed holding (Extras/MergerRules): the line names the holding (C), which a takeover's never is.
+        private static bool Merger(in MarketNews n, MarketState s, Stock k) => k != null && MergerRules.IsLine(s, n.Stock, n.C);
 
         /// <summary>A piece of news as its sentence's key and names, which the City Ledger keeps; an empty key for a kind it does not know.</summary>
         public static string NewsKey(in MarketNews n, MarketState s, out string[] data)
@@ -151,9 +153,10 @@ namespace RealLifeOverhaul.Markets
                     {
                         // a rival's holding and the company agreed to merge (Extras/MergerRules): the chance is the holders' as the figures stand when the line is read
                         Stock holding = s.Stock(n.C);
-                        int chance = k.BidCents > 0 ? MergerRules.Chance(k, holding, out int _) : 0;
+                        bool open = k.BidCents > 0 && k.BidderId == n.C && k.BidEndDay == n.B;   // the vote has not been held yet
+                        int chance = open ? MergerRules.Chance(s, k, holding, out int _) : 0;
                         data = new[] { "name", name, "price", Price(n.A), "day", n.B.ToString(), "bidder", holding.Name, "chance", (chance / 10).ToString() };
-                        return k.BidCents > 0 ? "reallife_mkt_news_merger" : "reallife_mkt_news_merger_was";
+                        return open ? "reallife_mkt_news_merger" : "reallife_mkt_news_merger_was";
                     }
                     data = new[] { "name", name, "price", Price(n.A), "day", n.B.ToString(), "bidder", s != null && s.Stock(n.C) != null ? s.Stock(n.C).Name : string.Empty };
                     return n.C > 0 ? "reallife_mkt_news_bid_by" : "reallife_mkt_news_bid";

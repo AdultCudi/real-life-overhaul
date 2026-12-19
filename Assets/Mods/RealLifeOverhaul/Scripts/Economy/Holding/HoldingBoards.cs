@@ -130,6 +130,7 @@ namespace RealLifeOverhaul.Economy.Holding
     {
         public string Name = string.Empty;
         public int Kind, Who, Chance, Lean, Want, Against, ScoreWant, ScoreAgainst;
+        public int Sides;               // 1 it holds in the firm that runs the joint company, 2 in the one that joins it, 3 in both
         public bool Required, Votes;
         public long ValueBefore, ValueAfter, CashIn;
         public int ShareBeforeMille, ShareAfterMille, Seats, SeatsAfter;
