@@ -257,6 +257,7 @@
 11 reallife_hold_plan_strain_what
 11 reallife_guide_economy_holding_about
 11 reallife_guide_economy_holding
+11 reallife_guide_economy_boards
 11 reallife_hold_row_pool_state
 11 reallife_hold_merge_list_intro
 11 reallife_hold_merge_why_pool

@@ -33,6 +33,7 @@ namespace RealLifeOverhaul
                 StockBridges.Look = Look;
                 StockBridges.End = End;
                 StockBridges.Grow = Grow;
+                StockBridges.Join = Join;
                 StockBridges.Cancel = Cancel;
                 StockBridges.Sweep = Sweep;
                 StockBridges.Move = Move;
@@ -170,6 +171,20 @@ namespace RealLifeOverhaul
                 catch (Exception e)
                 {
                     Fault("ExitStockLinks.Grow", e);
+                    return false;
+                }
+            }
+
+            private static bool Join(int id, long shares)
+            {
+                try
+                {
+                    MarketDirector m = MarketDirector.Instance;
+                    return m != null && m.JoinFirm(id, shares);
+                }
+                catch (Exception e)
+                {
+                    Fault("ExitStockLinks.Join", e);
                     return false;
                 }
             }
@@ -333,6 +348,7 @@ namespace RealLifeOverhaul
                 {
                     Places.Add(Listed[i].Own.Place);
                 }
+                TechDirector.Instance?.AddSites(Places, MarketStore.Clean);   // a firm on a listed firm's cap table since a merger of their boards feeds that stock, and no other
             }
 
             /// <summary>

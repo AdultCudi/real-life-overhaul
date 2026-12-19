@@ -21,6 +21,8 @@ Set by the firm (its diligence above all), the stage, the market's mood and how 
 | Information rights | monthly pack, quarterly pack, monthly pack and a look on demand | The pack's interval; the lead's threshold (`StartupMoney.ThresholdOf`, 5 lower with a look on demand, 4 higher with a quarterly pack, always 31 to 58); how much a look finds (`LookFindsOf`); a lead with a look on demand may ask on any day. |
 | Board approval (protective provision) | a sum of the stage's burn, or none | A spend at the firm's address over the sum with no approval is a breach. A related party deal over it is refused before it is booked. |
 
+When two firms' boards agree a merger ([The boards' talks](economy-holding.md#the-boards-talks)) every line keeps its terms in the joint table, anti-dilution is worked for the surviving firm's lines by the same function as in a round, and the smallest provision of any line is the joint firm's.
+
 `Waterfall` keeps its signature. Participation and the multiple are read from the cap table's lines, so every exit, the wind down and the city startups' sales pay by the real terms.
 
 ## The provision

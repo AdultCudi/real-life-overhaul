@@ -28,6 +28,7 @@ namespace RealLifeOverhaul.Tech
         public const string TermDividendTaxKey = "reallife_transaction_tech_terms_dividend_tax";
         public const string BankersKey = "reallife_transaction_tech_listing_bankers";
         public const string RelatedCostKey = "reallife_transaction_tech_related_cost";
+        public const string BoardCashKey = "reallife_transaction_tech_board_cash";
         public const string RelatedTakingsKey = "reallife_transaction_tech_related_takings";
 
         private static GameInstance Save => SaveGameManager.Current;

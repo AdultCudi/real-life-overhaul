@@ -1672,6 +1672,8 @@ namespace RealLifeOverhaul
                 .AddHeader("reallife_hold_header")
                 .AddToggle(Settings.EconomyHoldingId, "reallife_hold_enabled", Settings.EconomyHolding,
                     v => Settings.EconomyHolding = v)
+                .AddToggle(Settings.EconomyHoldingBoardsId, "reallife_board_enabled", Settings.EconomyHoldingBoards,
+                    v => Settings.EconomyHoldingBoards = v)
                 .AddButton("reallife_hold_test_make", () => Economy.Holding.HoldingDirector.Instance?.TestMake())
                 .AddButton("reallife_hold_test_draft", () => Economy.Holding.HoldingDirector.Instance?.TestDraft())
                 .AddButton("reallife_hold_test_pool", () => Economy.Holding.HoldingDirector.Instance?.TestPool())
@@ -1683,6 +1685,10 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_hold_test_startup", () => Economy.Holding.HoldingDirector.Instance?.TestStartup())
                 .AddButton("reallife_hold_test_dividend", () => Economy.Holding.HoldingDirector.Instance?.TestDividend())
                 .AddButton("reallife_hold_test_lab", () => Economy.Holding.HoldingDirector.Instance?.TestLab())
+                .AddButton("reallife_board_test_open", () => Economy.Holding.HoldingDirector.Instance?.TestTalksOpen())
+                .AddButton("reallife_board_test_sit", () => Economy.Holding.HoldingDirector.Instance?.TestTalksSit())
+                .AddButton("reallife_board_test_vote", () => Economy.Holding.HoldingDirector.Instance?.TestTalksVote())
+                .AddButton("reallife_board_test_rival", () => Economy.Holding.HoldingDirector.Instance?.TestRivalMerger())
                 .AddButton("reallife_hold_test_back", () => Economy.Holding.HoldingDirector.Instance?.TestBack())
                 .AddSplitter()
                 .AddHeader("reallife_nav_header")

@@ -101,9 +101,22 @@ namespace RealLifeOverhaul.Markets
             return key.Length > 0 ? Fill(key, data) : string.Empty;
         }
 
+        /// <summary>A company's standing offer in a few words: a bid for it, or the merger its shareholders are to vote on (Extras/MergerRules).</summary>
+        public static string BidStatus(Stock k)
+        {
+            return Fill(MergerRules.IsMergerOf(k) ? "reallife_mkt_status_merger" : "reallife_mkt_status_bid", "price", Price(k.BidCents), "day", k.BidEndDay.ToString());
+        }
+
+        private static readonly Func<int, string> PriceWord = Price;
+
         /// <summary>A piece of news as its sentence's key and names, which the City Ledger keeps; an empty key for a kind it does not know.</summary>
         public static string NewsKey(in MarketNews n, MarketState s, out string[] data)
         {
+            string merger = MergerNews.Key(n, s, PriceWord, out data);   // a merger with a rival's listed holding has lines of its own (Extras/MergerRules)
+            if (merger.Length > 0)
+            {
+                return merger;
+            }
             Stock k = n.Stock > 0 && s != null ? s.Stock(n.Stock) : null;
             string name = k != null ? k.Name : string.Empty;
             switch (n.Kind)

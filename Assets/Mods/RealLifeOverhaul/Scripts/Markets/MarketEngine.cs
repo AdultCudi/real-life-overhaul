@@ -544,7 +544,7 @@ namespace RealLifeOverhaul.Markets
                     if (s.Listed)
                     {
                         double was = s.LogFair;
-                        s.LogFair = MarketLife.LogFairOf(s, State.Env, State.Day, Year);
+                        s.LogFair = LogFairNow(s, State.Env, State.Day);
                         s.Last = s.MidCents;
                         if (s.Own == null)
                         {

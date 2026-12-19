@@ -43,6 +43,7 @@ namespace RealLifeOverhaul.Sessions
         public string[] Pairs;
         public int A, B;
         public int Days;
+        public bool Bad;            // held, and it went against the owner (a board that said no): the notice is a warning's, not a success's
     }
 
     /// <summary>
@@ -83,6 +84,13 @@ namespace RealLifeOverhaul.Sessions
 
         /// <summary>What the session is about at a business, named on its page (a game, say): null or empty for nothing to name. A fault in it names nothing.</summary>
         public Func<SessionAsk, string> Subject;
+
+        /// <summary>
+        /// Words of the feature's own on a page, already in the player's language, with the choices made so far. For the first page (step -1) each is a line under the
+        /// page's own (who sits at the table, what they say). For a step, the line at a choice's index is a sentence put before that choice's trade (what it would do now, from
+        /// today's figures). Null or empty for none; asked when a page is built, never a frame. A fault in it says nothing.
+        /// </summary>
+        public Func<SessionAsk, int, int[], string[]> Lines;
 
         public bool HeldAt(string type)
         {

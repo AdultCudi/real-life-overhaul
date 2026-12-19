@@ -91,6 +91,9 @@ internal static partial class Program
                 "reallife_hold_desk_sign_why_seat"),
             Hm("holding_board", HmHq, HoldingCatalogue.UnlockWorkstations, "a holding company with two businesses or more whose board is due at its headquarters", "reallife_hold_desk_board_why_none",
                 "reallife_hold_desk_board_why_session", "reallife_hold_desk_board_why_seat", "reallife_hold_desk_board_why_one", "reallife_hold_desk_board_why_early"),
+            Hm("holding_talks", HmHq, HoldingCatalogue.UnlockWorkstations, "boards' talks of two of the group's companies standing, the owner's seat at its headquarters, and the boards ready to sit",
+                "reallife_board_desk_why_none", "reallife_hold_desk_board_why_session", "reallife_board_desk_why_seat", "reallife_board_desk_why_off", "reallife_board_desk_why_notice",
+                "reallife_board_desk_why_wait"),
             Hm("uni_charter", HmAcademy, UniversityRules.CharterDesks, "an academy that meets the charter's terms (open long enough, staffed, a degree, the fee in hand) and is no university yet",
                 "reallife_university_why_off", "reallife_university_why_no_academy", "reallife_university_why_chartered", "reallife_university_why_open", "reallife_university_why_staff",
                 "reallife_university_why_degree", "reallife_university_why_cash"),
@@ -142,7 +145,7 @@ internal static partial class Program
         {
             sites += Regex.Matches(System.IO.File.ReadAllText(file), @"new SessionDef\s*\r?\n?\s*\{").Count;
         }
-        Check(sites == 21, "hold meeting: twenty-one places in the mod make a kind of session (the meeting, the other firms', the studio's, going to market, exits, the board, the bake off, the labs' review, Flare's plan, partnerships, the client meeting and the incident call, the family's day at the office, broadband tenders, the three of the universities, the holding company's paper and board, the support company's queue review and contract talks): found " + sites + "; a new one needs its row in the table");
+        Check(sites == 22, "hold meeting: twenty-two places in the mod make a kind of session (the meeting, the other firms', the studio's, going to market, exits, the board, the bake off, the labs' review, Flare's plan, partnerships, the client meeting and the incident call, the family's day at the office, broadband tenders, the three of the universities, the holding company's paper and board, the support company's queue review and contract talks, the boards' talks): found " + sites + "; a new one needs its row in the table");
         string wiring = System.IO.Path.Combine(scripts, "Wiring");
         string all = string.Concat(System.IO.Directory.GetFiles(wiring, "*.cs").Select(System.IO.File.ReadAllText));
         bool idsKnown = all.Contains("\"tech_gtm_discovery\"") && all.Contains("\"tech_gtm_price\"") && all.Contains("\"tech_board\"") && all.Contains("\"tech_bakeoff\"")
@@ -185,7 +188,9 @@ internal static partial class Program
             }
             else
             {
-                Check(n >= 1 && n <= 4, "hold meeting: a " + HmTypeNames[t] + " holds " + n + " kinds when every part is on (its own few: the academy's three, the headquarters', an office's)");
+                int most = 1 << t == HmHq ? 5 : 4;   // the headquarters: the family's day, a line tender, the group's paper, its board, and the boards' talks of two companies
+                Check(n >= 1 && n <= most, "hold meeting: a " + HmTypeNames[t] + " holds " + n + " kinds when every part is on (its own few, at most " + most
+                                           + ": the academy's three, the headquarters' five with the boards' talks, an office's)");
             }
         }
         if (print)

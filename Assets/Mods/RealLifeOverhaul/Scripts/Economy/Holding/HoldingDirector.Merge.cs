@@ -110,11 +110,15 @@ namespace RealLifeOverhaul.Economy.Holding
                 }
                 MergeQuote q = QuoteMerge(entity, e.Id);
                 HoldingSub first = e.Members.Count > 0 ? g.Sub(e.Members[0]) : null;
+                MergeWhy why = MergeWhyNow(entity, e.Id);
+                // refused for a firm's investors: whether the two boards can talk instead (the boards' talks, HoldingDirector.Talks.cs)
+                BoardWhy board = why == MergeWhy.Investors ? TalksWhy(entity, e.Id, out _, out _) : BoardWhy.NoSuch;
                 f.Partners.Add(new HoldingPartner
                 {
                     Entity = e.Id, Name = EntityName(e.Id), Place = e.Members.Count > 0 ? e.Members[0] : string.Empty, Members = g.MembersOf(e.Id), Distance = q.Distance, Fee = q.Fee,
-                    Integration = q.Integration, Daily = q.Daily, Saved = q.Saved, Why = MergeWhyNow(entity, e.Id), Rest = HoldingRules.RestLeft(g, e.Id, f.Day),
-                    Culture = first != null ? HoldingView.CultureWord(first.Culture, HoldingText.Words) : string.Empty
+                    Integration = q.Integration, Daily = q.Daily, Saved = q.Saved, Why = why, Rest = HoldingRules.RestLeft(g, e.Id, f.Day),
+                    Culture = first != null ? HoldingView.CultureWord(first.Culture, HoldingText.Words) : string.Empty, Board = board,
+                    BoardRest = board == BoardWhy.Rest ? PairRest(entity, e.Id, f.Day) : 0
                 });
             }
         }
@@ -177,10 +181,46 @@ namespace RealLifeOverhaul.Economy.Holding
             return made;
         }
 
+        /// <summary>
+        /// Whether a company may be split now: the rules' own answer, and that none of its tech firms stands on another's cap table (a merger the boards made is one table, and a
+        /// table is not split).
+        /// </summary>
+        internal DemergeWhy DemergeWhyNow(int entity, int day)
+        {
+            DemergeWhy rule = HoldingRules.DemergeCheck(_file, entity, day, HoldingGame.InSession);
+            return rule == DemergeWhy.Ok && JoinedIn(entity) ? DemergeWhy.Joined : rule;
+        }
+
+        private bool JoinedIn(int entity)
+        {
+            for (int i = 0; _file != null && HoldingBridges.Joined != null && i < _file.Subs.Count; i++)
+            {
+                if (_file.Subs[i].Entity != entity)
+                {
+                    continue;
+                }
+                try
+                {
+                    if (HoldingBridges.Joined(_file.Subs[i].Place))
+                    {
+                        return true;
+                    }
+                }
+                catch (Exception e)
+                {
+                    Logger?.Error(e);
+                    return true;   // a fault in the tech sector: nothing is split on a guess
+                }
+            }
+            return false;
+        }
+
         private static string DemergeWhyKey(DemergeWhy rule)
         {
             switch (rule)
             {
+                case DemergeWhy.Joined:
+                    return "reallife_board_demerge_why_joined";
                 case DemergeWhy.NotMerged:
                     return "reallife_hold_demerge_why_one";
                 case DemergeWhy.TooSoon:
@@ -208,7 +248,7 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             ReadGame(Save.Day);
             Sync(Save.Day, false);
-            DemergeWhy rule = HoldingRules.DemergeCheck(_file, entity, Save.Day, HoldingGame.InSession);
+            DemergeWhy rule = DemergeWhyNow(entity, Save.Day);
             if (rule != DemergeWhy.Ok)
             {
                 why = DemergeWhyKey(rule);
@@ -250,7 +290,7 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 return MergeWhyNow(d.A, d.B) == MergeWhy.Ok;
             }
-            return HoldingRules.DemergeCheck(_file, d.A, Save.Day, HoldingGame.InSession) == DemergeWhy.Ok;
+            return DemergeWhyNow(d.A, Save.Day) == DemergeWhy.Ok;
         }
 
         // ------------------------------------------------------------------------------------------------- the signing

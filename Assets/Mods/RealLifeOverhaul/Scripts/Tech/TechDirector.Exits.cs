@@ -248,7 +248,7 @@ namespace RealLifeOverhaul.Tech
                     ChangedTech();
                 }
                 long mrr = ArrNet(place) / 12;
-                if (Contracted(place) || (mrr < ExitCatalogue.OfferMrrLeast && !ExitRules.Failing(c, BurnOf(firm), Base(TechBridges.GroupCoverAt(place)))))
+                if (Contracted(place) || HasSites(place) || (mrr < ExitCatalogue.OfferMrrLeast && !ExitRules.Failing(c, BurnOf(firm), Base(TechBridges.GroupCoverAt(place)))))
                 {
                     continue;   // a firm held by a contract is its owner's: no one else bids for it
                 }
@@ -287,6 +287,7 @@ namespace RealLifeOverhaul.Tech
             growthBp = FirmsRules.Growth(firm.File);   // over three months, so one spike buys none
             long arr = ArrNet(firm.File.Place);   // a partner's share is its own: a buyer pays for the firm's part
             value = FirmsRules.Value(firm.File, arr, growthBp);
+            SitesWorth(firm.File.Place, ref value, ref growthBp);   // the firms a board merger folded into its cap table, each by its own books
         }
 
         private void GatherBuyers()
@@ -333,6 +334,14 @@ namespace RealLifeOverhaul.Tech
             {
                 e.Offers.Clear();   // a firm already sold on a contract is sold once: any offer left standing for it goes
                 e.Agreed = null;
+                ChangedTech();
+                return false;
+            }
+            if (HasSites(place))
+            {
+                e.Offers.Clear();   // the firm's cap table holds the firms a board merger folded in: it is sold whole or not at all, and not by one offer
+                e.Agreed = null;
+                Notifications.Show(NotificationType.Warning, "reallife_board_why_sold_sites", Data("firm", firm.File.Name), 8f, null, null, true, false);
                 ChangedTech();
                 return false;
             }
@@ -553,7 +562,7 @@ namespace RealLifeOverhaul.Tech
         /// </summary>
         internal long ListMonthOf(FirmPlace firm)
         {
-            return firm == null ? 0L : ExitRules.ListMonth(ArrNet(firm.File.Place), FirmsRules.Steady(firm.File));
+            return firm == null ? 0L : ExitRules.ListMonth(ArrNet(firm.File.Place), FirmsRules.Steady(firm.File)) + SitesMonth(firm.File.Place);
         }
 
         /// <summary>
@@ -566,8 +575,8 @@ namespace RealLifeOverhaul.Tech
             {
                 return 0L;
             }
-            FirmValue(firm, out _, out int growthBp);
-            long value = FirmsRules.Value(firm.File, ArrNet(firm.File.Place), growthBp, FirmsRules.Steady(firm.File));
+            int growthBp = FirmsRules.Growth(firm.File);
+            long value = FirmsRules.Value(firm.File, ArrNet(firm.File.Place), growthBp, FirmsRules.Steady(firm.File)) + SitesValue(firm.File.Place, true);
             Func<string, long> books = ExitBridges.BooksWorth;
             return ExitRules.ListValue(value, books != null ? books(firm.File.Place) : 0L);
         }
@@ -778,6 +787,10 @@ namespace RealLifeOverhaul.Tech
             if (e == null || FirmOf(place) == null)
             {
                 return "reallife_tech_desk_exit_why_none";
+            }
+            if (IsSite(place) && ContractOf(place) == null)
+            {
+                return "reallife_board_why_site_desk";   // a firm folded into another's cap table has no offer to hear and no listing to hold
             }
             if (Contracted(place))
             {

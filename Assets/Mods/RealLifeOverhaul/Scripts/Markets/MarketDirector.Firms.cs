@@ -147,6 +147,22 @@ namespace RealLifeOverhaul.Markets
             return done;
         }
 
+        /// <summary>Shares made for the founder of a firm, as a merger gives the player shares of it; true if the firm is listed and they were made.</summary>
+        public bool JoinFirm(int stockId, long shares)
+        {
+            if (!FirmsOpen)
+            {
+                return false;
+            }
+            FinishMoment();
+            bool done = _engine.JoinFirm(stockId, shares);
+            if (done)
+            {
+                Changes();
+            }
+            return done;
+        }
+
         /// <summary>The founder's unvested shares of a firm, as of a game day, cancelled; returns how many.</summary>
         public long CancelUnvested(int stockId, int day)
         {

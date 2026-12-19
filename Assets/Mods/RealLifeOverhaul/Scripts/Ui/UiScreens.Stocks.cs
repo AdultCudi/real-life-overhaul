@@ -118,7 +118,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_mkt_fig_turnover", "reallife_mkt_fig_volume", "reallife_mkt_fig_worth", "reallife_mkt_index", "reallife_mkt_next_pay",
                 "reallife_mkt_range", "reallife_mkt_res_day", "reallife_mkt_res_dividend", "reallife_mkt_res_eps", "reallife_mkt_res_expected",
                 "reallife_mkt_res_profit", "reallife_mkt_res_quarter", "reallife_mkt_res_quarter_value", "reallife_mkt_res_turnover",
-                "reallife_mkt_status_bid", "reallife_mkt_status_results", "reallife_mkt_ticket_impact", "reallife_mkt_ticket_trust",
+                "reallife_mkt_status_bid", "reallife_mkt_status_merger", "reallife_mkt_status_results", "reallife_mkt_ticket_impact", "reallife_mkt_ticket_trust",
                 "reallife_mkt_ticket_trust_none", "reallife_mkt_trust_every_three", "reallife_mkt_trust_every_week", "reallife_mkt_view_chart",
                 "reallife_mkt_view_figures", "reallife_stk_market_empty", "reallife_stk_market_empty_body", "reallife_stk_weight",
                 // The Exchange House's desk: where a paper is signed, and the button that sends the player there.

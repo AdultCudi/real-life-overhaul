@@ -187,9 +187,14 @@ namespace RealLifeOverhaul
             }
 
             // A takeover completed with a listed bidder (the bid's bidder stays on the company when it leaves; a bid that failed
-            // clears BidDay): the business story naming both. Null for a private buyer, or a rival's holding the player took.
+            // clears BidDay): the business story naming both. Null for a private buyer, or a rival's holding the player took,
+            // and for a merger its holders voted for (Markets/Extras/MergerRules): the markets' own line says that one.
             private static LedgerPiece Bought(in MarketNews n, MarketState s)
             {
+                if (MergerRules.IsLine(s, n.Stock, n.C))
+                {
+                    return null;
+                }
                 Stock k = s.Stock(n.Stock);
                 Stock bidder = k != null && k.BidderId > 0 && k.BidDay > 0 ? s.Stock(k.BidderId) : null;
                 if (bidder == null || ReferenceEquals(bidder, k))

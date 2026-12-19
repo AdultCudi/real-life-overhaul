@@ -391,6 +391,25 @@ namespace RealLifeOverhaul.Tech
                 a.Place = to;
                 n.Caps++;
             }
+            for (int i = 0; i < v.Caps.Count; i++)
+            {
+                // a firm a board merger folded into a cap table keeps its place in it when it moves; one the move replaced is not a site of anything any more
+                Cap c = v.Caps[i];
+                int k = replaced ? c.Sites.IndexOf(to) : -1;
+                if (k >= 0)
+                {
+                    c.Sites.RemoveAt(k);
+                    if (k < c.SiteDays.Count)
+                    {
+                        c.SiteDays.RemoveAt(k);
+                    }
+                }
+                k = c.Sites.IndexOf(from);
+                if (k >= 0 && !c.Sites.Contains(to))
+                {
+                    c.Sites[k] = to;
+                }
+            }
         }
 
         /// <summary>Keeps a move the parts followed, with the parts that did; the oldest goes past <see cref="RecordsMost"/>.</summary>

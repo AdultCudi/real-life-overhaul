@@ -74,6 +74,7 @@ namespace RealLifeOverhaul
                 PlannerDirector.Instance?.AddSource(Source);
                 ConnectDeals();
                 ConnectLab();
+                ConnectBoards();
             }
 
             internal static void Disconnect()
@@ -184,7 +185,7 @@ namespace RealLifeOverhaul
                 }
             }
 
-            // The two kinds put into the sessions' registry while the group runs and taken out when it stops.
+            // The three kinds put into the sessions' registry while the group runs and taken out when it stops.
             private static void Hold(bool on)
             {
                 try
@@ -193,11 +194,13 @@ namespace RealLifeOverhaul
                     {
                         SessionRegistry.Add(SignKind());
                         SessionRegistry.Add(BoardKind());
+                        SessionRegistry.Add(TalksKind());
                     }
                     else
                     {
                         SessionRegistry.Remove(SignId);
                         SessionRegistry.Remove(BoardId);
+                        SessionRegistry.Remove(TalksId);
                     }
                 }
                 catch (Exception e)

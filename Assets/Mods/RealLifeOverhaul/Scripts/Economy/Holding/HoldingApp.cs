@@ -7,13 +7,16 @@ using UnityEngine;
 namespace RealLifeOverhaul.Economy.Holding
 {
     /// <summary>
-    /// The Group app in the game's frame (GameUi.AppShell), for a player with the RLO interface off: Overview, Companies, Deals and Log tabs over a table, and the white box with what
-    /// to do. The same facts (<see cref="HoldingFacts"/>) and the same lines (<see cref="HoldingView"/>) and the same director calls as the kit's pages. Nothing runs while it is closed;
-    /// nothing per frame when it is open: a page is written again on a click or when the director says so.
+    /// The Group app in the game's frame (GameUi.AppShell), for a player with the RLO interface off: Overview, Companies, Deals, Synergies, Log and Boards tabs over a table, and the
+    /// white box with what to do. The same facts (<see cref="HoldingFacts"/>) and the same lines (<see cref="HoldingView"/>) and the same director calls as the kit's pages.
+    /// Nothing runs while it is closed; nothing per frame when it is open: a page is written again on a click or when the director says so.
     /// </summary>
     public sealed partial class HoldingApp
     {
-        private static readonly string[] TabKeys = { "reallife_hold_tab_overview", "reallife_hold_tab_companies", "reallife_hold_tab_deals", "reallife_hold_tab_synergies", "reallife_hold_tab_log" };
+        private static readonly string[] TabKeys =
+        {
+            "reallife_hold_tab_overview", "reallife_hold_tab_companies", "reallife_hold_tab_deals", "reallife_hold_tab_synergies", "reallife_hold_tab_log", "reallife_board_tab"
+        };
 
         private readonly HoldingDirector _director;
         private readonly HoldingFacts _facts = new HoldingFacts();
@@ -24,7 +27,7 @@ namespace RealLifeOverhaul.Economy.Holding
         private AppShell _shell;
         private DataTable _table;
         private int _tab, _wanted = -1;
-        private string _pick;           // a row's id: a business's place, "t:" and a deal's key, or "p:" and a company's number
+        private string _pick;           // a row's id: a business's place, "t:" and a deal's key, "p:" and a company's number, "b:" and a pair of companies, or "o:" and an owner
         private int _partnersFor;       // the company whose merger partners the Companies tab lists; 0 for the businesses
         private bool _ready;            // the director has read the game for this opening
         private bool _writing;          // a page is being written: a change it causes does not write it again
@@ -156,6 +159,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 TableSpec spec = HoldingTables.Lines;
                 _facts.PartnersFor = _tab == HoldingDirector.TabCompanies ? _partnersFor : 0;
                 _facts.WantDeals = _tab == HoldingDirector.TabDeals;
+                _facts.WantBoards = _tab == HoldingDirector.TabBoards;
                 bool ready = _ready && _director.Facts(_facts) && SaveGameManager.Current != null;
                 if (!ready)
                 {
@@ -181,11 +185,15 @@ namespace RealLifeOverhaul.Economy.Holding
                         case HoldingDirector.TabLog:
                             spec = Log(box);
                             break;
+                        case HoldingDirector.TabBoards:
+                            spec = Boards(box, ref selected);
+                            break;
                         default:
                             Overview(box);
                             break;
                     }
-                    Meta.Guide.Point(box, "reallife_meta_title_economy_holding");   // every page ends with the Guide's page, after its buttons
+                    // every page ends with the Guide's page, after its buttons
+                    Meta.Guide.Point(box, _tab == HoldingDirector.TabBoards ? "reallife_meta_title_economy_boards" : "reallife_meta_title_economy_holding");
                 }
                 box.Done();
                 _table.Show(spec, _rows, selected);
@@ -243,6 +251,17 @@ namespace RealLifeOverhaul.Economy.Holding
         {
             _partnersFor = 0;
             _pick = null;
+            _table.ClearSelection();
+            Refresh();
+        }
+
+        /// <summary>Opens the boards' talks of two companies and shows the Boards tab, where they stand or the reason is.</summary>
+        private void OpenTalks(int a, int b)
+        {
+            BoardActions.Open(a, b);
+            _tab = HoldingDirector.TabBoards;
+            _pick = null;
+            _partnersFor = 0;
             _table.ClearSelection();
             Refresh();
         }

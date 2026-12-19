@@ -138,7 +138,7 @@ namespace RealLifeOverhaul.Markets
             double z = MarketRandom.Fat(_secret, MarketRandom.OpenShock, MarketRandom.OpenTail, s.Id, 1);
             double zo = MarketRandom.Normal(_secret, MarketRandom.OpenMood, s.Id, 1);
             double founder = s.Own != null ? ListingRules.OpenNews(s, env) : 0.0;   // a player's company: what the city made of its founder yesterday
-            s.LogFair = MarketLife.LogFairOf(s, env, day, Year);
+            s.LogFair = LogFairNow(s, env, day);
             if (s.BidCents > 0)
             {
                 double held = BidMarketShare * (beta * (marketNews + marketMood) + _sectorNews[sector] + _sectorMood[sector]) + BidOwnShare * own * z;

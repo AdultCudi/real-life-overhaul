@@ -207,6 +207,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 Write(Save);
             }
             _running = false;
+            DaySpread.Shared.Drop(this);   // the talks' day, if it is still queued
             HoldingBridges.Sessions?.Invoke(false);
             _alerts.Clear();
             RemoveApp();

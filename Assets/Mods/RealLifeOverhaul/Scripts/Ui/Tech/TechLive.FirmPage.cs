@@ -610,6 +610,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     Cap cap = venture.CapOf(place);
                     raise.Row(TechText.T("reallife_vc_col_stage"), _d.ContractOf(place) != null ? TechText.T("reallife_terms_row_contract")
+                        : _d.IsSite(place) ? TechText.T("reallife_board_row_merged")
                         : cap != null && cap.Stage >= 0 ? TechText.RoundName((RoundStage)cap.Stage) : TechText.T("reallife_vc_bootstrapped"));
                     raise.Row(TechText.T("reallife_vc_col_share"), TechText.Mille(_d.OwnShare(place)));
                     raise.Go(TechText.T("reallife_ui_tech_open_funding"), Go(v => v.Open("tab:" + TabFunding)));

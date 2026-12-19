@@ -264,7 +264,7 @@ namespace RealLifeOverhaul.Markets
             if (s.BidCents > 0)
             {
                 double bid = s.BidCents / 100.0;
-                fair = bid - MarketCatalogue.TakeoverFailChance * Math.Max(0.0, bid - fair);
+                fair = bid - (s.BidFail >= 0.0 ? s.BidFail : MarketCatalogue.TakeoverFailChance) * Math.Max(0.0, bid - fair);
             }
             return Math.Log(Math.Max(0.01, fair));
         }

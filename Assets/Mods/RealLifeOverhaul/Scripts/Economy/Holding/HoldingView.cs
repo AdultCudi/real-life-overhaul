@@ -20,7 +20,8 @@ namespace RealLifeOverhaul.Economy.Holding
             "reallife_hold_log_reseated", "reallife_hold_log_dissolved", "reallife_hold_log_draft", "reallife_hold_log_draft_lapsed", "reallife_hold_log_signed",
             "reallife_hold_log_head_unpaid", "reallife_hold_log_cover", "reallife_hold_log_merged", "reallife_hold_log_demerged", "reallife_hold_log_clash",
             "reallife_hold_log_bought", "reallife_hold_log_bought_merged", "reallife_hold_log_startup_held", "reallife_hold_log_startup_merged", "reallife_hold_log_dividend",
-            "reallife_hold_log_raced", "reallife_hold_log_held_gone"
+            "reallife_hold_log_raced", "reallife_hold_log_held_gone", "reallife_hold_log_talks_opened", "reallife_hold_log_talks_merged", "reallife_hold_log_talks_refused",
+            "reallife_hold_log_talks_ended"
         };
 
         public static readonly string[] SynergyKeys =
@@ -228,7 +229,18 @@ namespace RealLifeOverhaul.Economy.Holding
         public static string LogText(HoldingLogFacts r, HoldingWords w, Func<long, string> money)
         {
             string key = LogKeys[HoldingCatalogue.Clamp((int)r.Kind, 0, LogKeys.Length - 1)];
-            return w(key, "name", r.Name ?? string.Empty, "a", N(r.A), "b", N(r.B), "money", money(r.A), "money_b", money(r.B));
+            string name = r.Name ?? string.Empty;
+            switch (r.Kind)
+            {
+                case LogKind.TalksMerged:
+                    return w(key, "name", name, "money", money(r.A), "share", Percent((int)r.B));   // what it cost in all, and the player's thousandths of the joint firm
+                case LogKind.TalksRefused:
+                    // who said no (BoardRules.Key: the kind in the thousands) and the want that weighed most against it
+                    return w(key, "name", name, "who", BoardView.OwnerName((int)(r.A / 1000), string.Empty, w), "want", w(BoardView.SayKey((int)r.B, false)));
+                case LogKind.TalksEnded:
+                    return w(key, "name", name, "why", BoardView.EndedWord(r.A, w));
+            }
+            return w(key, "name", name, "a", N(r.A), "b", N(r.B), "money", money(r.A), "money_b", money(r.B));
         }
 
         /// <summary>The words under a subsidiary's page: what being in the pool does and what it costs.</summary>
@@ -417,6 +429,8 @@ namespace RealLifeOverhaul.Economy.Holding
                     return w("reallife_hold_why_seat");
                 case DemergeWhy.InSession:
                     return w("reallife_hold_why_session");
+                case DemergeWhy.Joined:
+                    return w("reallife_board_demerge_why_joined");
                 default:
                     return w("reallife_hold_why_gone");
             }

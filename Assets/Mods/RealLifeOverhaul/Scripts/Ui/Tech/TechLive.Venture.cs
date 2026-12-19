@@ -229,6 +229,10 @@ namespace RealLifeOverhaul.Ui
                     {
                         GtmPage(picked);
                     }
+                    else if (_d.IsSite(picked.File.Place))
+                    {
+                        CapPage(picked);   // its owners are on another firm's cap table: it has no raise, account or exits of its own
+                    }
                     else if (_v.Page == PageRaise)
                     {
                         RaisePage(picked);
@@ -261,6 +265,7 @@ namespace RealLifeOverhaul.Ui
                     row.Sub = TechText.FirmName(firm.File.K);
                     row.Values[0] = (int)TechGlyphs.Of(TechGlyphs.Firm, firm.File.Kind);
                     row.Cells[1] = _d.ContractOf(firm.File.Place) != null ? TechText.T("reallife_terms_row_contract")
+                        : _d.IsSite(firm.File.Place) ? TechText.T("reallife_board_row_merged")
                         : c != null && c.Stage >= 0 ? TechText.RoundName((RoundStage)c.Stage) : TechText.T("reallife_vc_bootstrapped");
                     int share = _d.OwnShare(firm.File.Place);
                     row.Cells[2] = TechText.Mille(share);
@@ -326,6 +331,18 @@ namespace RealLifeOverhaul.Ui
                     _m.Left = new[] { card.Build() };
                     return;
                 }
+                string main = _d.MainOf(place);
+                if (main != null)
+                {
+                    // the owners of a firm that merged into another are on that firm's cap table, and what is done with them is done on its page
+                    card.Row(TechText.T("reallife_vc_col_share"), TechText.Mille(_d.OwnShare(place)));
+                    card.Say(TechText.Fill("reallife_board_why_site", "firm", firm.File.Name, "main", _d.SiteName(main)));
+                    UiActionModel open = Button(TechText.T("reallife_board_btn_main"), UiButtonKind.Primary, UiAction.Alt, Go(v => v.Open("cap:" + main)));
+                    _m.HeadActions = _d.FoundingOf(place) != null
+                        ? new[] { Button(TechText.T("reallife_gtm_button_open"), UiButtonKind.Secondary, UiAction.Count, Go(v => v.Page = PageGtm)), open } : new[] { open };
+                    _m.Left = new[] { card.Build() };
+                    return;
+                }
                 if (c != null)
                 {
                     long total = Math.Max(1, c.Total);
@@ -334,6 +351,11 @@ namespace RealLifeOverhaul.Ui
                         Holder h = c.Holders[i];
                         string who = h.Kind == (int)HolderKind.Public ? TechText.T("reallife_exit_holder_public") : FoundText.HolderName(h, _d.Foundings, place);
                         card.Row(who, TechText.Mille(VentureRules.ShareOf(h, total)));
+                    }
+                    string joined = _d.SiteNames(place);
+                    if (joined.Length > 0)
+                    {
+                        card.Say(TechText.T("reallife_board_cap_sites", "firms", joined));
                     }
                     if (stock.Live)
                     {
