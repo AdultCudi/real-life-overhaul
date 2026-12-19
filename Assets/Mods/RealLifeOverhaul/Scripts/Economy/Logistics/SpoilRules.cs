@@ -423,6 +423,16 @@ namespace RealLifeOverhaul.Economy
             return (int)Math.Min(int.MaxValue, ((long)usePerDayMille * life + 999) / 1000);
         }
 
+        /// <summary>
+        /// The same for a week's order that comes in several deliveries (delivery days): each part is to sell in the days the goods keep, so the week's order
+        /// may be that many times as much.
+        /// </summary>
+        public static int OrderCap(int usePerDayMille, int life, int deliveries)
+        {
+            int one = OrderCap(usePerDayMille, life);
+            return one == int.MaxValue ? one : (int)Math.Min(int.MaxValue, (long)one * Math.Max(1, deliveries));
+        }
+
         /// <summary>A rival shop's fresh share of its sales, thousandths, by its kind of business; 0 for one that sells no fresh goods.</summary>
         public static int RivalFresh(string businessType) => businessType != null && FreshShare.TryGetValue(businessType, out int m) ? m : 0;
 

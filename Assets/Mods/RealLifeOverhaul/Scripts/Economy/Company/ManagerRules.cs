@@ -636,6 +636,16 @@ namespace RealLifeOverhaul.Economy
             return turns == 1 ? Math.Max(0, lastWeekNow - thisWeekThen) + Math.Max(0, thisWeekNow) : -1;
         }
 
+        /// <summary>
+        /// Whether the game's counts tell what came since a look. Where a place's orders come on several days of the week (delivery days) the parts after the
+        /// Monday's may be counted to the week before (the hour watch keeps the week's limit whole that way), so a look made since the last Monday's turn cannot
+        /// tell them from that Monday's: the use is not known until a Monday has turned, one week at the most.
+        /// </summary>
+        public static bool Counted(int turns, int deliveriesAWeek)
+        {
+            return turns > 0 || deliveriesAWeek <= 1;
+        }
+
         /// <summary>Thousandths of a unit used a day since a look; -1 with too few hours to tell.</summary>
         public static int Use(int stockThen, int delivered, int stockNow, int hours)
         {

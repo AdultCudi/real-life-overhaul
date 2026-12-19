@@ -499,7 +499,7 @@ namespace RealLifeOverhaul.Meta
                 S("schemes").For("schemes").Opt("living_schemes", "living_population")
                     .Also("fraud scam scheme schemes laundering launder bribe bribes bribery gift secret inquiry investigation trial insurance claim expense books club cash "
                         + "favour judge investigator councillor rival fund"),
-                S("trips").For("trips").Opt("living_trips", "living_population").Opt("living_spoilage", "living_population")
+                S("trips").For("trips", "coldstore").Opt("living_trips", "living_population").Opt("living_spoilage", "living_population")
                     .Opt("living_spoilage_pace", "living_population", "living_spoilage")
                     .Opt("living_spoilage_give", "living_population", "living_spoilage")
                     .Opt("living_cold_rooms", "living_population", "living_spoilage")

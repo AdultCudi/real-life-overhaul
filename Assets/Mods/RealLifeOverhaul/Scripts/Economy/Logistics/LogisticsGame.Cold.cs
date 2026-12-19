@@ -91,6 +91,10 @@ namespace RealLifeOverhaul.Economy
         private static readonly List<int> HeldProductAmounts = new List<int>(16), HeldProductParts = new List<int>(16);
         private static readonly int[] MasksAhead = new int[DeliveryDayRules.Ahead];                          // the days in force on each day from today, for one order
 
+        public const int HoldDue = 0;      // a hold of the orders the game delivers this hour: those due today
+        public const int HoldEvery = 1;    // ...of every order whatever its day: the test's dry run, put back at once
+        public const int HoldMissed = 2;   // ...of the orders whose delivery hour went by undelivered, which the hour watch is about to bring
+
         // A repeating order the chosen days are put on: never one the player marked urgent (the game brings that tomorrow, whole, at its surcharge) and never a one-off order.
         private static bool Standing(ImportPartnership p) => p != null && p.isActive && p.isRepeatingOrder && !p.isUrgentOrder && p.products != null;
 
@@ -127,6 +131,26 @@ namespace RealLifeOverhaul.Economy
             return chosen;
         }
 
+        // The note of a wholesaler's order put off, where one is kept for it. The keys are made only while there is a note at all.
+        private static LateOrder LateFor(DeliveryContract c, List<LateOrder> late) =>
+            late != null && late.Count > 0 && c.wholesaleAddress != null ? DeliveryDayRules.LateOf(late, Key(c.businessAddress), Key(c.wholesaleAddress)) : null;
+
+        /// <summary>
+        /// Whether a wholesaler's order is one a delay is noted for: a repeating order that is not urgent, whether or not days are chosen at its place yet (a
+        /// choice made before the late day must not move it). Its place's key and its wholesaler's come back with it: the game has one contract between the two.
+        /// </summary>
+        public static bool Noted(DeliveryContract c, out string place, out string seller)
+        {
+            place = seller = null;
+            if (!Standing(c) || c.wholesaleAddress == null || c.wholesaleAddress.IsUndefined())
+            {
+                return false;
+            }
+            place = Key(c.businessAddress);
+            seller = Key(c.wholesaleAddress);
+            return true;
+        }
+
         // The same for a wholesaler's contract, which has one place.
         private static bool Ahead(DeliveryContract c, Func<string, int, int> maskAt, int day)
         {
@@ -144,9 +168,11 @@ namespace RealLifeOverhaul.Economy
         /// Writes the next delivery day on the player's repeating orders (an importer's partnership, a wholesaler's contract) whose destination has chosen days
         /// (<paramref name="maskAt"/>: the days in force at a place on a day, 0 for a place with none chosen): the next chosen day after today
         /// (<see cref="DeliveryDayRules.Written"/>). A partnership delivers at once to every warehouse its products are assigned to, so it follows the days of them
-        /// all (<see cref="HoldOrders"/> then keeps each place to its own days). An order marked urgent is left as the game has it. Returns the orders moved.
+        /// all (<see cref="HoldOrders"/> then keeps each place to its own days). An order marked urgent is left as the game has it, and so is a wholesaler's
+        /// order put off by a day that still waits for it (<paramref name="late"/>, <see cref="DeliveryDayRules.Stands"/>); a note whose order has another day by
+        /// now is of no delivery any more. Returns the orders moved.
         /// </summary>
-        public static int Retarget(Func<string, int, int> maskAt, int day, int hour)
+        public static int Retarget(Func<string, int, int> maskAt, int day, int hour, List<LateOrder> late)
         {
             GameInstance s = Save;
             if (s == null)
@@ -167,10 +193,20 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; contracts != null && i < contracts.Count; i++)
             {
                 DeliveryContract c = contracts[i];
-                if (Standing(c) && Ahead(c, maskAt, day))
+                if (!Standing(c) || !Ahead(c, maskAt, day))
                 {
-                    moved += Write(ref c.nextDeliveryDay, day, hour);
+                    continue;
                 }
+                LateOrder note = LateFor(c, late);
+                if (DeliveryDayRules.Stands(note, c.nextDeliveryDay, day, hour))
+                {
+                    continue;   // put off by a day (a late supplier): it comes then, with what it was due
+                }
+                if (note != null)
+                {
+                    note.Day = 0;   // delivered, or moved by another hand: the note is of no delivery now
+                }
+                moved += Write(ref c.nextDeliveryDay, day, hour);
             }
             return moved;
         }
@@ -226,10 +262,12 @@ namespace RealLifeOverhaul.Economy
         /// amount after a delivery on any day but a Monday. Because the amount is kept, each wholesaler's part is held within the game's weekly limit of its product
         /// (<see cref="DeliveryDayRules.Within"/>), and so is an urgent or a one-off order to such a place, which comes whole as the game has it. An importer's order
         /// set to a target tops up to it each time and is not split; its urgent and one-off orders are the game's as they are (the game holds an importer to its
-        /// weekly limit at each delivery itself). <paramref name="every"/> holds the orders whatever day they are due (the test's dry run, released at once).
-        /// Returns the amounts held.
+        /// weekly limit at each delivery itself). A wholesaler's order put off by a day (<paramref name="late"/>) brings on its late day every part it was due
+        /// since (<see cref="DeliveryDayRules.Parts"/>). <paramref name="which"/> chooses the orders: those due today (<see cref="HoldDue"/>, the game's own
+        /// hour), every one whatever its day (<see cref="HoldEvery"/>, the test's dry run, released at once), or those whose delivery hour went by undelivered
+        /// (<see cref="HoldMissed"/>: the hour watch is about to bring them, each with the part of the day it was due). Returns the amounts held.
         /// </summary>
-        public static int HoldOrders(Func<string, int, int> maskAt, int day, bool every)
+        public static int HoldOrders(Func<string, int, int> maskAt, int day, int hour, int which, List<LateOrder> late)
         {
             ReleaseOrders();
             GameInstance s = Save;
@@ -237,7 +275,8 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; partnerships != null && i < partnerships.Count; i++)
             {
                 ImportPartnership p = partnerships[i];
-                if (!Standing(p) || (!every && p.nextDeliveryDay != day) || !Ahead(p, maskAt, day))
+                int on = which == HoldMissed && p != null ? p.nextDeliveryDay : day;   // an order brought late brings the part of the day it was due
+                if (!Standing(p) || !Taken(p.nextDeliveryDay, day, hour, which) || !Ahead(p, maskAt, on))
                 {
                     continue;
                 }
@@ -249,8 +288,8 @@ namespace RealLifeOverhaul.Economy
                     {
                         continue;
                     }
-                    int mask = DeliveryDayRules.MaskFor(maskAt(place, day));
-                    int part = !DeliveryDayRules.On(mask, day) ? 0 : p.isTarget ? product.amount : DeliveryDayRules.Part(product.amount, mask, day);
+                    int mask = DeliveryDayRules.MaskFor(maskAt(place, on));
+                    int part = !DeliveryDayRules.On(mask, on) ? 0 : p.isTarget ? product.amount : DeliveryDayRules.Part(product.amount, mask, on);
                     if (part != product.amount)
                     {
                         HeldProducts.Add(product);
@@ -265,9 +304,19 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; contracts != null && i < contracts.Count; i++)
             {
                 DeliveryContract c = contracts[i];
-                int mask = Enabled(c) && (every || c.nextDeliveryDay == day) ? maskAt(Key(c.businessAddress), day) : 0;
-                bool standing = mask != 0 && Standing(c);
-                for (int k = 0; mask != 0 && k < c.items.Count; k++)
+                if (!Enabled(c) || !Taken(c.nextDeliveryDay, day, hour, which))
+                {
+                    continue;
+                }
+                int on = which == HoldMissed ? c.nextDeliveryDay : day;
+                string place = Key(c.businessAddress);
+                if (maskAt(place, on) == 0)
+                {
+                    continue;   // no days chosen at its place: the game's own
+                }
+                bool standing = Standing(c);
+                int from = standing && which != HoldEvery ? DeliveryDayRules.OwedFrom(LateFor(c, late), c.nextDeliveryDay, on) : on;   // a late order's parts since it was first due
+                for (int k = 0; k < c.items.Count; k++)
                 {
                     DeliveryContractItem item = c.items[k];
                     if (item == null || item.amount <= 0)
@@ -275,8 +324,8 @@ namespace RealLifeOverhaul.Economy
                         continue;
                     }
                     Item kind = limits ? item.ItemCached : null;
-                    int part = DeliveryDayRules.Within(standing ? DeliveryDayRules.Part(item.amount, mask, day) : item.amount, kind != null ? kind.maxWholesaleOrderAmount : 0,
-                        item.amountOrderedThisWeek, monday);
+                    int part = DeliveryDayRules.Within(standing ? DeliveryDayRules.Parts(item.amount, maskAt, place, from, on) : item.amount,
+                        kind != null ? kind.maxWholesaleOrderAmount : 0, item.amountOrderedThisWeek, monday);
                     // Held even where the part is the whole amount (a week of one day, an urgent order): the game's cut after the delivery is undone with it
                     HeldItems.Add(item);
                     HeldItemAmounts.Add(item.amount);
@@ -286,6 +335,10 @@ namespace RealLifeOverhaul.Economy
             }
             return HeldItems.Count + HeldProducts.Count;
         }
+
+        // Whether a hold takes an order by its day: see the three kinds of hold. An order missed is one the hour watch counts so (HourRules.Missed).
+        private static bool Taken(int next, int day, int hour, int which) =>
+            which == HoldEvery || (which == HoldDue ? next == day : next >= 1 && (next < day || (next == day && hour >= DeliveryDayRules.DeliveryHour)));
 
         public static bool HoldingOrders => HeldItems.Count > 0 || HeldProducts.Count > 0;
 

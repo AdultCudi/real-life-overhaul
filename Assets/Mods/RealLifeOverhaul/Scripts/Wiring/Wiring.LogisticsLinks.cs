@@ -40,6 +40,10 @@ namespace RealLifeOverhaul
                 LogisticsBridges.Neighbourhood = (district, points) =>
                     RealLifeOverhaul.Fame.FameDirector.Instance != null ? RealLifeOverhaul.Fame.FameDirector.Instance.Upkept(district, points, 0, 0) : 0;
                 LogisticsBridges.StaffLift = StaffLift;
+                // Delivery days and the features that touch the same orders: a late supplier's delivery, the hour watch's bringing, the managers' weekly amount.
+                BusinessGame.Delayed = Delayed;
+                HourWatch.Bringing = Bringing;
+                CompanyBridges.OrderDays = (reg, day) => LogisticsDirector.Instance != null ? LogisticsDirector.Instance.DeliveriesAt(reg, day) : 1;
                 _made = _search = null;
                 _begun = false;
                 _slices = _waits = 0;
@@ -48,8 +52,37 @@ namespace RealLifeOverhaul
             internal static void Disconnect()
             {
                 LogisticsBridges.Reset();
+                BusinessGame.Delayed = null;
+                HourWatch.Bringing = null;
+                CompanyBridges.OrderDays = null;
                 _made = _search = null;
                 _begun = false;
+            }
+
+            // A delivery put off by a day (the Business feature's late supplier): kept on its late day where the place's orders come on chosen days.
+            private static void Delayed(DeliveryContract contract, int was)
+            {
+                try
+                {
+                    LogisticsDirector.Instance?.OrderDelayed(contract, was);
+                }
+                catch (Exception e)
+                {
+                    Fault("LogisticsLinks.Delayed", e);
+                }
+            }
+
+            // The hour watch brings deliveries the game's hour did not reach: the orders of places with chosen days come as their parts then too.
+            private static void Bringing(bool before)
+            {
+                try
+                {
+                    LogisticsDirector.Instance?.WatchBrings(before);
+                }
+                catch (Exception e)
+                {
+                    Fault("LogisticsLinks.Bringing", e);
+                }
             }
 
             // The staff of a place that gave food to charity each feel a little better (the business pressure's own way of moving a mood).

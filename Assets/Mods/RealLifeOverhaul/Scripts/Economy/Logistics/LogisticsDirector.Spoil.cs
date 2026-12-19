@@ -12,6 +12,7 @@ namespace RealLifeOverhaul.Economy
         private readonly List<int> _spoilChilled = new List<int>(8);      // pieces of each the place's fridges and freezers keep cold
         private readonly List<int> _spoilColdLives = new List<int>(8);    // and the days those keep at the usual pace
         private readonly List<string> _gone = new List<string>(8);
+        private readonly List<string> _staleUse = new List<string>(8);   // the products whose week of use holds no day of the last seven, at a place's turn of the day
         private readonly List<Cohort> _taken = new List<Cohort>(SpoilRules.CohortsMost);
         private int _ownedHour = -1;          // the absolute game hour the list of places was read in
         private int _spoilAt;                 // the next place looked at
@@ -222,6 +223,7 @@ namespace RealLifeOverhaul.Economy
         // The turn of a day at a place: each product's pieces past their life thrown out by the game's own calls.
         private void Turn(BuildingRegistration reg, SpoilPlace p, int today)
         {
+            SpoilPlanRules.Forget(p.Used, today, _staleUse);   // the planner's rate of a product not held for a week is gone with it
             int spoiled = 0, cents = 0;
             foreach (KeyValuePair<string, List<Cohort>> kv in p.Batches)
             {

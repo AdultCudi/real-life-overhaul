@@ -52,6 +52,24 @@ namespace RealLifeOverhaul.Economy
         /// <summary>Units the supply contracts brought a business of a product since a day and hour (Suppliers). Null: none.</summary>
         public static Func<BuildingRegistration, string, int, int, int> SupplyBrought;
 
+        /// <summary>
+        /// Deliveries a week the game's own orders come to a place in on a day, by the days chosen there (Economy/Logistics, delivery days). Null: one, the
+        /// game's Monday.
+        /// </summary>
+        public static Func<BuildingRegistration, int, int> OrderDays;
+
+        internal static int OrderDaysAt(BuildingRegistration reg, int day)
+        {
+            try
+            {
+                return OrderDays != null && reg != null ? Math.Max(1, OrderDays(reg, day)) : 1;
+            }
+            catch (Exception)
+            {
+                return 1;
+            }
+        }
+
         internal static int SupplyComingAt(BuildingRegistration reg, string item, int fromDay, int toDay)
         {
             try

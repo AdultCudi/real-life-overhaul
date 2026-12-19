@@ -12,6 +12,7 @@ namespace RealLifeOverhaul.Economy
         public int Built;         // the day it was fitted out
         public int Serviced;      // the day it was last serviced (its fitting out counts)
         public int BrokenUntil;   // the first day it works again after a failure; 0 or a day not after today when it works
+        public int Failed;        // the day it last failed; 0 when it never did
         public int Told;          // the last day a notice of its breakdown or its cut was given (not a state of the room: stops a second notice that day)
         public int Paid;          // the last day its day was looked at: the failure's roll, and the day before's electricity where the city's power bill does not carry it
         public int Looked = -1;   // not saved: the absolute game hour it was last looked at
@@ -112,12 +113,13 @@ namespace RealLifeOverhaul.Economy
             return -1;
         }
 
-        /// <summary>The next size down, or 0 for taking the room out.</summary>
+        /// <summary>The next size down that still comes to a square metre, or 0 when there is none (only taking the room out is left).</summary>
         public static int PreviousSize(int floorSqm, int size)
         {
             for (int i = Math.Min(Sizes - 1, size) - 1; i >= 1; i--)
             {
-                if (Sqm(floorSqm, i) < Sqm(floorSqm, size))
+                int sqm = Sqm(floorSqm, i);
+                if (sqm > 0 && sqm < Sqm(floorSqm, size))
                 {
                     return i;
                 }
@@ -172,10 +174,10 @@ namespace RealLifeOverhaul.Economy
         public static bool Broken(ColdRoom r, int day) => r != null && r.BrokenUntil > day;
 
         /// <summary>
-        /// Whether the room ran on a day, for that day's electricity: fitted by then, and the day not one of the <see cref="RepairDays"/> a failure took it out
-        /// for (a room serviced back early keeps the day it came back as <see cref="ColdRoom.BrokenUntil"/>, so the days it was out are still known).
+        /// Whether the room ran on a day, for that day's electricity: fitted by then, and the day not one of those from its last failure until it worked again
+        /// (<see cref="ColdRoom.Failed"/> to <see cref="ColdRoom.BrokenUntil"/>, which a service brings forward to the day it is made).
         /// </summary>
-        public static bool Ran(ColdRoom r, int day) => r != null && r.Size > 0 && day >= r.Built && !(r.BrokenUntil > 0 && day < r.BrokenUntil && day >= r.BrokenUntil - RepairDays);
+        public static bool Ran(ColdRoom r, int day) => r != null && r.Size > 0 && day >= r.Built && !(r.Failed > 0 && day >= r.Failed && day < r.BrokenUntil);
 
         /// <summary>
         /// The day's look at a room, once a day: a room whose days out are over is mended by itself, which counts as a service, and a room past its service
@@ -191,6 +193,7 @@ namespace RealLifeOverhaul.Economy
             {
                 return false;
             }
+            r.Failed = today;
             r.BrokenUntil = today + RepairDays;
             return true;
         }

@@ -18,11 +18,15 @@ namespace RealLifeOverhaul.Economy
                 .Owns(Settings.LivingColdRoomsId, Settings.LivingColdFridgesId, Settings.LivingDeliveryDaysId)
                 .Data(ColdStore.Key)
                 .Test("reallife_cold_test")
+                .StandsAside(GoingPublic.OrdersSentence, Settings.LivingDeliveryDaysId)   // a guest's orders are delivered by the host's game
                 .Fact("cs_big", () => Whole(SpoilRules.ColdRoomBig))
                 .Fact("cs_small", () => Whole(SpoilRules.ColdRoomSmall))
                 .Fact("cs_staff", () => Whole(SpoilRules.ColdRoomStaff))
                 .Fact("cs_factor", () => Whole(ColdRoomRules.FridgeFactor))
-                .Fact("cs_shares", () => Shares())
+                .Fact("cs_share_1", () => Whole(ColdRoomRules.FloorShare[1]))
+                .Fact("cs_share_2", () => Whole(ColdRoomRules.FloorShare[2]))
+                .Fact("cs_share_3", () => Whole(ColdRoomRules.FloorShare[3]))
+                .Fact("cs_share_4", () => Whole(ColdRoomRules.FloorShare[4]))
                 .Fact("cs_pieces_sqm", () => Whole(ColdRoomRules.PiecesPerSqm))
                 .Fact("cs_fit_chilled", () => Money(ColdRoomRules.FitChilledCents))
                 .Fact("cs_fit_frozen", () => Money(ColdRoomRules.FitFrozenCents))
@@ -39,17 +43,6 @@ namespace RealLifeOverhaul.Economy
                 .Fact("cs_fail_step", () => Tenths(ColdRoomRules.FailMillePerDay))
                 .Fact("cs_fail_most", () => Whole(ColdRoomRules.FailMilleMost / 10))
                 .Fact("cs_repair_days", () => Whole(ColdRoomRules.RepairDays));
-        }
-
-        // The floor shares of the sizes, "10, 25, 50 and 100".
-        private static string Shares()
-        {
-            var t = new System.Text.StringBuilder(24);
-            for (int i = 1; i < ColdRoomRules.Sizes; i++)
-            {
-                t.Append(i > 1 ? (i == ColdRoomRules.Sizes - 1 ? " and " : ", ") : string.Empty).Append(Whole(ColdRoomRules.FloorShare[i]));
-            }
-            return t.ToString();
         }
 
         private static string Whole(int n) => n.ToString(Inv);

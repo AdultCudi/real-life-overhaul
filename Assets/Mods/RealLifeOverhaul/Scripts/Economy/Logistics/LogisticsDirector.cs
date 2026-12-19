@@ -168,11 +168,15 @@ namespace RealLifeOverhaul.Economy
             {
                 Logger?.Info("Delivery trips: " + (trips ? "on" : "off") + "; food spoilage: " + (spoil ? "on" : "off") + ".");
             }
-            bool daysWere = _daysOn;
+            bool daysWere = _daysOn, coldWas = _coldOn;
             _tripsOn = trips;
             _spoilOn = spoil;
             _coldOn = spoil && ColdWanted;
             _daysOn = days;
+            if (_coldOn && !coldWas)
+            {
+                ColdResume(LogisticsGame.Day);   // the option went on: the days the rooms stood off are not billed
+            }
             if (days && !daysWere)
             {
                 DaysHour(LogisticsGame.Day, Save.Hour, false);   // the option went on: the chosen days go on the orders at once

@@ -76,7 +76,7 @@ namespace RealLifeOverhaul.Economy
                 used.Sort(StringComparer.Ordinal);
                 for (int k = 0; k < used.Count; k++)
                 {
-                    if (!p.Used[used[k]].Empty)
+                    if (Stamped(p.Used[used[k]]))   // a day of no use is knowledge too: the planner's rate of goods that do not move
                     {
                         t.Append("^U|").Append(TripStore.Escape(keys[i])).Append('|').Append(TripStore.Escape(used[k]));
                         Week(t, p.Used[used[k]]);
@@ -182,6 +182,19 @@ namespace RealLifeOverhaul.Economy
         // Giving food away: a product's sales, a place's standing and lift, the player's week. Each week is two rings, the days and the counts.
         private static bool SoldOf(string[] c, SpoilState s) =>
             c.Length == 5 && Week(c, 3, s.Place(TripStore.Unescape(c[1])).SoldRing(TripStore.Unescape(c[2])));
+
+        // Whether any day of a week was looked at.
+        private static bool Stamped(WeekRing w)
+        {
+            for (int i = 0; i < w.Stamp.Length; i++)
+            {
+                if (w.Stamp[i] >= 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
 
         private static bool UsedOf(string[] c, SpoilState s) =>
             c.Length == 5 && Week(c, 3, s.Place(TripStore.Unescape(c[1])).UsedRing(TripStore.Unescape(c[2])));

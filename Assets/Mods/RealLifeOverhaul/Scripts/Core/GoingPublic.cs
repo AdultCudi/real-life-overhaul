@@ -367,6 +367,12 @@ namespace RealLifeOverhaul
             return InSession ? "reallife_gp_aside_spoil_pace".GetLocalization() : null;
         }
 
+        /// <summary>For the delivery days' row: why it does nothing just now (a guest's orders are delivered by the host's game), or null.</summary>
+        public static string OrdersSentence()
+        {
+            return IsGuest ? "reallife_gp_aside_orders".GetLocalization() : null;
+        }
+
         /// <summary>For Permadeath's row: why it does nothing just now (another player's world is never ended), or null.</summary>
         public static string PermadeathSentence()
         {

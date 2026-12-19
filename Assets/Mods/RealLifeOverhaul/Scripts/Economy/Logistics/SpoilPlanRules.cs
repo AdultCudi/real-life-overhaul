@@ -39,10 +39,47 @@ namespace RealLifeOverhaul.Economy
             return days >= RateDaysLeast ? (int)Math.Min(int.MaxValue / 2, sum * 1000 / days) : -1;
         }
 
+        /// <summary>Whether a week of use holds a day of the last seven, today included: a product not looked at for a week has no rate left.</summary>
+        public static bool Known(WeekRing ring, int today)
+        {
+            for (int i = 0; ring != null && i < WeekRing.Days; i++)
+            {
+                if (ring.Stamp[i] >= 0 && ring.Stamp[i] <= today && ring.Stamp[i] > today - WeekRing.Days)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Drops a place's weeks of use that hold no day of the last seven, so a product long gone from a place leaves nothing in memory or in the save.
+        /// <paramref name="scratch"/> is the caller's list, cleared here. Returns the weeks dropped. Once a day for a place.
+        /// </summary>
+        public static int Forget(Dictionary<string, WeekRing> used, int today, List<string> scratch)
+        {
+            scratch.Clear();
+            foreach (KeyValuePair<string, WeekRing> kv in used)
+            {
+                if (!Known(kv.Value, today))
+                {
+                    scratch.Add(kv.Key);
+                }
+            }
+            for (int i = 0; i < scratch.Count; i++)
+            {
+                used.Remove(scratch[i]);
+            }
+            int n = scratch.Count;
+            scratch.Clear();
+            return n;
+        }
+
         /// <summary>
         /// The pieces that spoil before they are used when the place uses <paramref name="useMilli"/> of a piece a day: the batches taken oldest
         /// first, the newest <paramref name="chilled"/> pieces keeping <paramref name="coldLife"/> days and the rest <paramref name="life"/> (0 for never). A piece
-        /// is used in time if the pieces before it are used up by the day it expires. <paramref name="first"/> is the fewest turns to one that is not.
+        /// is used in time if the place comes to it by the day it expires: it uses the pieces before it first, and those thrown out before are not in its way.
+        /// <paramref name="first"/> is the fewest turns to one that is not.
         /// </summary>
         public static int Doomed(List<Cohort> batches, int life, int coldLife, int chilled, int today, long useMilli, out int first)
         {
@@ -52,28 +89,34 @@ namespace RealLifeOverhaul.Economy
                 return 0;
             }
             int total = SpoilRules.Total(batches), warm = Math.Max(0, total - Math.Max(0, chilled)), seen = 0, doomed = 0;
+            long spent = 0;   // the pieces before the part in hand that the place uses (those thrown out are not counted)
             for (int i = 0; i < batches.Count; i++)
             {
                 Cohort c = batches[i];
                 int inWarm = Math.Max(0, Math.Min(c.Count, warm - seen));
-                doomed += Part(c.Day, life, seen, seen + inWarm, today, useMilli, ref first);
-                doomed += Part(c.Day, coldLife, seen + inWarm, seen + c.Count, today, useMilli, ref first);
+                doomed += Part(c.Day, life, inWarm, today, useMilli, ref spent, ref first);
+                doomed += Part(c.Day, coldLife, c.Count - inWarm, today, useMilli, ref spent, ref first);
                 seen += c.Count;
             }
             return doomed;
         }
 
-        // The pieces numbered from..to-1 (counted from the oldest held) of a batch with this life: those past what is used by the day they expire.
-        private static int Part(int day, int life, int from, int to, int today, long useMilli, ref int first)
+        // So many pieces of a batch with one life, next in the place's order of use: those it has not come to by the day they expire.
+        private static int Part(int day, int life, int count, int today, long useMilli, ref long spent, ref int first)
         {
-            if (life <= 0 || to <= from)
+            if (count <= 0)
             {
                 return 0;
             }
+            if (life <= 0)
+            {
+                spent += count;   // they never spoil, and are used before anything newer
+                return 0;
+            }
             int turns = Math.Max(0, day + life - today);
-            long used = useMilli * turns / 1000;
-            long start = Math.Max(from, Math.Min(to, used));
-            int n = (int)Math.Max(0L, to - start);
+            long used = Math.Min(count, Math.Max(0L, useMilli * turns / 1000 - spent));
+            spent += used;
+            int n = (int)(count - used);
             if (n > 0 && (first < 0 || turns < first))
             {
                 first = turns;

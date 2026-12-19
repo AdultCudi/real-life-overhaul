@@ -257,7 +257,7 @@ namespace RealLifeOverhaul.Economy
             b.Headline("reallife_cold_head_days");
             if (!d.DaysOn)
             {
-                b.Line("reallife_cold_days_off".GetLocalization());
+                b.Line((GoingPublic.IsGuest ? "reallife_cold_days_guest" : "reallife_cold_days_off").GetLocalization());
                 return;
             }
             b.Line(DaysWords(d, reg));
