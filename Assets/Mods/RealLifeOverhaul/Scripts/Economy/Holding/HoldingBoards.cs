@@ -45,7 +45,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public string PlaceS = string.Empty, PlaceO = string.Empty;   // the firms: the one that runs the joint company, and the one that joins it
         public int PremiumBp, CashBp;   // the terms of the exchange
         public bool Seat;               // the joining firm's largest venture holder without a seat is given one
-        public int Staff;               // 0 every post kept, 1 the posts both firms have are cut to one
+        public int Staff;               // how the staff are brought together: 0 gently, 1 hard (a cheaper integration, more profit counted on, more mood lost)
         public int Lines;               // 0 every product line kept, 1 two lines in one market become the stronger
         public int Opened, Expires;     // the day the talks began, and the last day they stand
         public int Opinion;             // the day a fairness opinion was bought, 0 none

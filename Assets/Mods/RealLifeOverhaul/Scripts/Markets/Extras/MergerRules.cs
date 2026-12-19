@@ -7,13 +7,13 @@ namespace RealLifeOverhaul.Markets
     /// A rival tycoon's listed holding and a listed company of the city merge the way the player's own companies do (Economy/Holding/BoardRules): the two boards agree terms, a price
     /// over the company's close; its shareholders are given notice and vote; their chance of saying yes comes from the two companies' figures alone (what they are paid against
     /// what their shares are worth, and the profit, the growth and the debt of the two together against their own) and one draw of the vote day's secret. On yes the company's
-    /// holders are paid, the holding takes its turnover and its debt on with what it paid, and it leaves the market; on no the holding rests before it asks anybody again.
+    /// holders are paid, the holding takes its turnover and its debt on with what it paid, and it leaves the market; on no the holding rests before it asks anybody again (and after a merger made, as long).
     /// A proposal is a bid whose bidder is a holding (<see cref="IsMerger"/>), so the save and the tape carry nothing new. Game-free; asked on a tycoon's look, at a close and
     /// when a news line is written, never per frame.
     /// </summary>
     public static class MergerRules
     {
-        private const int DrawPropose = 6, DrawPremium = 7;   // beside RivalMarket's own draws, 1 to 5
+        private const int DrawPropose = 6, DrawPremium = 7, DrawTarget = 8;   // beside RivalMarket's own draws, 1 to 5
 
         /// <summary>True for a bid that is a merger agreed with a rival's listed holding: its holders vote on it by the boards' rules.</summary>
         public static bool IsMerger(MarketState s, Stock target)
@@ -46,13 +46,23 @@ namespace RealLifeOverhaul.Markets
         {
             return s != null && holding != null && k != null && holding.Listed && holding.Def != null && holding.Def.Holding && holding.BidCents <= 0 && k.Listed && k.Own == null
                    && k.Def != null && !k.Def.Holding && k.Id != holding.Id && k.BidCents <= 0 && k.SplitDay <= 0 && !BuilderMarket.OwnRow(k.Id) && k.MarketValue > 0.0
-                   && k.MarketValue * 10000.0 <= holding.MarketValue * ExtrasCatalogue.MergerMostBp;
+                   && k.MarketValue * 10000.0 <= holding.MarketValue * ExtrasCatalogue.MergerMostBp && Carries(holding, k);
+        }
+
+        /// <summary>
+        /// True when the two together can carry the debt a merger at the dearest offer leaves them with: their profit covers the interest on all of it as often as in a company the
+        /// market sees no strain in (MarketValuation.DistressAt). What is paid is debt of the holding's own, so no holding buys itself into trouble.
+        /// </summary>
+        public static bool Carries(Stock holding, Stock k)
+        {
+            double rev = holding.Rev + k.Rev, paid = k.MarketValue * (10000 + ExtrasCatalogue.MergerPremiumMostBp) / 10000.0;
+            return rev > 0.0 && MarketValuation.DistressAt((holding.Rev * holding.Margin + k.Rev * k.Margin) / rev, (holding.Debt + k.Debt + paid) * holding.DebtRate / rev) <= 0.0;
         }
 
         /// <summary>True while a merger of a holding's own waits for its vote.</summary>
         public static bool Pending(MarketState s, int holdingId)
         {
-            for (int i = 0; i < s.Stocks.Count; i++)
+            for (int i = 0; s != null && i < s.Stocks.Count; i++)
             {
                 Stock k = s.Stocks[i];
                 if (k.BidderId == holdingId && k.Own == null && k.Listed && k.BidCents > 0)
@@ -63,32 +73,27 @@ namespace RealLifeOverhaul.Markets
             return false;
         }
 
-        /// <summary>True while a holding has no merger of its own waiting for a vote, and none made or refused within its rest.</summary>
+        /// <summary>
+        /// The day a holding's last merger was voted on, 0 for none. Kept on the holding itself as the end day of a bid for it: a holding is never bid for, and nothing reads
+        /// that day of a company with no bid, so the save has no new field and the day holds whatever becomes of the company it asked.
+        /// </summary>
+        public static int VotedDay(Stock holding) => holding != null && holding.BidCents <= 0 ? holding.BidEndDay : 0;
+
+        /// <summary>True while a holding has no merger of its own waiting for a vote (one at a time), and none voted on, made or refused, within its rest.</summary>
         public static bool Rested(MarketState s, int holdingId, int day)
         {
-            for (int i = 0; i < s.Stocks.Count; i++)
+            Stock holding = s != null ? s.Stock(holdingId) : null;
+            if (holding == null || Pending(s, holdingId))
             {
-                Stock k = s.Stocks[i];
-                if (k.BidderId != holdingId || k.Own != null || k.Id == holdingId)
-                {
-                    continue;
-                }
-                if (k.Listed && k.BidCents > 0)
-                {
-                    return false;   // one at a time
-                }
-                int last = k.Listed ? k.BidEndDay : k.Reason == GoneReason.TakenOver ? k.GoneDay : 0;   // a vote lost leaves its day on the company; a merger made, the day it left
-                if (last > 0 && day - last < ExtrasCatalogue.MergerRestDays)
-                {
-                    return false;
-                }
+                return false;
             }
-            return true;
+            int last = VotedDay(holding);
+            return last <= 0 || day - last >= ExtrasCatalogue.MergerRestDays;
         }
 
         /// <summary>
-        /// The company a tycoon's holding proposes a merger to today, 0 for none: on a look in so many, the company they have held a block of longest, if they have held it long
-        /// enough to know it and the holding is rested.
+        /// The company a tycoon's holding proposes a merger to today, 0 for none: on a look in so many while the holding is rested, the company they have held a block of longest,
+        /// if they have held it long enough to know it; with no such block, one drawn from the others it may merge with that have traded as long.
         /// </summary>
         public static int Proposes(MarketState s, int tycoon, int day, RivalBook b, Stock holding)
         {
@@ -107,8 +112,24 @@ namespace RealLifeOverhaul.Markets
                     since = b.Stakes[i].Day;
                 }
             }
+            int count = 0;
+            for (int i = 0; best == 0 && i < s.Stocks.Count; i++)
+            {
+                count += Known(s, holding, s.Stocks[i], day) ? 1 : 0;
+            }
+            int pick = count > 0 ? (int)Math.Min(count - 1, Math.Floor(MarketRandom.Unit(s.Id, MarketRandom.Extras, tycoon * 16 + DrawTarget, day) * count)) : -1;
+            for (int i = 0; pick >= 0 && i < s.Stocks.Count; i++)
+            {
+                if (Known(s, holding, s.Stocks[i], day) && pick-- == 0)
+                {
+                    return s.Stocks[i].Id;
+                }
+            }
             return best;
         }
+
+        // A company a holding may merge with that has traded long enough for a tycoon to know it.
+        private static bool Known(MarketState s, Stock holding, Stock k, int day) => day - k.ListedDay >= ExtrasCatalogue.MergerHeldDays && CanJoin(s, holding, k);
 
         /// <summary>What the holding offers over the company's close, basis points: a step of the range, drawn from the market's id, the tycoon and the day.</summary>
         public static int PremiumBp(MarketState s, int tycoon, int day)
@@ -144,12 +165,15 @@ namespace RealLifeOverhaul.Markets
 
         /// <summary>
         /// The share of its worth the holding gives up by paying <paramref name="paid"/> for a company worth <paramref name="worth"/>: what it pays over the worth, of its own
-        /// worth. Never over half, which a company a holding may merge with cannot come near.
+        /// worth. Under nothing for a company bought under its worth: the holding gains what that company's holders gave up, so nothing is lost between the two. Never over three
+        /// quarters either way, a guard that no company a holding may merge with comes near.
         /// </summary>
         public static double Ease(double holdingWorth, double worth, double paid)
         {
-            return Math.Min(0.5, Math.Max(0.0, paid - worth) / Math.Max(1.0, holdingWorth));
+            return Math.Max(-EaseMost, Math.Min(EaseMost, (paid - worth) / Math.Max(1.0, holdingWorth)));
         }
+
+        public const double EaseMost = 0.75;
 
         /// <summary>True for a line of news about a merger with a rival's listed holding: the line names the holding, which a takeover's line never is.</summary>
         public static bool IsLine(MarketState s, int stockId, int holdingId)
@@ -181,6 +205,44 @@ namespace RealLifeOverhaul.Markets
             BoardVerdict v = BoardRules.Verdict(p, g, false, BoardRules.EmphasisNone, paid >= before, true);
             against = v.Unmet ? v.Against : -1;
             return v.Chance;
+        }
+    }
+
+    /// <summary>The market's lines about a merger with a rival's listed holding, as their sentence's key and names (MarketText.NewsKey asks here first). Game-free; when a line is written.</summary>
+    public static class MergerNews
+    {
+        // Why the holders voted it down: nothing named, then what weighed most against it (a BoardWant: what they were paid, the profit, the growth and the debt of the two
+        // together; the last two wants are an owner's with a say or a preference, which a public holder has not).
+        private static readonly string[] Refused =
+        {
+            "reallife_mkt_news_merger_refused", "reallife_mkt_news_merger_refused_value", "reallife_mkt_news_merger_refused_profit", "reallife_mkt_news_merger_refused_growth",
+            "reallife_mkt_news_merger_refused_debt", "reallife_mkt_news_merger_refused", "reallife_mkt_news_merger_refused"
+        };
+
+        /// <summary>The key and the names of a merger's line, or an empty key for any other news: a takeover's line never names a holding. The price's word comes from the caller.</summary>
+        public static string Key(in MarketNews n, MarketState s, Func<int, string> price, out string[] data)
+        {
+            data = null;
+            bool bid = n.Kind == MarketNewsKind.Bid, done = n.Kind == MarketNewsKind.BidDone;
+            if ((!bid && !done && n.Kind != MarketNewsKind.BidFailed) || !MergerRules.IsLine(s, n.Stock, n.C))
+            {
+                return string.Empty;
+            }
+            Stock k = s.Stock(n.Stock), holding = s.Stock(n.C);
+            if (done)
+            {
+                data = new[] { "name", k.Name, "price", price(n.A), "bidder", holding.Name };
+                return "reallife_mkt_news_merged";
+            }
+            if (!bid)
+            {
+                data = new[] { "name", k.Name, "bidder", holding.Name, "chance", (n.B / 10).ToString(), "days", ExtrasCatalogue.MergerRestDays.ToString() };
+                return Refused[Math.Max(0, Math.Min(Refused.Length - 1, n.A))];
+            }
+            bool open = k.BidCents > 0 && k.BidderId == n.C && k.BidEndDay == n.B;   // the vote has not been held yet: the chance is the holders' as the figures stand now
+            int chance = open ? MergerRules.Chance(s, k, holding, out int _) : 0;
+            data = new[] { "name", k.Name, "price", price(n.A), "day", n.B.ToString(), "bidder", holding.Name, "chance", (chance / 10).ToString() };
+            return open ? "reallife_mkt_news_merger" : "reallife_mkt_news_merger_was";
         }
     }
 }

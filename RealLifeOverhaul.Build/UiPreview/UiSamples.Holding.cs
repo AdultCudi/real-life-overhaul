@@ -4,12 +4,13 @@ using RealLifeOverhaul.Economy.Holding;
 using RealLifeOverhaul.Ui;
 
 // The Group app's samples: the requirements of a player not ready and one who is, the paper in the tray, a signed group with a covered pool, a strained one, one that lost its seat, the
-// companies with one picked, the deals with a feature's offers and the log. Names here are placeholders and never ship.
+// companies with one picked, the deals with a feature's offers, the log, and the boards' talks from the pairs that can talk to the shareholders' vote. Names here are placeholders and never ship.
 internal static partial class UiSamples
 {
     public static readonly string[] HoldingStates =
     {
-        "requirements", "ready", "drafted", "group", "group_strained", "unseated", "companies", "companies_pick", "companies_resting", "companies_merge", "companies_merged", "deals_empty", "deals_offers", "deals_merge", "deals_buy", "deals_buy_apart", "deals_buy_merged", "deals_startup", "deals_startup_firm", "deals_held", "synergies", "synergies_off", "log", "session", "off"
+        "requirements", "ready", "drafted", "group", "group_strained", "unseated", "companies", "companies_pick", "companies_resting", "companies_merge", "companies_merged", "deals_empty", "deals_offers", "deals_merge", "deals_buy", "deals_buy_apart", "deals_buy_merged", "deals_startup", "deals_startup_firm", "deals_held", "synergies", "synergies_off", "log", "session", "off",
+        "boards_none", "boards_pairs", "boards_talks", "boards_lost", "boards_notice", "boards_house", "boards_vote", "log_talks"
     };
 
     /// <summary>A recording stand-in for the director: each press says which action it was.</summary>
@@ -223,7 +224,120 @@ internal static partial class UiSamples
                 f.LogList.Add(new HoldingLogFacts { Day = 140 - i * 6, Kind = kinds[i], Name = who[i], A = 20000 - i * 3000, B = 0 });
             }
         }
+        if (state == "log_talks")
+        {
+            // what the boards' talks leave in the log: opened, merged, refused by a venture firm over its say, refused by shareholders nothing weighed against, and the three ways they end
+            f.LogList.Add(new HoldingLogFacts { Day = 139, Kind = LogKind.TalksMerged, Name = "Lantern Studio + Quill Books", A = 83000, B = 612 });
+            f.LogList.Add(new HoldingLogFacts { Day = 120, Kind = LogKind.TalksOpened, Name = "Lantern Studio and Quill Books", A = 2140000, B = 0 });
+            f.LogList.Add(new HoldingLogFacts { Day = 96, Kind = LogKind.TalksRefused, Name = "Lantern Studio and Ridge Print Shop", A = BoardRules.Key(BoardRules.KindVc, 3), B = (int)BoardWant.Control });
+            f.LogList.Add(new HoldingLogFacts { Day = 71, Kind = LogKind.TalksRefused, Name = "Lantern Studio and Ridge Print Shop", A = BoardRules.Key(BoardRules.KindPublic, 0), B = -1 });
+            f.LogList.Add(new HoldingLogFacts { Day = 52, Kind = LogKind.TalksEnded, Name = "Lantern Studio and Corner Cafe", A = 0, B = 0 });
+            f.LogList.Add(new HoldingLogFacts { Day = 44, Kind = LogKind.TalksEnded, Name = "Lantern Studio and Corner Cafe", A = 1, B = 0 });
+            f.LogList.Add(new HoldingLogFacts { Day = 31, Kind = LogKind.TalksEnded, Name = "Lantern Studio and Corner Cafe", A = 2, B = 0 });
+        }
+        if (state.StartsWith("boards", StringComparison.Ordinal))
+        {
+            HoldingBoardsOf(f, state);
+        }
         return f;
+    }
+
+    private static BoardGroup HoldingBody(int kind, int who, string name, int sides, int pull, int share, int after, long before, long worth, long cash = 0, long pref = 0, int seats = 0, int seatsAfter = 0)
+    {
+        return new BoardGroup
+        {
+            Kind = kind, Who = who, Name = name, Sides = sides, Pull = pull, Seats = seats, SeatsAfter = seatsAfter, Temper = 600, ValueBefore = before, ValueAfter = worth, CashIn = cash,
+            PrefBefore = pref, PrefAfter = pref, ShareBeforeMille = share, ShareAfterMille = after
+        };
+    }
+
+    // The Boards tab's facts, as the director fills them: no pair; pairs to pick from; talks with every term and every kind of owner; talks that would cost the player control,
+    // with an opinion that does not back the premium; the shareholders' notice running; the notice run, with the meeting at the Exchange House or on the page.
+    private static void HoldingBoardsOf(HoldingFacts f, string state)
+    {
+        BoardFacts b = f.Boards;
+        f.WantBoards = true;
+        b.Run = true;
+        b.Desks = true;
+        b.Options = 1;
+        b.Day = f.Day;
+        if (state == "boards_none")
+        {
+            return;
+        }
+        if (state == "boards_pairs")
+        {
+            b.Pairs.Add(new BoardPairFacts { A = 4, B = 5, NameA = "Lantern Studio", NameB = "Quill Books", Why = BoardWhy.Ok });
+            b.Pairs.Add(new BoardPairFacts { A = 4, B = 3, NameA = "Lantern Studio", NameB = "Ridge Print Shop", Why = BoardWhy.Rest, Rest = 17 });
+            b.Pairs.Add(new BoardPairFacts { A = 4, B = 1, NameA = "Lantern Studio", NameB = "Corner Cafe", Why = BoardWhy.NoFirm });
+            return;
+        }
+        bool notice = state == "boards_notice" || state == "boards_house" || state == "boards_vote", lost = state == "boards_lost";
+        int day = f.Day;
+        var t = new BoardTalks
+        {
+            Id = 3, A = 4, B = 5, PlaceS = "Main%20Street~4", PlaceO = "Main%20Street~5", PremiumBp = lost ? 2000 : 500, CashBp = lost ? 0 : 2000, Seat = !lost, Staff = 1, Lines = 1,
+            Opened = 120, Expires = 165, Opinion = lost ? 130 : 0, Sittings = notice ? 2 : 1, Next = notice ? 0 : lost ? 143 : day, State = notice ? TalksState.Notice : TalksState.Open,
+            VoteDay = state == "boards_notice" ? day + 9 : day - 2, Last = notice ? SittingResult.Agreed : SittingResult.Adjourned, LastKind = BoardRules.KindVc, LastWho = 3,
+            LastWant = lost ? -1 : (int)BoardWant.Control, LastDay = 134
+        };
+        var p = new BoardPlan
+        {
+            Why = BoardWhy.Ok,
+            S = new BoardSide { Place = t.PlaceS, Name = "Lantern Software", Value = 1260000, ProfitDay = 2100, Debt = 90000, GrowthBp = 900, Listed = notice, Staff = 14, Capped = true },
+            O = new BoardSide { Place = t.PlaceO, Name = "Quill Systems", Value = 880000, ProfitDay = 1100, Debt = 150000, GrowthBp = 1800, Staff = 9, Capped = true },
+            Cash = lost ? 0 : 61600, RatioMille = lost ? 1340 : 1173, PlayerBeforeS = 620, PlayerBeforeO = lost ? 300 : 550, PlayerAfter = lost ? 470 : 612, ControlLost = lost, CoverS = 3100,
+            CoverO = 2200, CoverJoint = 2800, PublicS = notice, Fee = 21400, Integration = 7490, OpinionFee = 10700, Overlap = true
+        };
+        p.Groups.Add(HoldingBody(BoardRules.KindPlayer, 0, string.Empty, 3, 1, 620, p.PlayerAfter, 1265200, p.PlayerAfter * 2140L));
+        p.Groups.Add(HoldingBody(BoardRules.KindVc, 3, "Larchmont Ventures", 2, 2, 250, lost ? 124 : 96, 220000, lost ? 265000 : 205000, lost ? 0 : 55000, 150000, 0, lost ? 0 : 1));
+        p.Groups.Add(HoldingBody(BoardRules.KindVc, 8, "Friends and family", 1, 1, 80, 46, 100800, 98000));
+        p.Groups.Add(HoldingBody(BoardRules.KindFounders, 0, string.Empty, 1, 1, 220, 126, 277200, 269600));
+        p.Groups.Add(HoldingBody(BoardRules.KindPool, 0, string.Empty, 3, 2, 80, 72, 151000, 154100));
+        if (notice)
+        {
+            p.Groups.Add(HoldingBody(BoardRules.KindPublic, 0, string.Empty, 1, 1, 180, 103, 226800, 220400));
+        }
+        f.TalksStand = true;
+        b.Stand = true;
+        b.Talks = t;
+        b.NameA = "Lantern Studio";
+        b.NameB = "Quill Books";
+        b.Plan = p;
+        b.Why = BoardWhy.Ok;
+        b.SittingsLeft = Math.Max(0, HoldingCatalogue.TalksSittingsMost - t.Sittings);
+        b.NextIn = Math.Max(0, t.Next - day);
+        b.ExpiresIn = Math.Max(0, t.Expires - day);
+        b.VoteIn = notice ? Math.Max(0, t.VoteDay - day) : 0;
+        b.Backed = BoardRules.Backed(t.Opinion, t.PremiumBp, day);
+        b.Advised = t.Opinion > 0 && day <= t.Opinion + HoldingCatalogue.OpinionDays;
+        b.AtHouse = state != "boards_vote";
+        b.HouseWords = "1 Exchange Place";
+        b.RunName = p.S.Name;
+        b.JoinName = p.O.Name;
+        b.Fee = p.Fee;
+        b.Cash = p.Cash;
+        b.OpinionFee = p.OpinionFee;
+        b.Integration = p.Integration;
+        b.Daily = HoldingRules.IntegrationDaily(p.Integration);
+        b.PublicToo = p.PublicS;
+        b.CanSwap = !p.PublicS && t.State == TalksState.Open;
+        var verdicts = new List<BoardVerdict>();
+        BoardRules.Verdicts(p, t, BoardRules.EmphasisNone, day, verdicts);
+        b.Overall = BoardRules.Overall(verdicts, false);
+        b.ChanceVote = 1000;
+        for (int i = 0; i < verdicts.Count; i++)
+        {
+            BoardVerdict v = verdicts[i];
+            BoardGroup g = p.Groups[i];
+            b.ChanceVote = v.Votes ? v.Chance : b.ChanceVote;
+            b.Owners.Add(new BoardOwnerFacts
+            {
+                Name = g.Name, Kind = v.Kind, Who = v.Who, Pull = g.Pull, Chance = v.Chance, Lean = v.Lean, Want = v.Want, Against = v.Against, ScoreWant = v.ScoreWant, ScoreAgainst = v.ScoreAgainst,
+                Required = v.Required, Votes = v.Votes, ValueBefore = g.ValueBefore, ValueAfter = g.ValueAfter, CashIn = g.CashIn, ShareBeforeMille = g.ShareBeforeMille,
+                ShareAfterMille = g.ShareAfterMille, Seats = g.Seats, SeatsAfter = g.SeatsAfter
+            });
+        }
     }
 
     public static VentModel Holding(UiWords t, string state, VentView view = null, IHoldingActions act = null)
@@ -277,7 +391,17 @@ internal static partial class UiSamples
                 }
                 break;
             case "log":
+            case "log_talks":
                 view.Tab = HoldingPages.TabLog;
+                break;
+            case "boards_none":
+            case "boards_pairs":
+            case "boards_talks":
+            case "boards_lost":
+            case "boards_notice":
+            case "boards_house":
+            case "boards_vote":
+                view.Tab = HoldingPages.TabBoards;
                 break;
         }
         var m = new VentModel();

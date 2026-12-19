@@ -268,7 +268,7 @@ namespace RealLifeOverhaul.Economy.Holding
 
         /// <summary>
         /// Changes a term of the talks: 0 the exchange's premium a step up (round to the least after the most), 1 the cash part a step up (round to none), 2 the seat for the joining
-        /// firm's largest venture holder, 3 who runs the joint company, 4 the posts both firms have, 5 two product lines in one market. Says why in a notice when it cannot.
+        /// firm's largest venture holder, 3 who runs the joint company, 4 a hard or a gentle integration of the staff, 5 two product lines in one market. Says why in a notice when it cannot.
         /// </summary>
         public bool ChangeTerm(int term)
         {

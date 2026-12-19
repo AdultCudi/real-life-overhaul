@@ -319,7 +319,7 @@ namespace RealLifeOverhaul.Economy.Holding
             return Math.Max(PriceRules.At(HoldingCatalogue.OpinionFeeLeast, level), share);
         }
 
-        /// <summary>The integration's total for a merger on these terms: the group's own share of the two worths, less what cutting the shared posts saves.</summary>
+        /// <summary>The integration's total for a merger on these terms: the group's own share of the two worths, less what a hard integration of the staff saves.</summary>
         public static long Integration(long valueS, long valueO, bool trim)
         {
             long total = HoldingRules.IntegrationTotal(valueS, valueO);

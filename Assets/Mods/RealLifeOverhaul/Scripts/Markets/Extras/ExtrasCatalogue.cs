@@ -60,10 +60,10 @@ namespace RealLifeOverhaul.Markets
         public const int RivalArmWorthBp = 800;          // of their worth, what the arm is worth when it lists
         public const int RivalSellChance = 200;          // per mille a look: a tycoon sells a block they hold
 
-        // A rival's listed holding merges with a listed company it holds a block of (Extras/MergerRules), by the rules of the player's own boards (Economy/Holding/BoardRules).
-        public const int MergerChance = 150;             // per mille a look: a tycoon whose holding is listed and rested proposes a merger to a company they hold a block of
-        public const int MergerHeldDays = 60;            // days they have held the block before they propose
-        public const int MergerMostBp = 1500;            // the company is worth at most this share of the holding
+        // A rival's listed holding merges with a listed company of the city (Extras/MergerRules), by the rules of the player's own boards (Economy/Holding/BoardRules).
+        public const int MergerChance = 150;             // per mille a look: a tycoon whose holding is listed and rested proposes a merger
+        public const int MergerHeldDays = 60;            // days they have held a block of the company, or with none it has traded, before they propose
+        public const int MergerMostBp = 5000;            // the company is worth at most this share of the holding (MergerRules.Carries holds the debt it leaves)
         public const int MergerPremiumLeastBp = 500, MergerPremiumMostBp = 3000, MergerPremiumStepBp = 500;   // what the holders are offered over the close
         public const int MergerNoticeDays = 10;          // market days of notice before the holders vote
         public const int MergerRestDays = 60;            // days a holding rests after a merger made or refused

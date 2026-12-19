@@ -386,8 +386,8 @@ namespace RealLifeOverhaul.Markets
             Logger?.Info("Stock market: " + name + " looked at the market on day " + day + ": " + units + " unit(s) of the fund bought (" + book.Units + " held)" + dealt + arm + merger + ".");
         }
 
-        // A tycoon's listed holding proposes a merger to a company they have held a block of for long enough (Extras/MergerRules), while the boards' talks are on: the
-        // company's holders vote when the notice ends, and the market's news says so. now: the Options' test, which waits for no draw and no time held. What was done, for the log.
+        // A tycoon's listed holding proposes a merger to a listed company of the city (Extras/MergerRules.Proposes), while the boards' talks are on: the company's holders vote
+        // when the notice ends, and the market's news says so. now: the Options' test, which waits for no draw and no time. What was done, for the log.
         private string RivalProposes(MarketState s, int tycoon, int day, RivalBook book, int holderStock, bool now)
         {
             Func<bool> on = ExtrasBridges.MergersOn;

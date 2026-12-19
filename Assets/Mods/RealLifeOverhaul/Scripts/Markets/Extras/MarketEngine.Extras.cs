@@ -301,9 +301,9 @@ namespace RealLifeOverhaul.Markets
         {
             Finish();
             Stock s = State.Stock(stockId), x = State.Stock(holdingId);
-            if (State.Following || !MergerRules.CanJoin(State, x, s))
+            if (State.Following || !MergerRules.CanJoin(State, x, s) || MergerRules.Pending(State, holdingId))
             {
-                return false;
+                return false;   // (one merger of a holding's waits for its vote at a time)
             }
             int day = State.Day;
             s.BidCents = Math.Max(1, (int)Math.Round(s.Mid * (10000 + Math.Max(0, premiumBp)) / 10000.0 * 100.0));
@@ -318,7 +318,7 @@ namespace RealLifeOverhaul.Markets
 
         // The holders' vote on a merger with a rival's holding, on the day its notice ends: their chance comes from the two companies' figures as they stand that day, and the
         // roll from the day's secret, so every machine that plays the day gets the same answer. Yes: the holding takes the company's business on and the company leaves, its
-        // holders paid. No: the offer falls, and its day stays on the company so the holding rests (MergerRules.Rested). True when the company has left.
+        // holders paid. No: the offer falls. Either way the day is kept on the holding, which rests from it (MergerRules.Rested). True when the company has left.
         private bool MergerVote(Stock s, int day)
         {
             Stock x = State.Stock(s.BidderId);
@@ -332,10 +332,12 @@ namespace RealLifeOverhaul.Markets
                 return false;
             }
             int chance = MergerRules.Chance(State, s, x, out int against);
+            x.BidEndDay = day;   // the day of its last vote, yes or no: the holding rests from it (MergerRules.VotedDay)
             if (MarketRandom.Unit(_secret, MarketRandom.Takeover, s.Id, 2) * 1000.0 >= chance)
             {
-                s.BidCents = 0;
-                s.BidEndDay = day;   // with its bidder: the day the holders said no
+                s.BidCents = 0;   // the offer falls as any bid does; its bidder stays on the company, as a fallen bid's does
+                s.BidEndDay = 0;
+                s.BidDay = 0;
                 Say(new MarketNews { Day = day, Kind = MarketNewsKind.BidFailed, Stock = s.Id, A = against + 1, B = chance, C = s.BidderId });
                 return false;
             }
@@ -365,8 +367,8 @@ namespace RealLifeOverhaul.Markets
         }
 
         // The holding takes the company on: its turnover (the margin and the growth of the two weighed by turnover) and its debt, and what its holders are paid as debt of
-        // the holding's own. Nothing is made of it: the holding's worth is what it closed at less what was paid over the company's worth, so the two companies' holders
-        // have between them what they had (the same settling as every close's, MarketEngine.Settle).
+        // the holding's own. Nothing is made or lost by it: the holding's worth is what it closed at less what was paid over the company's worth, or with what it paid under it,
+        // so the two companies' holders have between them what they had (the same settling as every close's, MarketEngine.Settle).
         private void Absorb(Stock x, Stock y, double paid, int day)
         {
             double ease = MergerRules.Ease(x.MarketValue, MergerRules.Worth(State, y), paid);

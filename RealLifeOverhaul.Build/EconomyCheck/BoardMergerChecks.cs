@@ -20,6 +20,8 @@ internal static partial class Program
         BoardTermsChecks();
         BoardSaveChecks();
         BoardSourceChecks();
+        BoardPageAll();
+        BoardMarketChecks();
     }
 
     private static Holder BoardLine(HolderKind kind, long shares, long invested = 0, int who = 0, int round = 0, bool board = false, Terms t = null, bool preference = true)
@@ -79,8 +81,8 @@ internal static partial class Program
         MergeGroup player = f.Groups.First(g => g.Kind == (int)HolderKind.Player);
         MergeGroup angel = f.Groups.First(g => g.Kind == (int)HolderKind.Angel);
         Check(angel.ValueBefore == 10000000 && angel.ValueAfter == 10000000, "board merger: a holder swapped at the fair exchange is worth what it was (" + angel.ValueBefore + " to " + angel.ValueAfter + ")");
-        Check(player.ValueBefore == 6000000 + 10000000 && player.ValueAfter == 16666666 + 0 || Math.Abs(player.ValueAfter - 16000000) <= 2 * 4, "board merger: the player's lines are worth what they were together (" + player.ValueBefore + " to "
-            + player.ValueAfter + ")");
+        Check(player.ValueBefore == 6000000 + 10000000 && Math.Abs(player.ValueAfter - player.ValueBefore) <= 2 * 4, "board merger: the player's lines are worth what they were together ("
+            + player.ValueBefore + " to " + player.ValueAfter + ")");
 
         // a premium moves value from the survivor's owners to the other firm's, and the total stays
         MergeFigures dear = CapMerge.Plan(s, o, 10000000, 20000000, new MergeTerms { PremiumBp = 1000 });
@@ -293,7 +295,7 @@ internal static partial class Program
         BoardPlan debt = BoardPlanOf(1000000, 1000000, 1000, 1000, 0, 0, 700, BoardVc(500000, 560000));
         debt.O.Debt = 900000;
         Check(BoardRules.Scores(debt, debt.Groups[0], false)[(int)BoardWant.Debt] < 0, "board weighing: taking on a heavily indebted firm is held against it");
-        Check(BoardRules.Scores(plan, plan.Groups[0], true)[(int)BoardWant.Profit] > BoardRules.Scores(plan, plan.Groups[0], false)[(int)BoardWant.Profit], "board weighing: cutting the shared posts raises the profit the owners expect");
+        Check(BoardRules.Scores(plan, plan.Groups[0], true)[(int)BoardWant.Profit] > BoardRules.Scores(plan, plan.Groups[0], false)[(int)BoardWant.Profit], "board weighing: a hard integration raises the profit the owners expect");
         bool bounded = true;
         var rr = new Random(11);
         for (int i = 0; i < 4000; i++)
@@ -339,14 +341,15 @@ internal static partial class Program
         }
         double expect = overall / 1000.0, seen = yes / (double)trials;
         Check(Math.Abs(seen - expect) < 0.04, "board sitting: over " + trials + " talks the boards agree as often as the chance says (" + seen.ToString("0.000") + " against " + expect.ToString("0.000") + ")");
-        // the one that holds it up is named with its worst want
+        // the one that holds it up is named, with the want that weighs against the terms with it or none (BoardPageChecks.cs has both cases apart)
         bool named = true;
         for (int id = 1; id <= 200; id++)
         {
             SittingOutcome o = BoardRules.Sit(v, 9, id, 2, out _);
-            named &= o.Agreed || (o.Kind == BoardRules.KindVc && (o.Who == 2 || o.Who == 5) && o.Want >= 0 && o.Want < (int)BoardWant.Count);
+            BoardVerdict by = o.Who == 2 ? v[0] : v[1];
+            named &= o.Agreed || (o.Kind == BoardRules.KindVc && (o.Who == 2 || o.Who == 5) && o.Want == (by.Unmet ? by.Against : -1) && o.Want < (int)BoardWant.Count);
         }
-        Check(named, "board sitting: a refusal names who held it up and what weighed most with them");
+        Check(named, "board sitting: a refusal names who held it up, and what weighs against the terms with them when something does");
         bool vote = true;
         int passed = 0;
         for (int id = 1; id <= trials; id++)
@@ -387,7 +390,7 @@ internal static partial class Program
         Check(BoardRules.Backed(100, 0, 120) && BoardRules.Backed(100, 500, 130) && !BoardRules.Backed(100, 600, 120) && !BoardRules.Backed(100, 0, 131) && !BoardRules.Backed(0, 0, 10),
             "board terms: an opinion backs a premium inside the band for thirty days, and not one outside it, or an opinion never bought");
         long full = BoardRules.Integration(1000000, 1000000, false), trim = BoardRules.Integration(1000000, 1000000, true);
-        Check(full == HoldingRules.IntegrationTotal(1000000, 1000000) && trim == full * HoldingCatalogue.TrimIntegrationBp / 10000 && trim < full, "board terms: cutting the shared posts makes the integration cheaper");
+        Check(full == HoldingRules.IntegrationTotal(1000000, 1000000) && trim == full * HoldingCatalogue.TrimIntegrationBp / 10000 && trim < full, "board terms: a hard integration makes the integration cheaper");
 
         // who may talk
         HoldingFile f = HoldingMerged(0, 1, 2);
