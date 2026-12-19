@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using RealLifeOverhaul.Economy;
 using RealLifeOverhaul.GameUi;
 using RealLifeOverhaul.Interiors;
 using RealLifeOverhaul.Loyalty;
@@ -29,6 +30,11 @@ namespace RealLifeOverhaul.Ui
             if (_shown == BizManRules.Loyalty)
             {
                 LoyaltyLines(b);
+                return;
+            }
+            if (_shown == BizManRules.Cold)
+            {
+                ColdLines(b);
                 return;
             }
             InteriorTab.Lines(b.buildingRegistration, _scores, _page);
@@ -62,6 +68,21 @@ namespace RealLifeOverhaul.Ui
             _m.Actions = _page.Actions.ToArray();
         }
 
+        // The mod's own Cold store tab, written as the Loyalty tab is: the planner into the left column, the cold room and the delivery days into the right. One page.
+        private void ColdLines(BizManBusiness b)
+        {
+            ColdPage.Lines(b.buildingRegistration, _scores, _page);
+            _m.Pages = new[] { UiText.T("reallife_cold_head_room") };
+            Untitle(_scores.Lines, _m.Head != null ? _m.Head.Name : null);
+            _m.Lines = _scores.Lines.ToArray();
+            _m.SecondLines = _page.Lines.ToArray();
+            _m.PageShown = 0;
+            _m.PagesOpen = false;
+            _m.Actions = _page.Actions.ToArray();
+        }
+
+        private long ColdSignature() => (LogisticsDirector.Instance != null ? LogisticsDirector.Instance.Changes * 31L + LogisticsDirector.Instance.ColdChanges : 0) * 7919L + _interiorTick;
+
         // A press on the tab, a day's turn or a choice confirmed in the game's question box moves what the tab says.
         private long LoyaltySignature() => (LoyaltyDirector.Instance != null ? LoyaltyDirector.Instance.Revision : 0) * 7919L + _interiorTick;
 
@@ -76,7 +97,7 @@ namespace RealLifeOverhaul.Ui
         // A page of the right column chosen, as the game's own selector chooses it.
         private bool InteriorPage(int page)
         {
-            if (_shown == BizManRules.Loyalty)
+            if (_shown == BizManRules.Loyalty || _shown == BizManRules.Cold)
             {
                 return false;   // one page: nothing to choose
             }

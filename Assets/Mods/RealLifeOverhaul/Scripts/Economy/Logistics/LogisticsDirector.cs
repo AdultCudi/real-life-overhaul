@@ -74,6 +74,7 @@ namespace RealLifeOverhaul.Economy
         {
             Instance = this;
             TripsPage.Begin();
+            ColdTab.Begin();
             _second = EachSecond;
             _onSave = OnSave;
             _onHour = OnHour;
@@ -102,6 +103,7 @@ namespace RealLifeOverhaul.Economy
                 _running = false;
             }
             TripsPage.End();
+            ColdTab.Remove();
             Instance = null;
         }
 
@@ -134,14 +136,15 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             EconomyDirector credit = EconomyDirector.Instance;
-            bool parts = !GameContract.TripsPart.Off, trips = parts && TripsWanted, spoil = parts && SpoilWanted;
-            if ((!trips && !spoil) || credit == null || !credit.Running)
+            bool parts = !GameContract.TripsPart.Off, trips = parts && TripsWanted, spoil = parts && SpoilWanted, days = parts && DaysWanted;
+            if ((!trips && !spoil && !days) || credit == null || !credit.Running)
             {
                 if (_running)
                 {
-                    StandDown(!trips && !spoil ? "the options are off" : "the credit side is not running");
+                    StandDown(!trips && !spoil && !days ? "the options are off" : "the credit side is not running");
                 }
                 TripsPage.Keep(false);   // the old page's Departures button goes with the trips
+                ColdTab.Remove();
                 return;
             }
             if (!_running)
@@ -154,7 +157,10 @@ namespace RealLifeOverhaul.Economy
             }
             _tripsOn = trips;
             _spoilOn = spoil;
+            _coldOn = spoil && ColdWanted;
+            _daysOn = days;
             TripsPage.Keep(trips);   // the old interface's page of the route's departures
+            ColdTab.Keep();          // BizMan's Cold store tab
             SaveHook.Keep(_onSave);
             EventHold.Keep(ref GameEvent.onGameEventTriggered, _onEvent, ref _eventSeen);
             int now = LogisticsGame.Now;
@@ -179,12 +185,16 @@ namespace RealLifeOverhaul.Economy
             _trips = Load(save.modData, TripStore.Key, TripStore.Read) ?? new TripState();
             _spoil = Load(save.modData, SpoilStore.Key, SpoilStore.Read) ?? new SpoilState();
             MendAges();
+            _cold = Load(save.modData, ColdStore.Key, ColdStore.Read) ?? new ColdState();
             _running = true;
             _tripsOn = TripsWanted;
             _spoilOn = SpoilWanted;
+            _coldOn = _spoilOn && ColdWanted;
+            _daysOn = DaysWanted;
             LogisticsGame.Forget();
             TripsStart(LogisticsGame.Now);
             SpoilStart();
+            ColdStart();
             Logger?.Info("Delivery trips and food spoilage: started with " + _trips.Routes.Count + " route(s) kept, " + _trips.Trips.Count + " trip(s) on the road or waiting, "
                          + _trips.Log.Count + " run(s) in the week's log and " + _spoil.Places.Count + " place(s) with goods that spoil.");
         }
@@ -209,11 +219,13 @@ namespace RealLifeOverhaul.Economy
                 Write(Save.modData);
             }
             _running = false;
-            _tripsOn = _spoilOn = false;
+            _tripsOn = _spoilOn = _coldOn = _daysOn = false;
             _trips = null;
             _spoil = null;
+            _cold = null;
             TripsStop();
             SpoilStop();
+            ColdStop();
             RivalsStop();
             LogisticsGame.Forget();
             if (was)
@@ -265,6 +277,10 @@ namespace RealLifeOverhaul.Economy
             {
                 data[SpoilStore.Key] = SpoilStore.Write(_spoil);
             }
+            if (_cold != null && !SaveLines.IsKept(data, ColdStore.Key))
+            {
+                data[ColdStore.Key] = ColdStore.Write(_cold);
+            }
         }
 
         // ------------------------------------------------------------------------------------------------- the hold
@@ -284,6 +300,18 @@ namespace RealLifeOverhaul.Economy
                 catch (Exception e)
                 {
                     Fault("the hour's look at the stock", e);
+                    return;
+                }
+            }
+            if (DaysOn && !_broken && Save != null && !LoadScene.isLoading)
+            {
+                try
+                {
+                    DaysHour(Save.Day, Save.Hour);   // the chosen days written on the game's orders, before its own 08:00 deliveries
+                }
+                catch (Exception e)
+                {
+                    Fault("the hour's delivery days", e);
                     return;
                 }
             }

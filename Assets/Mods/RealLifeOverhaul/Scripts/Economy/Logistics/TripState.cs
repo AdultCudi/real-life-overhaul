@@ -11,6 +11,7 @@ namespace RealLifeOverhaul.Economy
         public int Gap = 12;
         public int Last = int.MinValue;   // the absolute game minute of the last departure begun; MinValue before any
         public bool Set;                  // the player chose these; otherwise the defaults are used and may change with the goods
+        public int Days = DeliveryDayRules.Every;   // the days of the week the route departs, a mask (Monday the lowest bit); every day until the player chooses
     }
 
     /// <summary>What a trip carries to one stop: pieces of each product.</summary>

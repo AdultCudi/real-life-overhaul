@@ -1428,6 +1428,13 @@ namespace RealLifeOverhaul
                     v => Settings.LivingSpoilagePace = v, Meta.SettingsTable.SliderPercent)
                 .AddToggle(Settings.LivingSpoilageGiveId, "reallife_spoil_give", Settings.LivingSpoilageGive,
                     v => Settings.LivingSpoilageGive = v)
+                .AddToggle(Settings.LivingColdRoomsId, "reallife_cold_enabled", Settings.LivingColdRooms,
+                    v => Settings.LivingColdRooms = v)
+                .AddToggle(Settings.LivingColdFridgesId, "reallife_cold_fridges", Settings.LivingColdFridges,
+                    v => Settings.LivingColdFridges = v)
+                .AddToggle(Settings.LivingDeliveryDaysId, "reallife_days_enabled", Settings.LivingDeliveryDays,
+                    v => Settings.LivingDeliveryDays = v)
+                .AddButton("reallife_cold_test", () => Economy.LogisticsDirector.Instance?.TestCold())
                 .AddToggle(Settings.LivingPartiesId, "reallife_party_enabled", Settings.LivingParties,
                     v => Settings.LivingParties = v)
                 .AddButton("reallife_party_test_invite", () => Parties.PartyDirector.Instance?.TestInvite())

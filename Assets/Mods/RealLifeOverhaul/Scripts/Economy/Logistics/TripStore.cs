@@ -30,6 +30,10 @@ namespace RealLifeOverhaul.Economy
                 RouteTimes r = s.Routes[ids[i]];
                 t.Append("^R|").Append(Escape(ids[i])).Append('|').Append(N(r.First)).Append('|').Append(N(r.Runs)).Append('|').Append(N(r.Gap))
                     .Append('|').Append(N(r.Last)).Append('|').Append(r.Set ? '1' : '0');
+                if (r.Days != DeliveryDayRules.Every)
+                {
+                    t.Append('|').Append(N(r.Days));   // a save from before has none: every day
+                }
             }
             for (int i = 0; i < s.Trips.Count; i++)
             {
@@ -97,8 +101,12 @@ namespace RealLifeOverhaul.Economy
         private static bool Route(string[] c, TripState s)
         {
             var r = new RouteTimes();
-            if (c.Length != 7 || !I(c[2], out r.First) || !I(c[3], out r.Runs) || !I(c[4], out r.Gap) || !I(c[5], out r.Last) || (c[6] != "0" && c[6] != "1")
+            if ((c.Length != 7 && c.Length != 8) || !I(c[2], out r.First) || !I(c[3], out r.Runs) || !I(c[4], out r.Gap) || !I(c[5], out r.Last) || (c[6] != "0" && c[6] != "1")
                 || r.First < 0 || r.First > 23 || r.Runs < 1 || r.Runs > TripRules.RunChoices[TripRules.RunChoices.Length - 1] || r.Gap < 1 || r.Gap > 23)
+            {
+                return false;
+            }
+            if (c.Length == 8 && (!I(c[7], out r.Days) || r.Days < 1 || r.Days > DeliveryDayRules.Every))
             {
                 return false;
             }

@@ -185,6 +185,7 @@ namespace RealLifeOverhaul.Ui
                 case BizManRules.Headhunters: return UiText.T("bizman_menu_headhunters");
                 case BizManRules.Interiors: return UiText.T("reallife_interior_tab");
                 case BizManRules.Loyalty: return UiText.T("reallife_loyalty_tab");
+                case BizManRules.Cold: return UiText.T("reallife_cold_tab");
                 default: return Label(tab) ?? UiText.T("reallife_ui_bizman_foreign_tab");
             }
         }
@@ -454,6 +455,7 @@ namespace RealLifeOverhaul.Ui
                 case BizManRules.Presentation: return sig * 31 + PresentationSignature(b);
                 case BizManRules.Interiors: return sig * 31 + InteriorSignature();
                 case BizManRules.Loyalty: return sig * 31 + LoyaltySignature();
+                case BizManRules.Cold: return sig * 31 + ColdSignature();
                 case BizManRules.Insight:
                 {
                     Extensions.ChartController chart = Get<Extensions.ChartController>(GameContract.SeeChart, b.bizManInsight);

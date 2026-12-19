@@ -90,6 +90,7 @@ namespace RealLifeOverhaul
         public static readonly GamePart PopulationCount = ContractBook.Part("population_customers", "population", "the population's count in the game's customer calculators");
         public static readonly GamePart InteriorTabPart = ContractBook.Part("interior_tab", "interiors", "the Interior tab in BizMan");
         public static readonly GamePart LoyaltyTabPart = ContractBook.Part("loyalty_tab", "loyalty", "the Loyalty tab in BizMan");
+        public static readonly GamePart ColdTabPart = ContractBook.Part("cold_tab", "trips", "the Cold store tab in BizMan");
         public static readonly GamePart PricePagePart = ContractBook.Part("price_page", "price_page", "the lowest market price kept current on the game's own pricing page");
         public static readonly GamePart BizPacePart = ContractBook.Part("bizman_pace", "performance", "the timing of what the mod adds to BizMan's open, switch and tab change");
         public static readonly GamePart BusYield = ContractBook.Part("bus_yield", "transport", "a bus held behind a traffic car that waits for it");
@@ -458,12 +459,12 @@ namespace RealLifeOverhaul
         // Core/CustomerDraw: the game's list of a day's customers at each business
         public static readonly GameMember CustomerTable = StaticField(On(CustomersKept, InteriorCustomers), Game, "AI.Customers.CustomerEntries.CustomerEntriesHelper", "BusinessCustomerEntries", "Dictionary<Address,List<CustomerEntry>>");
 
-        // Interiors/InteriorTab and Loyalty/LoyaltyTab: BizMan's business page, its tabs and their containers (without the details, no scroll of them)
-        public static readonly GameMember BizManMenu = Field(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "menu", "Transform");
-        public static readonly GameMember BizManContainers = Field(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "containers", "Transform");
-        public static readonly GameMember BizManTabs = Field(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "_tabs", "List<String>");
-        public static readonly GameMember BizManSetTab = Method(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "SetTab", "Void", "String");
-        public static readonly GameMember BizManDetails = Optional(Field(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "businessInfo", "Transform"));
+        // Interiors/InteriorTab, Loyalty/LoyaltyTab and Economy/Logistics/ColdTab: BizMan's business page, its tabs and their containers (without the details, no scroll of them)
+        public static readonly GameMember BizManMenu = Field(On(InteriorTabPart, LoyaltyTabPart, ColdTabPart), Game, "BizManBusiness", "menu", "Transform");
+        public static readonly GameMember BizManContainers = Field(On(InteriorTabPart, LoyaltyTabPart, ColdTabPart), Game, "BizManBusiness", "containers", "Transform");
+        public static readonly GameMember BizManTabs = Field(On(InteriorTabPart, LoyaltyTabPart, ColdTabPart), Game, "BizManBusiness", "_tabs", "List<String>");
+        public static readonly GameMember BizManSetTab = Method(On(InteriorTabPart, LoyaltyTabPart, ColdTabPart), Game, "BizManBusiness", "SetTab", "Void", "String");
+        public static readonly GameMember BizManDetails = Optional(Field(On(InteriorTabPart, LoyaltyTabPart, ColdTabPart), Game, "BizManBusiness", "businessInfo", "Transform"));
 
         // Economy/PricePage/PricePageGame: the game's pricing page, its cache of lowest prices and its rows
         public static readonly GameMember PriceLowestCache = StaticField(PricePagePart, Game, "ItemHelper", "LmpDictionary", "Dictionary<ValueTuple<String,String>,Single>");

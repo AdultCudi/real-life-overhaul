@@ -38,7 +38,7 @@ namespace RealLifeOverhaul.Ui
         private readonly Dictionary<string, string> _productOf = new Dictionary<string, string>(32);   // a product's name as the game shows it: its item
         private int _machineFilter;                                      // the filter's choice shown: all, then each state some machine is in
 
-        private const int DoSellAll = 80, DoManageWorker = 81;
+        private const int DoSellAll = 80, DoManageWorker = 81, DoColdStore = 82;
         private const int MachineAll = 0, MachineRunning = 1, MachineNoWorker = 2, MachineNoInput = 3, MachineStopped = 4;
         private const string NoWorkerReason = "bizman_factory_inactive_reason_no_employee", NoInputReason = "bizman_factory_inactive_reason_not_enough_ingredients";
 
@@ -474,6 +474,11 @@ namespace RealLifeOverhaul.Ui
                 actions.Add(new UiActionModel { Label = UiText.T("bizman_inventory_sell_all"), Kind = UiButtonKind.Destructive, Icon = UiIcon.Coin, Key = UiAction.Count,
                     Arg = DoSellAll, Disabled = !sell.interactable });
             }
+            if (SpoilShown && Economy.ColdPage.Wanted(b.buildingRegistration))
+            {
+                // The planner and the cold room are the Cold store tab beside this one, as the game's own page has it
+                actions.Add(new UiActionModel { Label = UiText.T("reallife_cold_tab"), Kind = UiButtonKind.Secondary, Icon = UiIcon.Thermometer, Key = UiAction.Count, Arg = DoColdStore });
+            }
             o.Actions = actions.ToArray();
             WarehouseProductsScrollerController goods = page != null ? page.productsScrollerController : null;
             var warehouse = b.buildingRegistration as Entities.Warehouse;
@@ -651,6 +656,11 @@ namespace RealLifeOverhaul.Ui
                     _tableQuery = null;
                     return true;
                 case BizManPages.OpsAction:
+                    if (arg == DoColdStore)
+                    {
+                        Economy.ColdTab.Open();
+                        return true;
+                    }
                     if (arg == DoSellAll)
                     {
                         return Click(Get<Button>(GameContract.StockSell, PageOf<Inventory>(b, BizManRules.Inventory)), "sell all the stock (the game asks first)");

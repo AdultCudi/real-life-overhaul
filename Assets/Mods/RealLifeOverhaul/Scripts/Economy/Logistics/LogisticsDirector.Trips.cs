@@ -94,7 +94,7 @@ namespace RealLifeOverhaul.Economy
                 }
                 for (int k = 0; k < CatchUpRuns; k++)
                 {
-                    int next = TripRules.Next(r.Last, r.First, r.Runs, r.Gap, _hours);
+                    int next = TripRules.Next(r.Last, r.First, r.Runs, r.Gap, _hours, r.Days);
                     if (next > now)
                     {
                         break;
@@ -681,7 +681,7 @@ namespace RealLifeOverhaul.Economy
                 return -1;
             }
             RouteTimes r = Times(plan);
-            return TripRules.Next(Math.Max(r.Last == int.MinValue ? LogisticsGame.Now : r.Last, LogisticsGame.Now), r.First, r.Runs, r.Gap, _hours);
+            return TripRules.Next(Math.Max(r.Last == int.MinValue ? LogisticsGame.Now : r.Last, LogisticsGame.Now), r.First, r.Runs, r.Gap, _hours, r.Days);
         }
     }
 }

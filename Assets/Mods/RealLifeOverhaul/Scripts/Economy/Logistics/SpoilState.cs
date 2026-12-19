@@ -24,6 +24,9 @@ namespace RealLifeOverhaul.Economy
         public readonly Dictionary<string, WeekRing> Sold = new Dictionary<string, WeekRing>(StringComparer.Ordinal);
         public readonly WeekRing GaveStanding = new WeekRing();
         public readonly WeekRing GaveStaff = new WeekRing();
+
+        // The planner's use rate: what left the place of each product that spoils in the last seven days, sold, used or sent on, never thrown out (stamped each day it was looked at, so a day of no use counts).
+        public readonly Dictionary<string, WeekRing> Used = new Dictionary<string, WeekRing>(StringComparer.Ordinal);
         public int GaveDay = -1;   // the day the place last looked at what the evening would give (not saved: what was given is already gone from the stock)
 
         public SpoilPlace()
@@ -41,6 +44,17 @@ namespace RealLifeOverhaul.Economy
             {
                 r = new WeekRing();
                 Sold[item] = r;
+            }
+            return r;
+        }
+
+        /// <summary>A product's week of use, made when asked to.</summary>
+        public WeekRing UsedRing(string item)
+        {
+            if (!Used.TryGetValue(item, out WeekRing r))
+            {
+                r = new WeekRing();
+                Used[item] = r;
             }
             return r;
         }
