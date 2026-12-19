@@ -44,9 +44,11 @@ namespace RealLifeOverhaul.Pets
         public static string PlanName(int plan) => T("reallife_pet_plan_" + plan);
 
         /// <summary>The pet's age as "3 years" or "5 months" in the game's years.</summary>
-        public static string Age(PetRecord p, int day, int daysPerYear)
+        public static string Age(PetRecord p, int day, int daysPerYear) => Age(PetRules.AgeDays(p, day), daysPerYear);
+
+        /// <summary>An age of so many days in the same words.</summary>
+        public static string Age(int days, int daysPerYear)
         {
-            int days = PetRules.AgeDays(p, day);
             int years = days / System.Math.Max(8, daysPerYear);
             if (years >= 1)
             {
@@ -55,6 +57,10 @@ namespace RealLifeOverhaul.Pets
             int months = System.Math.Max(1, days * 12 / System.Math.Max(8, daysPerYear));
             return Fill(months == 1 ? "reallife_pet_age_month" : "reallife_pet_age_months", "n", Whole(months));
         }
+
+        /// <summary>"today", "tomorrow" or "in 5 days".</summary>
+        public static string When(int days) =>
+            days <= 0 ? T("reallife_pet_when_today") : days == 1 ? T("reallife_pet_when_tomorrow") : Fill("reallife_pet_when_days", "n", Whole(days));
 
         /// <summary>The notice's data: pairs of a name and its words.</summary>
         public static Dictionary<string, string> Data(params string[] pairs)

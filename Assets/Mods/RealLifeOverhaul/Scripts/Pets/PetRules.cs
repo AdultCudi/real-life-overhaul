@@ -580,6 +580,40 @@ namespace RealLifeOverhaul.Pets
             return Math.Max(0, Math.Min(Math.Min(share, room), bill));
         }
 
+        /// <summary>
+        /// What the policy pays of one visit to the vet (whole money): the cure where the illness is covered, and with the full plan the check and the jabs too; one excess
+        /// a visit, the plan's share of the rest, within what is left of the year's cap.
+        /// </summary>
+        public static int VetClaim(int plan, int check, int jab, int cure, int paidThisYear, int sinceDay, int illSince, int today)
+        {
+            if (plan <= 0 || plan > PetCatalogue.PlanFull || today < sinceDay + PetCatalogue.PlanWait)
+            {
+                return 0;
+            }
+            bool cureCovered = cure > 0 && !(illSince > 0 && illSince < sinceDay + PetCatalogue.PlanWait);
+            int covered = (cureCovered ? cure : 0) + (plan >= PetCatalogue.PlanFull ? Math.Max(0, check) + Math.Max(0, jab) : 0);
+            if (covered <= 0)
+            {
+                return 0;
+            }
+            int share = (covered - PetCatalogue.PlanExcess[plan]) * PetCatalogue.PlanShare[plan] / 100;
+            int room = PetCatalogue.PlanCap[plan] - paidThisYear;
+            return Math.Max(0, Math.Min(Math.Min(share, room), covered));
+        }
+
+        /// <summary>Whether an animal on offer this week was taken home already; and the bits with one more taken. A new week starts with none taken.</summary>
+        public static bool OfferGone(PetSave s, bool shop, int week, int slot) => s.OfferWeek == week && (s.OfferTaken & (1 << ((shop ? 8 : 0) + slot))) != 0;
+
+        public static void OfferTake(PetSave s, bool shop, int week, int slot)
+        {
+            if (s.OfferWeek != week)
+            {
+                s.OfferWeek = week;
+                s.OfferTaken = 0;
+            }
+            s.OfferTaken |= 1 << ((shop ? 8 : 0) + slot);
+        }
+
         // ---- the home
 
         public static int Units(PetSpecies species) => species == PetSpecies.Dog ? 2 : 1;
@@ -671,6 +705,43 @@ namespace RealLifeOverhaul.Pets
 
         /// <summary>The week of a day, for the offers.</summary>
         public static int Week(int day) => Math.Max(0, day) / 7;
+
+        /// <summary>
+        /// What taking an animal home costs beside its price (whole money, the start's prices): its things when it is the home's first of its kind (a bed and bowls, a tray,
+        /// a cage), and the landlord's deposit with the first pet in a rented home.
+        /// </summary>
+        public static void Extras(PetSave s, int kind, bool owned, float rentPerDay, out int kit, out int deposit)
+        {
+            PetSpecies species = PetCatalogue.SpeciesOf(kind);
+            bool first = true;
+            for (int i = 0; i < s.Pets.Count; i++)
+            {
+                first &= s.Pets[i].Species != species;
+            }
+            kit = first ? PetCatalogue.KitPrice[(int)species] : 0;
+            deposit = !owned && s.Deposit == 0 && s.Pets.Count == 0 ? Deposit(rentPerDay) : 0;
+        }
+
+        /// <summary>
+        /// An animal comes home: its record, with its life drawn from the save and the animal (a year together at the least), its traits, and seen by a vet on the day it
+        /// came. A name of nothing is the one the offer suggested.
+        /// </summary>
+        public static PetRecord Arrive(PetSave s, PetOffer o, string name, int day, int daysPerYear)
+        {
+            int dpy = Math.Max(8, daysPerYear);
+            var p = new PetRecord
+            {
+                Id = s.NextId++, Kind = o.Kind, Male = o.Male, Born = day - o.AgeDays, Adopted = day,
+                LifeDays = Math.Max(LifeDays(o.Kind, s.Seed, o.Seed, dpy), o.AgeDays + dpy),
+                Food = 80, Fun = 60, Coat = 80, LastCheck = day, LastFed = day, LastPlay = day, LastGroom = day, LastTouch = day
+            };
+            p.JabsUntil = p.Def.JabFee > 0 ? day + dpy * PetCatalogue.CheckDays : 0;
+            Traits(s.Seed, o.Seed, out p.TraitA, out p.TraitB);
+            string clean = Clean(name);
+            p.Name = clean.Length > 0 ? clean : SuggestName(s.Seed, o.Seed);
+            s.Pets.Add(p);
+            return p;
+        }
 
         // ---- supplies
 
@@ -771,9 +842,9 @@ namespace RealLifeOverhaul.Pets
         public static void Counter(int level, int shopDay, int love, int rivals, int seed, int day, out int goods, out int stock, out int groom, out int animals)
         {
             int l = Math.Max(0, Math.Min(PetCatalogue.CounterLevels, level));
-            if (l == 0)
+            if (l == 0 || shopDay <= 0)
             {
-                goods = stock = groom = animals = 0;
+                goods = stock = groom = animals = 0;   // (a shop that took nothing lately sold nothing at its pet counter either: it was shut)
                 return;
             }
             int sold = Math.Max(PetCatalogue.CounterFloor[l], shopDay * PetCatalogue.CounterShare[l] / 100);
@@ -828,8 +899,6 @@ namespace RealLifeOverhaul.Pets
         // ---- the city's walkers
 
         public static int CityKind(int seed, int n) => Roll(seed, 151, n, 0, 100) < 40 ? PetCatalogue.Retriever : Roll(seed, 152, n, 0, 100) < 58 ? PetCatalogue.Terrier : PetCatalogue.Shepherd;
-
-        public static bool CityHour(int hour) => hour >= 7 && hour <= 20;
 
         // ---- a memory
 

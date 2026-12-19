@@ -6,39 +6,50 @@ using UnityEngine.AI;
 namespace RealLifeOverhaul.Pets
 {
     /// <summary>
-    /// The animal shelter and the pet shop: each a place on a floor of a building the mod holds (the floors core), never a building of its own, furnished as an office with the game's shop designs first.
-    /// Its desk is a few steps into the room from where the player comes in, on the walkable floor once the furniture stands; the director's panel is over it (the animals on offer, the goods) and the
-    /// animals stand about the desk (<see cref="PetDirector"/>). Nothing is saved: the floors are asked again at each load. No Update: the core's hooks only.
+    /// The animal shelter, the pet shop and the vet's practice: each a place on a floor of a building the mod holds (the floors core), never a building of its own, furnished
+    /// with a service desk and the game's shop designs first. Its desk is a few steps into the room from where the player comes in, on the walkable floor once the furniture
+    /// stands; the director's panel is over it (the animals on offer, the goods, the vet's table). Nothing is saved: the floors are asked again at each load. No Update: the
+    /// core's hooks only.
     /// </summary>
     public sealed class PetPlace : FloorPlace
     {
-        public const string ShelterId = "pets_shelter", ShopId = "pets_shop";
+        public const int ShelterKind = PetFacts.ShelterPlace, ShopKind = PetFacts.ShopPlace, VetKind = PetFacts.VetPlace, Kinds = PetFacts.PlaceCount;
         public const string FeatureId = "pets";
         private const float DeskOut = 3.2f;    // metres into the room from where the player comes in
         private const float DeskFind = 2.5f;   // metres round that the walkable floor is looked for
         private const int DeskLooks = 6;       // seconds the desk's place is looked at again while the fit-out settles
 
-        public static readonly PetPlace Shelter = new PetPlace(false);
-        public static readonly PetPlace Shop = new PetPlace(true);
+        private static readonly string[] Ids = { "pets_shelter", "pets_shop", "pets_vet" };
+        private static readonly string[] NameKeys = { "reallife_pet_shelter_name", "reallife_pet_shop_name", "reallife_pet_vet_name" };
+        private static readonly string[] LogNames = { "the animal shelter", "the pet shop", "the vet's practice" };
+
+        public static readonly PetPlace Shelter = new PetPlace(ShelterKind);
+        public static readonly PetPlace Shop = new PetPlace(ShopKind);
+        public static readonly PetPlace Vet = new PetPlace(VetKind);
 
         private static bool _asked;
         private static PetPlace _on;           // the place the player is on now, or null
 
-        public readonly bool IsShop;
+        public readonly int Kind;
         private Vector3 _desk, _face;
         private bool _hasDesk;
         private int _looks;
 
-        private PetPlace(bool shop) : base(shop ? ShopId : ShelterId, FeatureId, shop ? "reallife_pet_shop_name" : "reallife_pet_shelter_name")
+        private PetPlace(int kind) : base(Ids[kind], FeatureId, NameKeys[kind])
         {
-            IsShop = shop;
+            Kind = kind;
             Fit = FitKind.ServiceDesk;
             Designs.Add("GiftShop");
             Designs.Add("Supermarket");
-            LogName = shop ? "the pet shop" : "the animal shelter";
+            LogName = LogNames[kind];
             Check = "Pets check (way in)";
             LayCheck = "Pets check (floor)";
         }
+
+        public static PetPlace Of(int kind) => kind == ShopKind ? Shop : kind == VetKind ? Vet : Shelter;
+
+        /// <summary>The name's key of a place, for a page and a marker.</summary>
+        public static string NameKey(int kind) => NameKeys[kind == ShopKind ? ShopKind : kind == VetKind ? VetKind : ShelterKind];
 
         /// <summary>The place the player is on and its desk, or false.</summary>
         public static bool Desk(out PetPlace place, out Vector3 at, out Vector3 face)
@@ -57,8 +68,8 @@ namespace RealLifeOverhaul.Pets
 
         public static bool Here => _on != null;
 
-        /// <summary>Asks the floors core for both floors (once); with no building to hold them it waits, as every place does.</summary>
-        public static void Up(PetDirector director)
+        /// <summary>Asks the floors core for the three floors (once); with no building to hold them a place waits, as every place does.</summary>
+        public static void Up()
         {
             if (_asked)
             {
@@ -67,7 +78,8 @@ namespace RealLifeOverhaul.Pets
             _asked = true;
             FloorsDirector.Ask(Shelter);
             FloorsDirector.Ask(Shop);
-            PetDirector.Logger?.Info("Pets: the animal shelter and the pet shop ask for floors of buildings the mod holds.");
+            FloorsDirector.Ask(Vet);
+            PetDirector.Logger?.Info("Pets: the animal shelter, the pet shop and the vet's practice ask for floors of buildings the mod holds.");
         }
 
         public static void Down()
@@ -77,12 +89,14 @@ namespace RealLifeOverhaul.Pets
                 return;
             }
             _asked = false;
-            FloorsDirector.Release(Shelter, "pets stood down or their option is off");
-            FloorsDirector.Release(Shop, "pets stood down or their option is off");
+            const string why = "pets stood down or their option is off";
+            FloorsDirector.Release(Shelter, why);
+            FloorsDirector.Release(Shop, why);
+            FloorsDirector.Release(Vet, why);
         }
 
-        /// <summary>Where a place stands now (for the map and the Guide); false while it has no floor.</summary>
-        public static bool Where(bool shop, out FloorWhere where) => FloorsDirector.Where(shop ? Shop : Shelter, out where);
+        /// <summary>Where a place stands now (for the marker and the pages); false while it has no floor.</summary>
+        public static bool Where(int kind, out FloorWhere where) => FloorsDirector.Where(Of(kind), out where);
 
         public override void Arrive(FloorVisit visit)
         {
@@ -131,15 +145,17 @@ namespace RealLifeOverhaul.Pets
                 _hasDesk = true;
                 if (moved && Meta.Dev.Verbose)
                 {
-                    PetDirector.Logger?.Info("Pets check (desk): the " + (IsShop ? "pet shop" : "shelter") + "'s desk is on floor " + visit.Floor + " of " + visit.Address + ", "
-                                             + (hit.position - visit.Spawn).magnitude.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m from the lift on the walkable floor: PASS.");
+                    PetDirector.Logger?.Info("Pets check (desk): the desk of " + LogNames[Kind] + " is on floor " + visit.Floor + " of " + visit.Address + ", "
+                                             + (hit.position - visit.Spawn).magnitude.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
+                                             + " m from the lift on the walkable floor: PASS.");
                 }
             }
             else if (!_hasDesk)
             {
                 _desk = visit.Spawn;
                 _hasDesk = true;
-                PetDirector.Logger?.Info("Pets check (desk): no walkable floor within " + DeskFind + " m of " + DeskOut + " m in from the lift; the desk is where the player came in: FAIL.");
+                PetDirector.Logger?.Info("Pets check (desk): no walkable floor within " + DeskFind + " m of " + DeskOut + " m in from the lift at " + LogNames[Kind]
+                                         + "; the desk is where the player came in: FAIL.");
             }
         }
     }

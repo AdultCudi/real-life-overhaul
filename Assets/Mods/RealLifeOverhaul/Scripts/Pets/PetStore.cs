@@ -38,7 +38,7 @@ namespace RealLifeOverhaul.Pets
         {
             var t = new StringBuilder(200 + s.Pets.Count * 130 + s.Memories.Count * 48 + s.Claims.Count * 32);
             t.Append("v=").Append(Version).Append("^h:");
-            Join(t, s.Seed, s.LastDay, s.LastStamp, s.NextId, s.Meals, s.Due, s.DueDay, s.Told, s.RemarkDay, s.Metres, s.Lost, s.Deposit, s.Helpers);
+            Join(t, s.Seed, s.LastDay, s.LastStamp, s.NextId, s.Meals, s.Due, s.DueDay, s.Told, s.RemarkDay, s.Metres, s.Lost, s.Deposit, s.Helpers, s.OfferWeek, s.OfferTaken);
             if (s.Pets.Count > 0)
             {
                 t.Append("^p:");
@@ -172,6 +172,8 @@ namespace RealLifeOverhaul.Pets
             s.Lost = N(f, 10, 0, 0);
             s.Deposit = N(f, 11, 0, 0, 1000000);
             s.Helpers = N(f, 12, PetRules.HelpAll, 0, PetRules.HelpAll);
+            s.OfferWeek = N(f, 13, 0, 0);
+            s.OfferTaken = N(f, 14, 0, 0, 0xFFFF);
         }
 
         private static void Pets(PetSave s, string body)

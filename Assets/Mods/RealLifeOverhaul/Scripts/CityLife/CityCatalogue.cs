@@ -233,6 +233,17 @@ namespace RealLifeOverhaul
             },
             new CityEntry
             {
+                // Somebody out with their dog while Pets is on (Scripts/Pets): the dog is the pets' own, so nothing is dealt with Pets or its walkers switched off.
+                Id = DogWalkActivity.First, Name = "reallife_city_name_dog_walker", Family = CityFamily.Everyday, Weight = 9, From = 7, To = 21, MinMinutes = 3f, MaxMinutes = 6f,
+                Activity = new DogWalkActivity(), Suits = DogWalkActivity.Possible
+            },
+            new CityEntry
+            {
+                Id = DogWalkActivity.Second, Name = "reallife_city_name_dog_walker", Family = CityFamily.Leisure, Weight = 7, From = 7, To = 21, MinMinutes = 3f, MaxMinutes = 6f,
+                Activity = new DogWalkActivity(), Suits = DogWalkActivity.Possible
+            },
+            new CityEntry
+            {
                 Id = "umbrella", Name = "reallife_city_name_umbrella", Family = CityFamily.Leisure, Weight = 20, From = 6, To = 26, MinMinutes = 3f, MaxMinutes = 6f, Rain = true, RainOnly = true,
                 Activity = new StrollActivity(StrollKind.Umbrella)
             },

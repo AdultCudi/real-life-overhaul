@@ -36,7 +36,7 @@ namespace RealLifeOverhaul.Pets
     {
         public string Name = string.Empty;
         public int Kind, Born, Died, Bond, Wins;
-        public int Cause;           // 0 old age, 1 an illness
+        public int Cause;           // 0 old age, 1 an illness, 2 it went to a new home through the shelter
     }
 
     /// <summary>A vet's bill the pets' insurer answered: kept for the Insurance app's claims.</summary>
@@ -77,6 +77,8 @@ namespace RealLifeOverhaul.Pets
         public int RemarkDay;       // the last day the home remarked on the mess or the noise
         public int Metres;          // all the walks, the player's
         public int Lost;            // pets that died, counted
+        public int OfferWeek;       // the week the bits below are of
+        public int OfferTaken;      // the animals on offer that week the player took home: a bit a slot, the shelter's from bit 0 and the pet shop's from bit 8
 
         public bool Any => Pets.Count > 0;
 
