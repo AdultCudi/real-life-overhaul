@@ -45088,7 +45088,7 @@
   "reallife_board_log_gone": "Una empresa o su empresa tecnológica ya no existía.",
   "reallife_board_log_lapsed": "La propuesta caducó.",
   "reallife_mkt_status_merger": "Hay una fusión acordada a {price} por acción, y sus accionistas votan el día {day}",
-  "reallife_mkt_news_merger": "{bidder} y {name} han acordado fusionarse a {price} por acción. Los accionistas de {name} votan el día {day}. Con las cifras de hoy, la probabilidad de que digan sí es del {chance}%.",
+  "reallife_mkt_news_merger": "{bidder} y {name} han acordado fusionarse a {price} por acción. Los accionistas de {name} votan el día {day}. Con las cifras de hoy, la probabilidad de un sí es del {chance}%.",
   "reallife_mkt_news_merger_was": "{bidder} y {name} acordaron fusionarse a {price} por acción, con una votación de accionistas el día {day}.",
   "reallife_mkt_news_merged": "Los accionistas de {name} votaron a favor de la fusión con {bidder} y cobraron {price} por acción. {name} ha salido del mercado y forma parte de {bidder}.",
   "reallife_mkt_news_merger_refused": "Los accionistas de {name} votaron en contra de la fusión con {bidder}, con una probabilidad del {chance}% de decir sí. {bidder} espera {days} días antes de proponer otra.",

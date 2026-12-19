@@ -45093,7 +45093,7 @@
   "reallife_mkt_news_merged": "{name} hissedarları, {bidder} ile birleşmeye evet dedi ve hisse başına {price} aldı. {name} piyasadan çıktı ve {bidder} firmasının bir parçası oldu.",
   "reallife_mkt_news_merger_refused": "{name} hissedarları, {bidder} ile birleşmeye karşı oy verdi; evet olasılığı %{chance}. {bidder} bir başkasını önermeden önce {days} gün bekler.",
   "reallife_mkt_news_merger_refused_value": "{name} hissedarları, {bidder} ile birleşmeye karşı oy verdi: hisseleri için daha fazlasını istediler. {bidder} bir başkasını önermeden önce {days} gün bekler.",
-  "reallife_mkt_news_merger_refused_profit": "{name} hissedarları, {bidder} ile birleşmeye karşı oy verdi: büyüklüğü için tek başına daha fazla kazanıyor ve daha fazlası için direndiler. {bidder} bir başkasını önermeden önce {days} gün bekler.",
+  "reallife_mkt_news_merger_refused_profit": "{name} hissedarları, {bidder} ile birleşmeye karşı oy verdi: büyüklüğüne göre daha fazla kazanıyor ve daha fazlasını istediler. {bidder} yeni bir teklif için {days} gün bekler.",
   "reallife_mkt_news_merger_refused_growth": "{name} hissedarları, {bidder} ile birleşmeye karşı oy verdi: tek başına daha hızlı büyüyor ve daha fazlası için direndiler. {bidder} bir başkasını önermeden önce {days} gün bekler.",
   "reallife_mkt_news_merger_refused_debt": "{name} hissedarları, {bidder} ile birleşmeye karşı oy verdi: borcu taşıyabileceğinden şüphe ettiler. {bidder} bir başkasını önermeden önce {days} gün bekler.",
   "reallife_board_note_folded": "{a} ve {b} aynı pazarlarda satıyordu, bu yüzden her birinin zayıf ürünü güçlü olana katıldı. Geri çekilen ürünler: {lines}. Yanlarına geçen müşteriler: {moved}.",
