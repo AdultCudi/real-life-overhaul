@@ -1,6 +1,6 @@
 {
- "budget": 1200,
+ "budget": 520,
  "material": "lit",
  "pivot": "see the note",
- "note": "The dog's body: torso, chest, rump and the neck up to its joint. Origin on the ground under the torso's middle. Joints: head [0.0, 0.18, 0.31], tail [0.0, -0.19, 0.26], legs [0.052, 0.12, -0.12] (RIG)."
+ "note": "The dog's body: torso, breast, rump and the neck up to its joint. Origin on the ground under the torso's middle. Joints: head [0.0, 0.19, 0.335], tail [0.0, -0.165, 0.285], legs [0.054, 0.12, -0.125] (RIG)."
 }

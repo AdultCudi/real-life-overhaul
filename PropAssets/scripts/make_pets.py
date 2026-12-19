@@ -3,18 +3,24 @@
     blender -b -P PropAssets/scripts/make_pets.py                  every part: models/<id>/<id>.glb and .json
     blender -b -P PropAssets/scripts/make_pets.py -- pet_cat_body  only the parts named
 
-Each animal is a few parts the mod moves by code (Scripts/Pets/PetBody): the body with the neck, the head (turns to look at the
-player), the tail (wags, hangs) and a leg (four of the same, swung from the hip). A part's origin is its joint:
+Each dog and the cat is a few parts the mod moves by code (Scripts/Pets/PetBody): the body with the neck, the head (turns to look at
+the player), the tail (wags, hangs), a leg (four of the same, swung from the hip) and a collar. A part's origin is its joint:
 
-    body   the ground under the middle of the torso (the torso stands at the hip height above it)
-    head   the neck's joint, at the body's front
-    tail   the tail's root at the body's back
-    leg    the hip joint (the leg hangs down from it)
+    body, collar   the ground under the middle of the torso (the torso stands at its height above it)
+    head, eyes     the neck's joint, at the top of the neck
+    tail           the tail's root, inside the top of the rump
+    leg            the hip joint (the leg hangs down from it)
+
+In RIG, 'belly' is how far the frame comes down when the animal lies (the height of the breast's underside), and 'tail_flat' the
+angle in degrees that lays the tail level behind it when it sits or lies (about X, positive turning a raised tail down).
 
 RIG below is the one table of where the joints are; Scripts/Pets/PetRig.cs holds the same numbers and EconomyCheck's PetChecks
-reads this file's RIG to prove it. Fur is the plain light swatch 'paint_white': the mod draws it tinted with the breed's or the
-coat's colour (PropLibrary.Tinted), so three breeds or coats are one set of shapes each, and the eyes, noses and pads are dark swatches
-that a tint leaves dark. Birds are untinted (their own swatches). Plain finishes only: no picture goes into the bundle's atlas.
+reads this file's RIG to prove it. Fur is the plain light swatch 'linen': the mod draws a furred part tinted with the breed's or the
+coat's colour (PropLibrary.Tinted: the atlas times the colour), so three coats are one set of shapes. A tint leaves the dark swatches
+dark (noses, eyes, the shepherd's saddle and muzzle) and makes a mid grey a darker shade of the coat (the cat's stripes, which a black
+coat hides). What must keep its own colour under any coat is a part of its own, drawn untinted: the collar, and the cat's eyes.
+The hamster is one piece, tinted whole; the birds are untinted, with a wing part of their own that flaps. Plain finishes only: no
+picture goes into the bundle's atlas.
 """
 import json
 import math
@@ -31,10 +37,12 @@ MODELS = os.path.join(os.path.dirname(HERE), "models")
 # RIG-BEGIN
 RIG = json.loads("""
 {
- "dog_retriever": {"hip": 0.30, "torso": 0.340, "neck": [0.00, 0.30, 0.52], "tail": [0.00, -0.31, 0.43], "legs": [0.075, 0.20, -0.20], "length": 0.60, "tint": [0.93, 0.74, 0.40]},
- "dog_terrier":   {"hip": 0.17, "torso": 0.205, "neck": [0.00, 0.18, 0.31], "tail": [0.00, -0.19, 0.26], "legs": [0.052, 0.12, -0.12], "length": 0.36, "tint": [0.97, 0.95, 0.90]},
- "dog_shepherd":  {"hip": 0.34, "torso": 0.385, "neck": [0.00, 0.34, 0.58], "tail": [0.00, -0.35, 0.47], "legs": [0.080, 0.22, -0.22], "length": 0.68, "tint": [0.55, 0.40, 0.26]},
- "cat":           {"hip": 0.14, "torso": 0.185, "neck": [0.00, 0.17, 0.26], "tail": [0.00, -0.18, 0.22], "legs": [0.045, 0.11, -0.11], "length": 0.34, "tint": [0.90, 0.55, 0.25]}
+ "dog_retriever": {"hip": 0.350, "torso": 0.395, "neck": [0.0, 0.340, 0.610], "tail": [0.0, -0.300, 0.495], "legs": [0.085, 0.215, -0.225], "length": 0.68, "belly": 0.245, "tail_flat": 22},
+ "dog_terrier":   {"hip": 0.180, "torso": 0.215, "neck": [0.0, 0.190, 0.335], "tail": [0.0, -0.165, 0.285], "legs": [0.054, 0.120, -0.125], "length": 0.38, "belly": 0.120, "tail_flat": 0},
+ "dog_shepherd":  {"hip": 0.385, "torso": 0.430, "neck": [0.0, 0.375, 0.665], "tail": [0.0, -0.330, 0.470], "legs": [0.082, 0.235, -0.250], "length": 0.74, "belly": 0.275, "tail_flat": -55},
+ "cat":           {"hip": 0.150, "torso": 0.200, "neck": [0.0, 0.180, 0.285], "tail": [0.0, -0.180, 0.250], "legs": [0.042, 0.115, -0.125], "length": 0.40, "belly": 0.130, "tail_flat": 50},
+ "budgie":        {"wing": [0.034, 0.002, 0.106]},
+ "parrot":        {"wing": [0.064, 0.004, 0.201]}
 }
 """)
 # RIG-END
@@ -44,14 +52,14 @@ SWATCH = {   # the atlas's own finishes (scripts/atlas.py), sRGB, only for the p
     "stainless": (0.74, 0.75, 0.76), "wood": (0.60, 0.44, 0.26), "wood_dark": (0.30, 0.15, 0.07), "cardboard": (0.62, 0.47, 0.30),
     "wool_blue": (0.28, 0.36, 0.48), "nylon_red": (0.72, 0.07, 0.06), "plastic_grey": (0.10, 0.10, 0.11), "linen": (0.90, 0.90, 0.88),
     "plastic_green": (0.05, 0.42, 0.19), "paint_yellow": (0.95, 0.72, 0.05), "paint_blue": (0.06, 0.18, 0.50), "paint_red": (0.70, 0.07, 0.05),
-    "orange_plastic": (0.92, 0.30, 0.05), "aluminium": (0.72, 0.74, 0.76), "tent_yellow": (0.97, 0.80, 0.05), "canvas_mail": (0.20, 0.30, 0.42),
-    "sausage": (0.62, 0.22, 0.12),
+    "orange_plastic": (0.92, 0.30, 0.05), "aluminium": (0.72, 0.74, 0.76), "concrete": (0.60, 0.59, 0.56), "gold": (0.86, 0.64, 0.24),
+    "bristle": (0.36, 0.25, 0.12),
 }
-FUR, DARK, SHINE = "paint_white", "rubber_black", "gloss_black"
+FUR, DARK, SHINE, MARK = "linen", "rubber_black", "gloss_black", "concrete"
 
 
 class Part:
-    """One mesh being built: primitives added with a swatch each, then made into an object."""
+    """One mesh being built: shapes added with a swatch each, then made into an object."""
 
     def __init__(self, pid, note, budget, material="lit"):
         self.id, self.note, self.budget, self.material = pid, note, budget, material
@@ -63,12 +71,14 @@ class Part:
             self.mats.append(swatch)
         return self.mats.index(swatch)
 
-    def _finish(self, verts, swatch, smooth):
+    def _paint(self, faces, swatch, smooth=True):
         index = self.mat(swatch)
-        faces = {f for v in verts for f in v.link_faces}
         for f in faces:
             f.material_index = index
             f.smooth = smooth
+
+    def _finish(self, verts, swatch, smooth):
+        self._paint({f for v in verts for f in v.link_faces}, swatch, smooth)
 
     @staticmethod
     def _m(size, loc, rot):
@@ -99,41 +109,86 @@ class Part:
         r = bmesh.ops.create_cone(self.bm, cap_ends=True, cap_tris=False, segments=seg, radius1=1.0, radius2=rb / ra, depth=1.0, matrix=m)
         self._finish(r["verts"], swatch, smooth)
 
-    def loft(self, swatch, rings, seg=10, smooth=True):
-        """A body lofted through rings along Y: each ring is (y, centre height, half width, half height); both ends are closed."""
+    def loft(self, swatch, rings, seg=10, smooth=True, paint=None):
+        """A body lofted through rings along Y: each ring is (y, top, bottom, half width); both ends are closed. paint(band, k) may name
+        another swatch for the face of a band (ring to ring) at place k round it: k 0 is the right side, seg / 4 the top."""
         made = []
         before = None
-        for (y, zc, rx, rz) in rings:
+        faces = []
+        for i, (y, top, bottom, rx) in enumerate(rings):
+            zc, rz = (top + bottom) / 2, (top - bottom) / 2
             ring = [self.bm.verts.new((rx * math.cos(2 * math.pi * k / seg), y, zc + rz * math.sin(2 * math.pi * k / seg))) for k in range(seg)]
             made.extend(ring)
             if before is not None:
                 for k in range(seg):
-                    self.bm.faces.new((before[k], before[(k + 1) % seg], ring[(k + 1) % seg], ring[k]))
+                    f = self.bm.faces.new((before[k], before[(k + 1) % seg], ring[(k + 1) % seg], ring[k]))
+                    faces.append((f, paint(i - 1, k) if paint else None))
             before = ring
         first = made[:seg]
-        self.bm.faces.new(first)
-        self.bm.faces.new(before)
-        bmesh.ops.recalc_face_normals(self.bm, faces=list({f for v in made for f in v.link_faces}))
-        self._finish(made, swatch, smooth)
+        ends = [self.bm.faces.new(first), self.bm.faces.new(before)]
+        bmesh.ops.recalc_face_normals(self.bm, faces=[f for f, _ in faces] + ends)
+        self._paint(ends, swatch, smooth)
+        for f, other in faces:
+            self._paint([f], other or swatch, smooth)
 
-    def torus(self, swatch, major, minor, loc=(0, 0, 0), nu=14, nv=6, squash=1.0):
+    def sweep(self, swatch, points, radii, seg=7, flat=1.0, tip=True, smooth=True, bands=None):
+        """A skin round a path: a ring at each point, square to the path, of that radius (flat squashes its sideways width). The start is
+        capped; the end closes to a point (tip) or a cap. bands(i) may name another swatch for the band from ring i to i + 1."""
+        pts = [Vector(p) for p in points]
+        n = len(pts)
+        rings = []
+        for i, p in enumerate(pts):
+            t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+            side = Vector((1, 0, 0)) if abs(t.x) < 0.9 else Vector((0, 1, 0))
+            up = t.cross(side).normalized()
+            side = up.cross(t).normalized()
+            r = radii[i]
+            rings.append([self.bm.verts.new(p + side * (r * flat * math.cos(2 * math.pi * k / seg)) + up * (r * math.sin(2 * math.pi * k / seg))) for k in range(seg)])
+        last = len(rings) - 1
+        faces = []
+        point = None
+        if tip:
+            point = self.bm.verts.new(pts[-1])
+            for v in rings[last]:
+                self.bm.verts.remove(v)
+            rings.pop()
+            last -= 1
+        for i in range(last):
+            for k in range(seg):
+                f = self.bm.faces.new((rings[i][k], rings[i][(k + 1) % seg], rings[i + 1][(k + 1) % seg], rings[i + 1][k]))
+                faces.append((f, bands(i) if bands else None))
+        if tip:
+            for k in range(seg):
+                f = self.bm.faces.new((rings[last][k], rings[last][(k + 1) % seg], point))
+                faces.append((f, bands(last) if bands else None))
+        else:
+            faces.append((self.bm.faces.new(rings[last]), None))
+        faces.append((self.bm.faces.new(rings[0]), None))
+        bmesh.ops.recalc_face_normals(self.bm, faces=[f for f, _ in faces])
+        for f, other in faces:
+            self._paint([f], other or swatch, smooth)
+
+    def torus(self, swatch, major, minor, loc=(0, 0, 0), nu=14, nv=6, squash=1.0, axis=(0, 0, 1), square=False):
+        """A ring round an axis through loc; square turns a four sided section flat side out, as a band is."""
+        turn = Vector((0, 0, 1)).rotation_difference(Vector(axis).normalized()).to_matrix()
+        at = Vector(loc)
         verts = []
         rows = []
         for i in range(nu):
             row = []
             u = 2 * math.pi * i / nu
             for j in range(nv):
-                v = 2 * math.pi * j / nv
+                v = 2 * math.pi * (j + (0.5 if square else 0.0)) / nv
                 x = (major + minor * math.cos(v)) * math.cos(u)
                 y = (major + minor * math.cos(v)) * math.sin(u)
                 z = minor * math.sin(v) * squash
-                row.append(self.bm.verts.new((x + loc[0], y + loc[1], z + loc[2])))
+                row.append(self.bm.verts.new(turn @ Vector((x, y, z)) + at))
             rows.append(row)
             verts.extend(row)
         for i in range(nu):
             for j in range(nv):
                 self.bm.faces.new((rows[i][j], rows[(i + 1) % nu][j], rows[(i + 1) % nu][(j + 1) % nv], rows[i][(j + 1) % nv]))
-        self._finish(verts, swatch, True)
+        self._finish(verts, swatch, not square)
 
     def make(self):
         self.bm.normal_update()
@@ -159,117 +214,176 @@ def material(name):
     return m
 
 
+def on_ball(centre, radii, way, out=0.0):
+    """The point of a ball's surface (centre, radii) in a direction from its centre, pushed out a little: where an eye sits."""
+    d = Vector(way)
+    k = 1.0 / math.sqrt(sum((d[i] / radii[i]) ** 2 for i in range(3)))
+    return Vector(centre) + d * k + d.normalized() * out
+
+
 # ------------------------------------------------------------------------------------------------------------ the dogs and the cat
 
 DOGS = {
-    # torso length, width, height; head radius; snout length; ear kind; tail kind; the leg's thickness
-    "dog_retriever": dict(L=0.60, W=0.21, H=0.25, head=0.100, snout=0.085, ears="floppy", tail="plume", leg=0.050, chest=1.12),
-    "dog_terrier": dict(L=0.36, W=0.15, H=0.18, head=0.074, snout=0.050, ears="fold", tail="stub", leg=0.034, chest=1.0),
-    "dog_shepherd": dict(L=0.68, W=0.21, H=0.27, head=0.098, snout=0.105, ears="prick", tail="brush", leg=0.050, chest=1.08),
+    # torso length, width, height; the head's radius; the snout's length; the ears; the tail; a leg's thickness; the chest; the rump's drop
+    "dog_retriever": dict(L=0.68, W=0.235, H=0.28, head=0.108, snout=0.092, ears="floppy", tail="plume", leg=0.050, chest=1.10, slope=0.0, collar="nylon_red"),
+    "dog_terrier": dict(L=0.38, W=0.155, H=0.185, head=0.076, snout=0.052, ears="fold", tail="stub", leg=0.031, chest=1.0, slope=0.0, collar="paint_blue"),
+    "dog_shepherd": dict(L=0.74, W=0.225, H=0.29, head=0.104, snout=0.112, ears="prick", tail="brush", leg=0.050, chest=1.06, slope=0.055, collar="nylon_red"),
 }
+
+
+def torso(part, rig, L, W, H, chest=1.0, slope=0.0, seg=12, paint=None, extra=None):
+    """The trunk from the rump to the breast, lofted along Y: a tucked belly, a deep chest, the rump lower by slope. extra adds rings."""
+    tz = rig["torso"]
+    keys = [
+        (-0.500 * L, tz + 0.20 * H - slope, tz - 0.04 * H - slope, 0.18 * W),
+        (-0.465 * L, tz + 0.40 * H - slope, tz - 0.26 * H - slope * 0.7, 0.40 * W),
+        (-0.340 * L, tz + 0.48 * H - slope * 0.75, tz - 0.40 * H, 0.50 * W),
+        (-0.120 * L, tz + 0.47 * H - slope * 0.40, tz - 0.34 * H, 0.455 * W),
+        (0.100 * L, tz + 0.48 * H - slope * 0.10, tz - 0.44 * H * chest, 0.50 * W * chest),
+        (0.280 * L, tz + 0.51 * H, tz - 0.53 * H * chest, 0.52 * W * chest),
+        (0.410 * L, tz + 0.50 * H, tz - 0.42 * H, 0.43 * W),
+        (0.480 * L, tz + 0.36 * H, tz - 0.16 * H, 0.22 * W),
+    ]
+    rings = list(keys)
+    for y in (extra or []):
+        for a, b in zip(keys, keys[1:]):
+            if a[0] < y < b[0]:
+                t = (y - a[0]) / (b[0] - a[0])
+                rings.append(tuple(a[j] + (b[j] - a[j]) * t for j in range(4)))
+    rings.sort(key=lambda r: r[0])
+    part.loft(FUR, rings, seg=seg, paint=(lambda band, k: paint(rings[band][0], rings[band + 1][0], k)) if paint else None)
+    return keys
+
+
+def neck(part, rig, L, W, H, thick=0.33, seg=9):
+    """The neck, a skin of its own from inside the breast up to the head's joint; returns its line for the collar."""
+    tz = rig["torso"]
+    _, ny, nz = rig["neck"]
+    a = Vector((0, 0.30 * L, tz + 0.12 * H))
+    b = Vector((0, ny, nz))
+    mid = a.lerp(b, 0.55) + Vector((0, 0.012, 0))
+    part.sweep(FUR, [a, mid, b + (b - a).normalized() * 0.012], [thick * W * 1.18, thick * W, thick * W * 0.84], seg=seg, tip=False)
+    return a, b, thick * W * 0.96
+
+
+def collar(pid, rig_name, a, b, radius, swatch, tag=True):
+    """The collar round the top of the neck, a part of its own so that it keeps its colour under any coat. Origin as the body's."""
+    p = Part(pid, "The collar of %s: a band round the top of the neck with a small tag, drawn untinted over the body. Origin as the body's: the ground under the torso's middle." % rig_name, 140)
+    d = (b - a).normalized()
+    at = b - d * ((b - a).length * 0.30)
+    half = 0.010 if radius > 0.05 else 0.0045          # half the band's thickness; its height is three times that
+    p.torus(swatch, radius + half * 0.72 + 0.002, half, at, nu=12, nv=4, squash=3.0, axis=d, square=True)
+    if tag:
+        front = (Vector((0, 1, 0)) - d * d.y).normalized()
+        p.ball("gold", (0.012, 0.005, 0.012) if radius > 0.05 else (0.008, 0.004, 0.008), at + front * (radius + half * 1.5 + 0.004) - d * (half * 2.6), seg=(6, 4))
+    return p
 
 
 def dog_parts(name):
     p = DOGS[name]
     rig = RIG[name]
-    hip, tz = rig["hip"], rig["torso"]
+    hip = rig["hip"]
     L, W, H = p["L"], p["W"], p["H"]
     out = []
 
-    body = Part("pet_%s_body" % name, "The dog's body: torso, chest, rump and the neck up to its joint. Origin on the ground under the torso's middle. Joints: head %s, tail %s, legs %s (RIG)." % (rig["neck"], rig["tail"], rig["legs"]), 1200)
-    nx, ny, nz = rig["neck"]
-    c = p["chest"]
-    body.loft(FUR, [
-        (-L * 0.50, tz + H * 0.02, W * 0.20, H * 0.24),
-        (-L * 0.44, tz + H * 0.03, W * 0.42, H * 0.44),
-        (-L * 0.30, tz + H * 0.02, W * 0.50, H * 0.49),
-        (-L * 0.08, tz, W * 0.48, H * 0.48),
-        (L * 0.12, tz + H * 0.03, W * 0.50 * c, H * 0.50 * c),
-        (L * 0.30, tz + H * 0.07, W * 0.48 * c, H * 0.50 * c),
-        (L * 0.43, tz + H * 0.20, W * 0.36, H * 0.40),
-        ((L * 0.43 + ny) / 2, (tz + H * 0.20 + nz) / 2, W * 0.28, W * 0.30),
-        (ny, nz - W * 0.05, W * 0.24, W * 0.24),
-    ], seg=12)
+    body = Part("pet_%s_body" % name, "The dog's body: torso, breast, rump and the neck up to its joint. Origin on the ground under the torso's middle. Joints: head %s, tail %s, legs %s (RIG)." % (rig["neck"], rig["tail"], rig["legs"]), 520)
+    saddle = None
+    if name == "dog_shepherd":
+        saddle = lambda y0, y1, k: DARK if (-0.47 * L < (y0 + y1) / 2 < 0.36 * L and 1 <= k <= 4) else None   # the black saddle over the back
+    torso(body, rig, L, W, H, p["chest"], p["slope"], seg=12, paint=saddle)
+    a, b, r = neck(body, rig, L, W, H)
     out.append(body)
+    out.append(collar("pet_%s_collar" % name, "the dog", a, b, r, p["collar"]))
 
-    head = Part("pet_%s_head" % name, "The dog's head with its snout, nose, eyes and ears. Origin: the neck's joint; the face looks along +Y." , 700)
+    head = Part("pet_%s_head" % name, "The dog's head with its snout, nose, eyes and ears. Origin: the neck's joint; the face looks along +Y.", 640)
     r, s = p["head"], p["snout"]
-    head.ball(FUR, (r * 0.92, r * 1.05, r * 0.92), (0, r * 0.70, r * 0.52), seg=(14, 9))
-    head.ball(FUR, (r * 0.56, s * 0.95, r * 0.46), (0, r * 1.40 + s * 0.35, r * 0.30), seg=(12, 8))         # the muzzle
-    head.ball(FUR, (r * 0.50, s * 0.75, r * 0.22), (0, r * 1.35 + s * 0.30, r * 0.04), seg=(10, 6))         # the jaw
-    head.ball(DARK, (r * 0.27, r * 0.20, r * 0.18), (0, r * 1.40 + s * 1.28, r * 0.40), seg=(8, 6))        # the nose
+    muzzle = DARK if name == "dog_shepherd" else FUR
+    skull = ((0, r * 0.62, r * 0.50), (r * 0.92, r * 1.05, r * 0.92))
+    head.ball(FUR, skull[1], skull[0], seg=(12, 8))
+    head.ball(muzzle, (r * 0.54, s * 0.95, r * 0.44), (0, r * 1.32 + s * 0.35, r * 0.28), seg=(10, 7))        # the muzzle
+    head.ball(FUR, (r * 0.47, s * 0.72, r * 0.20), (0, r * 1.26 + s * 0.30, r * 0.03), seg=(8, 5))           # the jaw
+    head.ball(DARK, (r * 0.25, r * 0.19, r * 0.17), (0, r * 1.32 + s * 1.27, r * 0.38), seg=(7, 5))         # the nose
     for side in (-1, 1):
-        head.ball(SHINE, (r * 0.14, r * 0.10, r * 0.14), (side * r * 0.5, r * 1.32, r * 0.84), seg=(7, 5))   # an eye
+        head.ball(SHINE, (r * 0.13, r * 0.10, r * 0.14), on_ball(skull[0], skull[1], (side * 0.50, 0.78, 0.36), -r * 0.02), (0, 0, side * -0.5), seg=(6, 4))   # an eye
         if p["ears"] == "floppy":
-            head.ball(FUR, (r * 0.16, r * 0.42, r * 0.58), (side * r * 0.97, r * 0.55, r * 0.42), (0.12, 0, side * -0.18), seg=(8, 6))
+            head.ball(FUR, (r * 0.15, r * 0.40, r * 0.60), (side * r * 0.95, r * 0.46, r * 0.40), (0.12, 0, side * -0.18), seg=(7, 5))
         elif p["ears"] == "prick":
-            head.tube(FUR, (r * 0.40, r * 0.16, r * 0.95), (side * r * 0.52, r * 0.42, r * 1.38), (0, side * 0.22, 0), seg=4, top=0.12)
-        else:   # fold: a small triangle flopped forward
-            head.tube(FUR, (r * 0.34, r * 0.14, r * 0.62), (side * r * 0.62, r * 0.5, r * 1.25), (0.5, side * 0.35, 0), seg=4, top=0.2)
+            head.tube(DARK, (r * 0.36, r * 0.15, r * 1.00), (side * r * 0.52, r * 0.34, r * 1.42), (0, side * 0.20, 0), seg=4, top=0.10)
+        else:   # fold: a small brown triangle flopped forward, and the terrier's brown patch round one eye
+            head.tube("wood", (r * 0.34, r * 0.14, r * 0.62), (side * r * 0.62, r * 0.42, r * 1.24), (0.55, side * 0.35, 0), seg=4, top=0.2)
+    if p["ears"] == "fold":
+        head.ball("wood", (r * 0.38, r * 0.30, r * 0.44), on_ball(skull[0], skull[1], (0.50, 0.78, 0.36), -r * 0.20), (0, 0, -0.5), seg=(7, 5))
+        head.ball(SHINE, (r * 0.13, r * 0.10, r * 0.14), on_ball(skull[0], skull[1], (0.50, 0.78, 0.36), r * 0.045), (0, 0, -0.5), seg=(6, 4))
     out.append(head)
 
-    tail = Part("pet_%s_tail" % name, "The dog's tail from its root, hanging back and a little up along -Y." , 200)
+    tail = Part("pet_%s_tail" % name, "The dog's tail from its root (the origin, inside the rump), back along -Y.", 160)
     if p["tail"] == "plume":
-        tail.limb(FUR, (0, 0, 0), (0, -0.20, 0.05), 0.034, 0.030, seg=7)
-        tail.limb(FUR, (0, -0.20, 0.05), (0, -0.34, 0.12), 0.030, 0.010, seg=7)
+        tail.sweep(FUR, [(0, 0.05, -0.02), (0, -0.05, 0.0), (0, -0.17, 0.02), (0, -0.28, 0.07), (0, -0.37, 0.15)], [0.034, 0.037, 0.036, 0.028, 0.012], seg=7, flat=0.8)
     elif p["tail"] == "brush":
-        tail.limb(FUR, (0, 0, 0), (0, -0.22, -0.04), 0.036, 0.034, seg=7)
-        tail.limb(FUR, (0, -0.22, -0.04), (0, -0.38, -0.13), 0.034, 0.010, seg=7)
+        tail.sweep(FUR, [(0, 0.05, 0.0), (0, -0.04, -0.03), (0, -0.12, -0.14), (0, -0.17, -0.28), (0, -0.19, -0.40)], [0.036, 0.042, 0.050, 0.044, 0.016], seg=7, flat=0.8,
+                   bands=lambda i: DARK if i >= 3 else None)
     else:
-        tail.limb(FUR, (0, 0, 0), (0, -0.07, 0.07), 0.020, 0.010, seg=6)
+        tail.sweep(FUR, [(0, 0.02, -0.02), (0, -0.015, 0.03), (0, -0.03, 0.09), (0, -0.035, 0.135)], [0.019, 0.019, 0.015, 0.008], seg=6)
     out.append(tail)
 
-    leg = Part("pet_%s_leg" % name, "A dog's leg, the same for all four, hanging from the hip joint (the origin) down to the ground.", 260)
+    leg = Part("pet_%s_leg" % name, "A dog's leg, the same for all four, hanging from the hip joint (the origin) down to the ground.", 220)
     t, z = p["leg"], hip
-    leg.limb(FUR, (0, 0, 0), (0, 0.015, -z * 0.5), t * 1.00, t * 0.62, seg=7)
-    leg.limb(FUR, (0, 0.015, -z * 0.5), (0, 0.0, -z * 0.92), t * 0.62, t * 0.50, seg=7)
-    leg.ball(FUR, (t * 0.80, t * 1.35, t * 0.55), (0, 0.035, -z + t * 0.50), seg=(9, 6))
-    leg.ball(DARK, (t * 0.50, t * 0.75, t * 0.12), (0, 0.04, -z + t * 0.10), seg=(8, 4))                    # the pad
+    leg.sweep(FUR, [(0, 0, 0.03), (0, 0.008, -z * 0.24), (0, 0.012, -z * 0.52), (0, 0.0, -z * 0.80), (0, 0.0, -z * 0.95)], [t * 1.15, t * 1.02, t * 0.66, t * 0.50, t * 0.52],
+              seg=7, flat=0.88, tip=False)
+    leg.ball(FUR, (t * 0.80, t * 1.30, t * 0.52), (0, t * 0.55, -z + t * 0.48), seg=(8, 5))                   # the paw
     out.append(leg)
     return out
 
 
 def cat_parts():
     rig = RIG["cat"]
-    hip, tz = rig["hip"], rig["torso"]
-    L, W, H = 0.34, 0.115, 0.15
+    hip = rig["hip"]
+    L, W, H = 0.40, 0.125, 0.155
     out = []
-    body = Part("pet_cat_body", "The cat's body: torso, chest, rump and the neck up to its joint. Origin on the ground under the torso's middle. Joints: head %s, tail %s, legs %s (RIG)." % (rig["neck"], rig["tail"], rig["legs"]), 900)
-    nx, ny, nz = rig["neck"]
-    body.loft(FUR, [
-        (-L * 0.50, tz + H * 0.02, W * 0.22, H * 0.26),
-        (-L * 0.42, tz + H * 0.03, W * 0.46, H * 0.46),
-        (-L * 0.25, tz + H * 0.02, W * 0.50, H * 0.50),
-        (-L * 0.02, tz, W * 0.46, H * 0.47),
-        (L * 0.18, tz + H * 0.04, W * 0.50, H * 0.52),
-        (L * 0.34, tz + H * 0.10, W * 0.45, H * 0.48),
-        (L * 0.45, tz + H * 0.24, W * 0.34, H * 0.38),
-        (ny, nz - W * 0.06, W * 0.26, W * 0.27),
-    ], seg=11)
-    out.append(body)
+    body = Part("pet_cat_body", "The cat's body: torso, breast, rump and the neck up to its joint, with the stripes a tabby's coat shows. Origin on the ground under the torso's middle. Joints: head %s, tail %s, legs %s (RIG)." % (rig["neck"], rig["tail"], rig["legs"]), 560)
+    stripes = [-0.27 * L, -0.09 * L, 0.09 * L, 0.26 * L]
+    width = 0.022
+    edges = [y + d for y in stripes for d in (-width / 2, width / 2)]
 
-    head = Part("pet_cat_head", "The cat's head with its nose, eyes, whiskerless muzzle and pointed ears. Origin: the neck's joint; looks along +Y.", 600)
-    r = 0.062
-    head.ball(FUR, (r * 1.0, r * 0.95, r * 0.88), (0, r * 0.7, r * 0.5), seg=(12, 8))
-    head.ball(FUR, (r * 0.42, r * 0.36, r * 0.30), (0, r * 1.5, r * 0.32), seg=(8, 6))
-    head.ball(DARK, (r * 0.12, r * 0.09, r * 0.08), (0, r * 1.82, r * 0.40), seg=(6, 4))
+    def striped(y0, y1, k):
+        mid = (y0 + y1) / 2
+        return MARK if any(abs(mid - y) < width / 2 for y in stripes) and 0 <= k <= 4 else None
+
+    torso(body, rig, L, W, H, 1.0, 0.0, seg=10, paint=striped, extra=edges)
+    a, b, r = neck(body, rig, L, W, H, thick=0.36, seg=8)
+    out.append(body)
+    out.append(collar("pet_cat_collar", "the cat", a, b, r, "paint_blue"))
+
+    head = Part("pet_cat_head", "The cat's head with its muzzle, nose and pointed ears (its eyes are pet_cat_eyes). Origin: the neck's joint; looks along +Y.", 420)
+    r = 0.064
+    skull = ((0, r * 0.55, r * 0.45), (r * 1.06, r * 0.92, r * 0.84))
+    head.ball(FUR, skull[1], skull[0], seg=(12, 8))
+    head.ball(FUR, (r * 0.36, r * 0.24, r * 0.22), (0, r * 1.34, r * 0.20), seg=(8, 5))          # the muzzle
+    head.ball(DARK, (r * 0.10, r * 0.07, r * 0.06), (0, r * 1.56, r * 0.27), seg=(6, 4))         # the nose
+    head.ball(MARK, (r * 0.30, r * 0.50, r * 0.20), (0, r * 0.55, r * 1.12), seg=(6, 4))         # the mark between the ears
     for side in (-1, 1):
-        head.ball(SHINE, (r * 0.15, r * 0.08, r * 0.17), (side * r * 0.46, r * 1.40, r * 0.66), seg=(7, 5))
-        head.tube(FUR, (r * 0.52, r * 0.14, r * 0.86), (side * r * 0.60, r * 0.55, r * 1.22), (0, side * 0.26, 0), seg=4, top=0.1)
+        head.tube(FUR, (r * 0.50, r * 0.17, r * 1.00), (side * r * 0.62, r * 0.42, r * 1.22), (0, side * 0.30, 0), seg=4, top=0.06)
+        head.tube(DARK, (r * 0.30, r * 0.10, r * 0.66), (side * r * 0.61, r * 0.50, r * 1.16), (0, side * 0.30, 0), seg=4, top=0.06)   # the ear's inside
     out.append(head)
 
-    tail = Part("pet_cat_tail", "The cat's tail from its root, curving up behind it along -Y.", 260)
-    n = 9
-    pts = [(0, -0.17 * math.sin(0.78 * math.pi * i / n), 0.15 * (1 - math.cos(0.78 * math.pi * i / n))) for i in range(n + 1)]
-    for i in range(n):
-        tail.limb(FUR, pts[i], pts[i + 1], 0.021 - i * 0.0008, 0.021 - (i + 1) * 0.0008, seg=6)
+    eyes = Part("pet_cat_eyes", "The cat's eyes, yellow with upright pupils, drawn untinted in front of the head. Origin: the neck's joint.", 180)
+    for side in (-1, 1):
+        way = (side * 0.46, 0.84, 0.20)
+        eyes.ball("paint_yellow", (r * 0.20, r * 0.09, r * 0.17), on_ball(skull[0], skull[1], way, -r * 0.03), (0, 0, side * -0.50), seg=(7, 5))
+        eyes.ball(SHINE, (r * 0.055, r * 0.04, r * 0.14), on_ball(skull[0], skull[1], way, r * 0.045), (0, 0, side * -0.50), seg=(5, 4))
+    out.append(eyes)
+
+    tail = Part("pet_cat_tail", "The cat's tail from its root (the origin, inside the rump), curving up behind it along -Y, ringed towards the tip.", 160)
+    n = 8
+    pts = [(0, 0.035, -0.01)] + [(0, -0.15 * math.sin(0.62 * math.pi * i / n), 0.15 * (1 - math.cos(0.62 * math.pi * i / n))) for i in range(n + 1)]
+    radii = [0.017] + [0.0165 - i * 0.0005 for i in range(n + 1)]
+    tail.sweep(FUR, pts, radii, seg=6, bands=lambda i: MARK if i in (4, 6, 8) else None)
     out.append(tail)
 
-    leg = Part("pet_cat_leg", "A cat's leg, the same for all four, hanging from the hip joint (the origin).", 200)
+    leg = Part("pet_cat_leg", "A cat's leg, the same for all four, hanging from the hip joint (the origin).", 160)
     z = hip
-    leg.limb(FUR, (0, 0, 0), (0, 0.01, -z * 0.55), 0.028, 0.017, seg=7)
-    leg.limb(FUR, (0, 0.01, -z * 0.55), (0, 0, -z * 0.92), 0.017, 0.015, seg=7)
-    leg.ball(FUR, (0.022, 0.034, 0.017), (0, 0.018, -z + 0.012), seg=(8, 5))
+    leg.sweep(FUR, [(0, 0, 0.02), (0, 0.004, -z * 0.28), (0, 0.006, -z * 0.58), (0, 0.0, -z * 0.92)], [0.026, 0.022, 0.015, 0.0135], seg=6, flat=0.9, tip=False)
+    leg.ball(FUR, (0.018, 0.027, 0.013), (0, 0.012, -z + 0.012), seg=(7, 4))
     out.append(leg)
     return out
 
@@ -277,47 +391,58 @@ def cat_parts():
 # ------------------------------------------------------------------------------------------------------------ the small ones
 
 def hamster():
-    p = Part("pet_hamster", "A golden hamster sitting up, 0.12 m long: the whole animal in one piece, turned in place by code. Origin: the ground under it.", 700)
-    p.ball(FUR, (0.050, 0.062, 0.048), (0, 0, 0.050), seg=(12, 8))                    # the body, fat
+    p = Part("pet_hamster", "A golden hamster sitting up, 0.12 m long: the whole animal in one piece, turned in place by code. Origin: the ground under it.", 560)
+    p.ball(FUR, (0.050, 0.062, 0.048), (0, 0, 0.050), seg=(10, 7))                    # the body, fat
     p.ball(FUR, (0.040, 0.042, 0.036), (0, 0.044, 0.078), seg=(10, 7))               # the head
-    p.ball(FUR, (0.022, 0.030, 0.018), (0, 0.075, 0.068), seg=(8, 6))                # the cheeks and muzzle
-    p.ball(DARK, (0.008, 0.006, 0.006), (0, 0.100, 0.072), seg=(6, 4))               # the nose
+    p.ball(FUR, (0.022, 0.030, 0.018), (0, 0.075, 0.068), seg=(8, 5))                # the cheeks and muzzle
+    p.ball(DARK, (0.007, 0.005, 0.005), (0, 0.101, 0.072), seg=(5, 4))               # the nose
     for side in (-1, 1):
-        p.ball(SHINE, (0.006, 0.005, 0.006), (side * 0.020, 0.074, 0.092), seg=(6, 4))
-        p.ball(FUR, (0.014, 0.006, 0.014), (side * 0.030, 0.034, 0.112), seg=(7, 5))
-        p.ball(FUR, (0.014, 0.022, 0.010), (side * 0.040, 0.014, 0.012), seg=(7, 4))      # a foot
-        p.ball(FUR, (0.008, 0.012, 0.008), (side * 0.016, 0.062, 0.040), seg=(6, 4))      # a paw held up
+        p.ball(SHINE, (0.006, 0.005, 0.006), (side * 0.020, 0.075, 0.091), seg=(5, 4))
+        p.ball(FUR, (0.011, 0.005, 0.011), (side * 0.027, 0.036, 0.110), seg=(6, 4))      # an ear
+        p.ball(FUR, (0.013, 0.021, 0.009), (side * 0.038, 0.014, 0.010), seg=(6, 4))      # a foot
+        p.ball(FUR, (0.007, 0.011, 0.007), (side * 0.016, 0.062, 0.040), seg=(5, 4))      # a paw held up
     return [p]
 
 
-def bird(name, body, belly, head, beak, wing, tail, size, notes):
-    """A bird standing: body upright, the wings a part of their own that flaps."""
-    s = size
-    p = Part("pet_%s" % name, notes, 700)
-    p.ball(body, (0.050 * s, 0.065 * s, 0.075 * s), (0, 0, 0.150 * s), (0.3, 0, 0), seg=(12, 8))
-    p.ball(belly, (0.044 * s, 0.050 * s, 0.062 * s), (0, 0.022 * s, 0.140 * s), (0.3, 0, 0), seg=(10, 7))
-    p.ball(head, (0.044 * s, 0.048 * s, 0.046 * s), (0, 0.036 * s, 0.245 * s), seg=(10, 7))
-    p.tube(beak, (0.014 * s, 0.014 * s, 0.032 * s), (0, 0.086 * s, 0.238 * s), (math.radians(100), 0, 0), seg=5, top=0.15)
+def bird(name, s, body, head, beak, tail, tail_tip, face, notes):
+    """A bird standing on short legs, leaning forward, its long tail behind: the wings are a part of their own that flaps."""
+    p = Part("pet_%s" % name, notes, 560)
+    big = face is not None
+    p.ball(body, (0.036 * s, 0.047 * s, 0.060 * s), (0, -0.004 * s, 0.076 * s), (0.42, 0, 0), seg=(10, 7))          # the body
+    skull = ((0, 0.020 * s, 0.142 * s), (0.030 * s, 0.032 * s, 0.031 * s))
+    p.ball(head, skull[1], skull[0], seg=(10, 7))                                                                     # the head
+    if big:   # a parrot's great hooked beak, pale above and dark below, and the bare white cheek
+        p.sweep(beak, [(0, 0.036 * s, 0.150 * s), (0, 0.058 * s, 0.148 * s), (0, 0.067 * s, 0.134 * s), (0, 0.062 * s, 0.117 * s)],
+                [0.015 * s, 0.013 * s, 0.009 * s, 0.003 * s], seg=6, flat=0.55)
+        p.ball(DARK, (0.007 * s, 0.013 * s, 0.008 * s), (0, 0.045 * s, 0.125 * s), seg=(6, 4))
+        for side in (-1, 1):
+            way = (side * 0.80, 0.55, 0.12)
+            p.ball(face, (0.0025 * s, 0.012 * s, 0.011 * s), on_ball(skull[0], skull[1], way, -0.0012 * s), (0, 0, side * 0.60), seg=(6, 4))
+            p.ball(SHINE, (0.0034 * s, 0.0034 * s, 0.0038 * s), on_ball(skull[0], skull[1], way, 0.0012 * s), seg=(5, 4))
+    else:
+        p.tube(beak, (0.009 * s, 0.009 * s, 0.020 * s), (0, 0.049 * s, 0.136 * s), (math.radians(120), 0, 0), seg=5, top=0.1)
+        for side in (-1, 1):
+            p.ball(SHINE, (0.0048 * s, 0.004 * s, 0.0048 * s), on_ball(skull[0], skull[1], (side * 0.70, 0.62, 0.22), 0.001 * s), seg=(5, 4))
     for side in (-1, 1):
-        p.ball(SHINE, (0.007 * s, 0.006 * s, 0.007 * s), (side * 0.034 * s, 0.062 * s, 0.256 * s), seg=(6, 4))
-        p.limb(beak, (side * 0.020 * s, 0, 0.100 * s), (side * 0.020 * s, 0.01 * s, 0.006 * s), 0.007 * s, 0.006 * s, seg=5)
-        p.ball(beak, (0.016 * s, 0.026 * s, 0.006 * s), (side * 0.020 * s, 0.020 * s, 0.006 * s), seg=(6, 4))
-    p.box(tail, (0.030 * s, 0.006 * s, 0.150 * s), (0, -0.085 * s, 0.100 * s), (0.85, 0, 0))
-    p.box(tail, (0.016 * s, 0.006 * s, 0.140 * s), (0.012 * s, -0.090 * s, 0.092 * s), (0.88, 0, 0.08))
-    return p, size
+        p.limb(DARK if big else beak, (side * 0.014 * s, 0.0, 0.036 * s), (side * 0.014 * s, 0.004 * s, 0.006 * s), 0.0045 * s, 0.004 * s, seg=4)
+        p.ball(DARK if big else beak, (0.009 * s, 0.017 * s, 0.0045 * s), (side * 0.014 * s, 0.010 * s, 0.0045 * s), seg=(6, 4))
+    p.box(tail, (0.022 * s, 0.110 * s, 0.006 * s), (0, -0.078 * s, 0.040 * s), (0.42, 0, 0))                         # the long tail
+    p.box(tail_tip, (0.013 * s, 0.085 * s, 0.006 * s), (0, -0.112 * s, 0.024 * s), (0.42, 0, 0))
+    return p
 
 
-def wing(name, swatch, size, notes):
+def wing(name, s, swatch, band, notes):
     w = Part("pet_%s_wing" % name, notes, 160)
-    s = size
-    w.ball(swatch, (0.010 * s, 0.050 * s, 0.085 * s), (0, -0.012 * s, -0.055 * s), (0.25, 0, 0), seg=(8, 6))
+    w.ball(swatch, (0.008 * s, 0.031 * s, 0.054 * s), (0, -0.012 * s, -0.040 * s), (0.42, 0, 0), seg=(8, 5))
+    if band:
+        w.ball(band, (0.0086 * s, 0.026 * s, 0.022 * s), (0, -0.002 * s, -0.016 * s), (0.42, 0, 0), seg=(6, 4))
     return w
 
 
 # ------------------------------------------------------------------------------------------------------------ what stands in the home
 
 def bed():
-    p = Part("pet_bed", "A round pet bed, 0.60 m across and 0.14 m high: a cushioned rim round a soft floor. Origin: the ground under its middle.", 500)
+    p = Part("pet_bed", "A round pet bed, 0.62 m across and 0.15 m high: a cushioned rim round a soft floor. Origin: the ground under its middle.", 500)
     p.torus("wool_blue", 0.235, 0.075, (0, 0, 0.075), nu=16, nv=7)
     p.tube("linen", (0.23, 0.23, 0.05), (0, 0, 0.035), seg=16, smooth=False)
     return [p]
@@ -326,19 +451,19 @@ def bed():
 def bowls():
     p = Part("pet_bowls", "Two steel bowls on a mat, one with water and one with food: 0.46 m long. Origin: the ground under the middle of the mat.", 450)
     p.box("plastic_grey", (0.46, 0.26, 0.012), (0, 0, 0.006))
-    for x, fc in ((-0.11, None), (0.11, "cardboard")):
+    for x, fc in ((-0.11, None), (0.11, "bristle")):
         p.tube("stainless", (0.085, 0.085, 0.060), (x, 0, 0.042), seg=14, top=1.35, smooth=True)
         if fc:
             p.ball(fc, (0.075, 0.075, 0.030), (x, 0, 0.074), seg=(10, 5))
         else:
-            p.tube("aluminium", (0.078, 0.078, 0.004), (x, 0, 0.060), seg=14, smooth=False)
+            p.tube("paint_blue", (0.078, 0.078, 0.004), (x, 0, 0.071), seg=14, smooth=False)
     return [p]
 
 
 def litter():
-    p = Part("pet_litter", "A cat's litter tray with a raised rim and a heap of litter: 0.42 x 0.32 m. Origin: the ground under its middle.", 260)
+    p = Part("pet_litter", "A cat's litter tray with a raised rim and a bed of litter: 0.42 x 0.32 m. Origin: the ground under its middle.", 260)
     p.box("plastic_grey", (0.42, 0.32, 0.10), (0, 0, 0.05))
-    p.box("cardboard", (0.37, 0.27, 0.02), (0, 0, 0.105))
+    p.box("concrete", (0.37, 0.27, 0.02), (0, 0, 0.095))
     return [p]
 
 
@@ -369,7 +494,7 @@ def cage():
 
 
 def birdcage():
-    p = Part("pet_birdcage", "A bird cage on its tray: bars, a perch, a seed dish and a ring on top. 0.42 x 0.34 x 0.62 m. Origin: the ground under its middle.", 1100)
+    p = Part("pet_birdcage", "A bird cage on its tray: bars, a perch 0.26 m up, a seed dish and a ring on top. 0.42 x 0.34 x 0.67 m. Origin: the ground under its middle.", 1100)
     p.box("paint_white", (0.42, 0.34, 0.07), (0, 0, 0.035))
     n = 11
     for i in range(n):
@@ -385,6 +510,26 @@ def birdcage():
     return [p]
 
 
+def perch():
+    p = Part("pet_perch", "A parrot's stand: a weighted round foot, a pole and a crossbar 1.05 m up with a seed cup at one end. Origin: the ground under the pole; the bird stands on the bar's middle.", 320)
+    p.tube("plastic_grey", (0.19, 0.19, 0.03), (0, 0, 0.015), seg=14, smooth=False)
+    p.tube("wood_dark", (0.016, 0.016, 1.02), (0, 0, 0.54), seg=7)
+    p.tube("wood", (0.017, 0.017, 0.50), (0, 0, 1.05), (0, math.pi / 2, 0), seg=7)
+    p.tube("stainless", (0.035, 0.035, 0.035), (0.215, 0, 1.085), seg=9, top=1.25)
+    p.torus("aluminium", 0.04, 0.004, (-0.20, 0, 0.99), nu=10, nv=4, axis=(0, 1, 0))                                 # a ring to swing on
+    return [p]
+
+
+def scratch_post():
+    p = Part("pet_scratch_post", "A cat's scratching post: a rope bound post 0.55 m high on a square foot, with a small platform. Origin: the ground under its middle.", 200)
+    p.box("wool_blue", (0.36, 0.36, 0.03), (0, 0, 0.015))
+    p.tube("cardboard", (0.045, 0.045, 0.50), (0, 0, 0.28), seg=9)
+    for z in (0.12, 0.22, 0.32, 0.42):
+        p.torus("bristle", 0.045, 0.004, (0, 0, z), nu=9, nv=3)
+    p.box("wool_blue", (0.26, 0.26, 0.03), (0, 0, 0.545))
+    return [p]
+
+
 def ball():
     p = Part("pet_ball", "A play ball, 0.08 m across. Origin: the ground under it.", 220)
     p.ball("nylon_red", (0.04, 0.04, 0.04), (0, 0, 0.04), seg=(10, 7))
@@ -397,19 +542,19 @@ def bone():
     p.tube("linen", (0.016, 0.016, 0.14), (0, 0, 0.018), (0, math.pi / 2, math.pi / 2), seg=8)
     for sy in (-1, 1):
         for sx in (-1, 1):
-            p.ball("linen", (0.019, 0.019, 0.019), (sx * 0.012, sy * 0.098, 0.020), seg=(8, 6))
+            p.ball("linen", (0.019, 0.019, 0.019), (sx * 0.012, sy * 0.080, 0.020), seg=(7, 5))
     return [p]
 
 
 def food_bag():
-    p = Part("pet_food_bag", "A sack of pet food, 0.30 x 0.14 x 0.46 m, with a stripe. Origin: the ground under it.", 200)
+    p = Part("pet_food_bag", "A sack of pet food, 0.30 x 0.14 x 0.46 m, with a red band. Origin: the ground under it.", 200)
     p.box("cardboard", (0.30, 0.14, 0.44), (0, 0, 0.22))
     p.box("nylon_red", (0.305, 0.145, 0.10), (0, 0, 0.24))
     p.box("cardboard", (0.28, 0.05, 0.04), (0, 0, 0.46), (0, 0, 0))
     return [p]
 
 
-def collar_lead():
+def lead_grip():
     p = Part("pet_lead_grip", "The grip of a dog's lead: a loop of red webbing in the hand. Origin: the loop's middle.", 160)
     p.torus("nylon_red", 0.04, 0.006, (0, 0, 0), nu=12, nv=4)
     return [p]
@@ -421,23 +566,23 @@ def all_parts():
         out.extend(dog_parts(name))
     out.extend(cat_parts())
     out.extend(hamster())
-    b, _ = bird("budgie", "plastic_green", "plastic_green", "paint_yellow", "orange_plastic", "plastic_green", "paint_blue", 1.0,
-                "A budgie standing, 0.20 m tall (0.30 with its tail): green with a yellow face. Origin: the ground under its feet; the wings are a part of their own (pet_budgie_wing).")
-    out.append(b)
-    out.append(wing("budgie", "plastic_green", 1.0, "One budgie wing at its shoulder (the origin); two are put either side and flapped about the Y axis."))
-    b, _ = bird("parrot", "paint_red", "paint_red", "paint_red", "linen", "paint_blue", "paint_blue", 1.75,
-                "A parrot standing, 0.36 m tall: red with blue wings and tail. Origin: the ground under its feet; the wings are a part of their own (pet_parrot_wing).")
-    out.append(b)
-    out.append(wing("parrot", "paint_blue", 1.75, "One parrot wing at its shoulder (the origin); two are put either side and flapped about the Y axis."))
+    out.append(bird("budgie", 1.0, "plastic_green", "paint_yellow", "orange_plastic", "paint_blue", "plastic_green", None,
+                    "A budgie standing, 0.18 m tall: green with a yellow head and a blue tail. Origin: the ground under its feet; the wings are a part of their own (pet_budgie_wing)."))
+    out.append(wing("budgie", 1.0, "plastic_green", "paint_yellow", "One budgie wing at its shoulder (the origin); two are put either side and flapped about the Y axis."))
+    out.append(bird("parrot", 1.9, "paint_red", "paint_red", "linen", "paint_red", "paint_blue", "linen",
+                    "A parrot standing, 0.34 m tall: red with blue and yellow wings, a long tail, a pale hooked beak and a white cheek. Origin: the ground under its feet; the wings are a part of their own (pet_parrot_wing)."))
+    out.append(wing("parrot", 1.9, "paint_blue", "paint_yellow", "One parrot wing at its shoulder (the origin); two are put either side and flapped about the Y axis."))
     out.extend(bed())
     out.extend(bowls())
     out.extend(litter())
     out.extend(cage())
     out.extend(birdcage())
+    out.extend(perch())
+    out.extend(scratch_post())
     out.extend(ball())
     out.extend(bone())
     out.extend(food_bag())
-    out.extend(collar_lead())
+    out.extend(lead_grip())
     return out
 
 
@@ -456,19 +601,21 @@ def export(part):
                    "pivot": "see the note", "note": part.note}, f, indent=1)
         f.write("\n")
     print("MADE", part.id, "triangles", tris, "materials", part.mats)
-    return obj
+    return tris
 
 
 def main():
     wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    total = 0
     for part in all_parts():
         if wanted and part.id not in wanted:
             part.bm.free()
             continue
-        export(part)
+        total += export(part)
         for o in list(bpy.context.scene.objects):
             bpy.data.objects.remove(o, do_unlink=True)
+    print("TOTAL triangles", total)
 
 
 if __name__ == "__main__":
