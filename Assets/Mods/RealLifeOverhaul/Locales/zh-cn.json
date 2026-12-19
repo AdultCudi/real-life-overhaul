@@ -44960,5 +44960,8 @@
   "reallife_ins_row_p_vet": "针对兽医账单",
   "reallife_ins_btn_end_pets": "终止动物保障",
   "reallife_ins_btn_take_pets": "购买此保障",
-  "reallife_ins_pets_foot": "一份保单覆盖家中的每一只动物。基础保障赔付疾病的治疗费用。全面保障还包括年度检查和疫苗。保单生效前或生效初期开始的情况不在保障范围内。宠物应用会显示每只动物及其账单。"
+  "reallife_ins_pets_foot": "一份保单覆盖家中的每一只动物。基础保障赔付疾病的治疗费用。全面保障还包括年度检查和疫苗。保单生效前或生效初期开始的情况不在保障范围内。宠物应用会显示每只动物及其账单。",
+  "reallife_pet_helper_line": "{who}（{where}）",
+  "reallife_ui_screen_pets": "宠物",
+  "reallife_opt_tip_ui_screen_pets": "RLO 界面中的宠物应用。关闭后，应用将以游戏自带的窗口显示，其余部分仍保留在界面中。"
 }

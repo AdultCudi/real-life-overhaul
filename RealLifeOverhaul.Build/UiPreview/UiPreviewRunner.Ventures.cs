@@ -101,6 +101,15 @@ public static partial class UiPreviewRunner
                 Walk = Moves("DDR"), Lay = (s, f, d, k) => VentFace.Lay(s, UiSamples.Dynasty(ModEnglish, st), f, d, k)
             });
         }
+        for (int i = 0; i < UiSamples.PetsStates.Length; i++)
+        {
+            string st = UiSamples.PetsStates[i];
+            screens.Add(new Screen
+            {
+                Name = "pets_" + st, AppName = "Pets", Icon = UiIcon.TennisBall, Backdrop = i % 2 == 0 ? "13.jpg" : "02.jpg", HoverCommand = UiAppWindow.NavCommand, HoverArg = 1,
+                Walk = Moves("DDR"), Lay = (s, f, d, k) => VentFace.Lay(s, UiSamples.Pets(ModEnglish, st), f, d, k)
+            });
+        }
         foreach (string lang in new[] { "pt", "zh-cn" })
         {
             UiWords words = ModWords(lang);

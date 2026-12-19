@@ -131,8 +131,6 @@ namespace RealLifeOverhaul.Pets
             return (int)Math.Max(0L, Math.Min(int.MaxValue / 4, (long)(today * PriceRules.Start / level)));
         }
 
-        public static bool OnFootOutside => !BuildingManager.IsInsideBuilding && !PlayerHelper.IsUsingVehicle && PlayerBody != null;
-
         public static Transform PlayerBody => PlayerHelper.PlayerController != null && PlayerHelper.PlayerController.Character != null ? PlayerHelper.PlayerController.Character.transform : null;
 
         /// <summary>The hand a lead is held in; the body itself when the game's character has no such bone.</summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RealLifeOverhaul.Insurance;
+using RealLifeOverhaul.Pets;
 using RealLifeOverhaul.Ui;
 
 // The Insurance app's samples: three cars (one insured, one not, one with a premium missed), the health plans, two homes, a business with its three kinds of cover and a
@@ -10,7 +11,7 @@ internal static partial class UiSamples
     public static readonly string[] InsuranceStates =
     {
         "cars", "cars_none", "cars_change", "cars_unsound", "cars_buy", "health", "health_off", "homes", "homes_none", "homes_buy", "business", "business_buy", "business_refused",
-        "claims", "claims_open", "claims_none", "off"
+        "claims", "claims_open", "claims_none", "pets", "pets_wait", "pets_none", "pets_off", "off"
     };
 
     public const string InsuranceCar = "car-1", InsuranceCarBare = "car-2", InsuranceHome = "Elm%20Street~12", InsuranceHomeBare = "Harbor%20Road~88", InsuranceShop = "Main%20Street~4";
@@ -35,6 +36,7 @@ internal static partial class UiSamples
         public void CancelCar(string id) => Did("cancel_car", id, 0, 0);
         public void TakeHealth(int plan) => Did("take_health", null, plan, 0);
         public void CancelHealth() => Did("cancel_health", null, 0, 0);
+        public void TakePets(int plan) => Did("take_pets", null, plan, 0);
         public void BuyHome(string place, int tier) => Did("buy_home", place, tier, 0);
         public void ChangeHome(string place, int tier) => Did("change_home", place, tier, 0);
         public void CancelHome(string place) => Did("cancel_home", place, 0, 0);
@@ -145,8 +147,24 @@ internal static partial class UiSamples
             f.Claims.Add(new ClaimFact { Day = 198, Line = (int)CoverLine.Home, Kind = (int)ClaimKind.HomeRepair, What = "12 Elm Street", Loss = 140, Excess = 20, Payout = 102, Id = -1 });
             f.Claims.Add(new ClaimFact { Day = 190, Line = (int)CoverLine.Car, Kind = (int)ClaimKind.Liability, What = "Family hatchback", Loss = 450, Excess = 100, Payout = 350, Id = -1 });
         }
-        long premiums = h.On ? h.Premium[h.Plan - 1] : 0;
-        int inForce = h.On ? 1 : 0;
+        PetCoverFact pets = f.Pets;
+        pets.On = state != "pets_off";
+        pets.Animals = state == "pets_none" || !pets.On ? 0 : 3;
+        pets.Plan = state == "pets" ? 1 : state == "pets_wait" ? 2 : 0;
+        string[] covers = { "Basic cover", "Full cover" };
+        for (int i = 0; i < PetCoverFact.Plans; i++)
+        {
+            pets.Names[i] = covers[i];
+            pets.Premium[i] = PetRules.Premium(i + 1, pets.Animals, 0);
+            pets.Share[i] = PetCatalogue.PlanShare[i + 1] * 10;
+            pets.Excess[i] = PetCatalogue.PlanExcess[i + 1];
+            pets.YearCap[i] = PetCatalogue.PlanCap[i + 1];
+        }
+        pets.NextDue = pets.Plan != 0 ? 219 : 0;
+        pets.WaitUntil = state == "pets_wait" ? 213 : 0;
+        pets.PaidYear = state == "pets" ? 68 : 0;
+        long premiums = (h.On ? h.Premium[h.Plan - 1] : 0) + (pets.Plan > 0 ? pets.Premium[pets.Plan - 1] : 0);
+        int inForce = (h.On ? 1 : 0) + (pets.Plan > 0 ? 1 : 0);
         for (int i = 0; i < f.Cars.Count; i++)
         {
             premiums += f.Cars[i].Insured ? f.Cars[i].Premium[f.Cars[i].Tier] : 0;
@@ -204,6 +222,10 @@ internal static partial class UiSamples
                 break;
             case "claims":
             case "claims_none": view.Tab = InsurePages.TabClaims; break;
+            case "pets":
+            case "pets_wait":
+            case "pets_none":
+            case "pets_off": view.Tab = InsurePages.TabPets; break;
             case "claims_open":
                 view.Tab = InsurePages.TabClaims;
                 view.Pick = InsurePages.ClaimKey + 0;

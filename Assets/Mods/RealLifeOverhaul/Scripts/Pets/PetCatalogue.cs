@@ -286,8 +286,5 @@ namespace RealLifeOverhaul.Pets
         public static PetKindDef Kind(int kind) => Kinds[Math.Max(0, Math.Min(KindCount - 1, kind))];
 
         public static PetSpecies SpeciesOf(int kind) => Kind(kind).Species;
-
-        /// <summary>The kinds the shelter has and the shop sells, of a species (or all species with -1), in the table's order.</summary>
-        public static int Count(PetSpecies species) => species == PetSpecies.Dog ? 3 : species == PetSpecies.Cat ? 3 : 1 + (species == PetSpecies.Bird ? 1 : 0);
     }
 }

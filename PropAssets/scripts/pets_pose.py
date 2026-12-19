@@ -11,7 +11,11 @@ PARENT = {"body": None, "neck": "body", "head": "neck", "tail": "body", "tail2":
 for _leg in ("fl", "fr", "hl", "hr"):
     PARENT.update({_leg + ".upper": "body", _leg + ".lower": _leg + ".upper", _leg + ".foot": _leg + ".lower", _leg + ".toe": _leg + ".foot"})
 
-DUTY = 0.58          # the share of a stride a paw is on the ground
+DUTY = 0.58          # the share of a stride a paw is on the ground, at a stroll
+REACH = 0.66         # of the shoulder's height: the ground a paw covers while it is down, at the most (a front leg is nearly straight: with more it would leave the ground)
+STRAIGHT = 0.46      # ...and what it covers with the shoulders at their standing height
+SINK = 0.042         # of the shoulder's height: how far the shoulders come down for the longest of them
+HIND_LIFT, HIND_FOLD, HIND_ON, HIND_BACK = 0.4, 0.8, 0.3, 0.05     # a hind paw against a front one: lifted less, folded, swung on less, and working further back
 LEGS = (("fl", 0.06), ("fr", 0.56), ("hl", 0.50), ("hr", 0.0))     # each leg's place in the stride: the diagonal pairs, the hind ones a touch first
 
 
@@ -33,8 +37,14 @@ def joints(rig):
 
 
 def cycle(rig, speed):
-    """Metres the animal covers in one stride at a speed: short at a stroll, longer at a trot."""
-    return rig["length"] * (0.42 + 0.58 * min(1.0, speed / (rig["length"] * 3.4)))
+    """Metres the animal covers in one stride at a speed: short at a stroll, longer at a trot, longer still at a run, where most of it is in the air."""
+    pace = speed / rig["length"]
+    return rig["length"] * (0.42 + 0.58 * min(1.0, pace / 3.4) + 0.12 * min(6.0, max(0.0, pace - 3.4)))
+
+
+def stance(rig, speed):
+    """...and the metres of it a paw is on the ground for: as far as the front legs reach."""
+    return min(cycle(rig, speed) * DUTY, rig["front"][1][1] * REACH)
 
 
 def _way(a):
@@ -57,12 +67,15 @@ def solve(rig, sit=0.0, lie=0.0, phase=0.0, going=0.0, speed=0.0, down=0.0, glad
     """The trunk's place and pitch and each bone's turn about x. sit, lie and going (walking) are shares, 0 to 1; down is how far the
     head is let down to the ground, glad how far the tail is carried up. Returns (trunk y, trunk z, {bone: turn against its parent})."""
     hip, shoulder = rig["hind"][1], rig["front"][1]
-    pitch = sit_pitch(rig) * sit - rig["bow"] * down
-    z = hip[1] + (rig["sit"][0] - hip[1]) * sit - rig["drop"] * lie
     vy, vz = shoulder[0] - hip[0], shoulder[1] - hip[1]
+    whole_stride, down_for = cycle(rig, speed), stance(rig, speed)
+    duty = down_for / whole_stride
+    stride, swing = down_for * going, (whole_stride - down_for) * going
+    lean = math.asin(shoulder[1] * SINK / vy) * going * max(0.0, (down_for / shoulder[1] - STRAIGHT) / (REACH - STRAIGHT))
+    pitch = sit_pitch(rig) * sit - rig["bow"] * down - lean
+    z = hip[1] + (rig["sit"][0] - hip[1]) * sit - rig["drop"] * lie
     y = shoulder[0] - (vy * math.cos(pitch) - vz * math.sin(pitch))
     turns = {}
-    stride = cycle(rig, speed) * DUTY * going
     lift = rig["lift"] * going
     for leg, offset in LEGS:
         front = leg[0] == "f"
@@ -74,17 +87,18 @@ def solve(rig, sit=0.0, lie=0.0, phase=0.0, going=0.0, speed=0.0, down=0.0, glad
         sizes = [math.hypot(rest[i + 1][0] - rest[i][0], rest[i + 1][1] - rest[i][1]) for i in range(3)]
         paw_y, paw_z, heel, toe = rest[3][0], rest[3][1], rests[2], 0.0
         if going > 0.0:
+            paw_y -= 0.0 if front else rig["length"] * HIND_BACK * going
             p = (phase + offset) % 1.0
-            if p < DUTY:
-                s = p / DUTY
+            if p < duty:
+                s = p / duty
                 paw_y += stride * (0.5 - s)
                 heel += lerp(0.10, -0.42, s * s) * going
             else:
-                s = (p - DUTY) / (1.0 - DUTY)
+                s = (p - duty) / (1.0 - duty)
                 ease = s * s * (3.0 - 2.0 * s)
-                paw_y += stride * (ease - 0.5)
-                paw_z += lift * math.sin(math.pi * s)
-                heel += (lerp(-0.42, 0.10, s) - (1.0 if front else 0.55) * math.sin(math.pi * s)) * going
+                paw_y += stride * (ease - 0.5) - swing * (1.0 if front else HIND_ON) * s * (1.0 - s) * (1.0 - 2.0 * s)
+                paw_z += lift * (1.0 if front else HIND_LIFT) * math.sin(math.pi * s)
+                heel += (lerp(-0.42, 0.10, s) - (1.0 if front else HIND_FOLD) * math.sin(math.pi * s)) * going
                 toe = -0.65 * math.sin(math.pi * s) * going
         for share, key in ((sit, "sit_front" if front else "sit_hind"), (lie, "lie_front" if front else "lie_hind")):
             if share > 0.0:

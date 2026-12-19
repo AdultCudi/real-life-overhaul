@@ -1923,6 +1923,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--pets")
+        {
+            Pets();   // (pets alone, while working on them: PetChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--insurance")
         {
             Insurance();   // (insurance alone, while working on it: InsuranceChecks.cs)
@@ -2797,6 +2803,7 @@ internal static partial class Program
         Stockx();       // the stock market's extras: splits with nothing gained or lost, the fund against its parts, blocks, the bank's own books, the rivals, the save, the sources, the texts (StockxChecks.cs)
         RivalSeen();    // rivals seen around the city: form, car, the seeded week, the world's cap and cost, honest sightings, a greeting's cap, the save, the pages, the texts (RivalSeenChecks.cs)
         Dynasty();      // the dynasty: the tax and its bands, the gifts' window, the will, who carries on, an estate settled to the last unit, the debt, the retired founder, a handover in its steps, the rivals, the city, the save, the pages, the sources, the texts (DynastyChecks.cs)
+        Pets();         // pets: the kinds, the needs over any run of hours, a day, an illness and a whole life, the vet and the policy, what is on offer, the home, the show, the counter, the save, the joints and the walk against the models, the pages, the texts (PetChecks.cs)
         Household();    // household staff: the kinds and their hours, wages from the going rate, the cook's dishes, candidates, unpaid visits, the save, money only through the game's call, the texts (HouseholdChecks.cs)
         CopCaps();      // the police caps option: the rules for an officer's head, the one place that dresses them and the shelf that follows the option, the option and its texts (CopCapChecks.cs)
         PatrolOption(); // the patrol option: the street police follow the police options and never the people option, the slider's 0, the older switch taken in, the page, the texts (PatrolOptionChecks.cs)

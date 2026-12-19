@@ -585,7 +585,7 @@ internal static partial class Program
             var stub = new UiSamples.InsuranceStub();
             VentModel m = UiSamples.Insurance(ModEnglish(), state, null, stub);
             bool off = state == "off";
-            Check(off ? m.Shape == VentShape.Off : m.Shape == VentShape.Page && m.Nav.Length == InsurePages.Tabs, "insurance pages: " + state + " builds as " + (off ? "the off page" : "a page of five tabs"));
+            Check(off ? m.Shape == VentShape.Off : m.Shape == VentShape.Page && m.Nav.Length == InsurePages.Tabs, "insurance pages: " + state + " builds as " + (off ? "the off page" : "a page of six tabs"));
             if (off)
             {
                 continue;
@@ -664,9 +664,20 @@ internal static partial class Program
         VentModel claims = UiSamples.Insurance(ModEnglish(), "claims", null, press);
         Check(claims.Left.Any(b => b.Kind == VentBlockKind.Items && b.Items.Length == 4 && b.Items[1].Amount.Contains("640")) && claims.Right.All(b => b.Kind != VentBlockKind.Actions),
             "insurance pages: the history lists every claim with what was paid, and only an open business claim has a button");
+        VentModel petCover = UiSamples.Insurance(ModEnglish(), "pets", null, press);
+        UiActionModel[] petActions = petCover.Right.First(b => b.Kind == VentBlockKind.Actions).Actions;
+        petCover.Runs[petActions[0].Arg]();
+        Check(petActions.Length == 2 && press.Last == "take_pets" && press.A == 0 && petActions[1].Disabled, "insurance pages: the animals' policy is ended from its page, and the cover held is not offered again");
+        VentModel petMore = UiSamples.Insurance(ModEnglish(), "pets", new VentView { Pick = InsurePages.PetKey + 1 }, press);
+        petActions = petMore.Right.First(b => b.Kind == VentBlockKind.Actions).Actions;
+        petMore.Runs[petActions[1].Arg]();
+        Check(!petActions[1].Disabled && press.Last == "take_pets" && press.A == 2, "insurance pages: the other cover for the animals is taken by the Pets feature's own call");
+        VentModel petNone = UiSamples.Insurance(ModEnglish(), "pets_none", null, press), petOff = UiSamples.Insurance(ModEnglish(), "pets_off", null, press);
+        Check(petNone.Right.First(b => b.Kind == VentBlockKind.Actions).Actions.All(a => a.Disabled) && petOff.Right.All(b => b.Kind != VentBlockKind.Actions)
+              && petOff.Left.Any(b => b.Kind == VentBlockKind.Note), "insurance pages: with no animal nothing can be taken, and with Pets off the page says so");
         string app = ModSource(@"Insurance\InsuranceApp.cs"), live = ModSource(@"Ui\Ventures\InsuranceLive.cs");
         bool sameCalls = true;
-        foreach (string call in new[] { "BuyCar(", "ChangeCar(", "CancelCar(", "TakeHealth(", "CancelHealth(", "BuyHome(", "ChangeHome(", "CancelHome(", "BuyBusiness(", "CancelBusiness(", "FileClaim(" })
+        foreach (string call in new[] { "BuyCar(", "ChangeCar(", "CancelCar(", "TakeHealth(", "CancelHealth(", "BuyHome(", "ChangeHome(", "CancelHome(", "BuyBusiness(", "CancelBusiness(", "FileClaim(", "TakePets(" })
         {
             sameCalls &= app.Contains("InsuranceLive.Instance." + call) && live.Contains("public void " + call);
         }

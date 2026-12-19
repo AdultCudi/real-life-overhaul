@@ -317,8 +317,9 @@ namespace RealLifeOverhaul.Ui
             {
                 int bit = HelperBits[i];
                 bool on = (f.Helpers & bit) != 0;
-                right.Add(VentBlock.Switch(w.T(HelperKeys[i], HelperEnglish[i]), on, runs.Add(() => { act.Helper(bit, !on); return true; }), false,
-                    (f.AtHome & bit) != 0 ? w.T("reallife_pet_helper_here", "Lives here") : w.T("reallife_pet_helper_away", "Not here")));
+                string where = (f.AtHome & bit) != 0 ? w.T("reallife_pet_helper_here", "lives here") : w.T("reallife_pet_helper_away", "not here");
+                right.Add(VentBlock.Switch(w.F("reallife_pet_helper_line", "{who} ({where})", "who", w.T(HelperKeys[i], HelperEnglish[i]), "where", where), on,
+                    runs.Add(() => { act.Helper(bit, !on); return true; })));
             }
             right.Add(VentBlock.Note(w.T("reallife_pet_helpers_note", "Those you allow feed a hungry animal in the morning and walk a dog in the evening when it has had"
                 + " little play. With an empty cupboard they buy a meal with your money. A child feeds but does not walk a dog alone.")));

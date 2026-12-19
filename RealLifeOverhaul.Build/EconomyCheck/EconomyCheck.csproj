@@ -558,6 +558,13 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Dynasty\DynastyFacts.cs" Link="Mod\Dynasty\DynastyFacts.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Dynasty\DynastyBooking.cs" Link="Mod\Dynasty\DynastyBooking.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Ventures\DynastyPages.cs" Link="Mod\Ventures\DynastyPages.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetCatalogue.cs" Link="Mod\Pets\PetCatalogue.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetState.cs" Link="Mod\Pets\PetState.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetStore.cs" Link="Mod\Pets\PetStore.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetRules.cs" Link="Mod\Pets\PetRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetRig.cs" Link="Mod\Pets\PetRig.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetFacts.cs" Link="Mod\Pets\PetFacts.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Ventures\PetPages.cs" Link="Mod\Ventures\PetPages.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Company\RotaLedger.cs" Link="Mod\RotaLedger.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Company\RotaLadder.cs" Link="Mod\RotaLadder.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Company\RotaStock.cs" Link="Mod\RotaStock.cs" />

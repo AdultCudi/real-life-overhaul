@@ -13,7 +13,7 @@ namespace RealLifeOverhaul.Pets
     /// </summary>
     public sealed class PetPlace : FloorPlace
     {
-        public const int ShelterKind = PetFacts.ShelterPlace, ShopKind = PetFacts.ShopPlace, VetKind = PetFacts.VetPlace, Kinds = PetFacts.PlaceCount;
+        public const int ShelterKind = PetFacts.ShelterPlace, ShopKind = PetFacts.ShopPlace, VetKind = PetFacts.VetPlace;
         public const string FeatureId = "pets";
         private const float DeskOut = 3.2f;    // metres into the room from where the player comes in
         private const float DeskFind = 2.5f;   // metres round that the walkable floor is looked for

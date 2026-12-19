@@ -161,8 +161,6 @@ namespace RealLifeOverhaul.Pets
 
         public static int AgeDays(PetRecord p, int day) => Math.Max(0, day - p.Born);
 
-        public static int AgeYears(PetRecord p, int day, int daysPerYear) => AgeDays(p, day) / Math.Max(8, daysPerYear);
-
         public static bool Senior(PetRecord p, int day) => AgeDays(p, day) * 100 >= p.LifeDays * PetCatalogue.SeniorPercent;
 
         public static bool Young(PetRecord p, int day, int daysPerYear) => AgeDays(p, day) < PetCatalogue.YoungYears * Math.Max(8, daysPerYear);
@@ -561,26 +559,6 @@ namespace RealLifeOverhaul.Pets
             return each * (pets - old) + each * PetCatalogue.PlanOldPercent / 100 * old;
         }
 
-        /// <summary>What a policy pays of a bill (whole money): over its excess, its share, within what is left of the year's cap; nothing while it waits or for what began before it.</summary>
-        public static int Claim(int plan, int bill, int paidThisYear, int sinceDay, int illSince, int today, bool cureBill)
-        {
-            if (plan <= 0 || plan > PetCatalogue.PlanFull || bill <= 0 || today < sinceDay + PetCatalogue.PlanWait)
-            {
-                return 0;
-            }
-            if (cureBill && illSince > 0 && illSince < sinceDay + PetCatalogue.PlanWait)
-            {
-                return 0;   // an illness that began before the policy, or in its first days, is not covered
-            }
-            if (!cureBill && plan < PetCatalogue.PlanFull)
-            {
-                return 0;   // the basic plan pays for illness only
-            }
-            int share = (bill - PetCatalogue.PlanExcess[plan]) * PetCatalogue.PlanShare[plan] / 100;
-            int room = PetCatalogue.PlanCap[plan] - paidThisYear;
-            return Math.Max(0, Math.Min(Math.Min(share, room), bill));
-        }
-
         /// <summary>
         /// What the policy pays of one visit to the vet (whole money): the cure where the illness is covered, and with the full plan the check and the jabs too; one excess
         /// a visit, the plan's share of the rest, within what is left of the year's cap.
@@ -864,9 +842,6 @@ namespace RealLifeOverhaul.Pets
         {
             return tycoon >= 0 && tycoon < 3 && tycoon != Roll(seed, 121, 0, 0, 3);
         }
-
-        /// <summary>The share of the pet counter's trade a tycoon's pet goods take while they are in business, per cent; 0 for one who sells none.</summary>
-        public static int RivalCut(int seed, int tycoon) => RivalSells(seed, tycoon) ? PetCatalogue.CounterRivalCut : 0;
 
         // ---- the people round the player
 

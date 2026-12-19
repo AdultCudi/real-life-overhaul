@@ -33,6 +33,7 @@ namespace RealLifeOverhaul.Pets
 
         // Worked out once from the numbers above (PetRig's type constructor).
         internal float SitPitch;                         // the trunk's pitch when it sits
+        internal float Lean;                             // how far it leans down at the shoulders in its longest stride
         internal float[] FrontSize, HindSize;            // the lengths of a leg's three upper pieces
         internal float[] FrontRest, HindRest;            // the ways they point at rest
     }
@@ -49,7 +50,11 @@ namespace RealLifeOverhaul.Pets
         public const int SmallHead = 1;                  // a hamster's and a bird's head
         public const int Feet = 2;                       // a hamster's four feet, in the legs' order
         public const int BirdTail = 2, WingLeft = 3, WingRight = 4;
-        public const float Duty = 0.58f;                 // the share of a stride a paw is on the ground
+        public const float Duty = 0.58f;                 // the share of a stride a paw is on the ground, at a stroll
+        public const float Reach = 0.66f;                // of the shoulder's height: the ground a paw covers while it is down, at the most (a front leg is nearly straight)
+        public const float ReachStraight = 0.46f;        // ...and what it covers with the shoulders at their standing height
+        public const float Sink = 0.042f;                // of the shoulder's height: how far the shoulders come down for the longest of them
+        private const float HindLift = 0.4f, HindFold = 0.8f, HindOn = 0.3f, HindBack = 0.05f;   // a hind paw against a front one: lifted less, folded, swung on less, and working further back
         public const float NeckYaw = 0.35f;              // of a turn of the head, the neck's share
         public const float Tail2Wag = 0.8f;              // of a wag, the end piece's share
         public const float FootSwing = 0.75f;            // a hamster's running foot, radians each way
@@ -117,6 +122,7 @@ namespace RealLifeOverhaul.Pets
                 float vy = r.Front[1] - r.Hind[1], vz = r.Front[2] - r.Hind[2];
                 float span = MathF.Sqrt(vy * vy + vz * vz);
                 r.SitPitch = MathF.Asin(MathF.Min(0.95f, (r.Front[2] * r.Sit[1] - r.Sit[0]) / span)) - MathF.Atan2(vz, vy);
+                r.Lean = MathF.Asin(r.Front[2] * Sink / vy);
             }
         }
 
@@ -187,8 +193,15 @@ namespace RealLifeOverhaul.Pets
             z = bone == Body ? r.Hind[2] : at[1];
         }
 
-        /// <summary>Metres the animal covers in one stride at a speed: short at a stroll, longer at a trot.</summary>
-        public static float Cycle(PetRigDef r, float speed) => r.Length * (0.42f + 0.58f * MathF.Min(1f, speed / (r.Length * 3.4f)));
+        /// <summary>Metres the animal covers in one stride at a speed: short at a stroll, longer at a trot, longer still at a run, where most of it is in the air.</summary>
+        public static float Cycle(PetRigDef r, float speed)
+        {
+            float pace = speed / r.Length;
+            return r.Length * (0.42f + 0.58f * MathF.Min(1f, pace / 3.4f) + 0.12f * MathF.Min(6f, MathF.Max(0f, pace - 3.4f)));
+        }
+
+        /// <summary>...and the metres of it a paw is on the ground for: as far as the front legs reach.</summary>
+        public static float Stance(PetRigDef r, float speed) => MathF.Min(Cycle(r, speed) * Duty, r.Front[2] * Reach);
 
         /// <summary>
         /// How a dog or a cat is held. <paramref name="sit"/>, <paramref name="lie"/> and <paramref name="going"/> (walking) are shares from 0 to 1, <paramref name="phase"/> the place
@@ -198,36 +211,37 @@ namespace RealLifeOverhaul.Pets
         public static void Solve(PetRigDef r, float sit, float lie, float phase, float going, float speed, float down, float glad, float[] turns, out float y, out float z)
         {
             float hipY = r.Hind[1], hipZ = r.Hind[2], shoulderY = r.Front[1];
-            float pitch = r.SitPitch * sit - r.Bow * down;
+            float cycle = Cycle(r, speed), stance = Stance(r, speed), duty = stance / cycle;
+            float stride = stance * going, swing = (cycle - stance) * going, lift = r.Lift * going;
+            float pitch = r.SitPitch * sit - r.Bow * down - r.Lean * going * MathF.Max(0f, (stance / r.Front[2] - ReachStraight) / (Reach - ReachStraight));
             float sin = MathF.Sin(pitch), cos = MathF.Cos(pitch);
             float vy = shoulderY - hipY, vz = r.Front[2] - hipZ;
             y = shoulderY - (vy * cos - vz * sin);
             z = hipZ + (r.Sit[0] - hipZ) * sit - r.Drop * lie;
             turns[Body] = pitch;
-            float stride = Cycle(r, speed) * Duty * going, lift = r.Lift * going;
             for (int leg = 0; leg < 4; leg++)
             {
                 bool front = leg < 2;
                 float[] row = front ? r.Front : r.Hind, size = front ? r.FrontSize : r.HindSize, rest = front ? r.FrontRest : r.HindRest;
                 float rootY = front ? y + vy * cos - vz * sin : y, rootZ = front ? z + vy * sin + vz * cos : z;
-                float pawY = row[7], pawZ = row[8], heel = rest[2], toe = 0f;
+                float pawY = row[7] - (front ? 0f : r.Length * HindBack * going), pawZ = row[8], heel = rest[2], toe = 0f;
                 if (going > 0f)
                 {
                     float p = phase + Offsets[leg];
                     p -= MathF.Floor(p);
-                    if (p < Duty)
+                    if (p < duty)
                     {
-                        float s = p / Duty;                      // on the ground: carried back under the body as fast as the body goes on
+                        float s = p / duty;                      // on the ground: carried back under the body as fast as the body goes on
                         pawY += stride * (0.5f - s);
                         heel += (0.10f - 0.52f * s * s) * going;
                     }
                     else
                     {
-                        float s = (p - Duty) / (1f - Duty);      // in the air: lifted and brought forward
+                        float s = (p - duty) / (1f - duty);      // in the air: it swings on, is lifted and brought forward, and comes down at the ground's own pace
                         float arch = MathF.Sin(MathF.PI * s);
-                        pawY += stride * (s * s * (3f - 2f * s) - 0.5f);
-                        pawZ += lift * arch;
-                        heel += (-0.42f + 0.52f * s - (front ? 1f : 0.55f) * arch) * going;
+                        pawY += stride * (s * s * (3f - 2f * s) - 0.5f) - (front ? swing : swing * HindOn) * s * (1f - s) * (1f - 2f * s);
+                        pawZ += (front ? lift : lift * HindLift) * arch;
+                        heel += (-0.42f + 0.52f * s - (front ? 1f : HindFold) * arch) * going;
                         toe = -0.65f * arch * going;
                     }
                 }
