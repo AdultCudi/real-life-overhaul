@@ -5,13 +5,17 @@ Gym goods and flowers: four goods for the gym and fourteen potted flowers, made 
 ## Read first
 
 - `GoodsCatalogue.cs`: the goods, their prices, seasons, holidays, where each is sold and the shelves that show them (game-free).
-- `GoodsRules.cs`: the holidays, the season and holiday factors and which rival shops stock which good (game-free).
+- `GoodsRules.cs`: the holidays, the season and holiday factors, which rival shops stock a good and which shelves of a room sell one (game-free).
 - `GoodsLine.cs`: the journal of what a save's step did and the save's line of what it kept aside (game-free).
 - `GoodsGame.cs`: the items, and a city's trade given and taken back. With its parts, the only files that touch the game:
   `GoodsGame.Looks.cs` (prefabs and pictures), `GoodsGame.Lists.cs` (the wholesale stores' and rivals' ranges),
+  `GoodsGame.Stands.cs` (the shelves and pallets the player buys from by hand, and the signs over them),
   `GoodsGame.Save.cs` and `GoodsGame.Load.cs` (a save and a load), `GoodsGame.Strip.cs` (the goods out of a save for good).
 - `GoodsLook.cs`, `GoodsShelf.cs`: the components on a good that is put down and on a shelf that shows goods.
-- `GoodsDirector.cs`: the city's once-a-second look, the day's ratios and ranges, the look after a save.
+- `GoodsDirector.cs`: the city's once-a-second look, the day's ratios and ranges, the room the player walks into, the look after a save.
+- `GoodsGuide.cs`, `GoodsText.cs`: the feature's entry, the option, the test buttons and the notice before a holiday; the locale keys.
+
+The two holidays' lines in the calendar are in `Scripts/Wiring/Wiring.CalendarGoods.cs`.
 
 ## Documentation
 
