@@ -270,15 +270,15 @@ namespace RealLifeOverhaul.Economy
                 }
                 string place = ServicesGame.Place(reg), name = ServicesGame.Name(reg);
                 int price = SaleRules.Quick(b.Value), cash = ServicesGame.Cash, staff = ServicesGame.StaffAt(reg), items = reg.itemInstances != null ? reg.itemInstances.Count : 0;
-                SaleMoney m = SaleRules.Settle(price, 0, b, cash);
+                SaleMoney m = Money(reg, price, 0, b);
                 SaleBlock block = ServicesGame.Blocked(reg);
                 string buyer = ServicesGame.BuyerFor(reg);
-                bool sums = b.Value == b.Goodwill + b.Fixtures && b.Net == b.Value - b.Investors - b.Loans && m.Left == m.Now - m.Investors - m.Loans && m.Now == price;
+                bool sums = b.Value == b.Goodwill + b.Fixtures && b.Net == b.Value - b.Investors - b.Loans && m.Left == m.Now - m.Investors - m.Loans - m.Shares.Owed && m.Now == price;
                 Logger?.Warn("Services test: a sale on paper of '" + name + "' (" + place + "). NOTHING IS CHANGED. Value: " + Ventures.VenturesCatalogue.OfferValueDays
                              + " days of a recent daily profit give " + b.Base + ", by type " + b.TypePct + "%, district " + b.DistrictPct + "%, the economy " + b.ClimatePct
                              + "%, days of books " + b.HistoryPct + "% = goodwill " + b.Goodwill + "; stock and furniture " + b.Fixtures + " (" + items
                              + " item(s) at the game's resale price); worth " + b.Value + ". A quick sale pays " + price + " at once. Out of it first: investors " + b.Investors
-                             + ", business loans " + b.Loans + "; left " + m.Left
+                             + ", business loans " + b.Loans + ", a firm's other holders " + m.Shares.Owed + "; left " + m.Left
                              + (m.Short > 0 ? "; SHORT by " + m.Short + " even with the cash of " + cash + ": the sale would be refused" : string.Empty)
                              + ". The landlord's deposit of " + b.Deposit + " would come back beside it. Steps a real sale would take: 1 book " + m.Now
                              + "; 2 buy the investors out through Ventures; 3 pay the loans off; 4 " + staff

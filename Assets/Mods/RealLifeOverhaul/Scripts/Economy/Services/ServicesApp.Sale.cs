@@ -129,6 +129,11 @@ namespace RealLifeOverhaul.Economy
             {
                 box.Line(ServicesText.T("reallife_svc_value_owed", "investors", ServicesText.Money(b.Investors), "loans", ServicesText.Money(b.Loans), "left", ServicesText.Signed(b.Net)));
             }
+            SaleMoney at = _director.Money(reg, b.Value, 0, b);   // a firm others have shares in: what its worth would leave the player
+            if (at.Shares.Owed > 0)
+            {
+                box.Line(ServicesText.T("reallife_svc_holders_at_value") + " " + ServicesText.Holders(at));
+            }
             box.Line(ServicesText.T("reallife_svc_value_deposit", "amount", ServicesText.Money(b.Deposit), "quick", ServicesText.Money(SaleRules.Quick(b.Value))));
             WriteRaises(box, reg);
             if (!box.HasSelector || !box.Selector(ServicesCatalogue.AskingPct.Length, step, i => ServicesText.Fill("reallife_svc_asking", "share", ServicesText.Percent(ServicesCatalogue.AskingPct[i]),
@@ -163,7 +168,7 @@ namespace RealLifeOverhaul.Economy
             SaleListing l = state.Listing(o.Place);
             BuildingRegistration reg = ServicesGame.Find(o.Place);
             SaleBreakdown b = _director.Value(reg);
-            SaleMoney m = SaleRules.Settle(o.Price, SaleRules.Parts(state, o.Parts), b, ServicesGame.Cash);
+            SaleMoney m = _director.Money(reg, o.Price, SaleRules.Parts(state, o.Parts), b);
             bool counter = SaleRules.CanCounter(o, l != null ? l.Asking : o.Price);
             int share = b.Value > 0 ? Mathf.RoundToInt(o.Price * 100f / b.Value) : 0;
             box.Title(ServicesText.T("reallife_svc_bid_title", "business", l != null ? l.Name : "?"));
@@ -192,6 +197,14 @@ namespace RealLifeOverhaul.Economy
             {
                 box.Line(ServicesText.T(m.Short > 0 ? "reallife_svc_bid_owed_short" : "reallife_svc_bid_owed", "investors", ServicesText.Money(m.Investors), "loans", ServicesText.Money(m.Loans),
                     "left", ServicesText.Signed(m.Left)), m.Short > 0 ? CellTone.Red : CellTone.Plain);
+            }
+            if (m.Shares.Owed > 0)
+            {
+                box.Line(ServicesText.Holders(m), m.Short > 0 ? CellTone.Red : CellTone.Plain);
+                if (m.Short > 0)
+                {
+                    box.Line(ServicesText.T("reallife_ui_svc_check_holders_short", "amount", ServicesText.Money(m.Short)), CellTone.Red);
+                }
             }
             Transform buttons = box.ButtonRow();
             InfoBox.Button(buttons, InfoBox.Positive, "reallife_svc_bid_accept", () => _director.Accept(id));

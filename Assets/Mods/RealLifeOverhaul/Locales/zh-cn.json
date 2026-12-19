@@ -45099,5 +45099,21 @@
   "reallife_board_note_folded": "{a}与{b}在相同市场上销售，因此各自较弱的产品并入了较强的产品。已撤下的产品：{lines}。转来的客户：{moved}。",
   "reallife_board_row_merged": "已合并",
   "reallife_board_btn_main": "打开合并后的股权结构表",
-  "reallife_board_cap_sites": "因合并而在这张股权结构表上的公司：{firms}。股份、营收和价值都是这些公司合计的数字。"
+  "reallife_board_cap_sites": "因合并而在这张股权结构表上的公司：{firms}。股份、营收和价值都是这些公司合计的数字。",
+  "reallife_exit_holders_partners": "联合创始人和持有期权的员工将获得{amount}，作为其股份的对价。",
+  "reallife_exit_note_sold_partners": "{firm}已以{amount}售予{buyer}。投资人获得{investors}，联合创始人和持有期权的员工获得{partners}。你保留{you}。",
+  "reallife_review_title_partners": "联合创始人和持有期权的员工将从售价中获得{paid}，作为其股份的对价。",
+  "reallife_review_plain_title_partners": "联合创始人和持有期权的员工将从售价中获得其股份的对价。",
+  "reallife_svc_holders_investors": "公司股权结构表上的投资人将获得{amount}，作为其股份的对价。",
+  "reallife_svc_holders_keep": "你保留售价中的{amount}。",
+  "reallife_svc_holders_over": "应付总额比售价多{amount}，差额从你的现金中支付。",
+  "reallife_svc_holders_at_value": "按其价值出售：",
+  "reallife_svc_refuse_short_holders": "出售无法完成：欠公司其他股东、投资者和贷款方 {owed}，当天的付款加上你的现金还差 {amount}。",
+  "reallife_svc_refuse_sites": "其他公司已并入该公司，并列于其股权结构表中。它不能单独出售。",
+  "reallife_svc_note_holders": "{business}的其他股东在出售时获得了{amount}。",
+  "reallife_ui_svc_holders": "支付其他股东",
+  "reallife_ui_svc_check_holders": "其他股东当天获得付款",
+  "reallife_ui_svc_check_holders_short": "你的现金还差{amount}才能付清所有应付款",
+  "reallife_transaction_tech_venture_partners": "向联合创始人和员工支付股份对价：{name}",
+  "reallife_transaction_tech_venture_partners_label": "向联合创始人和员工支付股份对价"
 }

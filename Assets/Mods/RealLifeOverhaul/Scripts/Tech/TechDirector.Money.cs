@@ -135,9 +135,9 @@ namespace RealLifeOverhaul.Tech
                 return;
             }
             Transaction t = LastTransaction(save);
-            if (t != null && (t.transactionType == VentureGame.WindKey || t.transactionType == VentureGame.DividendKey))
+            if (t != null && (t.transactionType == VentureGame.WindKey || t.transactionType == VentureGame.DividendKey || t.transactionType == VentureGame.PartnersKey))
             {
-                return;   // the mod's own payments to the investors
+                return;   // the mod's own payments to the firms' holders
             }
             Cap own = t != null && t.address != null ? CapAt(t.address) : null;
             if (own != null)

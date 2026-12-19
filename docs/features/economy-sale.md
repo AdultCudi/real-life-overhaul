@@ -15,6 +15,7 @@ The **Sell** tab of the Services app: a business of the player's is valued, put 
 - Investors are bought out through Ventures, business loans are paid off through the credit core, and the save's investors are buyers by name (`Wiring/ServicesLinks.cs`).
 - A buyer that is a chain is one of the stock market's listed companies of that trade (`Markets/MarketCatalogue`).
 - The recent profit a buyer values a business by is read through `ServicesBridges.BooksShown`, a buyer about to pay may see through dressed books and withdraw the offer (`ServicesBridges.SeesThrough`), and a sale tells its price on (`ServicesBridges.Sold`): [Schemes and inquiries](schemes.md).
+- A tech firm others hold shares of is shared with them by the exits' own sums ([Startup exits](startup-exits.md#a-private-sale-in-the-services-app)): `ServicesDirector.Money` is the one place the page, the question and the sale ask what a price comes to (`SaleMoney.Shares`, `Keep`). They are paid whole on the day, also when the price comes in parts, so the parts still to come are all the player's and the save has nothing new. The player's gain is noted with the firm's exits and not in the sale's own record (`GainHere`), and their listed company hears only of their own part (`CompanyPart`). A firm the player owns whole sells as any business does.
 - It stands down in a Going Public session: who rents what is the host's record there.
 
 Option "Selling a business", id `economy_sale`, under the credit core, on by default.

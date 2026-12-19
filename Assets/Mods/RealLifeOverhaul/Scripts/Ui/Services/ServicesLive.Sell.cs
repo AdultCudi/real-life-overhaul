@@ -160,9 +160,14 @@ namespace RealLifeOverhaul.Ui
                 {
                     valued.Add(UiFactLine.Row(ServicesText.T("reallife_ui_svc_loans_to_repay"), "-" + Money(b.Loans)));
                 }
-                if (b.Investors + b.Loans > 0)
+                SaleMoney at = _d.Money(reg, b.Value, 0, b);   // a firm others have shares in: what its worth would leave the player
+                if (at.Shares.Owed > 0)
                 {
-                    valued.Add(UiFactLine.Row(ServicesText.T("reallife_ui_svc_left_at_value"), ServicesText.Signed(b.Net), b.Net < 0 ? UiRole.DangerText : UiRole.None));
+                    valued.Add(UiFactLine.Row(ServicesText.T("reallife_ui_svc_holders"), "-" + Money(at.Shares.Owed)));
+                }
+                if (b.Investors + b.Loans + at.Shares.Owed > 0)
+                {
+                    valued.Add(UiFactLine.Row(ServicesText.T("reallife_ui_svc_left_at_value"), ServicesText.Signed(at.Keep), at.Keep < 0 ? UiRole.DangerText : UiRole.None));
                 }
                 if (b.Deposit > 0)
                 {
@@ -355,7 +360,7 @@ namespace RealLifeOverhaul.Ui
                 }
                 int id2 = o.Id;
                 SaleListing listing = _s.Listing(o.Place);
-                SaleMoney m = SaleRules.Settle(o.Price, SaleRules.Parts(_s, o.Parts), b, ServicesGame.Cash);
+                SaleMoney m = _d.Money(reg, o.Price, SaleRules.Parts(_s, o.Parts), b);
                 bool counter = SaleRules.CanCounter(o, listing != null ? listing.Asking : o.Price);
                 string buyer = ServicesText.Buyer(o);
                 int tax = TaxOn(m.Gain);
@@ -379,6 +384,11 @@ namespace RealLifeOverhaul.Ui
                 {
                     lines.Add(UiFactLine.Row(ServicesText.T("reallife_ui_svc_loans_repaid"), "-" + Money(m.Loans)));
                 }
+                if (m.Shares.Owed > 0)
+                {
+                    lines.Add(UiFactLine.Row(ServicesText.T("reallife_ui_svc_holders"), "-" + Money(m.Shares.Owed)));
+                    lines.Add(UiFactLine.Say(ServicesText.Holders(m), UiRole.Muted));
+                }
                 if (tax > 0)
                 {
                     lines.Add(UiFactLine.Row(ServicesText.T("reallife_ui_svc_tax_gain"), "-" + Money(tax)));
@@ -388,6 +398,11 @@ namespace RealLifeOverhaul.Ui
                 if (m.Investors + m.Loans > 0)
                 {
                     lines.Add(UiFactLine.Tick(m.Short > 0 ? ServicesText.T("reallife_ui_svc_check_short", "amount", Money(m.Short)) : ServicesText.T("reallife_ui_svc_check_repaid"), m.Short <= 0));
+                }
+                if (m.Shares.Owed > 0)
+                {
+                    lines.Add(UiFactLine.Tick(m.Short > 0 ? ServicesText.T("reallife_ui_svc_check_holders_short", "amount", Money(m.Short))
+                        : ServicesText.T("reallife_ui_svc_check_holders"), m.Short <= 0));
                 }
                 lines.Add(UiFactLine.Tick(ServicesText.StaffLine(o.KeepsStaff), o.KeepsStaff));
                 if (refusal != null)

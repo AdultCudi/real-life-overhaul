@@ -91,6 +91,11 @@ namespace RealLifeOverhaul.Tech
                     : r.Gap > 0 ? TechText.Fill("reallife_exit_offer_gap", "owed", TechText.Cents(_director.Level(r.Owed)), "paid", TechText.Cents(_director.Level(r.Paid)),
                         "gap", TechText.Cents(_director.Level(r.Gap)))
                     : TechText.Fill("reallife_exit_offer_after", "investors", TechText.Cents(_director.Level(r.Paid)), "you", TechText.Cents(_director.Level(Math.Max(0L, r.Player)))));
+                string partners = SaleTermText.Partners(_director, r);
+                if (partners != null)
+                {
+                    box.Line(partners);
+                }
                 if (ExitRules.IsAgreed(e, id))
                 {
                     // The player gave their word at a desk inside the firm, on the terms they chose there: the sale completes on them when they step outside, until then they may call it off.
@@ -107,8 +112,7 @@ namespace RealLifeOverhaul.Tech
                 ExitLawyer(box, firm, o, choice, day);
                 string title = TechText.Fill("reallife_exit_confirm_accept_title", "firm", firm.File.Name);
                 string body = choice.Kind != TermKind.Cash && plan.Ok ? SaleTermText.ConfirmBody(_director, firm.File.Name, o, plan, r, day)
-                    : TechText.Fill(o.Hire ? "reallife_exit_confirm_hire_body" : "reallife_exit_confirm_accept_body", "firm", firm.File.Name, "buyer", o.Name,
-                        "amount", TechText.Cents(_director.Level(o.Price)));
+                    : SaleTermText.CashBody(_director, firm.File.Name, o, r);
                 Transform row = box.ButtonRow();
                 InfoBox.Button(row, o == lead ? InfoBox.Positive : InfoBox.Additional, "reallife_exit_button_accept", () => GameConfirm.Show(title, body,
                     () => UiClone.Safe(() => Do(() => _director.ExitAccept(place, id, choice))), null, null, null, true, true));

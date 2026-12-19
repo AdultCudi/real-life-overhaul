@@ -78,6 +78,8 @@ namespace RealLifeOverhaul.Tech
                     return TechText.Fill(l.Key, "firm", firm, "buyer", buyer, "why", why);
                 case ReviewKeys.TitlePaid:
                     return TechText.Fill(l.Key, "owed", Cents(dir, l.A), "paid", Cents(dir, l.B));
+                case ReviewKeys.TitlePartners:
+                    return TechText.Fill(l.Key, "paid", Cents(dir, l.A));
                 case ReviewKeys.TitleGap:
                     return TechText.Fill(l.Key, "owed", Cents(dir, l.A), "paid", Cents(dir, l.B), "gap", Cents(dir, l.C));
                 case ReviewKeys.TitleFraud:

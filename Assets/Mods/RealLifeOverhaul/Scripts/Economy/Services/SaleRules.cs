@@ -41,6 +41,17 @@ namespace RealLifeOverhaul.Economy
         public int Deposit;              // comes back from the landlord beside the price
     }
 
+    /// <summary>What the other holders of a tech firm's cap table get of a price, as that firm's own exits work it out (Tech/Venture/PrivateSaleRules); all nothing for any other business.</summary>
+    public struct SaleShares
+    {
+        public bool Shared;              // others hold shares of it: the gain below is the player's own, and is noted with the firm's exits
+        public bool Listed;              // its shares trade by themselves, so it is none of the player's listed company's
+        public int Investors, Partners;  // the venture firms, friends and the public; the co-founders and the staff with options
+        public int Gain;
+
+        public int Owed => Investors + Partners;
+    }
+
     /// <summary>The money of a sale on the day it completes.</summary>
     public struct SaleMoney
     {
@@ -48,8 +59,18 @@ namespace RealLifeOverhaul.Economy
         public int Part, PartsLeft;      // ...and this much each week after, so many times
         public int Investors, Loans;     // paid out of it at once
         public int Short;                // what the seller's cash would still not cover; above nothing the sale cannot complete
-        public int Left;                 // the day's payment after investors and loans (below nothing: taken from the seller's cash)
-        public int Gain;                 // the price above the worth of the stock and furniture: the capital gain
+        public int Left;                 // the day's payment after investors, loans and the other holders (below nothing: taken from the seller's cash)
+        public int Gain;                 // the price above the worth of the stock and furniture: the capital gain (the player's own, of a firm others have shares in)
+        public SaleShares Shares;        // the other holders of a tech firm's cap table, paid whole on the day as the investors are
+
+        /// <summary>What the seller keeps of the whole price, the parts to come with it; below nothing when more is owed than the price.</summary>
+        public int Keep => Now + Part * PartsLeft - Investors - Loans - Shares.Owed;
+
+        /// <summary>The part of the price noted for the return here; a shared firm's is noted with its exits, and once.</summary>
+        public int GainHere => Shares.Shared ? 0 : Gain;
+
+        /// <summary>The part of the price that is the player's listed company's: none of a firm that trades by itself, nor what went to a firm's other holders.</summary>
+        public int CompanyPart => Shares.Listed ? 0 : Math.Max(0, Now + Part * PartsLeft - Shares.Owed);
     }
 
     /// <summary>How a buyer answered a counter.</summary>
@@ -261,9 +282,12 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>The money on the day: paid now and later, owed to investors and lenders at once, and whether the cash covers the rest.</summary>
-        public static SaleMoney Settle(int price, int parts, in SaleBreakdown b, int cash)
+        public static SaleMoney Settle(int price, int parts, in SaleBreakdown b, int cash) => Settle(price, parts, b, cash, default(SaleShares));
+
+        /// <summary>The same for a firm others have shares in: they are paid whole on the day with the investors and lenders, also when the price comes in parts.</summary>
+        public static SaleMoney Settle(int price, int parts, in SaleBreakdown b, int cash, in SaleShares shares)
         {
-            var m = new SaleMoney { Investors = b.Investors, Loans = b.Loans };
+            var m = new SaleMoney { Investors = b.Investors, Loans = b.Loans, Shares = shares };
             price = Math.Max(0, price);
             if (parts <= 1)
             {
@@ -275,10 +299,10 @@ namespace RealLifeOverhaul.Economy
                 m.PartsLeft = parts - 1;
                 m.Now = price - m.Part * m.PartsLeft;   // the first part carries what does not divide
             }
-            long owed = (long)m.Investors + m.Loans;
+            long owed = (long)m.Investors + m.Loans + shares.Owed;
             m.Left = (int)Math.Max(int.MinValue / 2, m.Now - owed);
             m.Short = (int)Math.Max(0, owed - m.Now - Math.Max(0, cash));
-            m.Gain = Math.Max(0, price - b.Fixtures);
+            m.Gain = shares.Shared ? shares.Gain : Math.Max(0, price - b.Fixtures);
             return m;
         }
 

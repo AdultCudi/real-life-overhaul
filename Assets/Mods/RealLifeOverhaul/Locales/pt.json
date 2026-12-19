@@ -45099,5 +45099,21 @@
   "reallife_board_note_folded": "{a} e {b} vendiam nos mesmos mercados, então o produto mais fraco de cada uma foi juntado ao mais forte. Produtos retirados: {lines}. Clientes que migraram: {moved}.",
   "reallife_board_row_merged": "Fundida",
   "reallife_board_btn_main": "Abrir a tabela de participações conjunta",
-  "reallife_board_cap_sites": "Nesta tabela de participações, desde uma fusão: {firms}. As ações, a receita e o valor são do conjunto dessas empresas."
+  "reallife_board_cap_sites": "Nesta tabela de participações, desde uma fusão: {firms}. As ações, a receita e o valor são do conjunto dessas empresas.",
+  "reallife_exit_holders_partners": "Os cofundadores e os funcionários com opções recebem {amount} por suas ações.",
+  "reallife_exit_note_sold_partners": "{firm} foi para {buyer} por {amount}. Os investidores receberam {investors}, os cofundadores e funcionários com opções {partners}. Você fica com {you}.",
+  "reallife_review_title_partners": "Os cofundadores e os funcionários com opções recebem {paid} do preço por suas ações.",
+  "reallife_review_plain_title_partners": "Os cofundadores e os funcionários com opções recebem parte do preço por suas ações.",
+  "reallife_svc_holders_investors": "Os investidores na tabela de participações da empresa recebem {amount} por suas ações.",
+  "reallife_svc_holders_keep": "Você fica com {amount} do preço.",
+  "reallife_svc_holders_over": "O total devido passa do preço em {amount}, e essa diferença sai do seu dinheiro.",
+  "reallife_svc_holders_at_value": "Vendida pelo valor:",
+  "reallife_svc_refuse_short_holders": "A venda não pode ser concluída: os outros acionistas, investidores e credores têm {owed} a receber, e o pagamento do dia com o seu dinheiro fica {amount} abaixo.",
+  "reallife_svc_refuse_sites": "Outras empresas se fundiram com esta e estão na tabela de participações dela. Ela não pode ser vendida sozinha.",
+  "reallife_svc_note_holders": "Os outros acionistas de {business} receberam {amount} na venda.",
+  "reallife_ui_svc_holders": "Outros acionistas pagos",
+  "reallife_ui_svc_check_holders": "Os outros acionistas são pagos no dia",
+  "reallife_ui_svc_check_holders_short": "Seu dinheiro está {amount} abaixo do necessário para pagar todos",
+  "reallife_transaction_tech_venture_partners": "Cofundadores e funcionários pagos por suas ações: {name}",
+  "reallife_transaction_tech_venture_partners_label": "Cofundadores e funcionários pagos por suas ações"
 }

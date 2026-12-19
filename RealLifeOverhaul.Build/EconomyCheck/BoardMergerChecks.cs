@@ -527,7 +527,7 @@ internal static partial class Program
         string exitLinks = read("Wiring/Wiring.ExitLinks.cs"), stockLinks = read("Wiring/Wiring.ExitStockLinks.cs"), sale = read("Economy/Services/ServicesDirector.Sale.cs"), services = read("Economy/Services/ServicesDirector.cs");
         Check(exitLinks.Contains("ServicesBridges.Contracted = place => TechDirector.Instance != null && TechDirector.Instance.ContractHolds(place);")
             && exitLinks.Contains("ServicesBridges.Merged = place => TechDirector.Instance != null && TechDirector.Instance.IsSite(place);") && exitLinks.Contains("ServicesBridges.Merged = null;")
-            && services.Contains("ServicesBridges.Merged(ServicesGame.Place(reg)) ? \"reallife_board_why_site_desk\"") && sale.Contains("string held = HeldWhy(reg);") && !read("Wiring/ListingLinks.cs").Contains("Merged"),
+            && services.Contains("ServicesBridges.Merged(place) ? \"reallife_board_why_site_desk\"") && sale.Contains("string held = HeldWhy(reg);") && !read("Wiring/ListingLinks.cs").Contains("Merged"),
             "board sources: a merged firm is refused a private sale for its own reason, and a contract's question is not answered yes for it");
         Check(stockLinks.Contains("TechDirector.Instance?.AddSites(Places, MarketStore.Clean);") && boards.Contains("firms.Contains(clean(c.Place))") && boards.Contains("firms.Add(clean(c.Sites[k]))"),
             "board sources: a firm merged into a listed one leaves the whole company's books for that stock's, and one merged into an unlisted firm stays in them");
