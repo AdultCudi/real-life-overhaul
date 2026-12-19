@@ -1579,7 +1579,7 @@ internal static partial class Program
         "reallife_cold_test", "reallife_cold_test_done", "reallife_cold_test_off", "reallife_opt_tip_living_cold_rooms", "reallife_opt_tip_living_cold_fridges",
         "reallife_opt_tip_living_delivery_days", "reallife_transaction_cold_power", "reallife_transaction_cold_power_label", "reallife_transaction_cold_service",
         "reallife_transaction_cold_service_label", "reallife_transaction_cold_fit", "reallife_transaction_cold_fit_label", "reallife_meta_title_coldstore",
-        "reallife_guide_coldstore_about", "reallife_guide_coldstore", "reallife_cold_days_guest", "reallife_gp_aside_orders"
+        "reallife_guide_coldstore_about", "reallife_guide_coldstore", "reallife_cold_days_guest", "reallife_gp_aside_orders", "reallife_contract_part_cold_tab"
     };
 
     // The texts shown as a notice (a toast holds about 240 characters, before its names are filled in).
@@ -1605,7 +1605,7 @@ internal static partial class Program
 
     private static void ColdStoreTexts()
     {
-        Check(AllIn(ColdKeys, out string missing) && ColdKeys.Length == 100, "cold store texts: every one of the 100 keys in English, Portuguese and Chinese (" + missing + ")");
+        Check(AllIn(ColdKeys, out string missing) && ColdKeys.Length == 101, "cold store texts: every one of the 101 keys in English, Portuguese and Chinese (" + missing + ")");
         Dictionary<string, string> en = LocaleFile("en"), pt = LocaleFile("pt"), zh = LocaleFile("zh-cn");
         string differs = "none", tooLong = "none", dashed = "none";
         foreach (string key in ColdKeys)

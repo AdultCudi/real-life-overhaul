@@ -271,22 +271,20 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// Holds the amounts of the orders the game delivers this hour to the places with chosen days, before its own 08:00 deliveries
+        /// Holds the amounts of the orders to the places with chosen days to the day's part, before the game's own 08:00 deliveries
         /// (BusinessHelper.HandleWholesaleDeliveries, ImportPartnership.DoAllDeliveries): the amount set on an order is the week's, so each chosen day brings its part
-        /// (<see cref="DeliveryDayRules.Part"/>), and a partnership's product for a place whose days do not have today brings none. The game's own delivery then moves and
-        /// charges the parts; <see cref="ReleaseOrders"/> puts every amount back in the same tick, which also undoes the cut the game makes to a wholesaler's standing
-        /// amount after a delivery on any day but a Monday. Because the amount is kept, each wholesaler's part is held within the game's weekly limit of its product
-        /// (<see cref="DeliveryDayRules.Within"/>), and so is an urgent or a one-off order to such a place, which comes whole as the game has it. An importer's order
-        /// set to a target tops up to it each time and is not split; its urgent and one-off orders are the game's as they are (the game holds an importer to its
-        /// weekly limit at each delivery itself). A wholesaler's order put off by a day (<paramref name="late"/>) brings on its late day every part it was due
-        /// since (<see cref="DeliveryDayRules.Parts"/>). <paramref name="which"/> chooses the orders: those due today (<see cref="HoldDue"/>, the game's own
-        /// hour), every one whatever its day (<see cref="HoldEvery"/>, the test's dry run, released at once), or those whose delivery hour went by undelivered
-        /// (<see cref="HoldMissed"/>: the hour watch is about to bring them, each with the part of the day it was due). Returns the amounts held.
+        /// (<see cref="DeliveryDayRules.Part"/>), and one put off by a day (<paramref name="late"/>) every part it was due since (<see cref="DeliveryDayRules.Parts"/>).
+        /// The game then moves and charges the parts, and <see cref="ReleaseOrders"/> puts every amount back in the same tick. <paramref name="which"/> chooses the orders:
+        /// <see cref="HoldDue"/> (the game's own hour), <see cref="HoldEvery"/> (the test's dry run) or <see cref="HoldMissed"/> (the hour watch is about to bring them).
+        /// Returns the amounts held.
         /// </summary>
         public static int HoldOrders(Func<string, int, int> maskAt, int day, int hour, int which, List<LateOrder> late)
         {
             ReleaseOrders();
             GameInstance s = Save;
+
+            // The importers: a product for a place whose days do not have the day brings none, and an order set to a target tops up to it each time and is not split.
+            // Their urgent and one-off orders are the game's as they are (it holds an importer to its weekly limit at each delivery itself).
             List<ImportPartnership> partnerships = s != null ? s.importPartnerships : null;
             for (int i = 0; partnerships != null && i < partnerships.Count; i++)
             {
@@ -315,6 +313,9 @@ namespace RealLifeOverhaul.Economy
                     }
                 }
             }
+
+            // The wholesalers: the game cuts their standing amount to what its weekly limit has left after a delivery on any day but a Monday. The amount is put back,
+            // so each part is held within the limit here (DeliveryDayRules.Within), and so is an urgent or a one-off order to such a place, which comes whole.
             bool monday = DeliveryDayRules.Weekday(day) == 0, limits = s != null && s.gameVariables != null && !DeliveryHelper.AreWholesaleAndImportLimitsDisabled();
             List<DeliveryContract> contracts = s != null ? s.DeliveryContracts : null;
             for (int i = 0; contracts != null && i < contracts.Count; i++)

@@ -20,7 +20,7 @@ namespace RealLifeOverhaul.Economy
         public const string GuideTitle = "reallife_meta_title_coldstore";   // the Guide's page of the cold store, the planner and the delivery days
         private const int ListMost = 8;                                       // products the planner lists
 
-        private static readonly List<PlanLine> Lines_ = new List<PlanLine>(8);
+        private static readonly List<PlanLine> Planned = new List<PlanLine>(8);
 
         /// <summary>Set by the game's tab: written afresh after a press, when its boxes are showing.</summary>
         public static Action Changed;
@@ -64,19 +64,19 @@ namespace RealLifeOverhaul.Economy
                 b.Line("reallife_cold_plan_off".GetLocalization());
                 return;
             }
-            if (!d.Plan(reg, Lines_))
+            if (!d.Plan(reg, Planned))
             {
                 b.Line("reallife_cold_plan_none".GetLocalization());
                 return;
             }
             int doomed = 0, shown = 0;
-            for (int i = 0; i < Lines_.Count; i++)
+            for (int i = 0; i < Planned.Count; i++)
             {
-                doomed += Lines_[i].Doomed;
+                doomed += Planned[i].Doomed;
             }
-            for (int i = 0; i < Lines_.Count && shown < ListMost; i++, shown++)
+            for (int i = 0; i < Planned.Count && shown < ListMost; i++, shown++)
             {
-                PlanLine line = Lines_[i];
+                PlanLine line = Planned[i];
                 string name = line.Item.GetLocalization();
                 if (line.UseMilli < 0)
                 {
@@ -93,9 +93,9 @@ namespace RealLifeOverhaul.Economy
                     b.Line(Ui.UiText.Fill("reallife_cold_plan_ok", "item", name, "held", Ui.UiText.Whole(line.Held), "use", Use(line.UseMilli)), CellTone.Green);
                 }
             }
-            if (Lines_.Count > shown)
+            if (Planned.Count > shown)
             {
-                b.Note(Ui.UiText.Fill("reallife_cold_plan_more", "count", Ui.UiText.Whole(Lines_.Count - shown)));
+                b.Note(Ui.UiText.Fill("reallife_cold_plan_more", "count", Ui.UiText.Whole(Planned.Count - shown)));
             }
             if (doomed <= 0)
             {
