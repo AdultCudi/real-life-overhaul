@@ -48,7 +48,7 @@ namespace RealLifeOverhaul.Economy
             Plan(left, d, reg);
             Room(right, d, reg);
             Days(right, d, reg);
-            right.Note("reallife_cold_trips_note".GetLocalization());
+            right.Note(Ui.UiText.Fill("reallife_cold_trips_note", "hour", Ui.UiClock.Hour(DeliveryDayRules.DeliveryHour)));
             right.Settings("trips");
             right.Guide(GuideTitle);
         }

@@ -1802,7 +1802,7 @@ internal static partial class Program
             facts &= guide.Contains("{" + m.Groups[1].Value + "}");
             facts &= pt["reallife_guide_coldstore"].Contains("{" + m.Groups[1].Value + "}") && zh["reallife_guide_coldstore"].Contains("{" + m.Groups[1].Value + "}");
         }
-        Check(facts && filled == 27 && named >= filled, "cold store texts: the Guide page names every figure its entry fills, 27 of them, in the three languages, and fills every figure it names");
+        Check(facts && filled == 28 && named >= filled, "cold store texts: the Guide page names every figure its entry fills, 28 of them, in the three languages, and fills every figure it names");
         string unknown = "none";
         foreach (string code in new[] { "en", "pt", "zh-cn" })
         {
@@ -1822,14 +1822,16 @@ internal static partial class Program
               && guide.Contains("<b>" + en["reallife_cold_btn_room"] + "</b>") && guide.Contains("<b>" + en["reallife_meta_title_utilities"] + "</b>"),
             "cold store texts: every name in bold on the Guide page is a text of the mod in its own language, the tab, the options and the three presses among them (not one: " + unknown + ")");
         Check(guide.Contains("# What trips cover") && guide.Contains("Orders from importers and wholesalers are not trips") && guide.Contains("The game gives a factory no wholesale deliveries")
-              && guide.Contains("on Monday at 08:00") && guide.Contains("from the next Monday") && guide.Contains("no sooner than tomorrow")
+              && guide.Contains("on Monday at {cs_delivery_hour}") && guide.Contains("from the next Monday") && guide.Contains("no sooner than tomorrow")
               && en["reallife_trips_covers"].Contains("an importer can deliver straight to a factory") && en["reallife_cold_trips_note"].Contains("not trips")
+              && en["reallife_cold_trips_note"].Contains("at {hour}, on the days set here")
+              && ModSource(@"Economy\Logistics\ColdPage.cs").Contains("Fill(\"reallife_cold_trips_note\", \"hour\", Ui.UiClock.Hour(DeliveryDayRules.DeliveryHour))")
               && guide.Contains("to warehouses, other factories and exporters") && en["reallife_trips_covers"].Contains("to warehouses, other factories and exporters")
               && en["reallife_cold_days_note"].Contains("The amount set on an order is the week's") && en["reallife_cold_days_note"].Contains("A choice counts from the next Monday")
               && guide.Contains("a day late comes with every part it was due") && guide.Contains("A manager who sets a place's stock orders sets the week's amount")
               && guide.Contains("delivery days wait for a guest") && en["reallife_cold_days_guest"].Contains("guest of a Going Public session")
               && en["reallife_gp_aside_orders"].StartsWith("off for a guest of a Going Public session", StringComparison.Ordinal),
-            "cold store texts: the Guide, the route's page and the Cold store tab say what trips cover, that the game delivers orders on a Monday at 08:00, that an order's amount "
+            "cold store texts: the Guide, the route's page and the Cold store tab say what trips cover, that the game delivers orders on a Monday at 08:00 (on the player's clock), that an order's amount "
             + "is the week's and that a choice of days counts from the next Monday; the Guide says what a late delivery brings, what a manager sets and that a guest's "
             + "orders are the host's to deliver");
         string docs = File.Exists(DocsPath(@"features\cold-store.md")) ? File.ReadAllText(DocsPath(@"features\cold-store.md")) : string.Empty;

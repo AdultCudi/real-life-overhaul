@@ -45,7 +45,8 @@ namespace RealLifeOverhaul.Economy
                 .Fact("cs_service_days", () => Whole(ColdRoomRules.ServiceEvery))
                 .Fact("cs_fail_step", () => Tenths(ColdRoomRules.FailMillePerDay))
                 .Fact("cs_fail_most", () => Whole(ColdRoomRules.FailMilleMost / 10))
-                .Fact("cs_repair_days", () => Whole(ColdRoomRules.RepairDays));
+                .Fact("cs_repair_days", () => Whole(ColdRoomRules.RepairDays))
+                .Fact("cs_delivery_hour", () => Ui.UiClock.HourFact(DeliveryDayRules.DeliveryHour));   // on the player's clock
         }
 
         private static string Whole(int n) => n.ToString(Inv);
