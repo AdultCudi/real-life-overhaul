@@ -138,12 +138,12 @@ namespace RealLifeOverhaul.Goods
             return StandWas.Count;
         }
 
-        // Aisle by aisle and along each: where the layout stands a shelf is the same on every machine, whatever order the room was
-        // built in, and the goods come to stand in neighbouring aisles instead of all over a hall.
+        // Aisle by aisle (a metre of the room's width at a time) and along each: where the layout stands a shelf is the same on every
+        // machine, whatever order the room was built in, and the goods come to stand in neighbouring aisles instead of all over a hall.
         private static int InRoom(ItemController a, ItemController b)
         {
             Vector3 p = a.transform.position, q = b.transform.position;
-            int by = Mathf.Abs(p.x - q.x) > 0.5f ? p.x.CompareTo(q.x) : 0;
+            int by = Mathf.RoundToInt(p.x).CompareTo(Mathf.RoundToInt(q.x));
             by = by != 0 ? by : p.z.CompareTo(q.z);
             by = by != 0 ? by : p.x.CompareTo(q.x);
             by = by != 0 ? by : p.y.CompareTo(q.y);
