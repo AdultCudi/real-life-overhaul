@@ -24,6 +24,7 @@ internal static partial class Program
         TechPlanTeam52();
         TechPlanDays52();
         TechPlanGame52();
+        TechPlanShape52();
         TechBehind52();
         TechMove52();
         TechWide52();
@@ -486,6 +487,61 @@ internal static partial class Program
     }
 
     // The lines a game's page writes for the parts left behind, and its plan, from the page itself.
+    // The things (lines and choices) the plan's section of a studio screen holds; none when the screen has no plan.
+    private static int Shape52Things(StudioScreen page)
+    {
+        foreach (ViewSection s in page.Sections)
+        {
+            if (PlanViews.Is(s))
+            {
+                return s.Lines.Count + s.Choices.Count;
+            }
+        }
+        return 0;
+    }
+
+    // A studio's screens hold six sections and eight things a section at most (StudioChecks' ScreenFine, which the studio's own checks hold every screen to): the plan is one section
+    // of the concept and of a game being built, so it says the two splits in one line and leaves out what the craft lines and the page's other sections say.
+    private static void TechPlanShape52()
+    {
+        Dictionary<string, string> en = LocaleFile("en");
+        var words = new PlainWords();
+        StudioFile f = RichStudio();
+        Crew crew = Behind52Crew(3600, 200, 80, 120);
+        var place = new StudioPlace { Place = StudioPlace, Name = "Kestrel Works", PointsADay = 4000, People = 100, Crew = crew, Want = 800 };
+        Array.Copy(new[] { 0, 90, 5, 2, 3, 0 }, place.FeedPeople, 6);
+        StudioScreen concept = StudioViews.Concept(f, f.Drafts[0], place, 500, words);
+        bool fine = ScreenFine(concept, en, out string why);
+        int most = Shape52Things(concept), least = most;
+        GameDev game = f.Games[0];
+        foreach (int phase in new[] { (int)GamePhase.Pre, (int)GamePhase.Production, (int)GamePhase.Polish })
+        {
+            game.Phase = phase;
+            game.Launched = -1;
+            game.Score = -1;
+            game.Milestone = -1;
+            game.Reported = 0;
+            game.CertUntil = 0;
+            game.Done = game.Work / 2;
+            StudioScreen page = StudioViews.Game(f, game, "Copper Crown", place, 1000, 100, 500, 365, 0, 0, words);
+            fine = fine && ScreenFine(page, en, out why);
+            most = Math.Max(most, Shape52Things(page));
+            least = Math.Min(least, Shape52Things(page));
+        }
+        Check(fine && most == PlanViews.StudioMost && least >= 7 && PlanViews.StudioMost == 8,
+            "plan shape: the concept and a game being built carry the plan as one section of at most eight things, with every text, on screens the studio's own rule passes ("
+            + (fine ? "most " + most + ", least " + least : why) + ")");
+        ViewSection service = PlanViews.Section(PlanRules.Build(new PlanInput { Kind = ProductKind.Saas, Living = true, Crew = crew, People = new[] { 90, 5, 2, 3 }, Left = 900, Now = 500, Wanted = 800 }),
+            "Kind", words, true);
+        ViewSection studio = PlanViews.Section(PlanRules.Build(new PlanInput { Kind = ProductKind.Game, Studio = true, Crew = crew, People = new[] { 90, 5, 2, 3 }, Left = 900, Now = 500, Wanted = 800 }),
+            string.Empty, words, true);
+        Check(service.Lines.Count + service.Choices.Count > PlanViews.StudioMost && studio.Lines.Count + studio.Choices.Count == PlanViews.StudioMost
+              && TechPointsLine(studio, "reallife_plan_thumb") == null && TechPointsLine(service, "reallife_plan_thumb") != null
+              && TechPointsPair(TechPointsLine(studio, "reallife_plan_mix_game"), "part_art") == words.Whole(StudioCatalogue.PartNeed[(int)GamePart.Art] / 10)
+              && TechPointsPair(TechPointsLine(studio, "reallife_plan_mix_game"), "design") == words.Whole(PlanRules.GameMix()[PlanCraft.Design]),
+            "plan shape twin: a product's plan in the Tech app holds more, and the game's one line gives both splits, a part's share beside a craft's");
+    }
+
     private static List<ViewLine> Behind52Lines(GameDev g, Crew crew, int[] people, out ViewSection plan)
     {
         var place = new StudioPlace { Place = "p", Name = "Studio", PointsADay = 4000, People = 100, Crew = crew };
@@ -792,7 +848,7 @@ internal static partial class Program
         }
         string[] every =
         {
-            "reallife_plan_mix_service", "reallife_plan_mix_game", "reallife_plan_parts_game", "reallife_plan_for_wanted", "reallife_plan_for_team", "reallife_plan_for_hundred",
+            "reallife_plan_mix_service", "reallife_plan_mix_game", "reallife_plan_for_wanted", "reallife_plan_for_team", "reallife_plan_for_hundred",
             "reallife_plan_craft_short", "reallife_plan_craft_met", "reallife_plan_craft_spare", "reallife_plan_move", "reallife_plan_days", "reallife_plan_days_none", "reallife_plan_days_game",
             "reallife_plan_days_game_none", "reallife_plan_focus", "reallife_plan_focus_days", "reallife_plan_thumb", "reallife_plan_note_service", "reallife_plan_note_model",
             "reallife_plan_note_game", "reallife_studio_behind", "reallife_studio_behind_more"

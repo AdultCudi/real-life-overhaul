@@ -20,10 +20,14 @@ namespace RealLifeOverhaul.Tech
 
         private static string FocusName(int focus, IStudioFormat fmt) => fmt.Text("reallife_tech_focus_" + ((Focus)focus).ToString().ToLowerInvariant());
 
+        /// <summary>The most things (lines and choices) a studio's plan holds: a section of a studio screen holds no more, and a plan is one section.</summary>
+        public const int StudioMost = 8;
+
         /// <summary>
         /// The section: the mix for every 100 points, the pace the figures are for, each craft against what the team makes now with the people to take on, which roles count as which
         /// craft, who could move, the days to the next release, what each focus does to the testers and the days, and the notes of the kind. <paramref name="kindName"/> is written by the
-        /// caller. A studio's game has no focus lines: a firm's focus does not reach a studio's build.
+        /// caller. A studio's game has no focus lines (a firm's focus does not reach a studio's build), and its plan is held to <see cref="StudioMost"/> things: the two splits in
+        /// one line, the pace's choice, the four crafts, the days and the note. What it leaves out the craft lines and the page's own sections say.
         /// </summary>
         public static ViewSection Section(PlanResult r, string kindName, IStudioFormat fmt, bool withChoice)
         {
@@ -32,16 +36,15 @@ namespace RealLifeOverhaul.Tech
             if (r.Studio)
             {
                 sec.Lines.Add(Line(P + "mix_game", ViewTone.Plain, "build", fmt.Whole(r.Per100[0]), "design", fmt.Whole(r.Per100[1]), "product", fmt.Whole(r.Per100[2]),
-                    "test", fmt.Whole(r.Per100[3])));
-                sec.Lines.Add(Line(P + "parts_game", ViewTone.Plain, "design", fmt.Whole(r.Parts[(int)Part.Design]), "tech", fmt.Whole(r.Parts[(int)Part.Tech]),
-                    "art", fmt.Whole(r.Parts[(int)Part.Art]), "content", fmt.Whole(r.Parts[(int)Part.Content]), "polish", fmt.Whole(r.Parts[(int)Part.Polish])));
+                    "test", fmt.Whole(r.Per100[3]), "part_design", fmt.Whole(r.Parts[(int)Part.Design]), "part_tech", fmt.Whole(r.Parts[(int)Part.Tech]),
+                    "part_art", fmt.Whole(r.Parts[(int)Part.Art]), "part_content", fmt.Whole(r.Parts[(int)Part.Content]), "part_polish", fmt.Whole(r.Parts[(int)Part.Polish])));
             }
             else
             {
                 sec.Lines.Add(Line(P + "mix_service", ViewTone.Plain, "kind", kindName, "focus", FocusName(r.Focus, fmt), "build", fmt.Whole(r.Per100[0]), "design", fmt.Whole(r.Per100[1]),
                     "product", fmt.Whole(r.Per100[2]), "test", fmt.Whole(r.Per100[3])));
+                sec.Lines.Add(Line(!r.AsTeam ? P + "for_wanted" : haveAll > 0 ? P + "for_team" : P + "for_hundred", ViewTone.Plain, "wanted", fmt.Whole(r.Wanted)));
             }
-            sec.Lines.Add(Line(!r.AsTeam ? P + "for_wanted" : haveAll > 0 ? P + "for_team" : P + "for_hundred", ViewTone.Plain, "wanted", fmt.Whole(r.Wanted)));
             if (withChoice)
             {
                 var c = new ViewChoice { LabelKey = P + "label_wanted", Act = StudioAct.Want, Picked = r.AsTeam ? 0 : PlanRules.ChoiceOf((int)r.Wanted), Slider = true };
@@ -63,8 +66,11 @@ namespace RealLifeOverhaul.Tech
                     "have", fmt.Whole(r.Have[i]), "people", fmt.Whole(r.HavePeople[i]), "who", fmt.Text(P + "who_" + i), "more", fmt.Whole(r.MorePeople[i]),
                     "spare", fmt.Whole(r.SparePeople[i])));
             }
-            sec.Lines.Add(Line("reallife_studio_build_groups", ViewTone.Plain));   // which roles count as engineers, designers, product people and testers: the studio's own line
-            if (r.Move > 0)
+            if (!r.Studio)
+            {
+                sec.Lines.Add(Line("reallife_studio_build_groups", ViewTone.Plain));   // which roles count as engineers, designers, product people and testers: the studio's own line
+            }
+            if (r.Move > 0 && !r.Studio)
             {
                 sec.Lines.Add(Line(P + "move", ViewTone.Plain, "move", fmt.Whole(r.Move), "from", fmt.Text(P + "who_" + r.FromCraft), "to", fmt.Text(P + "who_" + r.ToCraft)));
             }
@@ -80,7 +86,10 @@ namespace RealLifeOverhaul.Tech
                     "features", fmt.Mille(split[0]), "fixes", fmt.Mille(split[1]), "debt", fmt.Mille(split[2]), "test", fmt.Whole(r.FocusTest[f]), "days", fmt.Whole(r.FocusDays[f])));
             }
             int each = FirmsCatalogue.PointsPerDay;
-            sec.Lines.Add(Line(P + "thumb", ViewTone.Plain, "points", fmt.Whole(PlanRules.Hundred), "people", fmt.Whole((PlanRules.Hundred + each - 1) / each), "each", fmt.Whole(each)));
+            if (!r.Studio)
+            {
+                sec.Lines.Add(Line(P + "thumb", ViewTone.Plain, "points", fmt.Whole(PlanRules.Hundred), "people", fmt.Whole((PlanRules.Hundred + each - 1) / each), "each", fmt.Whole(each)));
+            }
             sec.Lines.Add(Line(r.Studio ? P + "note_game" : r.Kind == ProductKind.Model ? P + "note_model" : P + "note_service", ViewTone.Plain));
             return sec;
         }
