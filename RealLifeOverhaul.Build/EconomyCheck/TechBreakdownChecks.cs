@@ -484,14 +484,14 @@ internal static partial class Program
         StudioCrew evenCrew = Plan52Crew(mix[0] * 40, mix[1] * 40, mix[2] * 40, mix[3] * 40);
         bool quiet = StudioBehind.Find(Plan52Game(work * 7 / 10, work), planned, plannedPeople, 4000, found) == 0;
         int least = 9999;
+        var today = new long[(int)Feed.Count];
+        for (int k = 0; k < PlanCraft.Count; k++)
+        {
+            today[k + 1] = mix[k] * 40;
+        }
         for (int dd = 0; dd < 400 && even.Phase < (int)GamePhase.Ready; dd++)
         {
             quiet &= StudioBehind.Find(even, planned, plannedPeople, 4000, found) == 0;
-            var today = new long[(int)Feed.Count];
-            for (int k = 0; k < PlanCraft.Count; k++)
-            {
-                today[k + 1] = mix[k] * 40;
-            }
             for (int p = 0; p < (int)GamePart.Count; p++)
             {
                 least = Math.Min(least, StudioBehind.Ends(even, today, p, (long)work * StudioCatalogue.PartNeed[p] / 1000));
@@ -501,6 +501,21 @@ internal static partial class Program
         }
         Check(quiet && even.Phase >= (int)GamePhase.Ready, "behind: a studio with the plan's mix is not warned on any day of its game (its least part is never forecast under "
             + least / 10 + "%), and a lean scope built with it is not either");
+        // every part's forecast on the first day against the game built to the end: a game ten times as long, so that the day a phase ends on is a small share of a part
+        GameDev big = Plan52Game((long)work * 10, (long)work * 10);
+        var first = new int[(int)GamePart.Count];
+        for (int p = 0; p < (int)GamePart.Count; p++)
+        {
+            first[p] = StudioBehind.Ends(big, today, p, big.Work * StudioCatalogue.PartNeed[p] / 1000);
+        }
+        Plan52Finish(big, evenCrew);
+        int widest = 0;
+        for (int p = 0; p < (int)GamePart.Count; p++)
+        {
+            widest = Math.Max(widest, Math.Abs(first[p] - Behind52End(big, p)));
+        }
+        Check(big.Phase >= (int)GamePhase.Ready && widest <= 10, "behind: every part's forecast on the first day is where the game built to the end leaves it, the polish phase's half and "
+            + "the testers' points in it (widest of the five parts' differences " + widest + " thousandths of a share)");
         // nobody feeds the part: the lines of what the team lacks say it, and this stays silent on it; nobody at all: nothing
         int[] noDesigners = { 0, 95, 0, 2, 3, 0 };
         n = StudioBehind.Find(Plan52Game(work, work), Behind52Crew(3800, 0, 80, 120), noDesigners, 4000, found);
