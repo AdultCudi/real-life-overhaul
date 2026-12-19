@@ -438,9 +438,7 @@ namespace RealLifeOverhaul.Goods
                 {
                     continue;
                 }
-                // An importer's second list is of everything it could ever bring: the game makes it once, from the first, and keeps it
-                // for a logistics plan and for a game with every product allowed from every importer. It hands out the list itself.
-                var every = settings.GetItemsAvailable(SaveGameManager.Current, true) as List<string>;
+                List<string> every = EveryImport(settings);
                 bool gave = false;
                 for (int i = 0; i < GoodsCatalogue.All.Length; i++)
                 {
@@ -454,6 +452,20 @@ namespace RealLifeOverhaul.Goods
                     }
                 }
                 ImportersGiven += gave ? 1 : 0;
+            }
+        }
+
+        // An importer's second list is of everything it could ever bring: the game makes it once, from the first, and keeps it for a
+        // logistics plan and for a game with every product allowed from every importer. It hands out the list itself.
+        private static List<string> EveryImport(ImportExportSettings settings)
+        {
+            try
+            {
+                return settings.GetItemsAvailable(SaveGameManager.Current, true) as List<string>;
+            }
+            catch (Exception)
+            {
+                return null;   // an importer whose lists are not whole in this build brings what its first list names
             }
         }
 

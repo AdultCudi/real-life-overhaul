@@ -27,6 +27,7 @@ namespace RealLifeOverhaul.Goods
 
         private static readonly FeatureGuard ShelfGuard = Guard.For("goods", "GoodsShelf", typeof(GoodsShelf));
         private static readonly List<GoodsShelf> Waiting = new List<GoodsShelf>(8);
+        private static readonly Quaternion Turned = Quaternion.Euler(0f, 180f, 0f);
 
         private ShelfController _shelf;
         private ShelfPlan _plan;
@@ -231,7 +232,7 @@ namespace RealLifeOverhaul.Goods
                 Transform place = from.GetChild(c);
                 Instantiate(place, row).name = place.name;
             }
-            if (!Dress(row, good))
+            if (!Dress(row, good, _plan.BothSides))
             {
                 (_plain ?? (_plain = new List<Transform>(2))).Add(row);
                 if (!_waits)
@@ -263,7 +264,7 @@ namespace RealLifeOverhaul.Goods
                         GoodDef good = row != null ? GoodsCatalogue.ById(row.name) : null;
                         if (good != null)
                         {
-                            Dress(row, good);
+                            Dress(row, good, shelf._plan.BothSides);
                         }
                     }
                     shelf._plain = null;
@@ -275,9 +276,10 @@ namespace RealLifeOverhaul.Goods
             }
         }
 
-        // Each place of a row draws the good's model, sized to the place and standing where the game's good stood. False while the
-        // models are still being read; true once dressed, or when there is no model and the game's own good stays.
-        private static bool Dress(Transform row, GoodDef good)
+        // Each place of a row draws the good's model, sized to the place, standing where the game's good stood and looking to the
+        // shelf's front (or, on a shelf with two sides, to the side it stands on). False while the models are still being read; true
+        // once dressed, or when there is no model and the game's own good stays.
+        private static bool Dress(Transform row, GoodDef good, bool bothSides)
         {
             if (!PropLibrary.Settled)
             {
@@ -307,7 +309,10 @@ namespace RealLifeOverhaul.Goods
                     continue;
                 }
                 // The model's foot goes where the game's good's foot was, whatever point each mesh is made around.
-                place.localPosition += place.localRotation * Vector3.Scale(own, stood - foot * scale);
+                Vector3 at = place.localPosition + place.localRotation * Vector3.Scale(own, stood);
+                Quaternion looks = bothSides && at.z < 0f ? Turned : Quaternion.identity;
+                place.localRotation = looks;
+                place.localPosition = at - looks * Vector3.Scale(own, foot * scale);
                 place.localScale = own * scale;
             }
             return true;

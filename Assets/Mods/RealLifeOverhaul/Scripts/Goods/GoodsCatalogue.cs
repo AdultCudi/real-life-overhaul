@@ -42,12 +42,14 @@ namespace RealLifeOverhaul.Goods
     {
         public readonly string Item;
         public readonly string Prefab;
+        public readonly bool BothSides;      // customers walk along both sides of it: what stands on its far half looks the other way
         public readonly ShelfRow[] Rows;
 
-        public ShelfPlan(string item, string prefab, params ShelfRow[] rows)
+        public ShelfPlan(string item, string prefab, bool bothSides, params ShelfRow[] rows)
         {
             Item = item;
             Prefab = prefab;
+            BothSides = bothSides;
             Rows = rows;
         }
     }
@@ -151,12 +153,12 @@ namespace RealLifeOverhaul.Goods
         /// <summary>The game's shelves that show the goods, each by the places of a good of the game's it already shows.</summary>
         public static readonly ShelfPlan[] Shelves =
         {
-            new ShelfPlan("roundedshelf", "RoundedShelf", new ShelfRow(GoodKind.Flower, "CheapFlower", 12), new ShelfRow(GoodKind.Gear, "ExpensiveGift", 12),
+            new ShelfPlan("roundedshelf", "RoundedShelf", true, new ShelfRow(GoodKind.Flower, "CheapFlower", 12), new ShelfRow(GoodKind.Gear, "ExpensiveGift", 12),
                 new ShelfRow(GoodKind.Bar, "ExpensiveGift", 12)),
-            new ShelfPlan("productdisplaystandtiered", "ProductDisplayStandTiered", new ShelfRow(GoodKind.Flower, "CheapFlower", 12)),
-            new ShelfPlan("drinksfridge", "DrinksFridge", new ShelfRow(GoodKind.Drink, "EnergyDrink", 30)),
-            new ShelfPlan("largedrinksfridge", "LargeDrinksFridge", new ShelfRow(GoodKind.Drink, "EnergyDrink", 40)),
-            new ShelfPlan("productpanel", "ProductPanel", new ShelfRow(GoodKind.Bar, "CheapGift", 16), new ShelfRow(GoodKind.Gear, "CheapGift", 16))
+            new ShelfPlan("productdisplaystandtiered", "ProductDisplayStandTiered", false, new ShelfRow(GoodKind.Flower, "CheapFlower", 12)),
+            new ShelfPlan("drinksfridge", "DrinksFridge", false, new ShelfRow(GoodKind.Drink, "EnergyDrink", 30)),
+            new ShelfPlan("largedrinksfridge", "LargeDrinksFridge", false, new ShelfRow(GoodKind.Drink, "EnergyDrink", 40)),
+            new ShelfPlan("productpanel", "ProductPanel", false, new ShelfRow(GoodKind.Bar, "CheapGift", 16), new ShelfRow(GoodKind.Gear, "CheapGift", 16))
         };
 
         /// <summary>The game's goods' prefabs a good that can be put down is a copy of: the dear flower's for a dear flower, the cheap one's for the rest, a gift's for the gym's.</summary>
