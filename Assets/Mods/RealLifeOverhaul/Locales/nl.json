@@ -45648,7 +45648,7 @@
   "reallife_pet_row_next_premium": "Volgende premie",
   "reallife_pet_row_paid_year": "Dit jaar terugbetaald",
   "reallife_pet_row_cap": "Betaalt hooguit in een jaar",
-  "reallife_pet_cover_wait": "De polis betaalt vanaf {when}. Een ziekte die daarvoor begint, is niet gedekt.",
+  "reallife_pet_cover_wait": "De polis begint {when} te betalen. Een ziekte die daarvoor begint, is niet gedekt.",
   "reallife_pet_month": "{amount} per maand",
   "reallife_pet_cover_note": "Basisdekking betaalt {basic}% van de behandeling van een ziekte boven de eerste {excess}. Volledige dekking betaalt {full}%, en ook voor de jaarlijkse controle en de inentingen.",
   "reallife_pet_btn_plan_end": "Polis beëindigen",

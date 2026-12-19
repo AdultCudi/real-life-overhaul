@@ -45648,7 +45648,7 @@
   "reallife_pet_row_next_premium": "Nächste Prämie",
   "reallife_pet_row_paid_year": "Dieses Jahr zurückgezahlt",
   "reallife_pet_row_cap": "Zahlt höchstens im Jahr",
-  "reallife_pet_cover_wait": "Die Police zahlt ab {when}. Eine Krankheit, die vorher beginnt, ist nicht versichert.",
+  "reallife_pet_cover_wait": "Die Police beginnt {when} zu zahlen. Eine Krankheit, die vorher beginnt, ist nicht versichert.",
   "reallife_pet_month": "{amount} im Monat",
   "reallife_pet_cover_note": "Der Basisschutz zahlt {basic}% der Behandlung einer Krankheit über den ersten {excess}. Der Vollschutz zahlt {full}%, und bei der jährlichen Untersuchung und den Impfungen ebenfalls.",
   "reallife_pet_btn_plan_end": "Die Police beenden",

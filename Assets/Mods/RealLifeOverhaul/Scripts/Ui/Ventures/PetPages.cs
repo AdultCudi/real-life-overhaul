@@ -386,7 +386,7 @@ namespace RealLifeOverhaul.Ui
                 right.Add(VentBlock.Row(w.T("reallife_pet_row_cap", "Pays at most in a year"), w.Money(f.Cap[plan])));
                 if (f.PlanWaitLeft > 0)
                 {
-                    right.Add(VentBlock.Note(w.F("reallife_pet_cover_wait", "The policy pays from {when}. An illness that begins before then is not covered.",
+                    right.Add(VentBlock.Note(w.F("reallife_pet_cover_wait", "The policy starts to pay {when}. An illness that begins before then is not covered.",
                         "when", When(w, f.PlanWaitLeft)), UiRole.Warn));
                 }
             }

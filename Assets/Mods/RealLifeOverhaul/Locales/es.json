@@ -45648,7 +45648,7 @@
   "reallife_pet_row_next_premium": "Próxima prima",
   "reallife_pet_row_paid_year": "Reembolsado este año",
   "reallife_pet_row_cap": "Paga como máximo al año",
-  "reallife_pet_cover_wait": "La póliza paga desde {when}. Una enfermedad que empiece antes no está cubierta.",
+  "reallife_pet_cover_wait": "La póliza empieza a pagar {when}. Una enfermedad que empiece antes no está cubierta.",
   "reallife_pet_month": "{amount} al mes",
   "reallife_pet_cover_note": "La cobertura básica paga el {basic}% del tratamiento de una enfermedad, a partir de los primeros {excess}. La completa paga el {full}%, y también la revisión anual y las vacunas.",
   "reallife_pet_btn_plan_end": "Terminar la póliza",

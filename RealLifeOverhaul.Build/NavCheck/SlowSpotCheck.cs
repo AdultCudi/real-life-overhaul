@@ -15,7 +15,7 @@ internal static partial class Program
         "TravelDirector", "Justice", "LicenceDirector", "CivicDirector", "Family.FamilyDirector", "Law.LawDirector", "Roommates.RoommateDirector",
         "Ledger.LedgerDirector", "Careers.CareersDirector", "Tech.TechSites", "Street.StreetDirector",
         "Construction.ConstructionDirector", "Hustles.HustleDirector", "Economy.EstateDirector", "SideJobs.SideJobDirector", "Exchange.ExchangeDirector",
-        "Schools.SchoolsDirector"
+        "Schools.SchoolsDirector", "Pets.PetDirector", "Economy.LogisticsDirector"
     };
 
     private static void SlowSpots()

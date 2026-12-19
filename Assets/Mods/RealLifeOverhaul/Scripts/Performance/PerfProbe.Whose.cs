@@ -181,7 +181,7 @@ namespace RealLifeOverhaul
             try
             {
                 GameInstance save = SaveGameManager.Current;
-                return save == null ? "no game loaded" : "day " + save.Day + " " + save.Hour.ToString("00") + ":" + ((int)save.Minute).ToString("00");
+                return save == null ? "no game loaded" : "day " + save.Day + " " + save.Hour.ToString("00") + ":" + ((int)save.Minute).ToString("00");   // clock-free: the log's own line, never shown
             }
             catch (Exception)
             {

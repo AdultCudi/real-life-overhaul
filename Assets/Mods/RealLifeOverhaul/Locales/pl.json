@@ -45648,7 +45648,7 @@
   "reallife_pet_row_next_premium": "Następna składka",
   "reallife_pet_row_paid_year": "Zwrócone w tym roku",
   "reallife_pet_row_cap": "Zwraca najwyżej w roku",
-  "reallife_pet_cover_wait": "Polisa zaczyna płacić od {when}. Choroba, która zaczęła się wcześniej, nie jest objęta.",
+  "reallife_pet_cover_wait": "Polisa zaczyna płacić {when}. Choroba, która zaczęła się wcześniej, nie jest objęta.",
   "reallife_pet_month": "{amount} miesięcznie",
   "reallife_pet_cover_note": "Podstawowe ubezpieczenie pokrywa {basic}% leczenia choroby ponad pierwsze {excess}. Pełne pokrywa {full}%, a także roczne badanie i szczepienia.",
   "reallife_pet_btn_plan_end": "Zakończ polisę",

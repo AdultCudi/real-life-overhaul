@@ -45648,7 +45648,7 @@
   "reallife_pet_row_next_premium": "Bir sonraki prim",
   "reallife_pet_row_paid_year": "Bu yıl geri ödenen",
   "reallife_pet_row_cap": "Bir yılda en fazla ödenen",
-  "reallife_pet_cover_wait": "Poliçe {when} itibarıyla öder. Bundan önce başlayan bir hastalık kapsam dışıdır.",
+  "reallife_pet_cover_wait": "Poliçe {when} ödemeye başlar. Bundan önce başlayan bir hastalık kapsam dışıdır.",
   "reallife_pet_month": "ayda {amount}",
   "reallife_pet_cover_note": "Temel sigorta, bir hastalığın tedavisinin ilk {excess} üzerinden %{basic} öder. Tam sigorta %{full} öder ve yıllık muayene ile aşılar da buna dahildir.",
   "reallife_pet_btn_plan_end": "Poliçeyi sonlandır",

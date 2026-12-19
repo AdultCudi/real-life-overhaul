@@ -161,12 +161,15 @@ namespace RealLifeOverhaul
             int literals = 0;
             foreach (string file in Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories))
             {
-                foreach (Match m in Regex.Matches(File.ReadAllText(file), "\"(reallife[_-][A-Za-z0-9_-]*)\""))
+                foreach (Match m in Regex.Matches(File.ReadAllText(file), "\"(reallife[_-][A-Za-z0-9_-]*)\"(\\s*\\+)?"))
                 {
                     string key = m.Groups[1].Value;
                     if (notLocale.IsMatch(key)) continue;   // internal names and key prefixes, never shown
                     literals++;
-                    if (!locale.ContainsKey(key)) Fail($"{Path.GetFileName(file)}: \"{key}\" is not in en.json");
+                    if (locale.ContainsKey(key)) continue;
+                    // the first part of a key whose end the code adds (a kind, a level): some key must begin with it
+                    bool part = m.Groups[2].Success || key.EndsWith("_", StringComparison.Ordinal);
+                    if (!part || !locale.Keys.Any(k => k.StartsWith(key, StringComparison.Ordinal))) Fail($"{Path.GetFileName(file)}: \"{key}\" is not in en.json");
                 }
             }
             Console.WriteLine($"  {literals} literal keys checked (happiness modifier labels, phone texts, options, toasts...)");

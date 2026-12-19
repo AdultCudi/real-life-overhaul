@@ -45648,7 +45648,7 @@
   "reallife_pet_row_next_premium": "Prochaine prime",
   "reallife_pet_row_paid_year": "Remboursé cette année",
   "reallife_pet_row_cap": "Rembourse au plus dans l'année",
-  "reallife_pet_cover_wait": "Le contrat rembourse à partir de {when}. Une maladie qui commence avant est exclue.",
+  "reallife_pet_cover_wait": "Le contrat commence à rembourser {when}. Une maladie qui commence avant est exclue.",
   "reallife_pet_month": "{amount} par mois",
   "reallife_pet_cover_note": "La couverture de base rembourse {basic} % du coût des soins d'une maladie après les {excess} premiers. La couverture complète rembourse {full} %, et aussi le contrôle annuel et les vaccins.",
   "reallife_pet_btn_plan_end": "Résilier le contrat",

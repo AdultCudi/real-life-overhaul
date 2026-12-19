@@ -31,7 +31,7 @@ The upload is done from inside the game. Everything else is prepared here. What 
    | `Bundles\reallife_anim` | 6,294,571 bytes |
    | `Bundles\reallife_character` | 44,520,019 bytes |
    | `Bundles\reallife_props` | 10,650,842 bytes |
-   | `Bundles\reallife_props_2` | 1,956,592 bytes (the second props bundle: Birchwood School's three buildings, the seven corner buildings and their atlas) |
+   | `Bundles\reallife_props_2` | 2,273,201 bytes (the second props bundle: Birchwood School's three buildings, the seven corner buildings and their atlas) |
    | `Bundles\reallife_props_site` | 535,280 bytes (the building sites' props and Uptown's stadium) |
    | `Bundles\reallife_props_pets` | 3,500,991 bytes (the pets, the things of their homes and their atlas) |
 
