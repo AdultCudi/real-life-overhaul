@@ -124,4 +124,57 @@ namespace RealLifeOverhaul.Economy.Holding
         public int Kind, Who, Want;     // who held it up and why, when it is not agreed
         public int Votes, Needed;       // owners that agreed of those whose say was needed
     }
+
+    /// <summary>One body of owners as the Boards page shows it: its lines before and after, how likely it is to agree, and what it wants.</summary>
+    public sealed class BoardOwnerFacts
+    {
+        public string Name = string.Empty;
+        public int Kind, Who, Chance, Lean, Want, Against, ScoreWant, ScoreAgainst;
+        public bool Required, Votes;
+        public long ValueBefore, ValueAfter, CashIn;
+        public int ShareBeforeMille, ShareAfterMille, Seats, SeatsAfter;
+    }
+
+    /// <summary>Two companies that could hold talks, or why they cannot.</summary>
+    public sealed class BoardPairFacts
+    {
+        public int A, B;
+        public string NameA = string.Empty, NameB = string.Empty;
+        public BoardWhy Why;
+        public int Rest;
+    }
+
+    /// <summary>The Boards page's facts, filled by the director on both interfaces: the talks that stand with the plan at their terms and every owner's answer, or the pairs that could talk.</summary>
+    public sealed class BoardFacts
+    {
+        public bool Run;                // the feature is on and the tech sector can be read
+        public bool Stand;              // talks stand
+        public BoardTalks Talks;
+        public string RunName = string.Empty, JoinName = string.Empty, NameA = string.Empty, NameB = string.Empty;
+        public BoardPlan Plan;
+        public readonly List<BoardOwnerFacts> Owners = new List<BoardOwnerFacts>(12);
+        public readonly List<BoardPairFacts> Pairs = new List<BoardPairFacts>(8);
+        public int Overall, Day;        // thousandths that every needed body agrees at one sitting, and the day read
+        public bool Backed, Advised, PublicToo;
+        public int SittingsLeft, NextIn, ExpiresIn, VoteIn;
+        public long Fee, Cash, OpinionFee, Daily, Integration;
+        public string Blocked = string.Empty;   // a text key: why the boards cannot sit now, or empty
+        public int ChanceVote;          // the public's own chance, thousandths, when it votes
+
+        public void Clear()
+        {
+            Run = false;
+            Stand = false;
+            Talks = null;
+            Plan = null;
+            RunName = JoinName = NameA = NameB = string.Empty;
+            Owners.Clear();
+            Pairs.Clear();
+            Overall = ChanceVote = 0;
+            Backed = Advised = PublicToo = false;
+            SittingsLeft = NextIn = ExpiresIn = VoteIn = 0;
+            Fee = Cash = OpinionFee = Daily = Integration = 0;
+            Blocked = string.Empty;
+        }
+    }
 }

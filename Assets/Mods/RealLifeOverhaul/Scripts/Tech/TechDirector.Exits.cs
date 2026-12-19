@@ -248,7 +248,7 @@ namespace RealLifeOverhaul.Tech
                     ChangedTech();
                 }
                 long mrr = ArrNet(place) / 12;
-                if (Contracted(place) || (mrr < ExitCatalogue.OfferMrrLeast && !ExitRules.Failing(c, BurnOf(firm), Base(TechBridges.GroupCoverAt(place)))))
+                if (Contracted(place) || HasSites(place) || (mrr < ExitCatalogue.OfferMrrLeast && !ExitRules.Failing(c, BurnOf(firm), Base(TechBridges.GroupCoverAt(place)))))
                 {
                     continue;   // a firm held by a contract is its owner's: no one else bids for it
                 }
@@ -333,6 +333,14 @@ namespace RealLifeOverhaul.Tech
             {
                 e.Offers.Clear();   // a firm already sold on a contract is sold once: any offer left standing for it goes
                 e.Agreed = null;
+                ChangedTech();
+                return false;
+            }
+            if (HasSites(place))
+            {
+                e.Offers.Clear();   // the firm's cap table holds the firms a board merger folded in: it is sold whole or not at all, and not by one offer
+                e.Agreed = null;
+                Notifications.Show(NotificationType.Warning, "reallife_board_why_sold_sites", Data("firm", firm.File.Name), 8f, null, null, true, false);
                 ChangedTech();
                 return false;
             }
@@ -778,6 +786,10 @@ namespace RealLifeOverhaul.Tech
             if (e == null || FirmOf(place) == null)
             {
                 return "reallife_tech_desk_exit_why_none";
+            }
+            if (IsSite(place) && ContractOf(place) == null)
+            {
+                return "reallife_board_why_site_desk";   // a firm folded into another's cap table has no offer to hear and no listing to hold
             }
             if (Contracted(place))
             {

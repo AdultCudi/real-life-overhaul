@@ -354,6 +354,20 @@ namespace RealLifeOverhaul.Markets
             return left;
         }
 
+        /// <summary>Shares made for the founder of a firm (a merger gives the player some of its): the founder's line and the number in issue grow by them. True if it was listed.</summary>
+        public bool JoinFirm(int stockId, long shares)
+        {
+            Finish();
+            Stock s = State.Stock(stockId);
+            if (s == null || !s.Listed || s.Own == null || !s.Own.Firm || shares <= 0)
+            {
+                return false;
+            }
+            s.Own.Founder += shares;
+            ReweighShares(s, s.Shares + shares);
+            return true;
+        }
+
         /// <summary>
         /// Shares of a firm made or cancelled that are neither the founder's nor the public's (staff options, an investor's line): every holder's share of it
         /// changes with the number in issue. Under nothing for shares cancelled. True if it was listed.

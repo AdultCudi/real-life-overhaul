@@ -9,7 +9,8 @@ namespace RealLifeOverhaul.Economy.Holding
         Incorporated = 0, Joined = 1, Left = 2, PoolIn = 3, PoolOut = 4, Strained = 5, Recovered = 6, Board = 7, BoardLapsed = 8, Unseated = 9, Reseated = 10, Dissolved = 11,
         DraftMade = 12, DraftLapsed = 13, DraftSigned = 14, HeadUnpaid = 15, Cover = 16, Merged = 17, Demerged = 18, Clash = 19,
         Bought = 20, BoughtMerged = 21, StartupHeld = 22, StartupMerged = 23, Dividend = 24, DraftRaced = 25, HeldGone = 26,
-        Count = 27
+        TalksOpened = 27, TalksMerged = 28, TalksRefused = 29, TalksEnded = 30,
+        Count = 31
     }
 
     /// <summary>A business of the player's that the group holds. A company (entity) is made of one or more of them.</summary>

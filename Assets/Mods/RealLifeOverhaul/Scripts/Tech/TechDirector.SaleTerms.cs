@@ -49,7 +49,7 @@ namespace RealLifeOverhaul.Tech
         internal bool Contracted(string place)
         {
             TermFile f = TermsKnown();
-            return f != null && f.BossOf(place) != null;
+            return (f != null && f.BossOf(place) != null) || IsSite(place);   // a firm folded into another's cap table is no firm of its own to raise, list or sell
         }
 
         private TermFile _coldTerms;
@@ -92,6 +92,11 @@ namespace RealLifeOverhaul.Tech
             TermDeal d = ContractOf(place);
             if (d == null)
             {
+                if (IsSite(place))
+                {
+                    Notifications.Show(NotificationType.Warning, "reallife_board_why_site", Data("firm", string.IsNullOrEmpty(firm) ? SiteName(place) : firm, "main", SiteMain(place)), 8f, null, null, true, false);
+                    return true;
+                }
                 return false;
             }
             Notifications.Show(NotificationType.Warning, "reallife_terms_why_contract", Data("firm", string.IsNullOrEmpty(firm) ? d.Firm : firm, "buyer", d.Buyer), 8f, null, null, true, false);

@@ -28,6 +28,24 @@ namespace RealLifeOverhaul.Economy.Holding
         public string Ref = string.Empty;       // a business: its rival's id of the game's, which it must still belong to at the signing
     }
 
+    /// <summary>The tech firms of a company as the boards' talks read them.</summary>
+    public sealed class BoardFirmPick
+    {
+        public int Firms, Capped;
+        public string Place = string.Empty;     // the firm the talks are about; empty when the company has none
+    }
+
+    /// <summary>What the merger of two cap tables did: the cash paid, who holds what, what was folded. Whole money at today's prices.</summary>
+    public sealed class BoardMade
+    {
+        public bool Ok;
+        public string Why = string.Empty;       // a text key, when it was refused
+        public long Cash, Accounts, Moved;
+        public int PlayerAfter, Lines;
+        public bool ControlLost;
+        public string Name = string.Empty;
+    }
+
     /// <summary>A rival's business as the game's own takeover prices it, read by the wiring from the rivals' lists (whole money at today's prices).</summary>
     public sealed class HoldingRival
     {
@@ -167,8 +185,23 @@ namespace RealLifeOverhaul.Economy.Holding
         /// </summary>
         public static Action<string> Left;
 
+        /// <summary>
+        /// The tech firms among the businesses at some places, for the boards' talks: how many there are, how many have outside owners, and the one the talks are about (the one with
+        /// outside owners, else the most valuable). Default: none, so no company can hold talks.
+        /// </summary>
+        public static Func<List<string>, BoardFirmPick> BoardPick;
+
+        /// <summary>The plan of merging the cap table of the talks' joining firm into the running firm's at the talks' terms, from the cap tables and the firms' books. Null when it cannot be read. Default: none.</summary>
+        public static Func<BoardTalks, BoardPlan> BoardPlanner;
+
+        /// <summary>Makes the merger of two firms' cap tables at the talks' terms: pays the cash to the other firm's outside owners, makes one table, and folds product lines if asked. Default: refused.</summary>
+        public static Func<BoardTalks, BoardMade> BoardMerge;
+
         public static void Reset()
         {
+            BoardPick = null;
+            BoardPlanner = null;
+            BoardMerge = null;
             Mood = null;
             Question = null;
             TaxLate = null;

@@ -275,11 +275,14 @@ namespace RealLifeOverhaul.Tech
             for (int i = 0; i < s.Sites.Count; i++)
             {
                 j.Sites.Add(s.Sites[i]);
+                j.SiteDays.Add(i < s.SiteDays.Count ? s.SiteDays[i] : 0);
             }
             j.Sites.Add(o.Place);
+            j.SiteDays.Add(0);   // the day it joined is the day the merger is made: the one who makes it sets it
             for (int i = 0; i < o.Sites.Count; i++)
             {
                 j.Sites.Add(o.Sites[i]);
+                j.SiteDays.Add(i < o.SiteDays.Count ? o.SiteDays[i] : 0);
             }
             long total = j.Total;
             long pool = 0;

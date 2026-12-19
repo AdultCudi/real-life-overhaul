@@ -161,6 +161,10 @@ namespace RealLifeOverhaul.Economy.Holding
         public PurchaseQuote Purchase;          // the lines of the purchase on the paper
         public readonly List<HoldingHeldFacts> HeldList = new List<HoldingHeldFacts>(4);
 
+        // The boards' talks (stage D). WantBoards is set by the Boards tab: the pairs of companies that could talk are read only then.
+        public bool WantBoards;
+        public readonly BoardFacts Boards = new BoardFacts();
+
         public bool HasDraft => DraftKind != DraftKind.None;
     }
 }

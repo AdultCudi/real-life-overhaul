@@ -20,7 +20,8 @@ namespace RealLifeOverhaul.Economy.Holding
             "reallife_hold_log_reseated", "reallife_hold_log_dissolved", "reallife_hold_log_draft", "reallife_hold_log_draft_lapsed", "reallife_hold_log_signed",
             "reallife_hold_log_head_unpaid", "reallife_hold_log_cover", "reallife_hold_log_merged", "reallife_hold_log_demerged", "reallife_hold_log_clash",
             "reallife_hold_log_bought", "reallife_hold_log_bought_merged", "reallife_hold_log_startup_held", "reallife_hold_log_startup_merged", "reallife_hold_log_dividend",
-            "reallife_hold_log_raced", "reallife_hold_log_held_gone"
+            "reallife_hold_log_raced", "reallife_hold_log_held_gone", "reallife_hold_log_talks_opened", "reallife_hold_log_talks_merged", "reallife_hold_log_talks_refused",
+            "reallife_hold_log_talks_ended"
         };
 
         public static readonly string[] SynergyKeys =
