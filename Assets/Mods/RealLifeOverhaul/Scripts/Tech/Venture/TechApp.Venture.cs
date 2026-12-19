@@ -214,7 +214,8 @@ namespace RealLifeOverhaul.Tech
                 TableRow row = Row(CapRow + firm.File.Place);
                 row.Set(0, firm.File.Name);
                 TermDeal held = _director.ContractOf(firm.File.Place);
-                row.Set(1, held != null ? TechText.T("reallife_terms_row_contract") : c != null && c.Stage >= 0 ? TechText.RoundName((RoundStage)c.Stage) : TechText.T("reallife_vc_bootstrapped"),
+                row.Set(1, held != null ? TechText.T("reallife_terms_row_contract") : _director.IsSite(firm.File.Place) ? TechText.T("reallife_board_row_merged")
+                    : c != null && c.Stage >= 0 ? TechText.RoundName((RoundStage)c.Stage) : TechText.T("reallife_vc_bootstrapped"),
                     c != null ? c.Stage : -1);
                 int share = _director.OwnShare(firm.File.Place);
                 row.Set(2, TechText.Mille(share), share);
@@ -235,7 +236,11 @@ namespace RealLifeOverhaul.Tech
             }
             if (picked != null)
             {
-                if (_page == PageRaise)
+                if (_director.IsSite(picked.File.Place))
+                {
+                    WriteCap(box, picked, day);   // its owners are on another firm's cap table: it has no raise, account or exits of its own
+                }
+                else if (_page == PageRaise)
                 {
                     WriteRaise(box, picked, day);
                 }
@@ -287,6 +292,23 @@ namespace RealLifeOverhaul.Tech
                 Meta.Guide.Point(box, StartupsGuide);
                 return;
             }
+            string main = _director.MainOf(place);
+            if (main != null)
+            {
+                // the owners of a firm that merged into another are on that firm's cap table, and what is done with them is done on its page
+                box.Row("reallife_vc_col_share", TechText.Mille(_director.OwnShare(place)));
+                box.Line(TechText.Fill("reallife_board_why_site", "firm", firm.File.Name, "main", _director.SiteName(main)));
+                Transform joint = box.ButtonRow();
+                InfoBox.Button(joint, InfoBox.Positive, "reallife_board_btn_main", () =>
+                {
+                    _page = 0;
+                    _picked = CapRow + main;
+                    Refresh();
+                });
+                InfoBox.Button(joint, InfoBox.Additional, "common_close", ClosePick);
+                Meta.Guide.Point(box, StartupsGuide);
+                return;
+            }
             if (c != null)
             {
                 long total = System.Math.Max(1, c.Total);
@@ -301,6 +323,11 @@ namespace RealLifeOverhaul.Tech
                     words.Append(FoundText.HolderName(h, _director.Foundings, place)).Append(' ').Append(TechText.Mille(VentureRules.ShareOf(h, total)));
                 }
                 box.Row("reallife_vc_cap_holders", words.ToString());
+                string joined = _director.SiteNames(place);
+                if (joined.Length > 0)
+                {
+                    box.Line(TechText.T("reallife_board_cap_sites", "firms", joined));
+                }
                 box.Line(TechText.Fill("reallife_vc_cap_board", "seats", c.BoardSeats.ToString(), "theirs", c.VcSeats.ToString(),
                     "target", TechText.Cents(_director.Level(c.TargetMrr)), "day", c.TargetDay.ToString(),
                     "now", TechText.Cents(_director.FirmMrr(place)), "misses", c.Misses.ToString()));

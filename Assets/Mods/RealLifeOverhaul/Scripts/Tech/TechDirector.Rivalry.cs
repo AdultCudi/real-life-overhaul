@@ -176,7 +176,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     served |= NicheRules.Serves(NicheCatalogue.Def(f.Expanded[e].Niche), market) ? 1 << f.Expanded[e].Niche : 0;
                 }
-                Cap cap = _venture.CapOf(f.Place);
+                Cap cap = JointCap(f.Place);   // a firm merged into another has that table's investors behind it
                 long invested = 0;
                 for (int h = 0; cap != null && h < cap.Holders.Count; h++)
                 {

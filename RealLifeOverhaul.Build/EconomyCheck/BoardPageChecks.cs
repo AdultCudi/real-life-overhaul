@@ -471,6 +471,16 @@ internal static partial class Program
         Check(pages.Contains("case TabBoards: Boards(m, v, f, act, w, hw, runs); break;") && pages.Contains("BoardView.Terms(b, hw, w.Money, blocks);") && pages.Contains("BoardView.Next(b, hw,")
               && pages.Contains("BoardView.Owners(b, hw, w.Money, blocks, false);") && app.Contains("BoardView.Terms(") && app.Contains("BoardView.Next(") && app.Contains("BoardView.Owners("),
             "board page (sources): the classic page and the RLO interface both build the Boards tab from the one view, so they say the same");
+        // the Tech app's funding pages of a firm merged into another: whose cap table it is on, never "all yours", and the way to that firm's page
+        string kit = ModSource(@"Ui\Tech\TechLive.Venture.cs"), old = ModSource(@"Tech\Venture\TechApp.Venture.cs"), tech = ModSource(@"Ui\UiScreens.Tech.cs");
+        Check(kit.Contains("string main = _d.MainOf(place);") && kit.IndexOf("string main = _d.MainOf(place);", StringComparison.Ordinal) < kit.IndexOf("reallife_vc_cap_all_yours", StringComparison.Ordinal)
+              && kit.Contains("v.Open(\"cap:\" + main)") && kit.Contains("_d.IsSite(picked.File.Place)") && kit.Contains("\"reallife_board_cap_sites\"")
+              && old.Contains("string main = _director.MainOf(place);") && old.IndexOf("string main = _director.MainOf(place);", StringComparison.Ordinal) < old.IndexOf("reallife_vc_cap_all_yours", StringComparison.Ordinal)
+              && old.Contains("_picked = CapRow + main;") && old.Contains("_director.IsSite(picked.File.Place)") && old.Contains("\"reallife_board_cap_sites\""),
+            "board page (sources): both interfaces send a merged firm's funding page to the joint cap table instead of calling it all the player's, and the surviving firm's page names the firms on its table");
+        Check(new[] { "reallife_board_row_merged", "reallife_board_btn_main", "reallife_board_cap_sites", "reallife_board_why_site" }.All(k => tech.Contains("\"" + k + "\""))
+              && ModSource(@"Tech\TechDirector.Exchange.cs").Contains("TechText.Fill(\"reallife_board_why_site\""),
+            "board page (sources): the Tech screen's entry names those texts, and the Exchange House says why a merged firm engages no bankers");
         string screens = ModSource(@"Ui\UiScreens.Ventures.cs");
         string[] named = { "reallife_board_tab", "reallife_board_row_lapse", "reallife_board_act_none_public", "reallife_board_why_nofirm", "reallife_hold_log_talks_refused", "reallife_board_desk_why_seat" };
         Check(named.All(k => screens.Contains("\"" + k + "\"")), "board page (sources): the Group screen's entry names the Boards tab's texts, so the texts check sees each one translated");

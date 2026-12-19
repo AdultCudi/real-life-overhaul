@@ -79,7 +79,27 @@ namespace RealLifeOverhaul.Tech
             return _venture != null ? _venture.CapOf(place) ?? SiteCap(place) : null;
         }
 
-        private string SiteName(string place)
+        /// <summary>The place of the firm whose cap table a firm was folded into by a merger of their boards; null for a firm that stands on its own.</summary>
+        internal string MainOf(string place)
+        {
+            Cap c = SiteCap(place);
+            return c != null ? c.Place : null;
+        }
+
+        /// <summary>The names of the firms folded into a firm's cap table, for its page; empty with none.</summary>
+        internal string SiteNames(string place)
+        {
+            Cap c = _venture != null ? _venture.CapOf(place) : null;
+            string names = string.Empty;
+            for (int i = 0; c != null && i < c.Sites.Count; i++)
+            {
+                string one = SiteName(c.Sites[i]);
+                names += one.Length == 0 ? string.Empty : (names.Length > 0 ? ", " : string.Empty) + one;
+            }
+            return names;
+        }
+
+        internal string SiteName(string place)
         {
             FirmPlace f = FirmOf(place);
             return f != null ? f.File.Name : string.Empty;

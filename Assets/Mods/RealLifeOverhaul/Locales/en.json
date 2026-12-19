@@ -44721,5 +44721,8 @@
   "reallife_mkt_news_merger_refused_profit": "The shareholders of {name} voted against the merger with {bidder}: it earns more for its size alone, and they held out for more. {bidder} waits {days} days before it proposes another.",
   "reallife_mkt_news_merger_refused_growth": "The shareholders of {name} voted against the merger with {bidder}: it grows faster alone, and they held out for more. {bidder} waits {days} days before it proposes another.",
   "reallife_mkt_news_merger_refused_debt": "The shareholders of {name} voted against the merger with {bidder}: they doubted it could carry the debt. {bidder} waits {days} days before it proposes another.",
-  "reallife_board_note_folded": "{a} and {b} sold in the same markets, so the weaker product of each was folded into the stronger. Products withdrawn: {lines}. Customers who came over: {moved}."
+  "reallife_board_note_folded": "{a} and {b} sold in the same markets, so the weaker product of each was folded into the stronger. Products withdrawn: {lines}. Customers who came over: {moved}.",
+  "reallife_board_row_merged": "Merged",
+  "reallife_board_btn_main": "Open the joint cap table",
+  "reallife_board_cap_sites": "On this cap table since a merger: {firms}. The shares, the revenue and the worth are of all these firms together."
 }

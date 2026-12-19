@@ -152,7 +152,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_vc_raise_title", "reallife_vc_raising", "reallife_vc_replaced", "reallife_vc_sheet_board", "reallife_vc_sheet_line",
                 "reallife_vc_sheet_no_board", "reallife_vc_startup_ask", "reallife_vc_startup_claimed", "reallife_vc_startup_diligence", "reallife_vc_startup_follow_on",
                 "reallife_vc_startup_line", "reallife_vc_startup_no_diligence", "reallife_vc_startup_true", "reallife_vc_startup_yours", "reallife_vc_state_asks",
-                "reallife_vc_steady", "reallife_vc_warned",
+                "reallife_vc_steady", "reallife_vc_warned", "reallife_board_row_merged", "reallife_board_btn_main", "reallife_board_cap_sites", "reallife_board_why_site",
                 "reallife_ui_tech_books", "reallife_ui_tech_books_from", "reallife_ui_tech_books_out", "reallife_ui_tech_books_price",
                 "reallife_ui_tech_books_wallet", "reallife_vc_acct_dev", "reallife_vc_acct_grace", "reallife_vc_acct_line", "reallife_vc_acct_loan",
                 "reallife_vc_acct_loan_free", "reallife_vc_acct_loan_used", "reallife_vc_acct_none", "reallife_vc_acct_pack",
