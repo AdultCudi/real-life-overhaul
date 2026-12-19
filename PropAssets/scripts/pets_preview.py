@@ -190,7 +190,7 @@ def four_legged(name, shipped):
 
 def small(name, shipped):
     """The views of the hamster or a bird."""
-    home, stand = {"hamster": ("pet_cage", (0.02, 0.03, 0.095)), "budgie": ("pet_birdcage", (0, 0, 0.272)), "parrot": ("pet_perch", (0, 0, 1.067))}[name]
+    home, stand = {"hamster": ("pet_cage", (-0.02, 0.075, 0.095)), "budgie": ("pet_birdcage", (0, 0, 0.272)), "parrot": ("pet_perch", (0, 0, 1.067))}[name]
     yield "front", "front", [dict()], (0.0, 1.0, 0.12), dict(fill=1.2)
     yield "side", "side", [dict()], (1.0, 0.0, 0.08), dict(fill=1.2)
     yield "quarter", "three quarters", [dict()], (0.75, 1.0, 0.34), dict(fill=1.2)
@@ -204,7 +204,7 @@ def small(name, shipped):
     else:
         yield "move", "wings beating", [dict(open=1.0, yaw=math.radians(-25))], (0.2, 1.0, 0.25), dict(fill=1.15)
     yield "top", "from above", [dict()], (0.35, -0.5, 1.2), dict(fill=1.2)
-    yield "game", "from the game's camera, where it lives", [dict(at=stand, yaw=math.radians(160)), home, "post"], (0.0, -0.80, 0.62), dict(lens=85)
+    yield "game", "from the game's camera, where it lives", [dict(at=stand, yaw=math.radians(60 if name == "hamster" else -20)), home, "post"], (0.0, 0.80, 0.62), dict(lens=85)
 
 
 def views(name, out, shipped, only):

@@ -24,10 +24,25 @@ namespace RealLifeOverhaul.Pets
         private const float StandHeight = 0.55f;   // the low table a small cage stands on
         private const float BirdStand = 0.75f;
         private const float ParrotPerch = 1.067f;  // where a parrot's feet are on its perch (PropAssets/README.md)
-        private const float BudgiePerch = 0.26f;   // ...and a budgie's in its cage
+        private const float BudgiePerch = 0.272f;  // ...and a budgie's in its cage
+        private const float CageFloor = 0.095f;    // ...and a hamster's
+        private const float BedReach = 0.31f;      // the cushion pet_bed: how far out it reaches, how high its top is
+        private const float BedTop = 0.046f;
+        private const float BowlSide = 0.11f;      // the food's bowl is this far to one side of pet_bowls' middle, the water's to the other
         private const float TendSeconds = 2.6f;    // the player is down beside the animal this long for one thing done
 
         private const int PanelNone = 0, PanelPet = 1, PanelDesk = 2, PanelWalk = 3, PanelGroom = 4;
+
+        // What an animal does where it is sent.
+        [Flags]
+        private enum There : byte
+        {
+            Nothing = 0,
+            Sniff = 1,       // at the floor
+            Eat = 2,         // from its bowl
+            Look = 4,        // at the player, turned to them
+            Run = 8          // in its wheel
+        }
 
         private sealed class HomeBody
         {
@@ -37,9 +52,13 @@ namespace RealLifeOverhaul.Pets
             public float OwnYaw;
             public bool Going;           // on its way somewhere: what follows is done when it is there
             public PetPose Then;
-            public float ThenFor;
-            public bool ThenSniff, ThenLook;
+            public float ThenFor, ThenYaw;   // how long, and the way it turns there (not a number: as it came)
+            public There ThenDo;
         }
+
+        // Where a hamster sits in its cage and where its wheel is, in the cage's own frame (PropAssets/scripts/make_pets.py, cage).
+        private static readonly Vector3[] CageSpots = { new Vector3(-0.12f, 0f, 0.075f), new Vector3(0f, 0f, 0.08f), new Vector3(0.11f, 0f, 0.075f), new Vector3(-0.02f, 0f, 0f) };
+        private static readonly Vector3 Wheel = new Vector3(0.142f, 0.009f, -0.065f);
 
         private readonly List<HomeBody> _homeBodies = new List<HomeBody>(PetCatalogue.MostPets);
         private readonly List<Transform> _homeThings = new List<Transform>(16);
@@ -49,7 +68,7 @@ namespace RealLifeOverhaul.Pets
         private int _spotCount, _spotNext, _homeAgent, _homeFails;
         private Vector3 _entry, _bowl;
         private bool _homeUp, _homeDirty, _hasBowl, _homeToldFail;
-        private float _tendUntil;
+        private float _tendUntil, _bowlYaw;
         private int _tendPet;
 
         // The one panel of the pets (the game's own box): at an animal at home, at a place's desk, with the dog on a walk, at a customer's dog in the shop.
@@ -201,7 +220,7 @@ namespace RealLifeOverhaul.Pets
                         continue;
                     }
                     _homeAgent = type;
-                    _spots[_spotCount++] = spot;
+                    _spots[_spotCount++] = PetBody.FloorAt(spot);
                 }
             }
             if (_spotCount == 0)
@@ -220,11 +239,11 @@ namespace RealLifeOverhaul.Pets
             if (fed)
             {
                 _bowl = NextSpot();
-                float yaw = YawTo(_bowl, _entry);
-                Thing(_homeThings, "pet_bowls", _bowl, yaw);
+                _bowlYaw = YawTo(_bowl, _entry);
+                Thing(_homeThings, "pet_bowls", _bowl, _bowlYaw);
                 if (_s.Meals > 0)
                 {
-                    Thing(_homeThings, "pet_food_bag", _bowl + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0.5f, 0f, 0f), yaw + 20f);
+                    Thing(_homeThings, "pet_food_bag", _bowl + Quaternion.Euler(0f, _bowlYaw, 0f) * new Vector3(0.5f, 0f, -0.05f), _bowlYaw + 20f);
                 }
             }
             for (int i = 0; i < _s.Pets.Count; i++)
@@ -284,21 +303,26 @@ namespace RealLifeOverhaul.Pets
             float yaw = YawTo(own, _entry);
             Vector3 at = own;
             Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+            bool bed = d.Species == PetSpecies.Dog || d.Species == PetSpecies.Cat;
+            float bedSize = bed ? Mathf.Clamp(PetRig.Of(d.Rig).Length / 0.42f, 0.9f, 1.55f) : 0f;   // a cushion as big as the animal
+            if (bed)
+            {
+                Thing(_homeThings, "pet_bed", own, yaw, bedSize);
+                at.y += BedTop * bedSize;
+            }
             switch (d.Species)
             {
                 case PetSpecies.Dog:
-                    Thing(_homeThings, "pet_bed", own, yaw);
                     if (p.Toys > 0)
                     {
-                        Thing(_homeThings, "pet_ball", own + turn * new Vector3(0.55f, 0.045f, 0.2f), yaw);
+                        Thing(_homeThings, "pet_ball", own + turn * new Vector3(0.55f, 0f, 0.2f), yaw);
                     }
                     if (p.Toys > 1)
                     {
-                        Thing(_homeThings, "pet_bone", own + turn * new Vector3(-0.5f, 0.02f, 0.3f), yaw + 40f);
+                        Thing(_homeThings, "pet_bone", own + turn * new Vector3(-0.5f, 0f, 0.3f), yaw + 40f);
                     }
                     break;
                 case PetSpecies.Cat:
-                    Thing(_homeThings, "pet_bed", own, yaw, 0.72f);
                     if (!litter)
                     {
                         litter = true;
@@ -311,7 +335,7 @@ namespace RealLifeOverhaul.Pets
                     }
                     if (p.Toys > 1)
                     {
-                        Thing(_homeThings, "pet_ball", own + turn * new Vector3(-0.45f, 0.045f, 0.25f), yaw);
+                        Thing(_homeThings, "pet_ball", own + turn * new Vector3(-0.45f, 0f, 0.25f), yaw);
                     }
                     break;
                 default:
@@ -319,8 +343,9 @@ namespace RealLifeOverhaul.Pets
                     break;
             }
             PetBody body = MakeBody(d, p, at, yaw, _homeAgent);
-            _homeBodies.Add(new HomeBody { Pet = p, Body = body, Own = at, OwnYaw = yaw });
-            bool greets = (d.Species == PetSpecies.Dog || d.Species == PetSpecies.Cat) && PetRules.BondLevel(p.Bond) >= 2 && p.Ill != (int)PetIllness.Serious;
+            body.Cushion(own, BedReach * bedSize, BedTop * bedSize);
+            _homeBodies.Add(new HomeBody { Pet = p, Body = body, Own = bed ? own : at, OwnYaw = yaw });
+            bool greets = bed && PetRules.BondLevel(p.Bond) >= 2 && p.Ill != (int)PetIllness.Serious;
             body.Halt(greets ? 0.5f : 4f + (float)_draw.NextDouble() * 6f, greets ? PetPose.Stand : PetPose.Lie);
         }
 
@@ -332,7 +357,7 @@ namespace RealLifeOverhaul.Pets
             {
                 Stand(into, own, yaw, StandHeight, 0.6f, 0.42f);
                 Thing(into, "pet_cage", own + Vector3.up * StandHeight, yaw);
-                return own + Vector3.up * (StandHeight + 0.03f);
+                return own + Vector3.up * (StandHeight + CageFloor);
             }
             if (d.Species != PetSpecies.Bird)
             {
@@ -486,10 +511,7 @@ namespace RealLifeOverhaul.Pets
                 {
                     if (b.Arrived)
                     {
-                        h.Going = false;
-                        b.Halt(h.ThenFor, h.Then);
-                        b.Sniffing = h.ThenSniff;
-                        b.Look = h.ThenLook ? player : null;
+                        Arrived(h, player);
                     }
                     continue;
                 }
@@ -497,7 +519,7 @@ namespace RealLifeOverhaul.Pets
                 {
                     continue;
                 }
-                b.Sniffing = false;
+                b.Sniffing = b.AtBowl = false;
                 b.Lively = false;
                 b.Look = null;
                 bool near = CitySpots.Flat(player.position - b.transform.position) < 6f * 6f;
@@ -508,8 +530,15 @@ namespace RealLifeOverhaul.Pets
                     case PetWish.Stay:
                         if (p.Species == PetSpecies.Hamster)
                         {
-                            b.Nudge(h.Own + new Vector3((float)_draw.NextDouble() * 0.26f - 0.13f, 0f, (float)_draw.NextDouble() * 0.16f - 0.08f), 0.25f);
-                            b.Rest = 2f + (float)_draw.NextDouble() * 6f;
+                            // About its cage, and into its wheel: most of all at night.
+                            bool run = !b.Running && _draw.Next(100) < (hour >= 21 || hour < 7 ? 60 : 25);
+                            Vector3 spot = run ? Wheel : CageSpots[_draw.Next(CageSpots.Length)];
+                            h.Going = true;
+                            h.Then = PetPose.Stand;
+                            h.ThenFor = run ? 5f + (float)_draw.NextDouble() * 8f : 2f + (float)_draw.NextDouble() * 6f;
+                            h.ThenDo = run ? There.Run : There.Nothing;
+                            h.ThenYaw = run ? h.OwnYaw - 90f : float.NaN;
+                            b.Nudge(h.Own + Quaternion.Euler(0f, h.OwnYaw, 0f) * spot, 0.25f);
                         }
                         else
                         {
@@ -518,24 +547,25 @@ namespace RealLifeOverhaul.Pets
                         }
                         break;
                     case PetWish.Eat:
-                        Send(h, _hasBowl ? _bowl + (h.Own - _bowl).normalized * 0.45f : h.Own, speed, PetPose.Sit, 10f, false, true);
+                        Send(h, _hasBowl ? _bowl + (h.Own - _bowl).normalized * (0.3f + PetRig.Of(p.Def.Rig).Length * 0.4f) : h.Own, speed, PetPose.Sit, 10f, There.Look);
                         break;
                     case PetWish.Come:
                         Vector3 beside = player.position + (b.transform.position - player.position).normalized * 0.95f;
-                        Send(h, beside, speed * 1.7f, PetPose.Sit, 7f, false, true);
+                        Send(h, beside, speed * 1.7f, PetPose.Sit, 7f, There.Look);
                         break;
                     case PetWish.Wander:
-                        Send(h, _spots[_draw.Next(_spotCount)], speed, _draw.Next(2) == 0 ? PetPose.Sit : PetPose.Stand, 4f + (float)_draw.NextDouble() * 8f, _draw.Next(3) == 0, false);
+                        Send(h, _spots[_draw.Next(_spotCount)], speed, _draw.Next(2) == 0 ? PetPose.Sit : PetPose.Stand, 4f + (float)_draw.NextDouble() * 8f,
+                            _draw.Next(3) == 0 ? There.Sniff : There.Nothing);
                         break;
                     case PetWish.Play:
                         b.Lively = true;
                         b.Halt(4f, PetPose.Stand);
                         break;
                     case PetWish.Hide:
-                        Send(h, Farthest(player.position), speed, PetPose.Lie, 18f, false, false);
+                        Send(h, Farthest(player.position), speed, PetPose.Lie, 18f, There.Nothing);
                         break;
                     default:
-                        Send(h, h.Own, speed, PetPose.Lie, 20f + (float)_draw.NextDouble() * 30f, false, false);
+                        Send(h, h.Own, speed, PetPose.Lie, 20f + (float)_draw.NextDouble() * 30f, There.Nothing, h.OwnYaw);
                         break;
                 }
             }
@@ -558,14 +588,16 @@ namespace RealLifeOverhaul.Pets
         }
 
         // Sets an animal off for a place; what it does there waits until it is there. With no way there it sits a while where it is.
-        private void Send(HomeBody h, Vector3 goal, float speed, PetPose then, float seconds, bool sniff, bool look)
+        private void Send(HomeBody h, Vector3 goal, float speed, PetPose then, float seconds, There what, float yaw = float.NaN)
         {
             PetBody b = h.Body;
-            if (CitySpots.Flat(goal - b.transform.position) < 0.3f * 0.3f)
+            h.Then = then;
+            h.ThenFor = seconds;
+            h.ThenDo = what;
+            h.ThenYaw = yaw;
+            if (CitySpots.Flat(goal - b.transform.position) < 0.15f * 0.15f)
             {
-                b.Halt(seconds, then);
-                b.Sniffing = sniff;
-                b.Look = look ? PetGame.PlayerBody : null;
+                Arrived(h, PetGame.PlayerBody);
                 return;
             }
             if (!b.GoTo(goal, speed))
@@ -574,10 +606,23 @@ namespace RealLifeOverhaul.Pets
                 return;
             }
             h.Going = true;
-            h.Then = then;
-            h.ThenFor = seconds;
-            h.ThenSniff = sniff;
-            h.ThenLook = look;
+        }
+
+        private static void Arrived(HomeBody h, Transform player)
+        {
+            PetBody b = h.Body;
+            h.Going = false;
+            b.Halt(h.ThenFor, h.Then);
+            b.AtBowl = (h.ThenDo & There.Eat) != 0;
+            b.Sniffing = (h.ThenDo & (There.Eat | There.Sniff)) != 0;
+            b.Running = (h.ThenDo & There.Run) != 0;
+            bool look = (h.ThenDo & There.Look) != 0 && player != null;
+            b.Look = look ? player : null;
+            float yaw = look ? YawTo(b.transform.position, player.position) : h.ThenYaw;
+            if (!float.IsNaN(yaw))
+            {
+                b.Face(yaw);
+            }
         }
 
         // ---- the panel at the nearest animal: what the player does for it by hand
@@ -636,7 +681,7 @@ namespace RealLifeOverhaul.Pets
             _panel.Show(nearest.Body.transform.position, player.position, p.Def.Size + 0.45f, _panelWhat);
         }
 
-        // The buttons' keys, by the act's number (the same texts PetText.ActName reads).
+        // The buttons' keys, by the act's number.
         private static readonly string[] ActKeys =
         {
             null, "reallife_pet_button_feed", "reallife_pet_button_play", "reallife_pet_button_groom", "reallife_pet_button_clean", "reallife_pet_button_train",
@@ -722,7 +767,10 @@ namespace RealLifeOverhaul.Pets
                 case PetAct.Feed:
                     if (walks && _hasBowl)
                     {
-                        Send(h, _bowl + (b.transform.position - _bowl).normalized * 0.35f, p.Def.Speed * 1.8f, PetPose.Stand, 7f, true, false);
+                        // At the front of the bowls with its nose over one of them: two that are fed one after the other have a bowl each.
+                        float side = (_homeBodies.IndexOf(h) & 1) == 0 ? BowlSide : -BowlSide;
+                        Vector3 front = _bowl + Quaternion.Euler(0f, _bowlYaw, 0f) * new Vector3(side, 0f, PetRig.Of(p.Def.Rig).Eat[1]);
+                        Send(h, front, p.Def.Speed * 1.8f, PetPose.Stand, 8f, There.Eat, _bowlYaw + 180f);
                     }
                     else
                     {
@@ -731,24 +779,33 @@ namespace RealLifeOverhaul.Pets
                     }
                     break;
                 case PetAct.Play:
-                    b.Halt(5f, PetPose.Stand);
+                    Attend(b, player, 5f, PetPose.Stand, walks);
                     b.Lively = true;
-                    b.Look = player;
                     break;
                 case PetAct.Train:
-                    b.Halt(6f, p.Training % 12 < 6 ? PetPose.Sit : PetPose.Lie);
-                    b.Look = player;
+                    Attend(b, player, 6f, p.Training % 12 < 6 ? PetPose.Sit : PetPose.Lie, walks);
                     break;
                 case PetAct.Groom:
                 case PetAct.Stroke:
-                    b.Halt(6f, PetPose.Sit);
-                    b.Look = player;
+                    Attend(b, player, 6f, PetPose.Sit, walks);
                     break;
             }
             if (act != PetAct.Clean && ClipLibrary.Has(SceneClips.Kneel) && CitySpots.Flat(player.position - b.transform.position) < 1.6f * 1.6f)
             {
                 _hands.Hold(TendSeconds);
                 _hands.Clip(SceneClips.Kneel);
+            }
+        }
+
+        // It stops what it was at, turned to the player and looking up at them (a bird on its perch and a hamster only look).
+        private static void Attend(PetBody b, Transform player, float seconds, PetPose pose, bool turns)
+        {
+            b.Halt(seconds, pose);
+            b.Sniffing = b.AtBowl = b.Lively = false;
+            b.Look = player;
+            if (turns)
+            {
+                b.Face(YawTo(b.transform.position, player.position));
             }
         }
     }

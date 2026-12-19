@@ -27,6 +27,7 @@ namespace RealLifeOverhaul.Pets
         public float[] Nod;                              // the neck and the head let down to the ground, and lifted while it lies; a small animal's one nod
         public float Bow, Lift;                          // how the trunk leans with the head down, and how high a paw is lifted in a step
         public float[] TailSit, TailLie, TailUp;         // both pieces of the tail: sitting, lying, carried up
+        public float[] Eat;                              // the share of the head's way down that has its nose in a bowl, and how far ahead of its middle the nose is then
         public float Open;                               // a bird's wing from folded to spread
         public float[] Joints;                           // the hamster's and the birds' joints: x, y, z each
 
@@ -74,25 +75,25 @@ namespace RealLifeOverhaul.Pets
                 Hind = new[] { 0.0765f, -0.222f, 0.388f, -0.138f, 0.253f, -0.284f, 0.13f, -0.262f, 0.038f },
                 Sit = new[] { 0.13f, 0.985f }, Drop = 0.236f, SitFront = new[] { -0.007f, 0.038f, 0.197f }, SitHind = new[] { 0.099f, 0.038f, 1.36f },
                 LieFront = new[] { 0.148f, 0.036f, 1.3f }, LieHind = new[] { 0.092f, 0.038f, 1.36f }, Nod = new[] { -1.62f, -0.1f, 0.1f }, Bow = 0.1f, Lift = 0.055f,
-                TailSit = new[] { 0.5f, -0.12f }, TailLie = new[] { 0.55f, -0.15f }, TailUp = new[] { 0.45f, 0.2f } },
+                TailSit = new[] { 0.5f, -0.12f }, TailLie = new[] { 0.55f, -0.15f }, TailUp = new[] { 0.45f, 0.2f }, Eat = new[] { 0.85f, 0.45f } },
             new PetRigDef { Id = "dog_terrier", Length = 0.38f, Neck = new[] { 0.116f, 0.25f }, Head = new[] { 0.176f, 0.322f }, Tail = new[] { -0.16f, 0.27f }, Tail2 = new[] { -0.186f, 0.316f },
                 Front = new[] { 0.0455f, 0.115f, 0.2f, 0.09f, 0.1365f, 0.105f, 0.0515f, 0.111f, 0.023f },
                 Hind = new[] { 0.0455f, -0.124f, 0.204f, -0.078f, 0.134f, -0.159f, 0.0695f, -0.146f, 0.023f },
                 Sit = new[] { 0.074f, 0.985f }, Drop = 0.122f, SitFront = new[] { -0.004f, 0.023f, 0.206f }, SitHind = new[] { 0.051f, 0.023f, 1.36f },
                 LieFront = new[] { 0.08f, 0.022f, 1.3f }, LieHind = new[] { 0.045f, 0.023f, 1.36f }, Nod = new[] { -1.62f, -0.1f, 0.1f }, Bow = 0.1f, Lift = 0.032f,
-                TailSit = new[] { 0.3f, 0.1f }, TailLie = new[] { 0.3f, 0.1f }, TailUp = new[] { 0.15f, 0.1f } },
+                TailSit = new[] { 0.3f, 0.1f }, TailLie = new[] { 0.3f, 0.1f }, TailUp = new[] { 0.15f, 0.1f }, Eat = new[] { 0.62f, 0.297f } },
             new PetRigDef { Id = "dog_shepherd", Length = 0.74f, Neck = new[] { 0.238f, 0.515f }, Head = new[] { 0.372f, 0.66f }, Tail = new[] { -0.318f, 0.44f }, Tail2 = new[] { -0.408f, 0.345f },
                 Front = new[] { 0.079f, 0.233f, 0.415f, 0.185f, 0.2785f, 0.218f, 0.101f, 0.234f, 0.041f },
                 Hind = new[] { 0.08f, -0.245f, 0.378f, -0.15f, 0.2525f, -0.329f, 0.1355f, -0.3f, 0.041f },
                 Sit = new[] { 0.13f, 0.985f }, Drop = 0.24f, SitFront = new[] { 0.001f, 0.041f, 0.261f }, SitHind = new[] { 0.068f, 0.041f, 1.36f },
                 LieFront = new[] { 0.195f, 0.039f, 1.3f }, LieHind = new[] { 0.07f, 0.041f, 1.45f }, Nod = new[] { -1.62f, -0.1f, 0.1f }, Bow = 0.1f, Lift = 0.058f,
-                TailSit = new[] { 0.0f, -0.75f }, TailLie = new[] { 0.1f, -0.75f }, TailUp = new[] { 0.55f, 0.35f } },
+                TailSit = new[] { 0.0f, -0.75f }, TailLie = new[] { 0.1f, -0.75f }, TailUp = new[] { 0.55f, 0.35f }, Eat = new[] { 0.87f, 0.462f } },
             new PetRigDef { Id = "cat", Length = 0.4f, Neck = new[] { 0.11f, 0.218f }, Head = new[] { 0.159f, 0.266f }, Tail = new[] { -0.176f, 0.211f }, Tail2 = new[] { -0.242f, 0.196f },
                 Front = new[] { 0.036f, 0.108f, 0.174f, 0.082f, 0.1125f, 0.1f, 0.0405f, 0.106f, 0.0185f },
                 Hind = new[] { 0.038f, -0.118f, 0.176f, -0.068f, 0.1115f, -0.1515f, 0.056f, -0.137f, 0.0185f },
                 Sit = new[] { 0.064f, 0.985f }, Drop = 0.124f, SitFront = new[] { -0.002f, 0.0185f, 0.266f }, SitHind = new[] { 0.046f, 0.0185f, 1.36f },
                 LieFront = new[] { 0.04f, 0.018f, 1.3f }, LieHind = new[] { 0.022f, 0.0185f, 1.36f }, Nod = new[] { -1.55f, -0.1f, 0.08f }, Bow = 0.1f, Lift = 0.026f,
-                TailSit = new[] { 0.6f, -0.58f }, TailLie = new[] { 0.85f, -0.74f }, TailUp = new[] { 1.05f, 0.25f } },
+                TailSit = new[] { 0.6f, -0.58f }, TailLie = new[] { 0.85f, -0.74f }, TailUp = new[] { 1.05f, 0.25f }, Eat = new[] { 0.7f, 0.219f } },
             new PetRigDef { Id = "hamster", Length = 0.15f, Bones = PetBones.Hamster, Nod = new[] { 0.35f }, Open = 0.0f,
                 Joints = new[] { 0.0f, -0.01f, 0.03f, 0.0f, 0.026f, 0.038f, -0.0185f, 0.042f, 0.014f, 0.0185f, 0.042f, 0.014f, -0.029f, -0.026f, 0.014f, 0.029f, -0.026f, 0.014f } },
             new PetRigDef { Id = "budgie", Length = 0.12f, Bones = PetBones.Bird, Nod = new[] { 0.5f }, Open = 1.35f,

@@ -25,6 +25,8 @@ A four-legged rig, all in metres in the side plane (y forward, z up) and radians
     tail_sit, tail_lie        the tail's two turns then (the trunk's own pitch taken off), laid on the ground
     tail_up                   how far its two pieces are carried up when it is glad
     lift                      how high a paw is lifted in a stride
+    eat                       the share of the head's way down that brings the nose to the food in pet_bowls, and how far ahead of the
+                              animal's middle the nose is then
 The hamster and the birds have few bones, listed with their joints (x, y, z): nod is how far the head goes down, open how far a wing
 is opened (radians); face is only for the previews (where to look at it closely: y, z, how far round it).
 """
@@ -46,22 +48,22 @@ RIG = json.loads("""
  "dog_retriever": {"length": 0.68, "neck": [0.225, 0.468], "head": [0.332, 0.602], "tail": [-0.290, 0.478], "tail2": [-0.405, 0.428],
   "front": [0.0755, [0.213, 0.378], [0.166, 0.257], [0.195, 0.093], [0.206, 0.038]],
   "hind": [0.0765, [-0.222, 0.388], [-0.138, 0.253], [-0.284, 0.130], [-0.262, 0.038]],
-  "sit": [0.130, 0.985], "drop": 0.236, "sit_front": [-0.007, 0.038, 0.197], "sit_hind": [0.099, 0.038, 1.36],
+  "eat": [0.85, 0.450], "sit": [0.130, 0.985], "drop": 0.236, "sit_front": [-0.007, 0.038, 0.197], "sit_hind": [0.099, 0.038, 1.36],
   "lie_front": [0.148, 0.036, 1.30], "lie_hind": [0.092, 0.038, 1.36], "nod": [-1.62, -0.10, 0.10], "bow": 0.10, "tail_sit": [0.50, -0.12], "tail_lie": [0.55, -0.15], "tail_up": [0.45, 0.20], "lift": 0.055},
  "dog_terrier": {"length": 0.38, "neck": [0.116, 0.250], "head": [0.176, 0.322], "tail": [-0.160, 0.270], "tail2": [-0.186, 0.316],
   "front": [0.0455, [0.115, 0.200], [0.090, 0.1365], [0.105, 0.0515], [0.111, 0.0230]],
   "hind": [0.0455, [-0.124, 0.204], [-0.078, 0.134], [-0.159, 0.0695], [-0.146, 0.0230]],
-  "sit": [0.074, 0.985], "drop": 0.122, "sit_front": [-0.004, 0.0230, 0.206], "sit_hind": [0.051, 0.0230, 1.36],
+  "eat": [0.62, 0.297], "sit": [0.074, 0.985], "drop": 0.122, "sit_front": [-0.004, 0.0230, 0.206], "sit_hind": [0.051, 0.0230, 1.36],
   "lie_front": [0.080, 0.0220, 1.30], "lie_hind": [0.045, 0.0230, 1.36], "nod": [-1.62, -0.10, 0.10], "bow": 0.10, "tail_sit": [0.30, 0.10], "tail_lie": [0.30, 0.10], "tail_up": [0.15, 0.10], "lift": 0.032},
  "dog_shepherd": {"length": 0.74, "neck": [0.238, 0.515], "head": [0.372, 0.660], "tail": [-0.318, 0.440], "tail2": [-0.408, 0.345],
   "front": [0.0790, [0.233, 0.415], [0.185, 0.2785], [0.218, 0.101], [0.234, 0.041]],
   "hind": [0.0800, [-0.245, 0.378], [-0.150, 0.2525], [-0.329, 0.1355], [-0.300, 0.041]],
-  "sit": [0.130, 0.985], "drop": 0.240, "sit_front": [0.001, 0.041, 0.261], "sit_hind": [0.068, 0.041, 1.36],
+  "eat": [0.87, 0.462], "sit": [0.130, 0.985], "drop": 0.240, "sit_front": [0.001, 0.041, 0.261], "sit_hind": [0.068, 0.041, 1.36],
   "lie_front": [0.195, 0.039, 1.30], "lie_hind": [0.070, 0.041, 1.45], "nod": [-1.62, -0.10, 0.10], "bow": 0.10, "tail_sit": [0.00, -0.75], "tail_lie": [0.10, -0.75], "tail_up": [0.55, 0.35], "lift": 0.058},
  "cat": {"length": 0.40, "neck": [0.110, 0.218], "head": [0.159, 0.266], "tail": [-0.176, 0.211], "tail2": [-0.242, 0.196],
   "front": [0.0360, [0.108, 0.174], [0.082, 0.1125], [0.100, 0.0405], [0.106, 0.0185]],
   "hind": [0.0380, [-0.118, 0.176], [-0.068, 0.1115], [-0.1515, 0.056], [-0.137, 0.0185]],
-  "sit": [0.064, 0.985], "drop": 0.124, "sit_front": [-0.002, 0.0185, 0.266], "sit_hind": [0.046, 0.0185, 1.36],
+  "eat": [0.70, 0.219], "sit": [0.064, 0.985], "drop": 0.124, "sit_front": [-0.002, 0.0185, 0.266], "sit_hind": [0.046, 0.0185, 1.36],
   "lie_front": [0.040, 0.0180, 1.30], "lie_hind": [0.022, 0.0185, 1.36], "nod": [-1.55, -0.10, 0.08], "bow": 0.10, "tail_sit": [0.60, -0.58], "tail_lie": [0.85, -0.74], "tail_up": [1.05, 0.25], "lift": 0.026},
  "hamster": {"length": 0.15, "bones": ["body", "head", "fl", "fr", "hl", "hr"], "nod": 0.35, "face": [0.052, 0.038, 0.040],
   "joints": [[0, -0.010, 0.030], [0, 0.026, 0.038], [-0.0185, 0.042, 0.014], [0.0185, 0.042, 0.014], [-0.029, -0.026, 0.014], [0.029, -0.026, 0.014]]},
@@ -77,9 +79,9 @@ RIG = json.loads("""
 # ------------------------------------------------------------------------------------------------------------ what stands in the home
 
 def bed():
-    p = Part("pet_bed", "A round pet bed, 0.62 m across and 0.15 m high: a cushioned rim round a soft floor. Origin: the ground under its middle.", 500)
-    p.torus("wool_blue", 0.235, 0.075, (0, 0, 0.075), nu=16, nv=7)
-    p.tube("linen", (0.23, 0.23, 0.05), (0, 0, 0.035), seg=16, smooth=False)
+    p = Part("pet_bed", "A round flat cushion with a rolled edge for an animal to lie on: 0.62 m across, its top 0.05 m up; the mod scales it to the animal. Origin: the ground under its middle.", 500)
+    p.torus("wool_blue", 0.277, 0.033, (0, 0, 0.031), nu=22, nv=7, squash=0.94)
+    p.tube("linen", (0.274, 0.274, 0.044), (0, 0, 0.026), seg=22, smooth=False)
     return [p]
 
 
@@ -103,7 +105,7 @@ def litter():
 
 
 def cage():
-    p = Part("pet_cage", "A hamster cage: a plastic tray, wire sides and roof, a wheel, a little house and a bottle. 0.50 x 0.34 x 0.32 m. Origin: the ground under its middle.", 900)
+    p = Part("pet_cage", "A hamster cage: a plastic tray, wire sides and roof, a wheel to run in, a little house and a bottle; its floor is 0.095 m up. 0.50 x 0.34 x 0.32 m. Origin: the ground under its middle.", 900)
     p.box("plastic_green", (0.50, 0.34, 0.08), (0, 0, 0.04))
     p.box("wood", (0.46, 0.30, 0.02), (0, 0, 0.085))
     for i in range(-5, 6):
@@ -121,11 +123,15 @@ def cage():
         p.box("aluminium", (0.012, 0.34, 0.008), (0.245, 0, z))
     for j in range(-3, 4):                                                                                          # the roof is bars too: it is looked at from above
         p.tube("aluminium", (0.0035, 0.0035, 0.49), (0, j * 0.0475, 0.314), (0, math.pi / 2, 0), seg=4, smooth=False)
-    p.tube("orange_plastic", (0.075, 0.012, 0.075), (0.17, 0.0, 0.16), (math.pi / 2, 0, 0), seg=12, smooth=False)   # the wheel
-    p.tube("aluminium", (0.006, 0.006, 0.05), (0.17, 0, 0.12), seg=4, smooth=False)
-    p.box("wood", (0.11, 0.09, 0.08), (-0.14, 0.04, 0.13))                                                           # the house
-    p.tube("wood_dark", (0.06, 0.06, 0.05), (-0.14, 0.04, 0.19), (0, 0, 0), seg=4, top=0.1, smooth=False)
-    p.ball("paint_blue", (0.012, 0.010, 0.030), (-0.24, -0.10, 0.22), seg=(6, 5))                                   # the water bottle
+    p.torus("orange_plastic", 0.087, 0.0028, (0.142, -0.065, 0.187), nu=18, nv=4, axis=(0, 1, 0), square=True, squash=17.0)   # the wheel: a band to run in
+    for a in range(3):
+        p.box("orange_plastic", (0.172, 0.004, 0.006), (0.142, -0.099, 0.187), (0, a * math.pi / 3, 0))                      # its spokes, behind
+    p.box("aluminium", (0.010, 0.010, 0.095), (0.142, -0.108, 0.142))
+    p.box("wood", (0.12, 0.09, 0.08), (-0.155, -0.095, 0.135))                                                       # the house, at the back
+    p.box("wood_dark", (0.150, 0.055, 0.012), (-0.155, -0.072, 0.189), (-0.55, 0, 0))
+    p.box("wood_dark", (0.150, 0.055, 0.012), (-0.155, -0.118, 0.189), (0.55, 0, 0))
+    p.ball("plastic_grey", (0.022, 0.004, 0.026), (-0.155, -0.050, 0.121), seg=(8, 5))                              # its door
+    p.ball("paint_blue", (0.012, 0.010, 0.030), (-0.235, 0.10, 0.22), seg=(6, 5))                                   # the water bottle
     return [p]
 
 

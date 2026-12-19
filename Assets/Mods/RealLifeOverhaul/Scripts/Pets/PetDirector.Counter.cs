@@ -223,7 +223,7 @@ namespace RealLifeOverhaul.Pets
                     if (apart)
                     {
                         _counterAgent = type;
-                        _counterSpots[_counterSpotCount++] = spot;
+                        _counterSpots[_counterSpotCount++] = PetBody.FloorAt(spot);
                     }
                 }
             }
@@ -239,8 +239,8 @@ namespace RealLifeOverhaul.Pets
             Stand(_counterThings, goods, yaw, 0.45f, 1.1f, 0.5f);
             Thing(_counterThings, "pet_food_bag", goods + turn * new Vector3(-0.3f, 0.45f, 0f), yaw);
             Thing(_counterThings, "pet_food_bag", goods + turn * new Vector3(0.12f, 0.45f, 0f), yaw + 12f);
-            Thing(_counterThings, "pet_ball", goods + turn * new Vector3(0.42f, 0.495f, 0.1f), yaw);
-            Thing(_counterThings, "pet_bed", goods + turn * new Vector3(0f, 0f, 0.6f), yaw);
+            Thing(_counterThings, "pet_ball", goods + turn * new Vector3(0.42f, 0.45f, 0.1f), yaw);
+            Thing(_counterThings, "pet_bed", goods + turn * new Vector3(0f, 0f, 0.65f), yaw);
             Thing(_counterThings, "pet_scratch_post", goods + turn * new Vector3(0.8f, 0f, 0.1f), yaw);
             if (_s.CounterLevel >= PetCatalogue.CounterGroomLevel && _counterSpotCount > 1)
             {

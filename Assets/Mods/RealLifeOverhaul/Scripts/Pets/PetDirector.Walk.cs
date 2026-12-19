@@ -179,7 +179,11 @@ namespace RealLifeOverhaul.Pets
             _walkBody.MoodTier = PetRules.MoodTier(PetRules.Mood(p));
             if (!inside)
             {
-                _walkOut = true;
+                if (!_walkOut)
+                {
+                    _walkOut = true;
+                    _walkBody.Cushion(Vector3.zero, 0f, 0f);   // its bed is behind it
+                }
                 if (step < StepMost)
                 {
                     _walkMetres += step;

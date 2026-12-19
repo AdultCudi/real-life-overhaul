@@ -26,9 +26,9 @@ namespace RealLifeOverhaul.Pets
     /// One animal's body in the world: its model's one skin (the prop library's mesh and atlas) over the bones of <see cref="PetRig"/>, which are turned by code, with no animation
     /// clip. It stands, sits, lies, walks, eats and looks about as the modelling script's previews pose it. A body exists only while the animal is near the player (at home with
     /// them, on a walk, in a shop's care, beside a city walker) and is made and let go by the director, which never has more than four out in the street. COST: one Update a body
-    /// while it stands: a step along a route whose corners were read into a buffer when the goal was set, the ground looked up five times a second while it follows somebody in the
-    /// street, and some twenty turns written to its bones, only while the skin is drawn: out of view the engine leaves the skin alone (updateWhenOffscreen is off) and so does this,
-    /// and beyond <see cref="SeenWithin"/> of the player it is not drawn at all. Nothing is allocated or searched in a frame.
+    /// while it stands: a step along a route whose corners were read into a buffer when the goal was set, the floor under it looked up five times a second while it walks in the
+    /// home or the street (one ray), and some twenty turns written to its bones, only while the skin is drawn: out of view the engine leaves the skin alone (updateWhenOffscreen
+    /// is off) and so does this, and beyond <see cref="SeenWithin"/> of the player it is not drawn at all. Nothing is allocated or searched in a frame.
     /// </summary>
     public sealed class PetBody : MonoBehaviour
     {
@@ -36,8 +36,12 @@ namespace RealLifeOverhaul.Pets
         private static readonly int HotUpdate = HotSpots.Slot("Pets: PetBody.Update");
 
         private const float TurnRate = 300f;      // degrees a second
-        private const float GroundEvery = 0.2f;   // seconds between looks at the ground under a following animal
-        private const float Arrive = 0.22f;       // metres from a goal that is "there"
+        private const float GroundEvery = 0.2f;   // seconds between looks at the floor under an animal on its way
+        private const float Arrive = 0.22f;       // metres from a corner of its way that is "there"
+        private const float Near = 0.05f;         // ...and from the way's end, which it comes to at a walk
+        private const float SpotTurn = 170f;      // degrees a second, turning on the spot
+        private const float FloorApart = 0.8f;    // metres between the height asked for and the floor found there: more is another storey's
+        private const float WheelPace = 0.45f;    // metres a second a hamster runs in its wheel
         private const float PoseRate = 3.2f;      // how fast it sits down or gets up, a second
         private const float BandEvery = 0.5f;     // seconds between looks at how far off the player is
         private const float HeadMost = 0.96f;     // how far the head turns to somebody, radians
@@ -61,6 +65,8 @@ namespace RealLifeOverhaul.Pets
         public Transform LeadFrom;                // where its lead is held, or null for none
         public float Rest;                        // seconds it stays as it is before the director plans again
         public bool Sniffing;                     // nose down at something, and it does not come along until the lead is tight
+        public bool AtBowl;                       // ...the nose in its bowl, not at the ground
+        public bool Running;                      // on the spot: the hamster in its wheel
         public bool Lively;                       // a skip in its step, wings beating
         public bool Gone;                         // let go by the director
 
@@ -76,8 +82,10 @@ namespace RealLifeOverhaul.Pets
         private Vector3 _collar;                  // where the lead is fastened, in the neck's frame
         private float _speed, _goalSpeed, _nextGround, _groundY, _time, _phase, _idle, _nextBand;
         private float _sit, _lie, _going, _down, _glad, _headYaw, _headPitch;   // the pose's shares and the head's turn, each moved at its own rate
-        private Vector3 _nudge;
-        private bool _nudging, _built, _leadShown, _far, _posed;
+        private float _dip = 1f;                  // how far down "down" is: to the ground, or into a bowl
+        private Vector3 _nudge, _bed;
+        private float _face, _bedReach, _bedLift;
+        private bool _nudging, _facing, _built, _leadShown, _far, _posed;
 
         public bool Built => _built;
         public float Speed => _speed;
@@ -185,15 +193,56 @@ namespace RealLifeOverhaul.Pets
             return true;
         }
 
+        /// <summary>A point put on the floor itself: the navigation mesh lies a little over it, which would show under a cat's paws. One ray.</summary>
+        public static Vector3 FloorAt(Vector3 at)
+        {
+            if (CitySpots.Ground(at, out float height) && Mathf.Abs(height - at.y) < FloorApart)
+            {
+                at.y = height;
+            }
+            return at;
+        }
+
         /// <summary>Puts it on the floor at a place, facing a way, with nowhere to go.</summary>
         public void Place(Vector3 at, float yaw)
         {
             transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
-            _corners = _corner = 0;
-            _nudging = false;
+            NowhereToGo();
             _speed = 0f;
             _groundY = at.y;
+            _nextGround = 0f;
             _posed = false;
+        }
+
+        private void NowhereToGo()
+        {
+            _corners = _corner = 0;
+            _nudging = _facing = Running = false;
+        }
+
+        /// <summary>The cushion it sleeps on, which it steps up onto and does not walk through: its middle on the floor, how far out it reaches and how high its top is.</summary>
+        public void Cushion(Vector3 middle, float reach, float height)
+        {
+            _bed = middle;
+            _bedReach = reach;
+            _bedLift = height;
+        }
+
+        private float OnCushion(Vector3 p)
+        {
+            if (_bedLift <= 0f)
+            {
+                return 0f;
+            }
+            float dx = p.x - _bed.x, dz = p.z - _bed.z, ends = _bedReach + _rig.Length * 0.25f;   // its front paws are ahead of its middle
+            return _bedLift * Mathf.Clamp01((ends - Mathf.Sqrt(dx * dx + dz * dz)) / (ends * 0.6f));
+        }
+
+        /// <summary>Turns on the spot to face a way, its paws stepping, before it holds its pose.</summary>
+        public void Face(float yaw)
+        {
+            _face = yaw;
+            _facing = true;
         }
 
         /// <summary>Sets off for a place on the navigation mesh by a route of its own; false when there is none (it stays as it was).</summary>
@@ -209,19 +258,19 @@ namespace RealLifeOverhaul.Pets
             {
                 return false;
             }
+            NowhereToGo();
             _corners = _path.GetCornersNonAlloc(_route);
             _corner = _corners > 1 ? 1 : _corners;
             _goalSpeed = speed;
-            _nudging = false;
             Mode = PetMode.Wander;
             Pose = PetPose.Stand;
             return _corners > 1;
         }
 
-        /// <summary>A few steps straight to a place close by with no route asked (a hamster in its cage, a dog up to the hand that feeds it).</summary>
+        /// <summary>A few steps straight to a place close by, at its own height, with no route asked (a hamster in its cage).</summary>
         public void Nudge(Vector3 goal, float speed)
         {
-            _corners = _corner = 0;
+            NowhereToGo();
             _nudge = goal;
             _nudging = true;
             _goalSpeed = speed;
@@ -232,8 +281,7 @@ namespace RealLifeOverhaul.Pets
         /// <summary>Stops where it is and holds a pose for a while.</summary>
         public void Halt(float seconds, PetPose pose)
         {
-            _corners = _corner = 0;
-            _nudging = false;
+            NowhereToGo();
             Rest = seconds;
             Pose = pose;
             Mode = PetMode.Still;
@@ -242,8 +290,8 @@ namespace RealLifeOverhaul.Pets
         /// <summary>Goes beside somebody and stays there as they walk; the lead, if one is held, runs from <paramref name="leadFrom"/> to its collar.</summary>
         public void Heel(Transform target, Vector3 side, Transform leadFrom)
         {
-            _corners = _corner = 0;
-            _nudging = false;
+            NowhereToGo();
+            AtBowl = false;
             Target = target;
             Side = side;
             LeadFrom = leadFrom;
@@ -283,6 +331,14 @@ namespace RealLifeOverhaul.Pets
                 else
                 {
                     _speed = Mathf.MoveTowards(_speed, 0f, 6f * dt);
+                    if (_facing)
+                    {
+                        Turning(t, dt);
+                    }
+                    else if (Running)
+                    {
+                        Stride(WheelPace * dt, WheelPace);
+                    }
                     if (Mode == PetMode.Wander)
                     {
                         Mode = PetMode.Still;
@@ -308,12 +364,32 @@ namespace RealLifeOverhaul.Pets
             Vector3 goal = _route[_corner];
             Vector3 flat = goal - t.position;
             flat.y = 0f;
-            if (flat.sqrMagnitude < Arrive * Arrive)
+            float left = flat.sqrMagnitude;
+            bool last = _corner == _corners - 1;
+            if (left < Near * Near || (left < Arrive * Arrive && (!last || Vector3.Dot(t.forward, flat) <= 0f)))
             {
                 _corner++;
                 return;
             }
-            Step(t, dt, flat, _goalSpeed, goal.y, false);
+            Step(t, dt, flat, last ? Mathf.Min(_goalSpeed, 0.3f + Mathf.Sqrt(left) * 3f) : _goalSpeed, goal.y, true);
+        }
+
+        private void Turning(Transform t, float dt)
+        {
+            float yaw = t.eulerAngles.y, left = Mathf.DeltaAngle(yaw, _face), most = SpotTurn * dt;
+            _facing = Mathf.Abs(left) > most;
+            t.rotation = Quaternion.Euler(0f, _facing ? yaw + Mathf.Sign(left) * most : _face, 0f);
+            Stride(_rig.Length * 0.7f * dt, 0f);
+        }
+
+        // On in its stride by as far as the paws carry it: they do not slide.
+        private void Stride(float metres, float speed)
+        {
+            _phase += metres / PetRig.Cycle(_rig, speed);
+            if (_phase > 1f)
+            {
+                _phase -= 1f;
+            }
         }
 
         private void Nudging(Transform t, float dt)
@@ -360,7 +436,7 @@ namespace RealLifeOverhaul.Pets
             Step(t, dt, flat, pace, Target.position.y, true);
         }
 
-        // One step toward a flat direction at a pace: turned at a rate, and for a following animal the ground read now and then.
+        // One step toward a flat direction at a pace: turned at a rate, and the ground under it read now and then (not in a cage, whose floor is the goal's height).
         private void Step(Transform t, float dt, Vector3 flat, float pace, float height, bool readGround)
         {
             Vector3 way = flat.normalized;
@@ -373,18 +449,13 @@ namespace RealLifeOverhaul.Pets
                 if (_time >= _nextGround)
                 {
                     _nextGround = _time + GroundEvery;
-                    var filter = new NavMeshQueryFilter { agentTypeID = AgentType, areaMask = NavMesh.AllAreas };
-                    _groundY = NavMesh.SamplePosition(p, out NavMeshHit hit, 1.2f, filter) ? hit.position.y : height;
+                    _groundY = FloorAt(new Vector3(p.x, height, p.z)).y;
                 }
-                height = _groundY;
+                height = _groundY + OnCushion(p);
             }
             p.y = Mathf.MoveTowards(p.y, height, 2.5f * dt);
             t.position = p;
-            _phase += _speed * dt / PetRig.Cycle(_rig, _speed);   // as far as the paws carry it: they do not slide
-            if (_phase > 1f)
-            {
-                _phase -= 1f;
-            }
+            Stride(_speed * dt, _speed);
         }
 
         // Far from the player it is not drawn and its bones rest. Looked at twice a second.
@@ -408,12 +479,16 @@ namespace RealLifeOverhaul.Pets
         // How it holds itself: the shares go on whether it is seen or not, the bones are turned only while it is drawn (and once when it is put somewhere).
         private void Posing(Transform t, float dt)
         {
-            bool still = _speed < 0.05f && _corner >= _corners && !_nudging;
+            bool still = _speed < 0.05f && _corner >= _corners && !_nudging && !_facing;
             PetPose pose = !still || Sniffing ? PetPose.Stand : Mode == PetMode.Follow ? (_idle > 2.5f ? PetPose.Sit : PetPose.Stand) : Pose;
             _sit = Mathf.MoveTowards(_sit, pose == PetPose.Sit ? 1f : 0f, PoseRate * dt);
             _lie = Mathf.MoveTowards(_lie, pose == PetPose.Lie ? 1f : 0f, PoseRate * dt);
-            _going = Mathf.MoveTowards(_going, _speed > 0.08f ? 1f : 0f, 5f * dt);
+            _going = Mathf.MoveTowards(_going, _speed > 0.08f || Running ? 1f : _facing ? 0.45f : 0f, 5f * dt);
             _down = Mathf.MoveTowards(_down, Sniffing && still ? 1f : 0f, 2.4f * dt);
+            if (_down <= 0.05f)
+            {
+                _dip = AtBowl && _rig.Eat != null ? _rig.Eat[0] : 1f;   // settled before the head goes down
+            }
             _glad = Mathf.MoveTowards(_glad, Lively ? 1f : _going * MoodTier * 0.25f, 2f * dt);
             bool bird = _rig.Bones == PetBones.Bird;
             float yaw = 0f, pitch = 0f;
@@ -450,7 +525,7 @@ namespace RealLifeOverhaul.Pets
 
         private void FourLegs(bool still)
         {
-            PetRig.Solve(_rig, Ease(_sit), Ease(_lie), _phase, _going, _speed, Ease(_down), _glad, _turns, out float y, out float z);
+            PetRig.Solve(_rig, Ease(_sit), Ease(_lie), _phase, _going, _speed, Ease(_down) * _dip, _glad, _turns, out float y, out float z);
             float skip = Lively && !still ? Mathf.Abs(Mathf.Sin(_phase * 2f * Mathf.PI)) * _rig.Lift * 0.35f * _going : 0f;
             // It breathes, nods at its bowl, and lifts its nose when it is glad of somebody.
             float nod = Mathf.Sin(_time * 1.7f) * 0.014f + Mathf.Sin(_time * 7f) * 0.05f * _down + (Lively && still ? Mathf.Sin(_time * 6f) * 0.08f : 0f) + _headPitch;

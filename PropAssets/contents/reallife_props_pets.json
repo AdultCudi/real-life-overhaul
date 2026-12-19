@@ -1,9 +1,9 @@
 {
  "bundle": "reallife_props_pets",
  "set": "pets",
- "sha256": "b8d7fb8db65f0420aa84f96feab3b9957771bae49805f07951a5a1efaaa78564",
- "bytes": 3499085,
- "triangles": 33934,
+ "sha256": "39984e3a691c4e04b0643c300480ebf413bf23ec211661e6e9a45ba3cbcb312e",
+ "bytes": 3500991,
+ "triangles": 34254,
  "triangle_limit": 45000,
  "atlas": {
   "width": 2048,
@@ -29,12 +29,12 @@
   {
    "id": "pet_bed",
    "mesh": "pet_bed",
-   "triangles": 284,
+   "triangles": 392,
    "material": "lit",
    "size": [
     0.62,
-    0.1462,
-    0.62
+    0.0605,
+    0.6137
    ]
   },
   {
@@ -85,7 +85,7 @@
   {
    "id": "pet_cage",
    "mesh": "pet_cage",
-   "triangles": 764,
+   "triangles": 976,
    "material": "lit",
    "size": [
     0.502,

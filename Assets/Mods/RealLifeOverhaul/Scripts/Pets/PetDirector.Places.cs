@@ -152,6 +152,7 @@ namespace RealLifeOverhaul.Pets
             int state = place.Kind * 4 + _deskPage + (_deskSlot + 1) * 16 + (_deskPet & 15) * 256 + _s.Pets.Count * 4096 + (_s.OfferTaken & 0xFFFF) * 65536 + (_walkPet != 0 ? 8 : 0);
             int hour = PetGame.Hour;
             state ^= (PetGame.Day * 31 + (hour >= PetCatalogue.ShowFrom ? 1 : 0) + (hour >= PetCatalogue.ShowHour ? 2 : 0)) << 8;
+            state ^= _revision * 7919;   // anything of the pets that changed
             if (state != _panelState)
             {
                 _panelState = state;
@@ -295,7 +296,7 @@ namespace RealLifeOverhaul.Pets
                     PetKindDef d = PetCatalogue.Kind(o.Kind);
                     Vector3 wanted = desk + face * 1.7f + right * ((slot - (n - 1) * 0.5f) * 1.05f);
                     int type = NavMeshHelperIds.Npc;
-                    Vector3 own = FamilyPlaces.Floor(wanted, player.position, 0.3f, 1.2f, out Vector3 spot, out type) ? spot : new Vector3(wanted.x, desk.y, wanted.z);
+                    Vector3 own = PetBody.FloorAt(FamilyPlaces.Floor(wanted, player.position, 0.3f, 1.2f, out Vector3 spot, out type) ? spot : new Vector3(wanted.x, desk.y, wanted.z));
                     PetBody body = MakeBody(d, null, Housing(_placeThings, d, own, yaw), yaw, type);
                     body.Halt(float.MaxValue, PetPose.Sit);
                     _offerBodies.Add(body);
