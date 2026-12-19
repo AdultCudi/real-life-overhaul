@@ -12,9 +12,9 @@ An exact, searchable reference of the staff of every business and workplace the 
 
 ## What it covers
 
-- **Tech:** the data centre, the cloud, the hyperscaler, the software, game, consultancy, cybersecurity and AI studios, the game's web development agency and graphic design studio, and the tech path's scale-up step.
+- **Tech:** the data centre, the cloud, the hyperscaler, the software, game, consultancy, cybersecurity and AI studios, the support company, the game's web development agency and graphic design studio, and the tech path's scale-up step.
 - **Money and work:** the player's own bank and its branch, the car showroom, the online shop, the cleaning service, the estate agency, the hotel, the construction company, the academy, the broadband company, the company's executives and the three new shops.
-- **Roles:** the 37 professional roles of the talent catalogue, and the roles of the table's own (crews a venture takes on by itself, the game's own employees by skill, the construction company's office roles, the hotel's staff levels).
+- **Roles:** the 40 professional roles of the talent catalogue, and the roles of the table's own (crews a venture takes on by itself, the game's own employees by skill, the construction company's office roles, the hotel's staff levels).
 
 ## Where it can be read
 

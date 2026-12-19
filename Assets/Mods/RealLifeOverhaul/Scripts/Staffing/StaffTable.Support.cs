@@ -13,8 +13,7 @@ namespace RealLifeOverhaul.Staffing
             var lines = new List<StaffLine>(4)
             {
                 Line(Ids(KeyOf(TalentCatalogue.SupportAgent), KeyOf(TalentCatalogue.ItSupport), KeyOf(TalentCatalogue.CustomerSuccess)), StaffNeed.Required,
-                    Note("reallife_staff_sup_agent_does", N("tickets", agentTickets), N("basic", SupportCatalogue.EffortMille[0] / 10), N("standard", SupportCatalogue.EffortMille[1] / 10),
-                        N("premium", SupportCatalogue.EffortMille[2] / 10)),
+                    Note("reallife_staff_sup_agent_does", N("tickets", agentTickets), N("standard", SupportCatalogue.EffortMille[1] / 10), N("premium", SupportCatalogue.EffortMille[2] / 10)),
                     Note("reallife_staff_sup_agent_count", N("tickets", agentTickets), N("standard", agentTickets * 1000 / SupportCatalogue.EffortMille[1]),
                         N("premium", agentTickets * 1000 / SupportCatalogue.EffortMille[2])),
                     Note("reallife_staff_sup_agent_lack", P("churn", FirmsCatalogue.SupportChurnMost), P("floor", 1000 - SupportCatalogue.SatCoverFloor))),
@@ -28,8 +27,7 @@ namespace RealLifeOverhaul.Staffing
                         N("people", SupportCatalogue.FixerCutMost / SupportCatalogue.FixerCutEach)),
                     Note("reallife_staff_sup_fixer_lack")),
                 Line(Ids(KeyOf(TalentCatalogue.AccountManager)), StaffNeed.Optional,
-                    Note("reallife_staff_sup_account_does", N("business", SupportCatalogue.AccountsPerManager[1]), N("enterprise", SupportCatalogue.AccountsPerManager[2]),
-                        P("floor", 1000 - SupportCatalogue.AccountFloor)),
+                    Note("reallife_staff_sup_account_does", N("business", SupportCatalogue.AccountsPerManager[1]), N("enterprise", SupportCatalogue.AccountsPerManager[2])),
                     Note("reallife_staff_sup_account_count", N("business", SupportCatalogue.AccountsPerManager[1]), N("enterprise", SupportCatalogue.AccountsPerManager[2])),
                     Note("reallife_staff_sup_account_lack", P("floor", 1000 - SupportCatalogue.AccountFloor)))
             };
