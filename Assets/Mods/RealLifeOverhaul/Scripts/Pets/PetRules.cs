@@ -1,0 +1,761 @@
+using System;
+
+namespace RealLifeOverhaul.Pets
+{
+    /// <summary>Why a pet cannot come home.</summary>
+    public enum PetRefusal : byte
+    {
+        None = 0,
+        Off = 1,
+        NoHome = 2,
+        Full = 3,
+        NoRoom = 4,
+        Landlord = 5,
+        Money = 6,
+        Guest = 7,
+        NoKind = 8
+    }
+
+    /// <summary>What a day did to a pet, as bits for the director to tell.</summary>
+    [Flags]
+    public enum PetDay : byte
+    {
+        None = 0,
+        FellIll = 1,
+        TurnedSerious = 2,
+        Warned = 4,
+        Died = 8,
+        Neglected = 16,
+        CheckDue = 32,
+        Grown = 64
+    }
+
+    /// <summary>One animal on offer at the shelter or the pet shop this week.</summary>
+    public struct PetOffer
+    {
+        public int Kind, AgeDays, Price, Seed;
+        public bool Male;
+    }
+
+    /// <summary>One pet's day at a show: the score, the place and what it won.</summary>
+    public struct ShowResult
+    {
+        public int Score, Place, Prize;
+        public bool Trophy;
+    }
+
+    /// <summary>
+    /// Every rule of the pets, game-free and deterministic: the same save, the same pets and the same day give the same on every machine (a draw is one hash of the save's seed, what it is
+    /// for and the day, so a load changes nothing). Money is whole, at the start's prices; the director puts today's prices on it. EconomyCheck's PetChecks runs each rule.
+    /// </summary>
+    public static class PetRules
+    {
+        public const int NameMost = 20;
+        public const int MemoriesKept = 12;
+        public const int OffersShelter = 3, OffersShop = 4;
+
+        // The remarks made once.
+        public const int ToldPartner = 1, ToldKids = 2, ToldRoommates = 4, ToldLandlord = 8, ToldWalk = 16, ToldVet = 32, ToldOld = 64, ToldShow = 128;
+
+        // ---- the draw
+
+        /// <summary>One mixed number from a few: the same on every machine.</summary>
+        public static uint Hash(int a, int b, int c, int d)
+        {
+            unchecked
+            {
+                uint h = 2166136261u;
+                h = (h ^ (uint)a) * 16777619u;
+                h ^= h >> 15;
+                h = (h ^ (uint)b) * 2246822519u;
+                h ^= h >> 13;
+                h = (h ^ (uint)c) * 3266489917u;
+                h ^= h >> 16;
+                h = (h ^ (uint)d) * 668265263u;
+                h ^= h >> 15;
+                return h;
+            }
+        }
+
+        /// <summary>A number from 0 to <paramref name="n"/> - 1, from the save's seed and what the draw is for.</summary>
+        public static int Roll(int seed, int a, int b, int c, int n) => n <= 1 ? 0 : (int)(Hash(seed, a, b, c) % (uint)n);
+
+        /// <summary>A string's number, for a place: the same on every machine.</summary>
+        public static int Text(string text)
+        {
+            unchecked
+            {
+                int h = 17;
+                for (int i = 0; text != null && i < text.Length; i++)
+                {
+                    h = h * 31 + text[i];
+                }
+                return h;
+            }
+        }
+
+        // ---- a pet's life
+
+        /// <summary>A pet's whole life in days: its kind's years, drawn between the least and the most.</summary>
+        public static int LifeDays(int kind, int seed, int petSeed, int daysPerYear)
+        {
+            PetKindDef d = PetCatalogue.Kind(kind);
+            int years10 = d.LifeMin * 10 + Roll(seed, petSeed, 11, 0, (d.LifeMax - d.LifeMin) * 10 + 1);
+            return Math.Max(30, years10 * Math.Max(8, daysPerYear) / 10);
+        }
+
+        public static void Traits(int seed, int petSeed, out int a, out int b)
+        {
+            int n = PetCatalogue.Traits.Length;
+            a = Roll(seed, petSeed, 21, 0, n);
+            b = (a + 1 + Roll(seed, petSeed, 22, 0, n - 1)) % n;
+        }
+
+        public static string SuggestName(int seed, int petSeed)
+        {
+            string[] names = PetCatalogue.Names;
+            return names[Roll(seed, petSeed, 31, 0, names.Length)];
+        }
+
+        public static string Clean(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return string.Empty;
+            }
+            string t = name.Trim();
+            var chars = new char[Math.Min(t.Length, NameMost)];
+            int n = 0;
+            for (int i = 0; i < t.Length && n < chars.Length; i++)
+            {
+                if (!char.IsControl(t[i]))
+                {
+                    chars[n++] = t[i];
+                }
+            }
+            return new string(chars, 0, n).Trim();
+        }
+
+        public static int AgeDays(PetRecord p, int day) => Math.Max(0, day - p.Born);
+
+        public static int AgeYears(PetRecord p, int day, int daysPerYear) => AgeDays(p, day) / Math.Max(8, daysPerYear);
+
+        public static bool Senior(PetRecord p, int day) => AgeDays(p, day) * 100 >= p.LifeDays * PetCatalogue.SeniorPercent;
+
+        public static bool Young(PetRecord p, int day, int daysPerYear) => AgeDays(p, day) < PetCatalogue.YoungYears * Math.Max(8, daysPerYear);
+
+        /// <summary>0 young, 1 grown, 2 old.</summary>
+        public static int Stage(PetRecord p, int day, int daysPerYear) => Young(p, day, daysPerYear) ? 0 : Senior(p, day) ? 2 : 1;
+
+        // ---- the needs
+
+        /// <summary>The points a need loses between two hours, from its rate in tenths an hour: exact over any run of hours, with nothing kept over.</summary>
+        public static int Lost(int ratePerTenHours, int fromStamp, int toStamp) => (int)((toStamp * (long)ratePerTenHours) / 10 - (fromStamp * (long)ratePerTenHours) / 10);
+
+        private static int Rate(int rate, int a, int b) => (int)((long)rate * a / 1000 * b / 1000);
+
+        /// <summary>Runs a pet's needs from one hour to a later one. A pet that is ill runs down no faster; one that never grows old runs down all the same.</summary>
+        public static void Run(PetRecord p, int fromStamp, int toStamp)
+        {
+            if (toStamp <= fromStamp)
+            {
+                return;
+            }
+            PetKindDef d = p.Def;
+            PetTraitDef a = PetCatalogue.Traits[p.TraitA], b = PetCatalogue.Traits[p.TraitB];
+            int toyCut = 100 - PetCatalogue.ToyFun * Math.Max(0, Math.Min(3, p.Toys));
+            p.Food = Math.Max(0, p.Food - Lost(Rate(d.Food, a.FoodPm, b.FoodPm), fromStamp, toStamp));
+            p.Fun = Math.Max(0, p.Fun - Lost(Rate(d.Fun, a.FunPm, b.FunPm) * toyCut / 100, fromStamp, toStamp));
+            p.Coat = Math.Max(0, p.Coat - Lost(Rate(d.Coat, a.CoatPm, b.CoatPm), fromStamp, toStamp));
+            p.Mess = Math.Min(PetCatalogue.NeedMax, p.Mess + Lost(d.Mess, fromStamp, toStamp));
+        }
+
+        public static bool Neglected(PetRecord p) => p.Food < PetCatalogue.FoodStarving || p.Mess >= PetCatalogue.MessSick;
+
+        /// <summary>How a pet is: 0 to 100.</summary>
+        public static int Mood(PetRecord p)
+        {
+            int m = (p.Food * 30 + p.Fun * 30 + p.Coat * 10 + (PetCatalogue.NeedMax - p.Mess) * 15 + p.Health * 15) / 100;
+            m -= p.Ill == (int)PetIllness.Serious ? 30 : p.Ill == (int)PetIllness.Mild ? 15 : 0;
+            m += p.Bond / 200;
+            return Math.Max(0, Math.Min(100, m));
+        }
+
+        /// <summary>0 miserable, 1 sad, 2 fine, 3 happy.</summary>
+        public static int MoodTier(int mood) => mood >= PetCatalogue.MoodHappy ? 3 : mood >= PetCatalogue.MoodFine ? 2 : mood >= PetCatalogue.MoodSad ? 1 : 0;
+
+        /// <summary>0 a stranger, up to 4 devoted.</summary>
+        public static int BondLevel(int bond)
+        {
+            int level = 0;
+            for (int i = 0; i < PetCatalogue.BondSteps.Length; i++)
+            {
+                level += bond >= PetCatalogue.BondSteps[i] ? 1 : 0;
+            }
+            return level;
+        }
+
+        // ---- what the player does
+
+        public static bool Trainable(PetKindDef d) => d.Species == PetSpecies.Dog || d.Id == "parrot";
+
+        public static bool Walkable(PetKindDef d) => d.Species == PetSpecies.Dog;
+
+        public static bool Groomable(PetKindDef d) => d.Species == PetSpecies.Dog || d.Species == PetSpecies.Cat;
+
+        /// <summary>The actions the panel at a pet offers, three to a page and a fourth button for "more": the first page feeds, plays and grooms (or what the animal takes in the grooming's place).</summary>
+        public static PetAct Action(PetKindDef d, int mess, int page, int slot)
+        {
+            bool dirty = mess >= PetCatalogue.CleanBelow;
+            if (page == 0)
+            {
+                return slot == 0 ? PetAct.Feed : slot == 1 ? PetAct.Play : Groomable(d) ? PetAct.Groom : PetAct.Stroke;
+            }
+            switch (slot)
+            {
+                case 0:
+                    return Walkable(d) ? PetAct.Walk : Trainable(d) ? PetAct.Train : PetAct.Stroke;
+                case 1:
+                    return Walkable(d) && Trainable(d) ? PetAct.Train : Groomable(d) ? PetAct.Stroke : PetAct.None;
+                default:
+                    return dirty || d.Species != PetSpecies.Dog && d.Species != PetSpecies.Cat ? PetAct.Clean : PetAct.Clean;
+            }
+        }
+
+        /// <summary>Does what a press asks of a pet and says what happened. Nothing is charged here: the meal is taken from the cupboard by the director before a feed.</summary>
+        public static PetResult Do(PetRecord p, PetAct act, int day, int stamp, bool meal)
+        {
+            PetKindDef d = p.Def;
+            PetResult result = PetResult.Done;
+            switch (act)
+            {
+                case PetAct.Feed:
+                    if (p.Food >= PetCatalogue.HungryBelow)
+                    {
+                        return PetResult.NotHungry;
+                    }
+                    if (!meal)
+                    {
+                        return PetResult.NoFood;
+                    }
+                    p.Bond = Math.Min(PetCatalogue.BondMax, p.Bond + Gain(p, PetCatalogue.BondFeed[p.Food < 50 ? 1 : 0]));
+                    p.Food = PetCatalogue.FeedFills;
+                    p.LastFed = day;
+                    p.Ate = stamp;
+                    p.Carer = 0;
+                    break;
+                case PetAct.Play:
+                    if (p.Ill == (int)PetIllness.Serious)
+                    {
+                        return PetResult.Ill;
+                    }
+                    if (p.Fun >= PetCatalogue.PlayBelow)
+                    {
+                        return PetResult.NotBored;
+                    }
+                    if (p.Food < 10)
+                    {
+                        return PetResult.Tired;
+                    }
+                    p.Fun = Math.Min(PetCatalogue.NeedMax, p.Fun + PetCatalogue.PlayGives);
+                    p.Food = Math.Max(0, p.Food - 4);
+                    p.Bond = Math.Min(PetCatalogue.BondMax, p.Bond + Gain(p, PetCatalogue.BondPlay));
+                    p.LastPlay = day;
+                    break;
+                case PetAct.Groom:
+                    if (!Groomable(d))
+                    {
+                        return PetResult.CoatFine;
+                    }
+                    if (p.Coat >= PetCatalogue.GroomBelow)
+                    {
+                        return PetResult.CoatFine;
+                    }
+                    p.Coat = Math.Min(PetCatalogue.NeedMax, p.Coat + PetCatalogue.GroomGives);
+                    p.Bond = Math.Min(PetCatalogue.BondMax, p.Bond + Gain(p, PetCatalogue.BondGroom));
+                    p.LastGroom = day;
+                    break;
+                case PetAct.Clean:
+                    if (p.Mess < PetCatalogue.CleanBelow)
+                    {
+                        return PetResult.NothingToClean;
+                    }
+                    p.Mess = 0;
+                    break;
+                case PetAct.Train:
+                    if (!Trainable(d))
+                    {
+                        return PetResult.CannotTrain;
+                    }
+                    if (p.Ill == (int)PetIllness.Serious)
+                    {
+                        return PetResult.Ill;
+                    }
+                    if (Mood(p) < PetCatalogue.TrainBelowMood || p.Food < 20 || p.Fun < 15)
+                    {
+                        return PetResult.Tired;
+                    }
+                    p.Training = Math.Min(PetCatalogue.TrainMax, p.Training + PetCatalogue.TrainGives + (p.Bond >= PetCatalogue.BondSteps[1] ? 1 : 0));
+                    p.Fun = Math.Max(0, p.Fun - 4);
+                    p.Bond = Math.Min(PetCatalogue.BondMax, p.Bond + Gain(p, PetCatalogue.BondTrain));
+                    break;
+                case PetAct.Stroke:
+                    p.Bond = Math.Min(PetCatalogue.BondMax, p.Bond + Gain(p, PetCatalogue.StrokeBond));
+                    p.Fun = Math.Min(PetCatalogue.NeedMax, p.Fun + 3);
+                    break;
+                default:
+                    return PetResult.NoWalk;
+            }
+            p.LastTouch = day;
+            return result;
+        }
+
+        /// <summary>A bond's gain, by the pet's traits.</summary>
+        public static int Gain(PetRecord p, int points)
+        {
+            int pm = PetCatalogue.Traits[p.TraitA].BondPm * PetCatalogue.Traits[p.TraitB].BondPm / 1000;
+            return Math.Max(1, (points * pm + 500) / 1000);
+        }
+
+        // ---- the walk
+
+        /// <summary>What a walk of so many metres does for a dog: the fun, the bond, the mess taken away and the day.</summary>
+        public static void Walked(PetRecord p, int metres, int day)
+        {
+            if (metres < PetCatalogue.WalkPart)
+            {
+                return;
+            }
+            int part = Math.Min(metres, PetCatalogue.WalkMetres);
+            p.Fun = Math.Min(PetCatalogue.NeedMax, p.Fun + PetCatalogue.WalkFun * part / PetCatalogue.WalkMetres);
+            p.Mess = p.Mess * (PetCatalogue.NeedMax - PetCatalogue.WalkMessCuts * part / PetCatalogue.WalkMetres) / PetCatalogue.NeedMax;
+            p.Food = Math.Max(0, p.Food - 6);
+            p.Bond = Math.Min(PetCatalogue.BondMax, p.Bond + Gain(p, PetCatalogue.BondWalk));
+            p.Health = Math.Min(PetCatalogue.HealthMax, p.Health + 1);
+            p.LastWalk = day;
+            p.LastTouch = day;
+            p.Walks++;
+            p.Metres = (int)Math.Min(int.MaxValue / 2, (long)p.Metres + part);
+        }
+
+        /// <summary>Whether a stop of the dog's falls after so many walked seconds, by a draw of the save's own.</summary>
+        public static bool Stop(int seed, int petId, int n) => Roll(seed, petId, 41, n, 100) < 70;
+
+        /// <summary>Whether a chance of meeting another owner is a meeting.</summary>
+        public static bool Meet(int seed, int petId, int day, int n) => Roll(seed, petId, 42 + n, day, 100) < PetCatalogue.MeetChance;
+
+        /// <summary>Which of the other owner's dogs it is (a kind of dog) and which of the owners' lines is said.</summary>
+        public static int MeetKind(int seed, int petId, int day, int n) => Roll(seed, petId, 52 + n, day, 3);
+
+        public static int MeetLine(int seed, int petId, int day, int n, int lines) => Roll(seed, petId, 62 + n, day, lines);
+
+        // ---- the day
+
+        /// <summary>One game day for a pet: its health, an illness, its age, its bond. The draw is the save's own; <paramref name="ageless"/> is the whole feature's option, which also stops an illness ending a life.</summary>
+        public static PetDay Day(PetRecord p, int day, int daysPerYear, int seed, bool ageless)
+        {
+            PetDay events = PetDay.None;
+            bool neglected = Neglected(p);
+            if (day - p.LastTouch > PetCatalogue.BondDropDays && p.Bond > 0)
+            {
+                int pm = PetCatalogue.Traits[p.TraitA].DropPm * PetCatalogue.Traits[p.TraitB].DropPm / 1000;
+                p.Bond = Math.Max(0, p.Bond - Math.Max(1, PetCatalogue.BondDrop * pm / 1000));
+            }
+            if (neglected)
+            {
+                p.Health = Math.Max(0, p.Health - PetCatalogue.HealthNeglect);
+                events |= PetDay.Neglected;
+            }
+            else if (p.Ill == (int)PetIllness.None)
+            {
+                p.Health = Math.Min(PetCatalogue.HealthMax, p.Health + PetCatalogue.HealthMend);
+            }
+            if (p.Ill != (int)PetIllness.None)
+            {
+                p.Health = Math.Max(0, p.Health - PetCatalogue.IllHealth);
+            }
+            if (p.Ill == (int)PetIllness.None)
+            {
+                if (Roll(seed, p.Id, day, 71, 1000) < IllChance(p, day, daysPerYear, neglected))
+                {
+                    p.Ill = (int)PetIllness.Mild;
+                    p.IllSince = day;
+                    events |= PetDay.FellIll;
+                }
+            }
+            else if (p.Ill == (int)PetIllness.Mild && day - p.IllSince >= PetCatalogue.IllSeriousDays)
+            {
+                p.Ill = (int)PetIllness.Serious;
+                events |= PetDay.TurnedSerious;
+            }
+            if (CheckDue(p, day, daysPerYear) && day - p.LastCheck == daysPerYear * PetCatalogue.CheckDays)
+            {
+                events |= PetDay.CheckDue;
+            }
+            if (!ageless)
+            {
+                int age = AgeDays(p, day);
+                if (!p.Ageless)
+                {
+                    if (age * 100 >= p.LifeDays * PetCatalogue.WarnPercent && p.WarnedOld < 2)
+                    {
+                        p.WarnedOld = 2;
+                        events |= PetDay.Warned;
+                    }
+                    else if (age * 100 >= p.LifeDays * PetCatalogue.SeniorPercent && p.WarnedOld < 1)
+                    {
+                        p.WarnedOld = 1;
+                        events |= PetDay.Warned;
+                    }
+                    if (age >= p.LifeDays)
+                    {
+                        events |= PetDay.Died;
+                    }
+                }
+                if (p.Ill == (int)PetIllness.Serious && (day - p.IllSince >= PetCatalogue.IllGraveDays || p.Health <= 0))
+                {
+                    events |= PetDay.Died;
+                }
+            }
+            return events;
+        }
+
+        /// <summary>Per thousand: the chance an animal falls ill on a day.</summary>
+        public static int IllChance(PetRecord p, int day, int daysPerYear, bool neglected)
+        {
+            int chance = PetCatalogue.IllChanceBase;
+            if (Senior(p, day))
+            {
+                chance *= PetCatalogue.IllSenior;
+            }
+            if (neglected || p.Health < 50)
+            {
+                chance *= PetCatalogue.IllNeglect;
+            }
+            if (Overdue(p, day, daysPerYear))
+            {
+                chance *= 2;
+            }
+            return Math.Min(500, chance);
+        }
+
+        // ---- the vet
+
+        public static bool CheckDue(PetRecord p, int day, int daysPerYear) => day - p.LastCheck >= daysPerYear * PetCatalogue.CheckDays;
+
+        public static bool Overdue(PetRecord p, int day, int daysPerYear) => day - p.LastCheck >= daysPerYear * PetCatalogue.CheckDays + PetCatalogue.GraceDays;
+
+        /// <summary>The check's days left (negative once it is due), for the page.</summary>
+        public static int CheckIn(PetRecord p, int day, int daysPerYear) => p.LastCheck + daysPerYear * PetCatalogue.CheckDays - day;
+
+        public static bool JabsDue(PetRecord p, int day) => p.Def.JabFee > 0 && day >= p.JabsUntil;
+
+        /// <summary>What the vet asks for a pet today, at the start's prices: the check, the jabs when they are due and the cure when it is ill.</summary>
+        public static void Bill(PetRecord p, int day, out int check, out int jab, out int cure)
+        {
+            PetKindDef d = p.Def;
+            check = d.VetFee;
+            jab = JabsDue(p, day) ? d.JabFee : 0;
+            cure = p.Ill == (int)PetIllness.Serious ? PetCatalogue.CureSerious : p.Ill == (int)PetIllness.Mild ? PetCatalogue.CureMild : 0;
+            if (p.Ill == (int)PetIllness.Serious)
+            {
+                check *= PetCatalogue.SeriousMore;
+            }
+        }
+
+        /// <summary>What the visit does for the animal: the next check a year on, the jabs, the cure, and some health back.</summary>
+        public static void Treat(PetRecord p, int day, int daysPerYear)
+        {
+            p.LastCheck = day;
+            if (p.Def.JabFee > 0)
+            {
+                p.JabsUntil = day + daysPerYear * PetCatalogue.CheckDays;
+            }
+            p.Ill = (int)PetIllness.None;
+            p.IllSince = 0;
+            p.Health = Math.Min(PetCatalogue.HealthMax, p.Health + 25);
+        }
+
+        // ---- insurance
+
+        /// <summary>A month's premium for the pets, at the start's prices.</summary>
+        public static int Premium(int plan, int pets, int old)
+        {
+            if (plan <= 0 || plan > PetCatalogue.PlanFull)
+            {
+                return 0;
+            }
+            int each = PetCatalogue.PlanPremium[plan];
+            return each * (pets - old) + each * PetCatalogue.PlanOldPercent / 100 * old;
+        }
+
+        /// <summary>What a policy pays of a bill (whole money): over its excess, its share, within what is left of the year's cap; nothing while it waits or for a thing that began before it.</summary>
+        public static int Claim(int plan, int bill, int paidThisYear, int sinceDay, int illSince, int today, bool cureBill)
+        {
+            if (plan <= 0 || plan > PetCatalogue.PlanFull || bill <= 0 || today < sinceDay + PetCatalogue.PlanWait)
+            {
+                return 0;
+            }
+            if (cureBill && illSince > 0 && illSince < sinceDay + PetCatalogue.PlanWait)
+            {
+                return 0;   // an illness that began before the policy, or in its first days, is not covered
+            }
+            if (!cureBill && plan < PetCatalogue.PlanFull)
+            {
+                return 0;   // the basic plan pays for illness only
+            }
+            int share = (bill - PetCatalogue.PlanExcess[plan]) * PetCatalogue.PlanShare[plan] / 100;
+            int room = PetCatalogue.PlanCap[plan] - paidThisYear;
+            return Math.Max(0, Math.Min(Math.Min(share, room), bill));
+        }
+
+        // ---- the home
+
+        public static int Units(PetSpecies species) => species == PetSpecies.Dog ? 2 : 1;
+
+        /// <summary>The room a home has for animals, in units: two for the first, and one more for each so many square metres.</summary>
+        public static int Capacity(int sqm)
+        {
+            int s = sqm > 0 ? sqm : PetCatalogue.SqmUnknown;
+            return Math.Min(8, 2 + Math.Max(0, (s - PetCatalogue.SqmFirst) / 30));
+        }
+
+        public static int Used(PetSave s)
+        {
+            int units = 0;
+            for (int i = 0; i < s.Pets.Count; i++)
+            {
+                units += Units(s.Pets[i].Species);
+            }
+            return units;
+        }
+
+        /// <summary>0 the landlord allows animals, 1 no dogs, 2 none: a rented home's, drawn from the save and the address; an owned one has no landlord.</summary>
+        public static int Landlord(int seed, string street, int number, bool owned)
+        {
+            if (owned)
+            {
+                return 0;
+            }
+            int r = Roll(seed, Text(street), number, 81, 100);
+            return r < PetCatalogue.HomeNoneChance ? 2 : r < PetCatalogue.HomeNoneChance + PetCatalogue.HomeNoDogsChance ? 1 : 0;
+        }
+
+        public static bool Allowed(int landlord, PetSpecies species) => landlord == 0 || (landlord == 1 && species != PetSpecies.Dog);
+
+        /// <summary>The deposit of a rented home that allows pets, whole money at the start's prices, from its day's rent; none for an owned home or for a pet already in it.</summary>
+        public static int Deposit(float rentPerDay) => rentPerDay <= 0f ? 0 : (int)Math.Min(100000f, rentPerDay * PetCatalogue.DepositDays);
+
+        /// <summary>Whether the player may take a pet of a kind home now.</summary>
+        public static PetRefusal CanTake(PetSave s, int kind, int landlord, int sqm, bool off, bool guest)
+        {
+            if (off)
+            {
+                return PetRefusal.Off;
+            }
+            if (guest)
+            {
+                return PetRefusal.Guest;
+            }
+            PetKindDef d = PetCatalogue.Kind(kind);
+            if (s.Pets.Count >= PetCatalogue.MostPets)
+            {
+                return PetRefusal.Full;
+            }
+            if (Used(s) + Units(d.Species) > Capacity(sqm))
+            {
+                return PetRefusal.NoRoom;
+            }
+            if (!Allowed(landlord, d.Species))
+            {
+                return PetRefusal.Landlord;
+            }
+            return PetRefusal.None;
+        }
+
+        // ---- what is on offer
+
+        /// <summary>One animal on offer for a week at the shelter (<paramref name="shop"/> false) or the pet shop.</summary>
+        public static PetOffer Offer(int seed, bool shop, int week, int slot, int daysPerYear)
+        {
+            int n = shop ? 0 : 1;
+            int kind = 0;
+            int tries = 0;
+            do
+            {
+                kind = Roll(seed, 91 + n, week, slot * 7 + tries, PetCatalogue.KindCount);
+                tries++;
+            }
+            while (tries < 12 && (shop ? PetCatalogue.Kinds[kind].Shop <= 0 : PetCatalogue.Kinds[kind].Shelter <= 0));
+            PetKindDef d = PetCatalogue.Kind(kind);
+            int yearsTenths = shop ? 2 + Roll(seed, 92, week, slot, 6) : 10 + Roll(seed, 93, week, slot, 50);   // the shop's are young, the shelter's from a year to six
+            int life = Math.Max(1, d.LifeMax);
+            yearsTenths = Math.Min(yearsTenths, life * 10 / 3);
+            return new PetOffer
+            {
+                Kind = kind, Male = Roll(seed, 94, week, slot, 2) == 0, AgeDays = Math.Max(20, yearsTenths * Math.Max(8, daysPerYear) / 10), Price = shop ? d.Shop : d.Shelter,
+                Seed = (int)(Hash(seed, 95, week, slot) & 0x7FFFFFFF)
+            };
+        }
+
+        /// <summary>The week of a day, for the offers.</summary>
+        public static int Week(int day) => Math.Max(0, day) / 7;
+
+        // ---- supplies
+
+        public static int MealCost(PetRecord p) => Math.Max(1, p.Def.Food10 / 10);
+
+        // ---- the show
+
+        public static bool ShowOn(int day) => day > 0 && day % PetCatalogue.ShowEvery == PetCatalogue.ShowDayOfCycle;
+
+        /// <summary>The day of the next show on or after a day.</summary>
+        public static int NextShow(int day)
+        {
+            int d = Math.Max(1, day);
+            int into = d % PetCatalogue.ShowEvery;
+            return d + (into <= PetCatalogue.ShowDayOfCycle ? PetCatalogue.ShowDayOfCycle - into : PetCatalogue.ShowEvery - into + PetCatalogue.ShowDayOfCycle);
+        }
+
+        public static bool CanEnter(PetRecord p, int day, int daysPerYear, out PetRefusalShow why)
+        {
+            why = PetRefusalShow.None;
+            if (p.Species != PetSpecies.Dog)
+            {
+                why = PetRefusalShow.NotADog;
+            }
+            else if (p.Ill != (int)PetIllness.None || p.Health < 60)
+            {
+                why = PetRefusalShow.Unwell;
+            }
+            else if (p.Training < PetCatalogue.ShowTrainLeast)
+            {
+                why = PetRefusalShow.Untrained;
+            }
+            else if (Young(p, day, daysPerYear))
+            {
+                why = PetRefusalShow.TooYoung;
+            }
+            return why == PetRefusalShow.None;
+        }
+
+        public static int BreedBonus(PetKindDef d) => d.Id == "shepherd" ? 25 : d.Id == "retriever" ? 20 : 10;
+
+        /// <summary>A dog's score at a show: its training, its bond, its coat, its health, a groomed coat and the day's form; the same in every ring.</summary>
+        public static int ShowScore(PetRecord p, int day, int seed)
+        {
+            int groomed = day - p.LastGroom <= PetCatalogue.ShowGroomWithin ? 60 : 0;
+            return p.Training * 3 + p.Bond / 4 + p.Coat * 2 + p.Health + groomed + BreedBonus(p.Def) + Roll(seed, p.Id, day, 101, 60);
+        }
+
+        /// <summary>The placing: the dogs of the ring drawn from the save, the day and the show, so every machine gives the same.</summary>
+        public static ShowResult Show(PetRecord p, int day, int seed)
+        {
+            int score = ShowScore(p, day, seed);
+            int place = 1;
+            for (int i = 0; i < PetCatalogue.ShowField; i++)
+            {
+                int other = 250 + Roll(seed, 102 + i, day, 0, 500);
+                place += other > score ? 1 : 0;
+            }
+            int prize = place < PetCatalogue.ShowPrize.Length ? PetCatalogue.ShowPrize[place] : 0;
+            return new ShowResult { Score = score, Place = place, Prize = prize, Trophy = place == 1 };
+        }
+
+        // ---- the pet counter
+
+        public static bool CounterShop(string businessType)
+        {
+            for (int i = 0; businessType != null && i < PetCatalogue.CounterKinds.Length; i++)
+            {
+                if (businessType.IndexOf(PetCatalogue.CounterKinds[i], StringComparison.Ordinal) >= 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>A district's love of pets, per cent, by the save and the district's name.</summary>
+        public static int DistrictLove(int seed, string district) =>
+            PetCatalogue.CounterLoveFrom + Roll(seed, Text(district), 111, 0, PetCatalogue.CounterLoveTo - PetCatalogue.CounterLoveFrom + 1);
+
+        /// <summary>What the counter did on a day at the start's prices: the goods sold, what the stock cost, the grooming and the animals.</summary>
+        public static void Counter(int level, int shopDay, int love, int rivals, int seed, int day, out int goods, out int stock, out int groom, out int animals)
+        {
+            int l = Math.Max(0, Math.Min(PetCatalogue.CounterLevels, level));
+            if (l == 0)
+            {
+                goods = stock = groom = animals = 0;
+                return;
+            }
+            int sold = Math.Max(PetCatalogue.CounterFloor[l], shopDay * PetCatalogue.CounterShare[l] / 100);
+            int cut = Math.Max(0, 100 - PetCatalogue.CounterRivalCut * Math.Max(0, rivals));
+            goods = sold * Math.Max(1, love) / 100 * cut / 100;
+            stock = goods * PetCatalogue.CounterStockPercent / 100;
+            groom = l >= PetCatalogue.CounterGroomLevel ? goods * PetCatalogue.CounterGroomShare / 100 : 0;
+            animals = l >= PetCatalogue.CounterAnimalLevel ? PetCatalogue.CounterAnimalMargin * (60 + Roll(seed, 112, day, 0, 81)) / 100 * cut / 100 : 0;
+        }
+
+        /// <summary>Whether a tycoon (0 to 5) sells pet goods: two of the six, from the save's seed.</summary>
+        public static bool RivalSells(int seed, int tycoon)
+        {
+            int a = Roll(seed, 121, 0, 0, 6);
+            int b = (a + 1 + Roll(seed, 122, 0, 0, 5)) % 6;
+            return tycoon == a || tycoon == b;
+        }
+
+        // ---- the people round the player
+
+        /// <summary>How a person takes an animal: -1 minds, 0 does not mind, 1 is glad. A child is always glad.</summary>
+        public static int Attitude(int seed, int person, PetSpecies species)
+        {
+            int r = Roll(seed, person, 131 + (int)species, 0, 100);
+            return r < 18 ? -1 : r < 55 ? 0 : 1;
+        }
+
+        /// <summary>The home's remark on a day: 1 the mess, 2 the noise, 0 nothing. Seeded, at most once in <see cref="PetCatalogue.HomeReactionDays"/>.</summary>
+        public static int Remark(PetSave s, int day)
+        {
+            if (day - s.RemarkDay < PetCatalogue.HomeReactionDays || s.Pets.Count == 0)
+            {
+                return 0;
+            }
+            for (int i = 0; i < s.Pets.Count; i++)
+            {
+                PetRecord p = s.Pets[i];
+                if (p.Mess >= PetCatalogue.MessSick - 10)
+                {
+                    return 1;
+                }
+                int noise = PetCatalogue.Traits[p.TraitA].NoisePm * PetCatalogue.Traits[p.TraitB].NoisePm / 1000;
+                if (noise >= 1500 && Roll(s.Seed, p.Id, day, 141, 100) < PetCatalogue.NoiseChance * 4)
+                {
+                    return 2;
+                }
+            }
+            return 0;
+        }
+
+        // ---- the city's walkers
+
+        public static int CityKind(int seed, int n) => Roll(seed, 151, n, 0, 100) < 40 ? PetCatalogue.Retriever : Roll(seed, 152, n, 0, 100) < 58 ? PetCatalogue.Terrier : PetCatalogue.Shepherd;
+
+        public static bool CityHour(int hour) => hour >= 7 && hour <= 20;
+
+        // ---- a memory
+
+        public static PetMemory Remember(PetRecord p, int day, int cause) =>
+            new PetMemory { Name = p.Name, Kind = p.Kind, Born = p.Born, Died = day, Bond = p.Bond, Wins = p.Wins, Cause = cause };
+    }
+
+    /// <summary>Why a dog cannot be entered in the show.</summary>
+    public enum PetRefusalShow : byte
+    {
+        None = 0,
+        NotADog = 1,
+        Unwell = 2,
+        Untrained = 3,
+        TooYoung = 4
+    }
+}
