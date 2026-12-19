@@ -24,12 +24,12 @@ namespace RealLifeOverhaul.Economy
                 .Fact("cs_factor", () => Whole(ColdRoomRules.FridgeFactor))
                 .Fact("cs_shares", () => Shares())
                 .Fact("cs_pieces_sqm", () => Whole(ColdRoomRules.PiecesPerSqm))
-                .Fact("cs_fit_chilled", () => Guide.Money(Prices.At(ColdRoomRules.FitChilledCents / 100)))
-                .Fact("cs_fit_frozen", () => Guide.Money(Prices.At(ColdRoomRules.FitFrozenCents / 100)))
-                .Fact("cs_service_base", () => Guide.Money(Prices.At(ColdRoomRules.ServiceBaseCents / 100)))
-                .Fact("cs_service_sqm", () => Guide.Money(Prices.At(ColdRoomRules.ServiceSqmCents / 100f)))
+                .Fact("cs_fit_chilled", () => Money(ColdRoomRules.FitChilledCents))
+                .Fact("cs_fit_frozen", () => Money(ColdRoomRules.FitFrozenCents))
+                .Fact("cs_service_base", () => Money(ColdRoomRules.ServiceBaseCents))
+                .Fact("cs_service_sqm", () => Money(ColdRoomRules.ServiceSqmCents))
                 .Fact("cs_rush", () => Whole(ColdRoomRules.RushShare))
-                .Fact("cs_power_chilled", () => Tenths(ColdRoomRules.PowerChilled / 100))
+                .Fact("cs_power_chilled", () => Tenths(ColdRoomRules.PowerChilled / 100))   // thousandths of a kWh: 2400 as "2.4"
                 .Fact("cs_power_frozen", () => Tenths(ColdRoomRules.PowerFrozen / 100))
                 .Fact("cs_weight_leaf", () => Whole(ColdRoomRules.Weight("ba:itemname_lettuce")))
                 .Fact("cs_weight_meat", () => Whole(ColdRoomRules.Weight("ba:itemname_groundbeef")))
@@ -54,7 +54,10 @@ namespace RealLifeOverhaul.Economy
 
         private static string Whole(int n) => n.ToString(Inv);
 
-        // Tenths: 24 as "2.4".
-        private static string Tenths(int tenths) => (tenths / 10).ToString(Inv) + "." + (tenths % 10).ToString(Inv);
+        // Cents written at the start's prices, as money at today's: scaled as the room's own costs are (LogisticsDirector.RoomCost), not rounded to a named price.
+        private static string Money(int cents) => Guide.Money(cents * (long)Prices.Level / PriceRules.Start / 100f);
+
+        // Tenths: 24 as "2.4", 20 as "2".
+        private static string Tenths(int tenths) => (tenths / 10f).ToString("0.#", Inv);
     }
 }

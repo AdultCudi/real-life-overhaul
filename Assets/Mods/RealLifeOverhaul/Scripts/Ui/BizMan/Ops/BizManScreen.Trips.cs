@@ -308,15 +308,21 @@ namespace RealLifeOverhaul.Ui
             return b;
         }
 
-        // What spoiled at a place today, for the stock page's status line; null when nothing did or spoilage is off.
+        // What spoiled at a place today and what the planner says will spoil at the present rate of use (the Cold store tab has it product by product and the
+        // presses that prevent it), for the stock page's status line; null when neither is anything or spoilage is off.
         private static string SpoiledToday(BuildingRegistration place)
         {
-            int pieces = 0, cents = 0;
-            if (TripsDirector.Instance == null || !TripsDirector.Instance.Spoiled(place, true, out pieces, out cents, out int _) || pieces <= 0)
+            TripsDirector trips = TripsDirector.Instance;
+            if (trips == null || !trips.SpoilOn)
             {
                 return null;
             }
-            return UiText.Fill("reallife_spoil_today", "count", UiText.Whole(pieces), "amount", (cents / 100f).ToCurrencyFormat());
+            int pieces = 0, cents = 0;
+            string today = trips.Spoiled(place, true, out pieces, out cents, out int _) && pieces > 0
+                ? UiText.Fill("reallife_spoil_today", "count", UiText.Whole(pieces), "amount", (cents / 100f).ToCurrencyFormat()) : null;
+            int doomed = Economy.ColdPage.Wanted(place) ? trips.DoomedAt(place) : 0;
+            string plan = doomed > 0 ? UiText.Fill("reallife_cold_plan_stock", "count", UiText.Whole(doomed)) : null;
+            return today != null && plan != null ? today + " " + plan : today ?? plan;
         }
 
         // A factory's share of what came in that spoiled over the week, for its machines' page; null when nothing came in.

@@ -6,25 +6,28 @@ using System.Text;
 namespace RealLifeOverhaul.Economy
 {
     /// <summary>
-    /// The cold rooms and the delivery days in a save: each room by its place's key, and each place's chosen delivery days (a mask), with the last day a
-    /// notice of a failure was given. Game-free; written by <see cref="ColdStore"/>.
+    /// The cold rooms and the delivery days in a save: each room by its place's key, and each place's choice of delivery days (the days chosen, the days in
+    /// force before them and the Monday the chosen ones count from). Game-free; written by <see cref="ColdStore"/>.
     /// </summary>
     public sealed class ColdState
     {
         public readonly Dictionary<string, ColdRoom> Rooms = new Dictionary<string, ColdRoom>(StringComparer.Ordinal);
-        public readonly Dictionary<string, int> Days = new Dictionary<string, int>(StringComparer.Ordinal);   // the days orders are delivered to a place, once the player chose
-        public int Told = -1;
+        public readonly Dictionary<string, DayPlan> Days = new Dictionary<string, DayPlan>(StringComparer.Ordinal);   // the days orders are delivered to a place, once the player chose
 
         public ColdRoom Room(string key) => Rooms.TryGetValue(key, out ColdRoom r) && r.Size > 0 ? r : null;
 
-        /// <summary>The days orders come to a place: the player's choice, else Monday alone (the game's own).</summary>
-        public int DaysOf(string key) => Days.TryGetValue(key, out int m) ? DeliveryDayRules.Clean(m) : DeliveryDayRules.Weekly;
+        /// <summary>A place's choice of days; null where none was made (the game's own Monday).</summary>
+        public DayPlan Plan(string key) => key != null && Days.TryGetValue(key, out DayPlan plan) ? plan : null;
+
+        /// <summary>The days in force at a place on a day, a mask; 0 where no choice was made, so the game's own Monday is left to the game.</summary>
+        public int MaskAt(string key, int day) => key != null && Days.TryGetValue(key, out DayPlan plan) ? DeliveryDayRules.InForce(plan, day) : 0;
     }
 
     /// <summary>
-    /// The cold store's line in the save: "v=1", then '^' and one record each, its fields split by '|': C a room (its place's key, size, 1 when frozen, the day built, the
-    /// day last serviced, the day it works again, the last day told, the last day its electricity was booked), D a place's delivery days (its key and the mask), N the last day a notice was given. Records sorted
-    /// by key, so a state always writes the same line. A save from before has no line: no rooms, and the game's own Monday. Game-free.
+    /// The cold store's line in the save: "v=1", then '^' and one record each, its fields split by '|': C a room (its place's key, size, 1 when frozen, the day
+    /// built, the day last serviced, the day it works again, the last day told, the last day its day was looked at), D a place's delivery days (its key, the
+    /// mask chosen, the mask in force before it and the Monday the chosen one counts from, 0 when nothing waits). Records sorted by key, so a state always
+    /// writes the same line. A save from before has no line: no rooms, and the game's own Monday. Game-free.
     /// </summary>
     public static class ColdStore
     {
@@ -53,9 +56,10 @@ namespace RealLifeOverhaul.Economy
             keys.Sort(StringComparer.Ordinal);
             for (int i = 0; i < keys.Count; i++)
             {
-                t.Append("^D|").Append(TripStore.Escape(keys[i])).Append('|').Append(N(DeliveryDayRules.Clean(s.Days[keys[i]])));
+                DayPlan plan = s.Days[keys[i]];
+                t.Append("^D|").Append(TripStore.Escape(keys[i])).Append('|').Append(N(DeliveryDayRules.MaskFor(plan.Mask))).Append('|').Append(N(DeliveryDayRules.MaskFor(plan.Old)))
+                    .Append('|').Append(N(Math.Max(0, plan.From)));
             }
-            t.Append("^N|").Append(N(s.Told));
             return t.ToString();
         }
 
@@ -75,7 +79,7 @@ namespace RealLifeOverhaul.Economy
             for (int i = 1; i < records.Length; i++)
             {
                 string[] c = records[i].Split('|');
-                bool ok = c[0] == "C" ? RoomOf(c, s) : c[0] == "D" ? DaysOf(c, s) : c[0] == "N" && c.Length == 2 && I(c[1], out s.Told);
+                bool ok = c[0] == "C" ? RoomOf(c, s) : c[0] == "D" && DaysOf(c, s);
                 if (!ok)
                 {
                     return null;
@@ -99,11 +103,12 @@ namespace RealLifeOverhaul.Economy
 
         private static bool DaysOf(string[] c, ColdState s)
         {
-            if (c.Length != 3 || !I(c[2], out int mask) || mask < 1 || mask > DeliveryDayRules.Every)
+            if (c.Length != 5 || !I(c[2], out int mask) || mask < 1 || mask > DeliveryDayRules.Every || !I(c[3], out int old) || old < 1 || old > DeliveryDayRules.Every
+                || !I(c[4], out int from) || from < 0)
             {
                 return false;
             }
-            s.Days[TripStore.Unescape(c[1])] = mask;
+            s.Days[TripStore.Unescape(c[1])] = new DayPlan { Mask = mask, Old = old, From = from };
             return true;
         }
 

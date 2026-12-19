@@ -89,12 +89,14 @@ namespace RealLifeOverhaul.Economy
         private static readonly List<int> HeldItemAmounts = new List<int>(16), HeldItemParts = new List<int>(16);   // each one's standing amount, and the part written for today
         private static readonly List<ImportProduct> HeldProducts = new List<ImportProduct>(16);              // the importers' products, the same
         private static readonly List<int> HeldProductAmounts = new List<int>(16), HeldProductParts = new List<int>(16);
+        private static readonly int[] MasksAhead = new int[DeliveryDayRules.Ahead];                          // the days in force on each day from today, for one order
 
         // A repeating order the chosen days are put on: never one the player marked urgent (the game brings that tomorrow, whole, at its surcharge) and never a one-off order.
         private static bool Standing(ImportPartnership p) => p != null && p.isActive && p.isRepeatingOrder && !p.isUrgentOrder && p.products != null;
 
-        private static bool Standing(DeliveryContract c) =>
-            c != null && c.enabled && c.repeatingOrder && !c.isUrgentOrder && c.items != null && c.businessAddress != null && !c.businessAddress.IsUndefined();
+        private static bool Standing(DeliveryContract c) => Enabled(c) && c.repeatingOrder && !c.isUrgentOrder;
+
+        private static bool Enabled(DeliveryContract c) => c != null && c.enabled && c.items != null && c.businessAddress != null && !c.businessAddress.IsUndefined();
 
         private static string PlaceOf(ImportProduct product)
         {
@@ -102,32 +104,49 @@ namespace RealLifeOverhaul.Economy
             return to != null && !to.IsUndefined() ? Key(to) : null;
         }
 
-        // The days a partnership delivers on: those of every place a product of it with an amount goes to, a place with no chosen days counting as the game's own Monday.
-        // 0 when none of its places has chosen days: the game's own Monday is left as it is.
-        private static int Union(ImportPartnership p, Func<string, int> maskOf)
+        // The days a partnership delivers on, for each day from today: those of every place a product of it with an amount goes to, a place without chosen days
+        // counting as the game's own Monday. False when none of its places has chosen days: the partnership is the game's as it is.
+        private static bool Ahead(ImportPartnership p, Func<string, int, int> maskAt, int day)
         {
-            int union = 0;
             bool chosen = false;
+            Array.Clear(MasksAhead, 0, MasksAhead.Length);
             for (int k = 0; k < p.products.Count; k++)
             {
                 string place = p.products[k] != null && p.products[k].amount > 0 ? PlaceOf(p.products[k]) : null;
-                if (place != null)
+                if (place == null)
                 {
-                    int mask = maskOf(place);
+                    continue;
+                }
+                for (int i = 0; i < MasksAhead.Length; i++)
+                {
+                    int mask = maskAt(place, day + i);
                     chosen |= mask != 0;
-                    union |= DeliveryDayRules.MaskFor(mask);
+                    MasksAhead[i] |= DeliveryDayRules.MaskFor(mask);
                 }
             }
-            return chosen ? union : 0;
+            return chosen;
+        }
+
+        // The same for a wholesaler's contract, which has one place.
+        private static bool Ahead(DeliveryContract c, Func<string, int, int> maskAt, int day)
+        {
+            string place = Key(c.businessAddress);
+            bool chosen = false;
+            for (int i = 0; i < MasksAhead.Length; i++)
+            {
+                MasksAhead[i] = maskAt(place, day + i);
+                chosen |= MasksAhead[i] != 0;
+            }
+            return chosen;
         }
 
         /// <summary>
         /// Writes the next delivery day on the player's repeating orders (an importer's partnership, a wholesaler's contract) whose destination has chosen days
-        /// (<paramref name="maskOf"/>, 0 for none chosen): the next chosen day from this time on. A partnership delivers at once to every warehouse its products are
-        /// assigned to, so it follows the days of them all (<see cref="HoldOrders"/> then keeps each place to its own days). An order marked urgent is left as the game
-        /// has it. Returns the orders moved.
+        /// (<paramref name="maskAt"/>: the days in force at a place on a day, 0 for a place with none chosen): the next chosen day after today
+        /// (<see cref="DeliveryDayRules.Written"/>). A partnership delivers at once to every warehouse its products are assigned to, so it follows the days of them
+        /// all (<see cref="HoldOrders"/> then keeps each place to its own days). An order marked urgent is left as the game has it. Returns the orders moved.
         /// </summary>
-        public static int Retarget(Func<string, int> maskOf, int day, int hour)
+        public static int Retarget(Func<string, int, int> maskAt, int day, int hour)
         {
             GameInstance s = Save;
             if (s == null)
@@ -139,31 +158,27 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; partnerships != null && i < partnerships.Count; i++)
             {
                 ImportPartnership p = partnerships[i];
-                if (Standing(p))
+                if (Standing(p) && Ahead(p, maskAt, day))
                 {
-                    moved += Write(ref p.nextDeliveryDay, Union(p, maskOf), day, hour);
+                    moved += Write(ref p.nextDeliveryDay, day, hour);
                 }
             }
             List<DeliveryContract> contracts = s.DeliveryContracts;
             for (int i = 0; contracts != null && i < contracts.Count; i++)
             {
                 DeliveryContract c = contracts[i];
-                if (Standing(c))
+                if (Standing(c) && Ahead(c, maskAt, day))
                 {
-                    moved += Write(ref c.nextDeliveryDay, maskOf(Key(c.businessAddress)), day, hour);
+                    moved += Write(ref c.nextDeliveryDay, day, hour);
                 }
             }
             return moved;
         }
 
-        private static int Write(ref int next, int mask, int day, int hour)
+        private static int Write(ref int next, int day, int hour)
         {
-            if (mask == 0)
-            {
-                return 0;
-            }
-            int want = DeliveryDayRules.Written(mask, next, day, hour);
-            if (want < day || want == next)
+            int want = DeliveryDayRules.Written(MasksAhead, next, day, hour);
+            if (want == next)
             {
                 return 0;
             }
@@ -172,10 +187,10 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// Puts the game's own next delivery day (the next Monday) back on the repeating orders to a place, after its days went back to Monday alone; the caller then
-        /// writes the chosen days again (<see cref="Retarget"/>), for a partnership that also delivers to a place that still has some.
+        /// Delivery days switched off: the game's own next delivery day (the next Monday, DeliveryHelper.GetNextDeliveryDay) is put back on every repeating order
+        /// that a chosen day stood on, so no order comes whole on a day of the week that was the mod's. Returns the orders moved.
         /// </summary>
-        public static int Restore(string destination)
+        public static int RestoreMondays(Func<string, int, int> maskAt, int day)
         {
             GameInstance s = Save;
             int moved = 0;
@@ -184,24 +199,17 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; partnerships != null && i < partnerships.Count; i++)
             {
                 ImportPartnership p = partnerships[i];
-                for (int k = 0; Standing(p) && k < p.products.Count; k++)
+                if (Standing(p) && Ahead(p, maskAt, day) && DeliveryDayRules.Weekday(p.nextDeliveryDay) != 0)
                 {
-                    if (PlaceOf(p.products[k]) == destination)
-                    {
-                        if (p.nextDeliveryDay != monday)
-                        {
-                            p.nextDeliveryDay = monday;
-                            moved++;
-                        }
-                        break;
-                    }
+                    p.nextDeliveryDay = monday;
+                    moved++;
                 }
             }
             List<DeliveryContract> contracts = s != null ? s.DeliveryContracts : null;
             for (int i = 0; contracts != null && i < contracts.Count; i++)
             {
                 DeliveryContract c = contracts[i];
-                if (Standing(c) && Key(c.businessAddress) == destination && c.nextDeliveryDay != monday)
+                if (Standing(c) && Ahead(c, maskAt, day) && DeliveryDayRules.Weekday(c.nextDeliveryDay) != 0)
                 {
                     c.nextDeliveryDay = monday;
                     moved++;
@@ -211,15 +219,17 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// Holds the amounts of the repeating orders the game delivers this hour to the places with chosen days, before its own 08:00 deliveries
+        /// Holds the amounts of the orders the game delivers this hour to the places with chosen days, before its own 08:00 deliveries
         /// (BusinessHelper.HandleWholesaleDeliveries, ImportPartnership.DoAllDeliveries): the amount set on an order is the week's, so each chosen day brings its part
         /// (<see cref="DeliveryDayRules.Part"/>), and a partnership's product for a place whose days do not have today brings none. The game's own delivery then moves and
         /// charges the parts; <see cref="ReleaseOrders"/> puts every amount back in the same tick, which also undoes the cut the game makes to a wholesaler's standing
-        /// amount after a delivery on any day but a Monday. An importer's order set to a target tops up to it each time and is not split. Orders marked urgent and
-        /// one-off orders are the game's as they are. <paramref name="every"/> holds the orders whatever day they are due (the test's dry run, released at once). Returns
-        /// the amounts held.
+        /// amount after a delivery on any day but a Monday. Because the amount is kept, each wholesaler's part is held within the game's weekly limit of its product
+        /// (<see cref="DeliveryDayRules.Within"/>), and so is an urgent or a one-off order to such a place, which comes whole as the game has it. An importer's order
+        /// set to a target tops up to it each time and is not split; its urgent and one-off orders are the game's as they are (the game holds an importer to its
+        /// weekly limit at each delivery itself). <paramref name="every"/> holds the orders whatever day they are due (the test's dry run, released at once).
+        /// Returns the amounts held.
         /// </summary>
-        public static int HoldOrders(Func<string, int> maskOf, int day, bool every)
+        public static int HoldOrders(Func<string, int, int> maskAt, int day, bool every)
         {
             ReleaseOrders();
             GameInstance s = Save;
@@ -227,7 +237,7 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; partnerships != null && i < partnerships.Count; i++)
             {
                 ImportPartnership p = partnerships[i];
-                if (!Standing(p) || (!every && p.nextDeliveryDay != day) || Union(p, maskOf) == 0)
+                if (!Standing(p) || (!every && p.nextDeliveryDay != day) || !Ahead(p, maskAt, day))
                 {
                     continue;
                 }
@@ -239,7 +249,7 @@ namespace RealLifeOverhaul.Economy
                     {
                         continue;
                     }
-                    int mask = DeliveryDayRules.MaskFor(maskOf(place));
+                    int mask = DeliveryDayRules.MaskFor(maskAt(place, day));
                     int part = !DeliveryDayRules.On(mask, day) ? 0 : p.isTarget ? product.amount : DeliveryDayRules.Part(product.amount, mask, day);
                     if (part != product.amount)
                     {
@@ -250,11 +260,13 @@ namespace RealLifeOverhaul.Economy
                     }
                 }
             }
+            bool monday = DeliveryDayRules.Weekday(day) == 0, limits = s != null && s.gameVariables != null && !DeliveryHelper.AreWholesaleAndImportLimitsDisabled();
             List<DeliveryContract> contracts = s != null ? s.DeliveryContracts : null;
             for (int i = 0; contracts != null && i < contracts.Count; i++)
             {
                 DeliveryContract c = contracts[i];
-                int mask = Standing(c) && (every || c.nextDeliveryDay == day) ? maskOf(Key(c.businessAddress)) : 0;
+                int mask = Enabled(c) && (every || c.nextDeliveryDay == day) ? maskAt(Key(c.businessAddress), day) : 0;
+                bool standing = mask != 0 && Standing(c);
                 for (int k = 0; mask != 0 && k < c.items.Count; k++)
                 {
                     DeliveryContractItem item = c.items[k];
@@ -262,11 +274,14 @@ namespace RealLifeOverhaul.Economy
                     {
                         continue;
                     }
-                    // Held even where the part is the whole amount (the last day of a week of one): the game's cut after the delivery is undone with it
+                    Item kind = limits ? item.ItemCached : null;
+                    int part = DeliveryDayRules.Within(standing ? DeliveryDayRules.Part(item.amount, mask, day) : item.amount, kind != null ? kind.maxWholesaleOrderAmount : 0,
+                        item.amountOrderedThisWeek, monday);
+                    // Held even where the part is the whole amount (a week of one day, an urgent order): the game's cut after the delivery is undone with it
                     HeldItems.Add(item);
                     HeldItemAmounts.Add(item.amount);
-                    HeldItemParts.Add(DeliveryDayRules.Part(item.amount, mask, day));
-                    item.amount = HeldItemParts[HeldItemParts.Count - 1];
+                    HeldItemParts.Add(part);
+                    item.amount = part;
                 }
             }
             return HeldItems.Count + HeldProducts.Count;
@@ -331,43 +346,44 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// The soonest day an order is delivered to a place, by the orders' own dates and the place's days (a partnership also due on another place's day brings this
-        /// place nothing then); -1 when no repeating order goes there.
+        /// The soonest day a repeating order is delivered to a place, by the orders' own dates and the place's days (a partnership also due on another place's day
+        /// brings this place nothing then); -1 when no repeating order goes there.
         /// </summary>
-        public static int NextOrderDay(string destination, Func<string, int> maskOf)
+        public static int NextOrderDay(string destination, Func<string, int, int> maskAt)
         {
             GameInstance s = Save;
-            int soonest = int.MaxValue, today = Day, mask = DeliveryDayRules.MaskFor(maskOf(destination));
+            int soonest = int.MaxValue, today = Day;
             List<ImportPartnership> partnerships = s != null ? s.importPartnerships : null;
             for (int i = 0; partnerships != null && i < partnerships.Count; i++)
             {
                 ImportPartnership p = partnerships[i];
                 for (int k = 0; p != null && p.isActive && p.isRepeatingOrder && p.products != null && k < p.products.Count; k++)
                 {
-                    if (p.products[k] != null && p.products[k].amount > 0 && PlaceOf(p.products[k]) == destination)
+                    if (p.products[k] == null || p.products[k].amount <= 0 || PlaceOf(p.products[k]) != destination)
                     {
-                        int due = Math.Max(today, p.nextDeliveryDay);
-                        if (Standing(p) && Union(p, maskOf) != 0)
+                        continue;
+                    }
+                    int due = Math.Max(today, p.nextDeliveryDay);
+                    if (Standing(p) && Ahead(p, maskAt, today))
+                    {
+                        for (int d = due; d < due + DeliveryDayRules.Ahead; d++)
                         {
-                            for (int d = due; d <= due + 7; d++)
+                            if (DeliveryDayRules.On(DeliveryDayRules.MaskFor(maskAt(destination, d)), d))
                             {
-                                if (DeliveryDayRules.On(mask, d))
-                                {
-                                    due = d;
-                                    break;
-                                }
+                                due = d;
+                                break;
                             }
                         }
-                        soonest = Math.Min(soonest, due);
-                        break;
                     }
+                    soonest = Math.Min(soonest, due);
+                    break;
                 }
             }
             List<DeliveryContract> contracts = s != null ? s.DeliveryContracts : null;
             for (int i = 0; contracts != null && i < contracts.Count; i++)
             {
                 DeliveryContract c = contracts[i];
-                if (c != null && c.enabled && c.repeatingOrder && c.businessAddress != null && Key(c.businessAddress) == destination && c.HasItemsToDeliver())
+                if (Enabled(c) && c.repeatingOrder && Key(c.businessAddress) == destination && c.HasItemsToDeliver())
                 {
                     soonest = Math.Min(soonest, Math.Max(today, c.nextDeliveryDay));
                 }

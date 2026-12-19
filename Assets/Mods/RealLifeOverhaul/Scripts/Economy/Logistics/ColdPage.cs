@@ -84,8 +84,9 @@ namespace RealLifeOverhaul.Economy
                 }
                 else if (line.Doomed > 0)
                 {
+                    string when = line.FirstDays <= 1 ? "reallife_cold_plan_when_tonight".GetLocalization() : Ui.UiText.Fill("reallife_cold_plan_when_days", "days", Ui.UiText.Whole(line.FirstDays));
                     b.Line(Ui.UiText.Fill("reallife_cold_plan_doomed", "item", name, "doomed", Ui.UiText.Whole(line.Doomed), "held", Ui.UiText.Whole(line.Held),
-                        "days", Ui.UiText.Whole(Math.Max(0, line.FirstDays)), "use", Use(line.UseMilli), "life", Ui.UiText.Whole(line.Life), "safe", Ui.UiText.Whole(line.Safe)), CellTone.Red);
+                        "when", when, "use", Use(line.UseMilli), "life", Ui.UiText.Whole(line.Life), "safe", Ui.UiText.Whole(line.Safe)), CellTone.Red);
                 }
                 else
                 {
@@ -111,7 +112,9 @@ namespace RealLifeOverhaul.Economy
             b.Note("reallife_cold_fix_note".GetLocalization());
         }
 
-        private static string Use(int milli) => milli < 100 ? (milli / 1000f).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : Ui.UiText.Whole((milli + 500) / 1000);
+        // Pieces a day in words: whole from ten a day, a decimal place under that, two under one a day.
+        private static string Use(int milli) => milli >= 10000 ? Ui.UiText.Whole((milli + 500) / 1000)
+            : (milli / 1000f).ToString(milli >= 1000 ? "0.#" : "0.##", System.Globalization.CultureInfo.InvariantCulture);
 
         /// <summary>Send more often, and the notice of what it did.</summary>
         public static void Send(LogisticsDirector d, BuildingRegistration reg)
@@ -258,34 +261,60 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             b.Line(DaysWords(d, reg));
+            string waits = WaitWords(d, reg);
+            if (waits != null)
+            {
+                b.Line(waits, CellTone.Yellow);
+            }
             int next = d.NextDelivery(reg);
             if (next >= 0)
             {
                 b.Line(Ui.UiText.Fill("reallife_cold_days_next", "day", CalendarText.Weekday(next), "date", Ui.UiText.Whole(next)));
             }
-            b.Button(InfoBox.Additional, "reallife_cold_btn_days", () => Press(() => NextDays(d, reg)));
+            int chosen = d.DaysAt(reg);
+            for (int i = 0; i < DeliveryDayRules.Presets.Length; i++)
+            {
+                int mask = DeliveryDayRules.Presets[i];
+                if (mask != chosen)   // the four other choices, each a press
+                {
+                    b.Button(InfoBox.Additional, DayKey(i), () => Press(() => SetDays(d, reg, mask)));
+                }
+            }
             b.Note("reallife_cold_days_note".GetLocalization());
         }
 
-        /// <summary>The place's orders and their days in a line.</summary>
+        private static string DayKey(int preset) => "reallife_cold_days_p" + preset.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>The place's repeating orders and the days they come on now, in a line.</summary>
         public static string DaysWords(LogisticsDirector d, BuildingRegistration reg)
         {
             int orders = d.OrdersAt(reg);
-            return Ui.UiText.Fill(orders > 0 ? "reallife_cold_days_orders" : "reallife_cold_days_no_orders", "count", Ui.UiText.Whole(orders), "days", Words(d.DaysAt(reg)));
+            return Ui.UiText.Fill(orders > 0 ? "reallife_cold_days_orders" : "reallife_cold_days_no_orders", "count", Ui.UiText.Whole(orders), "days", Words(d.DaysNow(reg)));
         }
 
-        /// <summary>The next choice of days put on the place's orders, and the notice of it.</summary>
-        public static void NextDays(LogisticsDirector d, BuildingRegistration reg)
+        /// <summary>The days chosen that still wait for their Monday, in a line; null when the days chosen are the days in force.</summary>
+        public static string WaitWords(LogisticsDirector d, BuildingRegistration reg)
         {
-            int mask = DeliveryDayRules.NextPreset(d.DaysAt(reg));
+            int from = d.DaysFrom(reg);
+            return from > 0 ? Ui.UiText.Fill("reallife_cold_days_from", "date", Ui.UiText.Whole(from), "days", Words(d.DaysAt(reg))) : null;
+        }
+
+        /// <summary>A choice of days put on the place's orders, and the notice of it.</summary>
+        public static void SetDays(LogisticsDirector d, BuildingRegistration reg, int mask)
+        {
             ColdRefusal why = d.SetDays(reg, mask);
             if (why != ColdRefusal.None)
             {
                 Refused(why);
                 return;
             }
-            Notifications.Show(NotificationType.Info, "reallife_cold_days_set", new Dictionary<string, string> { { "name", LogisticsGame.NameOf(reg) }, { "days", Words(mask) } },
-                8f, null, null, true, false);
+            int from = d.DaysFrom(reg);
+            var data = new Dictionary<string, string> { { "name", LogisticsGame.NameOf(reg) }, { "days", Words(mask) } };
+            if (from > 0)
+            {
+                data["date"] = Ui.UiText.Whole(from);
+            }
+            Notifications.Show(NotificationType.Info, from > 0 ? "reallife_cold_days_set" : "reallife_cold_days_kept", data, 8f, null, null, true, false);
         }
 
         /// <summary>The days of a mask in words: the names of the days, or every day.</summary>
@@ -295,7 +324,7 @@ namespace RealLifeOverhaul.Economy
             int preset = DeliveryDayRules.PresetOf(mask);
             if (preset >= 0)
             {
-                return ("reallife_cold_days_p" + preset.ToString(System.Globalization.CultureInfo.InvariantCulture)).GetLocalization();
+                return DayKey(preset).GetLocalization();
             }
             var t = new StringBuilder(48);
             for (int i = 0; i < 7; i++)

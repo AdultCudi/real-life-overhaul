@@ -51,13 +51,6 @@ namespace RealLifeOverhaul.Economy
             ColdPage.Changed = Refresh;
         }
 
-        /// <summary>What the page says has moved (a day's turn, a load, the option): the next showing writes it afresh, and the tab is looked at again.</summary>
-        public static void Stale()
-        {
-            _wrote = false;
-            Dirty = true;
-        }
-
         /// <summary>Once a second from the director: the tab is put in BizMan once the game's BizMan is there.</summary>
         public static void Keep()
         {

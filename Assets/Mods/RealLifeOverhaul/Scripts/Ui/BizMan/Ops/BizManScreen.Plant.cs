@@ -474,7 +474,7 @@ namespace RealLifeOverhaul.Ui
                 actions.Add(new UiActionModel { Label = UiText.T("bizman_inventory_sell_all"), Kind = UiButtonKind.Destructive, Icon = UiIcon.Coin, Key = UiAction.Count,
                     Arg = DoSellAll, Disabled = !sell.interactable });
             }
-            if (SpoilShown && Economy.ColdPage.Wanted(b.buildingRegistration))
+            if (Economy.ColdPage.Wanted(b.buildingRegistration))
             {
                 // The planner and the cold room are the Cold store tab beside this one, as the game's own page has it
                 actions.Add(new UiActionModel { Label = UiText.T("reallife_cold_tab"), Kind = UiButtonKind.Secondary, Icon = UiIcon.Thermometer, Key = UiAction.Count, Arg = DoColdStore });

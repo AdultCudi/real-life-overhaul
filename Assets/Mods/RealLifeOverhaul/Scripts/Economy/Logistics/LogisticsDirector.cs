@@ -144,6 +144,11 @@ namespace RealLifeOverhaul.Economy
             }
             EconomyDirector credit = EconomyDirector.Instance;
             bool parts = !GameContract.TripsPart.Off, trips = parts && TripsWanted, spoil = parts && SpoilWanted, days = parts && DaysWanted;
+            if (_running && _daysOn && !days)
+            {
+                DaysOff();   // the option went off: the orders go back to the game's own Monday
+                _daysOn = false;
+            }
             if ((!trips && !spoil && !days) || credit == null || !credit.Running)
             {
                 if (_running)
@@ -163,10 +168,15 @@ namespace RealLifeOverhaul.Economy
             {
                 Logger?.Info("Delivery trips: " + (trips ? "on" : "off") + "; food spoilage: " + (spoil ? "on" : "off") + ".");
             }
+            bool daysWere = _daysOn;
             _tripsOn = trips;
             _spoilOn = spoil;
             _coldOn = spoil && ColdWanted;
             _daysOn = days;
+            if (days && !daysWere)
+            {
+                DaysHour(LogisticsGame.Day, Save.Hour, false);   // the option went on: the chosen days go on the orders at once
+            }
             TripsPage.Keep(trips);   // the old interface's page of the route's departures
             ColdTab.Keep();          // BizMan's Cold store tab
             _visit.Second(this);     // the cold store's panel at a warehouse's or factory's door
@@ -309,6 +319,7 @@ namespace RealLifeOverhaul.Economy
                 try
                 {
                     HourRound();
+                    _coldChanges++;   // the planner's page reads the stock as the hour's look left it
                 }
                 catch (Exception e)
                 {
@@ -356,10 +367,7 @@ namespace RealLifeOverhaul.Economy
             {
                 Released("the end of the game's hour");
             }
-            if (LogisticsGame.HoldingOrders)
-            {
-                OrdersReleased("the end of the game's hour");
-            }
+            OrdersHourEnd();
         }
 
         private void Released(string when)

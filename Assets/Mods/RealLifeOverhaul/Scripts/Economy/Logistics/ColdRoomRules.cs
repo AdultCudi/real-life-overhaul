@@ -49,6 +49,7 @@ namespace RealLifeOverhaul.Economy
         public const int FridgeFactor = 4;             // an industrial fridge or freezer keeps this many times as much at a warehouse or a factory (the player asked for four to five)
         public const int RivalPowerMille = 18;         // thousandths of a rival's fresh sales a day that go on cold store electricity: 0.18 kWh a piece of the day's sales at the start's price
         public const int RoomTenths = 10;              // a finished piece takes ten tenths of a place of cold room
+        public const long MostTenths = 4000000000L;    // the most room shared out, tenths: beyond any building, and a share's sum stays inside a long
 
         /// <summary>Each size's share of the building's floor, per cent.</summary>
         public static readonly int[] FloorShare = { 0, 10, 25, 50, 100 };
@@ -245,6 +246,7 @@ namespace RealLifeOverhaul.Economy
         /// Shares a place's cold room, in tenths of a finished piece, over its goods by their stock, in whole pieces, each product taking
         /// <paramref name="weights"/> tenths a piece. Every good gets the same share of its stock (so the shares are fair across a recipe's ingredients), and
         /// the room left over, a piece at a time, goes to the largest remainders (ties to the lower name), so the volumes never pass the room and no machine differs.
+        /// Nothing is allocated: it runs each second for the place being settled.
         /// </summary>
         public static void ShareVolume(List<int> stock, List<int> weights, List<string> names, long roomTenths, List<int> into)
         {
@@ -254,7 +256,7 @@ namespace RealLifeOverhaul.Economy
             {
                 total += (long)Math.Max(0, stock[i]) * Math.Max(1, weights[i]);
             }
-            roomTenths = Math.Max(0L, roomTenths);
+            roomTenths = Math.Max(0L, Math.Min(MostTenths, roomTenths));
             if (total <= roomTenths)
             {
                 for (int i = 0; i < stock.Count; i++)
@@ -270,19 +272,19 @@ namespace RealLifeOverhaul.Economy
                 into.Add(got);
                 used += (long)got * Math.Max(1, weights[i]);
             }
-            var done = new bool[stock.Count];
             while (true)
             {
                 int best = -1;
                 long bestRest = -1;
                 for (int i = 0; i < stock.Count; i++)
                 {
-                    long rest = roomTenths * Math.Max(0, stock[i]) % total;
-                    if (!done[i] && into[i] < stock[i] && used + Math.Max(1, weights[i]) <= roomTenths
-                        && (rest > bestRest || (rest == bestRest && string.CompareOrdinal(names[i], names[best]) < 0)))
+                    long share = roomTenths * Math.Max(0, stock[i]);
+                    bool won = into[i] > (int)(share / total);   // each good wins at most one piece: the fractions of a share are under a piece
+                    if (!won && into[i] < stock[i] && used + Math.Max(1, weights[i]) <= roomTenths
+                        && (share % total > bestRest || (share % total == bestRest && string.CompareOrdinal(names[i], names[best]) < 0)))
                     {
                         best = i;
-                        bestRest = rest;
+                        bestRest = share % total;
                     }
                 }
                 if (best < 0)
@@ -291,7 +293,6 @@ namespace RealLifeOverhaul.Economy
                 }
                 into[best]++;
                 used += Math.Max(1, weights[best]);
-                done[best] = true;   // each good wins at most one piece: the fractions of a share are under a piece
             }
         }
     }

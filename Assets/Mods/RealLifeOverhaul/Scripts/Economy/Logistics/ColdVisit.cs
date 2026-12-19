@@ -21,6 +21,7 @@ namespace RealLifeOverhaul.Economy
     {
         private const float Reach = 3.5f;   // m from the spot in front of the door
         private const int RowBack = -1, RowBigger = 1, RowSmaller = 2, RowTemp = 3, RowService = 4, RowRemove = 5, RowDays = 6, RowSend = 7, RowOrder = 8, RowRoom = 9;
+        private const int RowDay = 20;   // and the five choices of days from here on
 
         private readonly DoorPanel _door;
         private readonly Action _onPress;
@@ -32,7 +33,11 @@ namespace RealLifeOverhaul.Economy
         private readonly List<BuildingRegistration> _doorOf = new List<BuildingRegistration>(8);                          // the stores with a door found, and
         private readonly List<Vector3> _doorAt = new List<Vector3>(8);                                                    // the spot in front of each
         private int _doorsHour = -1;        // the game hour the doors were read in
+        private readonly Func<string> _what;
         private BuildingRegistration _at;   // the store the panel stands at, and whose list is open
+        private string _name, _state, _fault = string.Empty;   // the panel's words for it, and
+        private int _wordsAt = -1;                              // the director's count of changes they were written at
+        private bool _days;                 // the list shows the choices of delivery days
 
         public ColdVisit(IModLogger logger)
         {
@@ -40,6 +45,7 @@ namespace RealLifeOverhaul.Economy
             _onPress = _door.Press(Pressed);
             _onPick = Picked;
             _onClosed = Closed;
+            _what = () => "the cold store at " + _name;
         }
 
         public bool TakesKey => _door.TakesKey;
@@ -122,16 +128,20 @@ namespace RealLifeOverhaul.Economy
 
         private void Show(LogisticsDirector d, BuildingRegistration reg, Vector3 front, Vector3 here)
         {
-            _at = reg;
-            ColdRoom r = d.RoomAt(reg);
-            int pieces = d.RoomPieces(reg, out bool working, out bool cut);
-            string state = r == null ? Ui.UiText.T("reallife_cold_door_none")
-                : Ui.UiText.Fill("reallife_cold_door_room", "kind", ColdPage.Kind(r.Frozen), "pieces", Ui.UiText.Whole(pieces));
+            if (!ReferenceEquals(reg, _at) || d.ColdChanges != _wordsAt)   // the panel's words only when the place or its room changed, not each second
+            {
+                _at = reg;
+                _wordsAt = d.ColdChanges;
+                ColdRoom r = d.RoomAt(reg);
+                int pieces = d.RoomPieces(reg, out bool working, out bool cut);
+                _name = LogisticsGame.NameOf(reg);
+                _state = r == null ? Ui.UiText.T("reallife_cold_door_none") : Ui.UiText.Fill("reallife_cold_door_room", "kind", ColdPage.Kind(r.Frozen), "pieces", Ui.UiText.Whole(pieces));
+                _fault = !working ? Ui.UiText.T(cut ? "reallife_cold_door_cut" : "reallife_cold_door_failed") : string.Empty;
+            }
             WorldPanel panel = _door.Panel;
-            panel.Lines(LogisticsGame.NameOf(reg), state, !working ? Ui.UiText.T(cut ? "reallife_cold_door_cut" : "reallife_cold_door_failed") : string.Empty,
-                working ? WorldPanel.White() : WorldPanel.Red());
+            panel.Lines(_name, _state, _fault, _fault.Length == 0 ? WorldPanel.White() : WorldPanel.Red());
             panel.Button(0, "reallife_cold_door_button", _onPress, true, true);
-            _door.Show(front, here, 1.4f, () => "the cold store at " + LogisticsGame.NameOf(reg));
+            _door.Show(front, here, 1.4f, _what);
         }
 
         /// <summary>The panel and the window let go (the feature stands down, the city unloads).</summary>
@@ -140,6 +150,7 @@ namespace RealLifeOverhaul.Economy
             _door.Hide(why);
             _window.Close();
             _at = null;
+            _wordsAt = -1;
         }
 
         /// <summary>The city unloads: the window goes with it, the doors found are forgotten.</summary>
@@ -158,6 +169,7 @@ namespace RealLifeOverhaul.Economy
         private void Pressed()
         {
             _door.Hide("the list was opened");
+            _days = false;
             Fill();
         }
 
@@ -176,6 +188,12 @@ namespace RealLifeOverhaul.Economy
                 UiClone.Fallback("the game's list window cannot be made, so the cold store is not listed at the door");
                 return;
             }
+            if (_days && d.DaysOn)
+            {
+                FillDays(list, d, reg);
+                return;
+            }
+            _days = false;
             int floor = LogisticsGame.Floor(reg);
             ColdRoom r = d.RoomAt(reg);
             list.Begin(Ui.UiText.T("reallife_cold_tab"), LogisticsGame.NameOf(reg));
@@ -198,7 +216,8 @@ namespace RealLifeOverhaul.Economy
             }
             if (d.DaysOn)
             {
-                list.Add(RowDays, Ui.UiText.T("reallife_cold_btn_days"), ColdPage.DaysWords(d, reg), "common_select", true);
+                string waits = ColdPage.WaitWords(d, reg), days = ColdPage.DaysWords(d, reg) + (waits != null ? " " + waits : string.Empty);
+                list.Add(RowDays, Ui.UiText.T("reallife_cold_btn_days"), days, "common_select", true, list.HeightFor((int)(days.Length * 1.3f), true));
             }
             if (d.SpoilOn)
             {
@@ -209,6 +228,22 @@ namespace RealLifeOverhaul.Economy
                 bool more = d.CanHaveRoom(reg) && d.MoreRoom(reg, out _, out _);
                 list.Add(RowRoom, Ui.UiText.T("reallife_cold_btn_room"), null, "common_select", doomed > 0 && more);
             }
+            list.ScrollToTop();
+            list.Open(_onPick, _onClosed);
+        }
+
+        // The choices of delivery days, the one chosen greyed, and what a choice does.
+        private void FillDays(TravelList list, LogisticsDirector d, BuildingRegistration reg)
+        {
+            list.Begin(Ui.UiText.T("reallife_cold_head_days"), LogisticsGame.NameOf(reg));
+            list.Add(RowBack, Ui.UiText.T("common_back"), null, "common_back", true);
+            int chosen = d.DaysAt(reg);
+            for (int i = 0; i < DeliveryDayRules.Presets.Length; i++)
+            {
+                list.Add(RowDay + i, ColdPage.Words(DeliveryDayRules.Presets[i]), null, "common_select", DeliveryDayRules.Presets[i] != chosen);
+            }
+            string note = Ui.UiText.T("reallife_cold_days_note");
+            list.AddNote(ColdPage.DaysWords(d, reg), note, list.HeightFor((int)(note.Length * 1.3f), false));
             list.ScrollToTop();
             list.Open(_onPick, _onClosed);
         }
@@ -236,6 +271,16 @@ namespace RealLifeOverhaul.Economy
             if (d == null || reg == null)
             {
                 _window.Close();
+                return;
+            }
+            if (_days)
+            {
+                _days = false;   // a choice, or back: the first list again
+                if (id >= RowDay && id < RowDay + DeliveryDayRules.Presets.Length)
+                {
+                    ColdPage.Press(() => ColdPage.SetDays(d, reg, DeliveryDayRules.Presets[id - RowDay]));
+                }
+                Fill();
                 return;
             }
             ColdRoom r = d.RoomAt(reg);
@@ -267,7 +312,7 @@ namespace RealLifeOverhaul.Economy
                     ColdPage.AskRoom(d, reg, size, frozen);
                     return;
                 case RowDays:
-                    ColdPage.Press(() => ColdPage.NextDays(d, reg));
+                    _days = true;
                     break;
                 case RowSend:
                     ColdPage.Press(() => ColdPage.Send(d, reg));
