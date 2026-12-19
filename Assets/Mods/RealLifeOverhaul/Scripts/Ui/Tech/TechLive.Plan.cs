@@ -24,12 +24,12 @@ namespace RealLifeOverhaul.Ui
                 ViewChoice c = sec.Choices.Count > 0 ? sec.Choices[0] : null;
                 if (c != null && c.Options.Count > 1)
                 {
-                    int last = c.Options.Count - 1, at = Math.Max(0, Math.Min(last, c.Picked));
-                    card.Step(TechText.T(c.LabelKey), c.Options[at], null, at > 0, at < last, Do(() => _d.SetWant(place, PlanRules.WantAt(at - 1))),
-                        Do(() => _d.SetWant(place, PlanRules.WantAt(at + 1))));
+                    // a press goes to the step next to the pace kept, so a typed pace between two steps moves to its neighbours
+                    int last = c.Options.Count - 1, at = Math.Max(0, Math.Min(last, c.Picked)), want = _d.WantAt(place);
+                    card.Step(TechText.T(c.LabelKey), c.Options[at], null, want > 0, want < PlanRules.Most, Do(() => _d.SetWant(place, PlanRules.Below(want))),
+                        Do(() => _d.SetWant(place, PlanRules.Above(want))));
                     if (GameUi.TextBox.CanType)
                     {
-                        int want = _d.WantAt(place);
                         string now = want > 0 ? want.ToString(CultureInfo.InvariantCulture) : string.Empty;
                         card.Button(TechText.T("reallife_plan_button_type"), UiButtonKind.Secondary, UiAction.Count, () =>
                         {

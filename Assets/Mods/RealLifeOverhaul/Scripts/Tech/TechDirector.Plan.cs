@@ -54,7 +54,8 @@ namespace RealLifeOverhaul.Tech
             bool full = p != null && !living && p.K != ProductKind.Game && p.Features >= FirmsCatalogue.FeaturesMost;   // the firms' own rule builds no feature past its most
             var input = new PlanInput
             {
-                Kind = kind, Living = living, Focus = firm.File.Focus, Crew = firm.Crew, Wanted = firm.File.Want, Left = full ? 0 : p != null ? PointsLeft(p) : PointsToLaunch(kind, scope),
+                Kind = kind, Living = living, Focus = firm.File.Focus, Crew = firm.Crew, Wanted = firm.File.Want,
+                Left = full ? 0 : p != null ? PlanRules.PointsLeft(p) : PlanRules.PointsToLaunch(kind, scope),
                 People = new[] { t.Builders + t.Ml, t.Designers, t.Product, t.Testers }, Now = PlanReach(firm, p), Extra = living && p != null ? p.Edge.Pace : 0, Debt = firm.File.Debt
             };
             return PlanViews.Section(PlanRules.Build(input), TechText.ProductName(kind), fmt, withChoice);
@@ -76,44 +77,6 @@ namespace RealLifeOverhaul.Tech
             }
             long free = Math.Max(0L, firm.Crew.Engineering - firm.Contracted), mine = p == null ? new Product().Share : Math.Max(0, p.Share);
             return shares > 0 ? free * mine / shares : 0;
-        }
-
-        /// <summary>The work points a new product of a kind needs before it can launch: its first features, or a game's whole size.</summary>
-        internal static long PointsToLaunch(ProductKind kind, int scope)
-        {
-            if (kind == ProductKind.Game)
-            {
-                return FirmsCatalogue.GameScope[TalentCatalogue.Clamp(scope, 0, 2)];
-            }
-            long left = 0;
-            for (int f = 0; f < FirmsCatalogue.LaunchFeatures; f++)
-            {
-                left += FirmsRules.FeatureCost(f);
-            }
-            return left;
-        }
-
-        /// <summary>
-        /// The work points left to a product's next release by the firms' rule: what the launch needs while it is being built (a game's whole size), the next feature's cost once it is
-        /// on sale. None for a withdrawn product, or a game on sale.
-        /// </summary>
-        internal static long PointsLeft(Product p)
-        {
-            if (p == null || p.Stage >= 2)
-            {
-                return 0;
-            }
-            if (p.K == ProductKind.Game)
-            {
-                return p.Stage == 0 ? Math.Max(0L, FirmsCatalogue.GameScope[TalentCatalogue.Clamp(p.Scope, 0, 2)] - (long)p.Progress) : 0;
-            }
-            long left = 0;
-            int to = p.Stage == 0 ? Math.Max(p.Features + 1, FirmsCatalogue.LaunchFeatures) : p.Features + 1;
-            for (int f = p.Features; f < to; f++)
-            {
-                left += FirmsRules.FeatureCost(f);
-            }
-            return Math.Max(0L, left - p.Progress);
         }
     }
 }

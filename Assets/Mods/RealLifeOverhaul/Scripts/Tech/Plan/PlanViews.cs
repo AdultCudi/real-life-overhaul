@@ -50,6 +50,10 @@ namespace RealLifeOverhaul.Tech
                 {
                     c.Options.Add(fmt.Whole(PlanRules.Steps[i]));
                 }
+                if (!r.AsTeam && PlanRules.WantAt(c.Picked) != r.Wanted)
+                {
+                    c.Options[c.Picked] = fmt.Whole(r.Wanted);   // a typed pace between two steps: its choice shows the figure kept, not the step it stands nearest
+                }
                 sec.Choices.Add(c);
             }
             for (int i = 0; i < PlanCraft.Count; i++)

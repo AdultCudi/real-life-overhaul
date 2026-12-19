@@ -95,6 +95,32 @@ namespace RealLifeOverhaul.Tech
             return best;
         }
 
+        /// <summary>The pace a press on plus gives: the first step above the pace kept (from the team as it is, the first step); at the most it stays.</summary>
+        public static int Above(int wanted)
+        {
+            for (int i = 0; i < Steps.Length; i++)
+            {
+                if (Steps[i] > wanted)
+                {
+                    return Steps[i];
+                }
+            }
+            return Steps[Steps.Length - 1];
+        }
+
+        /// <summary>The pace a press on minus gives: the last step below the pace kept, and under the first step the team as it is (0). A typed pace steps to its neighbours.</summary>
+        public static int Below(int wanted)
+        {
+            for (int i = Steps.Length - 1; i >= 0; i--)
+            {
+                if (Steps[i] < wanted)
+                {
+                    return Steps[i];
+                }
+            }
+            return 0;
+        }
+
         /// <summary>The most digits a typed pace is read from.</summary>
         public const int TypedLength = 5;
 
@@ -319,6 +345,46 @@ namespace RealLifeOverhaul.Tech
                 parts[p] = StudioCatalogue.PartNeed[p] / 10;
             }
             return parts;
+        }
+
+        // ---------------------------------------------------------------- the work left
+
+        /// <summary>The work points a new product of a kind needs before it can launch by the firms' rule: its first features, or a game's whole size.</summary>
+        public static long PointsToLaunch(ProductKind kind, int scope)
+        {
+            if (kind == ProductKind.Game)
+            {
+                return FirmsCatalogue.GameScope[TalentCatalogue.Clamp(scope, 0, 2)];
+            }
+            long left = 0;
+            for (int f = 0; f < FirmsCatalogue.LaunchFeatures; f++)
+            {
+                left += FirmsRules.FeatureCost(f);
+            }
+            return left;
+        }
+
+        /// <summary>
+        /// The work points left to a product's next release by the firms' rule: what the launch needs while it is being built (a game's whole size), the next feature's cost once it is
+        /// on sale. None for a withdrawn product, or a game on sale.
+        /// </summary>
+        public static long PointsLeft(Product p)
+        {
+            if (p == null || p.Stage >= 2)
+            {
+                return 0;
+            }
+            if (p.K == ProductKind.Game)
+            {
+                return p.Stage == 0 ? Math.Max(0L, FirmsCatalogue.GameScope[TalentCatalogue.Clamp(p.Scope, 0, 2)] - (long)p.Progress) : 0;
+            }
+            long left = 0;
+            int to = p.Stage == 0 ? Math.Max(p.Features + 1, FirmsCatalogue.LaunchFeatures) : p.Features + 1;
+            for (int f = p.Features; f < to; f++)
+            {
+                left += FirmsRules.FeatureCost(f);
+            }
+            return Math.Max(0L, left - p.Progress);
         }
 
         // ---------------------------------------------------------------- a plan
