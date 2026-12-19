@@ -1353,6 +1353,19 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--services")
+        {
+            Services();
+            ServicesFixes();   // (the cleaning service and selling a business alone, while working on them: ServicesChecks.cs, ServicesFixChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--sale-holders")
+        {
+            SaleHoldersChecks();   // (a firm sold in the Services app shared with its other holders alone, while working on it: SaleHoldersChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--sell-tenth")
         {
             SellTenthChecks();   // (the one set of rules for selling the player's own shares alone, while working on it: SellTenthChecks.cs)
@@ -2542,6 +2555,7 @@ internal static partial class Program
         StartupFoundingChecks();
         StartupExitsChecks();
         SellTenthChecks();
+        SaleHoldersChecks();   // a firm sold in the Services app: its investors, co-founders and staff with options are paid as an exit pays them, and the player is taxed on their own part (SaleHoldersChecks.cs)
         ExitTaxChecks();
         ExitMarketGainChecks();   // a founder's sale of a listed firm's shares in the Stocks app is a capital gain on the return (ExitMarketGainChecks.cs)
         ExitBasisChecks();   // shares bought back carry their cost, and the whole listed company's founder is taxed on a sale or a won bid (ExitBasisChecks.cs)

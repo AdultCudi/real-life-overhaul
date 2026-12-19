@@ -19,7 +19,11 @@ A firm taking `RoundBar[Seed]` a month or more draws an offer on the day, seeded
 
 The business passes to the buyer by the game's own hand over of a business (`ServicesDirector.HandOver`: staff go along, the lease ends); the buyer's money comes into the wallet and the investors' lines come out of it, before the player has anything. `ExitRules.Settle`: the pot is the price, what the firm account holds and a director's loan still out, less the bridge (paid first); `VentureRules.Waterfall` shares it as it stands; the venture firms and the public are owed their lines; the rest is the player's. What the price and wallet cannot cover is the investors' claim (and the charge for a clear pattern), as at a wind down. A sale for nothing is exactly a wind down. Money counted as taken is inside the pot the investors share, so it is paid from the player's proceeds first or stays owed.
 
-Staff option holders get no cash.
+The co-founders and the staff with options are paid their own lines of the same waterfall after the investors, as far as the price and the wallet reach (`ExitRules.Partner`, `SaleResult.Others`, `OthersPaid`), under a bank line of their own (`VentureGame.PartnersKey`). Of the options only those somebody holds are paid (`HeldIn`): those of people who left or never handed out stay with the player. They put no money in, so what is missing is no claim of theirs. Before, their lines were worked out and stayed with the player. The Exits page, the game's box, the notice and the lawyer's reading say the sum. Vesting is not read at a sale of the whole firm: every share is paid, the player's and theirs. A wind down still pays the investors only.
+
+## A private sale in the Services app
+
+The firm's business can also be sold on the **Sell** tab of Services ([Selling a business](economy-sale.md)). It once looked at no cap table: the whole price was the player's, and the cap table was wound down the day after over the firm account alone. It now goes by this page's sums (`Tech/Venture/PrivateSaleRules.cs`, `TechDirector.PrivateSale.cs`, put in by `Wiring/Wiring.ExitLinks.cs` as `ServicesBridges.Shares`, `SharesHold` and `SharesSettle`): the same pot and waterfall, the same gain noted in the same file, the stock ended, the cap table and any offer or agreed sale gone. Two things are the Services app's own: the sale is refused where the day's payment and the cash do not pay everybody whole, so it never leaves a claim, and a firm with other firms on its cap table since a merger is refused (`Survivor`).
 
 ## A sale agreed inside the firm
 

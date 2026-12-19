@@ -47,6 +47,10 @@ namespace RealLifeOverhaul
                 ExitBridges.StillHeld = StillHeld;
                 ServicesBridges.Contracted = place => TechDirector.Instance != null && TechDirector.Instance.ContractHolds(place);
                 ServicesBridges.Merged = place => TechDirector.Instance != null && TechDirector.Instance.IsSite(place);
+                ServicesBridges.Survivor = place => TechDirector.Instance != null && TechDirector.Instance.HasSites(place);
+                ServicesBridges.Shares = Shares;   // a firm sold in the Services app: its other holders are paid as an exit pays them
+                ServicesBridges.SharesHold = SharesHold;
+                ServicesBridges.SharesSettle = SharesSettle;
                 CompanyBridges.StartupGains = (from, to) => TechDirector.Instance != null ? TechDirector.Instance.GainsBetween(from, to) : 0;   // a startup stake's gain joins the quarter's return
                 // a contract firm's profit is its owner's, not the player's
                 CompanyBridges.HeldProfit = (from, to) => TechDirector.Instance != null ? TechDirector.Instance.HeldBetween(from, to) : 0;
@@ -60,6 +64,10 @@ namespace RealLifeOverhaul
                 ExitBridges.Reset();
                 ServicesBridges.Contracted = null;
                 ServicesBridges.Merged = null;
+                ServicesBridges.Survivor = null;
+                ServicesBridges.Shares = null;
+                ServicesBridges.SharesHold = null;
+                ServicesBridges.SharesSettle = null;
                 CompanyBridges.StartupGains = null;
                 CompanyBridges.HeldProfit = null;
             }
@@ -239,6 +247,51 @@ namespace RealLifeOverhaul
                 catch (Exception e)
                 {
                     Fault("ExitLinks.StillHeld", e);
+                    return false;
+                }
+            }
+
+            private static SaleShares Shares(string place, int price, int fixtures, bool now)
+            {
+                try
+                {
+                    TechDirector tech = TechDirector.Instance;
+                    return tech != null ? tech.PrivateShares(place, price, fixtures, now) : default(SaleShares);
+                }
+                catch (Exception e) when (!now)
+                {
+                    Fault("ExitLinks.Shares", e);   // a page shows the price without them; a sale never goes through on a sum that could not be made
+                    return default(SaleShares);
+                }
+            }
+
+            private static void SharesHold(string place, bool on)
+            {
+                try
+                {
+                    TechDirector.Instance?.PrivateHold(place, on);
+                }
+                catch (Exception e)
+                {
+                    Fault("ExitLinks.SharesHold", e);
+                }
+            }
+
+            private static bool SharesSettle(string place, string name, string buyer, int price, int fixtures, SaleShares shares)
+            {
+                try
+                {
+                    TechDirector tech = TechDirector.Instance;
+                    if (tech == null)
+                    {
+                        return false;
+                    }
+                    tech.PrivateSettle(place, name, buyer, price, fixtures, shares);
+                    return true;
+                }
+                catch (Exception e)
+                {
+                    Fault("ExitLinks.SharesSettle", e);
                     return false;
                 }
             }

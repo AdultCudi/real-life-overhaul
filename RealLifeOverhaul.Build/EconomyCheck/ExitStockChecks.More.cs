@@ -403,7 +403,7 @@ internal static partial class Program
         Check(o != null && o.Price >= worth * 11 / 10 * 1000 / 1000 - 1 && r.Owed > 0 && r.Paid == r.Owed && ExitStockRules.PublicEach(f.Cap, r.Pot) * ExitStockRules.PublicShares(f.Cap) <= r.Owed,
             "offers: a firm whose shares trade is bought at a premium over its market value, its investors paid by the waterfall once, the stock paid out of the public's line (" + (o != null ? o.Price : 0) + ")");
         string exits = ModSource(@"Tech\TechDirector.Exits.cs");
-        Check(Regex.IsMatch(exits, @"StockSyncFor\(place, c, day\);[\s\S]{0,4000}StockSold\(place, c, r\.Pot, day\);[\s\S]{0,200}_venture\.Caps\.Remove\(c\)")
+        Check(Regex.IsMatch(exits, @"StockSyncFor\(place, c, day\);[\s\S]{0,4600}StockSold\(place, c, r\.Pot, day\);[\s\S]{0,200}_venture\.Caps\.Remove\(c\)")
               && Regex.IsMatch(ModSource(@"Tech\TechDirector.Money.cs"), @"StockSyncFor\(c\.Place, c, day\);[\s\S]{0,3600}StockWound\(c\.Place, c, w\.Price, w\.Dry, day\);[\s\S]{0,200}_venture\.Caps\.Remove\(c\)"),
             "endings: a sale and a wind down both bring the cap table to the stock first and end the stock before the cap table goes, with the pot the waterfall shared");
         Check(Regex.IsMatch(ModSource(@"Tech\TechDirector.Money.cs"), @"HasStock\(c\.Place\) \? StockCancelUnvested\(c, day\) : StartupMoney\.BadLeaver"), "endings: a founder removed has the stock's unvested shares cancelled, not a second count");

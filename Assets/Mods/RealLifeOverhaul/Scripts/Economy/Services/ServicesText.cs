@@ -50,6 +50,23 @@ namespace RealLifeOverhaul.Economy
         /// <summary>A sum that may be below nothing, written so that it reads as one.</summary>
         public static string Signed(int amount) => amount < 0 ? "-" + FinanceText.Money(-amount) : FinanceText.Money(amount);
 
+        /// <summary>
+        /// Who else is paid out of a tech firm's price for shares of their own, and what the player keeps, in sentences: the pages and the question before the sale say the same.
+        /// </summary>
+        public static string Holders(in SaleMoney m)
+        {
+            var b = new System.Text.StringBuilder(200);
+            if (m.Shares.Investors > 0)
+            {
+                b.Append(T("reallife_svc_holders_investors", "amount", Money(m.Shares.Investors))).Append(' ');
+            }
+            if (m.Shares.Partners > 0)
+            {
+                b.Append(T("reallife_exit_holders_partners", "amount", Money(m.Shares.Partners))).Append(' ');
+            }
+            return b.Append(m.Keep >= 0 ? T("reallife_svc_holders_keep", "amount", Money(m.Keep)) : T("reallife_svc_holders_over", "amount", Money(-m.Keep))).ToString();
+        }
+
         /// <summary>A minute of the day as the game writes a time (its own 12 or 24 hour option).</summary>
         public static string Clock(int minute)
         {

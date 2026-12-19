@@ -45202,5 +45202,21 @@
   "reallife_gp_aside_orders": "desligado para um convidado de uma sessão do Going Public: o jogo do anfitrião entrega os pedidos",
   "reallife_contract_part_cold_tab": "a aba Câmara fria no BizMan",
   "reallife_rota_lift_order_days": "As entregas nos dias escolhidos trazem {delivered} por semana, e uma semana vende cerca de {want}. Uma quantidade maior no Contrato de Entrega daria conta, ou um Pedido Urgente durante a semana, com uma sobretaxa de {percentage} por cento.",
-  "reallife_rota_lift_second_days": "As entregas nos dias escolhidos trazem {delivered} por semana, o máximo que seus Contratos de Entrega podem trazer, e uma semana vende cerca de {want}. Um Contrato de Entrega com outro atacadista, ou o plano de entrega de um Gerente de Logística a partir de um armazém, daria conta. Um Pedido Urgente não ajudaria por muito tempo: ele conta para o mesmo limite semanal."
+  "reallife_rota_lift_second_days": "As entregas nos dias escolhidos trazem {delivered} por semana, o máximo que seus Contratos de Entrega podem trazer, e uma semana vende cerca de {want}. Um Contrato de Entrega com outro atacadista, ou o plano de entrega de um Gerente de Logística a partir de um armazém, daria conta. Um Pedido Urgente não ajudaria por muito tempo: ele conta para o mesmo limite semanal.",
+  "reallife_exit_holders_partners": "Os cofundadores e os funcionários com opções recebem {amount} por suas ações.",
+  "reallife_exit_note_sold_partners": "{firm} foi para {buyer} por {amount}. Os investidores receberam {investors}, os cofundadores e funcionários com opções {partners}. Você fica com {you}.",
+  "reallife_review_title_partners": "Os cofundadores e os funcionários com opções recebem {paid} do preço por suas ações.",
+  "reallife_review_plain_title_partners": "Os cofundadores e os funcionários com opções recebem parte do preço por suas ações.",
+  "reallife_svc_holders_investors": "Os investidores na tabela de participações da empresa recebem {amount} por suas ações.",
+  "reallife_svc_holders_keep": "Você fica com {amount} do preço.",
+  "reallife_svc_holders_over": "O total devido passa do preço em {amount}, e essa diferença sai do seu dinheiro.",
+  "reallife_svc_holders_at_value": "Vendida pelo valor:",
+  "reallife_svc_refuse_short_holders": "A venda não pode ser concluída: os outros acionistas, investidores e credores têm {owed} a receber, e o pagamento do dia com o seu dinheiro fica {amount} abaixo.",
+  "reallife_svc_refuse_sites": "Outras empresas se fundiram com esta e estão na tabela de participações dela. Ela não pode ser vendida sozinha.",
+  "reallife_svc_note_holders": "Os outros acionistas de {business} receberam {amount} na venda.",
+  "reallife_ui_svc_holders": "Outros acionistas pagos",
+  "reallife_ui_svc_check_holders": "Os outros acionistas são pagos no dia",
+  "reallife_ui_svc_check_holders_short": "Seu dinheiro está {amount} abaixo do necessário para pagar todos",
+  "reallife_transaction_tech_venture_partners": "Cofundadores e funcionários pagos por suas ações: {name}",
+  "reallife_transaction_tech_venture_partners_label": "Cofundadores e funcionários pagos por suas ações"
 }

@@ -15,6 +15,7 @@ namespace RealLifeOverhaul.Tech
         public const string TitleClear = "reallife_review_title_clear", TitleBoss = "reallife_review_title_boss", TitleBlock = "reallife_review_title_block",
             TitleFree = "reallife_review_title_free", TitlePaid = "reallife_review_title_paid", TitleGap = "reallife_review_title_gap", TitleFraud = "reallife_review_title_fraud",
             PlainTitlePaid = "reallife_review_plain_title_paid", PlainTitleGap = "reallife_review_plain_title_gap", PlainTitleFraud = "reallife_review_plain_title_fraud",
+            TitlePartners = "reallife_review_title_partners", PlainTitlePartners = "reallife_review_plain_title_partners",
             SignLapse = "reallife_review_sign_lapse", SignAgreed = "reallife_review_sign_agreed", SignBuyerCash = "reallife_review_sign_buyer_cash",
             SignBuyerShort = "reallife_review_sign_buyer_short", PlainSignBuyerCash = "reallife_review_plain_sign_buyer_cash", PlainSignBuyerShort = "reallife_review_plain_sign_buyer_short",
             SignListedShares = "reallife_review_sign_listed_shares", SignListedCash = "reallife_review_sign_listed_cash", SignBossOk = "reallife_review_sign_boss_ok",
@@ -36,6 +37,7 @@ namespace RealLifeOverhaul.Tech
         public int Years, LockDays, Mille, Day, Lapse, AgreedLapse;   // a contract's years, a share lock-up, the stake kept, today, the offer's last day, and the agreed one's (0 none)
         public long Cap;                 // a stake's most
         public long Owed, Paid, Gap, Taken;
+        public long Partners;            // what the co-founders and the staff with options are paid for their shares
         public bool Fraud;
         public string HandRefusal;       // the key a hand-over refusal has (SaleBlock), or null for nothing in the way
         public bool BuyerStartup, SharesBuyable, CanBoss;
@@ -126,7 +128,10 @@ namespace RealLifeOverhaul.Tech
             }
             if (f.Owed <= 0)
             {
-                into.Add(Line(ReviewTopic.Title, ReviewKeys.TitleFree));
+                if (f.Partners <= 0)
+                {
+                    into.Add(Line(ReviewTopic.Title, ReviewKeys.TitleFree));   // all of the price is the player's only with nobody else holding shares
+                }
             }
             else if (f.Gap <= 0)
             {
@@ -157,6 +162,12 @@ namespace RealLifeOverhaul.Tech
                     l.A = f.Taken;
                     l.B = f.Gap;
                 }
+                into.Add(l);
+            }
+            if (f.Partners > 0)
+            {
+                ReviewLine l = Line(ReviewTopic.Title, figures ? ReviewKeys.TitlePartners : ReviewKeys.PlainTitlePartners);
+                l.A = figures ? f.Partners : 0L;
                 into.Add(l);
             }
         }

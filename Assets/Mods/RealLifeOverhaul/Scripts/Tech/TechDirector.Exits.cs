@@ -314,12 +314,13 @@ namespace RealLifeOverhaul.Tech
         /// <summary>What a sale at an offer's price would come to now: the pot, the investors' lines and what the wallet gains.</summary>
         internal SaleResult ExitPreview(string place, ExitOffer o)
         {
-            return ExitRules.Settle(_ventureOn ? _venture.CapOf(place) : null, o != null ? o.Price : 0, Base(VentureGame.Cash), Save != null ? Save.Day : 0);
+            Cap c = _ventureOn ? _venture.CapOf(place) : null;
+            return ExitRules.Settle(c, o != null ? o.Price : 0, Base(VentureGame.Cash), Save != null ? Save.Day : 0, c != null ? HeldIn(c) : 0L);
         }
 
         /// <summary>
         /// An offer taken: the business passes to its buyer as the game's sale of a business ends one (the staff go along), the buyer's money comes in, and the
-        /// investors' lines of the waterfall are paid out of it before the player has anything. Refused while the business cannot be handed over.
+        /// investors' lines of the waterfall, then the co-founders' and the staff options', are paid out of it before the player has anything. Refused while the business cannot be handed over.
         /// </summary>
         internal bool ExitAccept(string place, int offerId, TermChoice choice = default(TermChoice))
         {
@@ -377,6 +378,7 @@ namespace RealLifeOverhaul.Tech
             Cap c = _venture.CapOf(place);
             StockSyncFor(place, c, day);   // a firm whose shares trade: the cap table is what the stock says before the sale works out who is paid what
             bool funded = c != null && c.Acc.Open;
+            long held = c != null ? HeldIn(c) : 0L;   // read while the staff are still the firm's
             int fixtures = ExitBridges.Fixtures != null ? Math.Max(0, ExitBridges.Fixtures(place)) : 0;   // read while the business is still the player's
             TermPlan terms = TermPlanFor(place, o, choice, out _);
             if (choice.Kind != TermKind.Cash)
@@ -407,7 +409,7 @@ namespace RealLifeOverhaul.Tech
                 return false;
             }
             long mrr = ArrNet(place) / 12;
-            SaleResult r = ExitRules.Settle(c, o.Price, Base(VentureGame.Cash), day);
+            SaleResult r = ExitRules.Settle(c, o.Price, Base(VentureGame.Cash), day, held);
             if (choice.Kind != TermKind.Cash)
             {
                 // as the money will be: the same figures
@@ -427,6 +429,10 @@ namespace RealLifeOverhaul.Tech
             if (r.Paid > 0)
             {
                 VentureGame.Pay(Level(r.Paid), VentureGame.WindKey, name, null, true);
+            }
+            if (r.OthersPaid > 0)
+            {
+                VentureGame.Pay(Level(r.OthersPaid), VentureGame.PartnersKey, name, null, true);   // the co-founders and the staff with options, for their own shares
             }
             if (buyer != null)
             {
@@ -465,12 +471,13 @@ namespace RealLifeOverhaul.Tech
             {
                 TermsBegin(terms, choice, o, place, name, day, takingsNow, customersNow, Prices.Level);
             }
-            string key = r.Gap > 0 ? (r.Fraud ? "reallife_exit_note_sold_fraud" : "reallife_exit_note_sold_claim") : o.Hire ? "reallife_exit_note_hired" : "reallife_exit_note_sold";
+            string key = r.Gap > 0 ? (r.Fraud ? "reallife_exit_note_sold_fraud" : "reallife_exit_note_sold_claim") : r.OthersPaid > 0 ? "reallife_exit_note_sold_partners"
+                : o.Hire ? "reallife_exit_note_hired" : "reallife_exit_note_sold";
             if (!onTerms || r.Gap > 0)
             {
                 Notifications.Show(r.Gap > 0 ? NotificationType.Error : NotificationType.Success, key,
                     Data("firm", name, "buyer", o.Name, "amount", TechText.Cents(Level(r.Price)), "investors", TechText.Cents(Level(r.Paid)), "you", TechText.Cents(Level(Math.Max(0L, r.Player))),
-                        "gap", TechText.Cents(Level(r.Gap))), 12f, null, null, true, false);
+                        "gap", TechText.Cents(Level(r.Gap)), "partners", TechText.Cents(Level(r.OthersPaid))), 12f, null, null, true, false);
             }
             GainNotice(name, gain);
             Logger?.Info("Tech: " + name + " " + (o.Hire ? "(its team) " : string.Empty) + "sold to " + o.Name + " on day " + day + " for " + TechText.Cents(Level(r.Price))
@@ -478,7 +485,7 @@ namespace RealLifeOverhaul.Tech
                          + TechText.Cents(Level(r.Cash)) + ", a director's loan " + TechText.Cents(Level(r.Loan)) + ", the bridge " + TechText.Cents(Level(r.Bridge))
                              + "; the investors were owed "
                          + TechText.Cents(Level(r.Owed)) + " and paid " + TechText.Cents(Level(r.Paid)) + ", claim " + TechText.Cents(Level(r.Gap)) + " (suit " + suit
-                             + ", fraud case " + fraud + "); the wallet "
+                             + ", fraud case " + fraud + "); the co-founders and the staff with options were paid " + TechText.Cents(Level(r.OthersPaid)) + "; the wallet "
                          + (r.Player >= 0 ? "gained " : "gave ") + TechText.Cents(Level(Math.Abs(r.Player))) + GainLog(gain) + ".");
             if (o.Hire)
             {

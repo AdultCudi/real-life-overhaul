@@ -45202,5 +45202,21 @@
   "reallife_gp_aside_orders": "Going Public会话的客人不可用：订单由主机的游戏配送",
   "reallife_contract_part_cold_tab": "BizMan 中的冷库标签页",
   "reallife_rota_lift_order_days": "所选配送日的送货每周共带来 {delivered}，而一周约能卖出 {want}。在其配送合同中加大数量可以满足需求，或在一周内下一个加急订单，附加费为 {percentage}%。",
-  "reallife_rota_lift_second_days": "所选配送日的送货每周共带来 {delivered}，这是它的配送合同最多能送来的数量，而一周约能卖出 {want}。与另一家批发商签订配送合同，或由物流经理从仓库制定配送计划，可以满足需求。加急订单帮不了多久：它计入同一个每周上限。"
+  "reallife_rota_lift_second_days": "所选配送日的送货每周共带来 {delivered}，这是它的配送合同最多能送来的数量，而一周约能卖出 {want}。与另一家批发商签订配送合同，或由物流经理从仓库制定配送计划，可以满足需求。加急订单帮不了多久：它计入同一个每周上限。",
+  "reallife_exit_holders_partners": "联合创始人和持有期权的员工将获得{amount}，作为其股份的对价。",
+  "reallife_exit_note_sold_partners": "{firm}已以{amount}售予{buyer}。投资人获得{investors}，联合创始人和持有期权的员工获得{partners}。你保留{you}。",
+  "reallife_review_title_partners": "联合创始人和持有期权的员工将从售价中获得{paid}，作为其股份的对价。",
+  "reallife_review_plain_title_partners": "联合创始人和持有期权的员工将从售价中获得其股份的对价。",
+  "reallife_svc_holders_investors": "公司股权结构表上的投资人将获得{amount}，作为其股份的对价。",
+  "reallife_svc_holders_keep": "你保留售价中的{amount}。",
+  "reallife_svc_holders_over": "应付总额比售价多{amount}，差额从你的现金中支付。",
+  "reallife_svc_holders_at_value": "按其价值出售：",
+  "reallife_svc_refuse_short_holders": "出售无法完成：欠公司其他股东、投资者和贷款方 {owed}，当天的付款加上你的现金还差 {amount}。",
+  "reallife_svc_refuse_sites": "其他公司已并入该公司，并列于其股权结构表中。它不能单独出售。",
+  "reallife_svc_note_holders": "{business}的其他股东在出售时获得了{amount}。",
+  "reallife_ui_svc_holders": "支付其他股东",
+  "reallife_ui_svc_check_holders": "其他股东当天获得付款",
+  "reallife_ui_svc_check_holders_short": "你的现金还差{amount}才能付清所有应付款",
+  "reallife_transaction_tech_venture_partners": "向联合创始人和员工支付股份对价：{name}",
+  "reallife_transaction_tech_venture_partners_label": "向联合创始人和员工支付股份对价"
 }

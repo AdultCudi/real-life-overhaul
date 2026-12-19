@@ -69,6 +69,8 @@ namespace RealLifeOverhaul.Ui
                 "reallife_ui_svc_col_takings_week", "reallife_ui_svc_col_terms", "reallife_ui_svc_col_week_ends", "reallife_ui_svc_crew_name",
                 "reallife_ui_svc_crews_none", "reallife_ui_svc_deposit_back", "reallife_ui_svc_forecast_lose", "reallife_ui_svc_forecast_win",
                 "reallife_ui_svc_going_public", "reallife_ui_svc_goodwill", "reallife_ui_svc_goodwill_by", "reallife_ui_svc_investors",
+                "reallife_svc_holders_investors", "reallife_exit_holders_partners", "reallife_svc_holders_keep", "reallife_svc_holders_over",
+                "reallife_ui_svc_holders", "reallife_ui_svc_check_holders", "reallife_ui_svc_check_holders_short",
                 "reallife_ui_svc_investors_bought", "reallife_ui_svc_lease_ends", "reallife_ui_svc_left_at_value", "reallife_ui_svc_list_at",
                 "reallife_ui_svc_loans_repaid", "reallife_ui_svc_loans_to_repay", "reallife_ui_svc_min", "reallife_ui_svc_month_n",
                 "reallife_ui_svc_month_none", "reallife_ui_svc_month_none_body", "reallife_ui_svc_month_series", "reallife_ui_svc_month_title",

@@ -45202,5 +45202,21 @@
   "reallife_gp_aside_orders": "off for a guest of a Going Public session: the host's game delivers the orders",
   "reallife_contract_part_cold_tab": "the Cold store tab in BizMan",
   "reallife_rota_lift_order_days": "The deliveries on the chosen days bring {delivered} a week, and a week sells about {want}. A larger amount in its Delivery Contract would cover it, or an Urgent Order in the week at a {percentage} per cent surcharge.",
-  "reallife_rota_lift_second_days": "The deliveries on the chosen days bring {delivered} a week, the most its Delivery Contracts may bring, and a week sells about {want}. A Delivery Contract with another wholesaler, or a Logistics Manager's delivery plan from a warehouse, would cover it. An Urgent Order would not help for long: it counts towards the same weekly limit."
+  "reallife_rota_lift_second_days": "The deliveries on the chosen days bring {delivered} a week, the most its Delivery Contracts may bring, and a week sells about {want}. A Delivery Contract with another wholesaler, or a Logistics Manager's delivery plan from a warehouse, would cover it. An Urgent Order would not help for long: it counts towards the same weekly limit.",
+  "reallife_exit_holders_partners": "The co-founders and the staff with options are paid {amount} for their shares.",
+  "reallife_exit_note_sold_partners": "{firm} went to {buyer} for {amount}. Its investors were paid {investors}, its co-founders and staff with options {partners}. You keep {you}.",
+  "reallife_review_title_partners": "The co-founders and the staff with options are paid {paid} for their shares out of the price.",
+  "reallife_review_plain_title_partners": "The co-founders and the staff with options are paid for their shares out of the price.",
+  "reallife_svc_holders_investors": "The investors on the firm's cap table are paid {amount} for their shares.",
+  "reallife_svc_holders_keep": "You keep {amount} of the price.",
+  "reallife_svc_holders_over": "All that is owed is {amount} more than the price, and that comes out of your cash.",
+  "reallife_svc_holders_at_value": "Sold at its value:",
+  "reallife_svc_refuse_short_holders": "Sale cannot complete: the firm's other shareholders, investors and lenders are owed {owed}, and the day's payment with your cash is {amount} short.",
+  "reallife_svc_refuse_sites": "Other firms merged into this one and are on its cap table. It cannot be sold by itself.",
+  "reallife_svc_note_holders": "The other shareholders of {business} were paid {amount} at the sale.",
+  "reallife_ui_svc_holders": "Other shareholders paid",
+  "reallife_ui_svc_check_holders": "The other shareholders are paid on the day",
+  "reallife_ui_svc_check_holders_short": "Your cash is {amount} short of paying everyone who is owed",
+  "reallife_transaction_tech_venture_partners": "Co-founders and staff paid for their shares: {name}",
+  "reallife_transaction_tech_venture_partners_label": "Co-founders and staff paid for their shares"
 }

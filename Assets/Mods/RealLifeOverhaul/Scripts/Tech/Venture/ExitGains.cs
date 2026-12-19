@@ -172,6 +172,12 @@ namespace RealLifeOverhaul.Tech
             return f == null ? 0 : Dispose(f, Invested(c), place, name, Level(Math.Max(0L, player), level), fixtures, PlayerShares(c), c != null ? c.Total : 0, day, level);
         }
 
+        /// <summary>What <see cref="ForSale"/> would note, worked out with nothing written: what a sale says before the player's word to it.</summary>
+        public static long SaleGain(GainFile f, Cap c, string place, long player, long fixtures, int level)
+        {
+            return f == null ? 0 : Disposed(f, Invested(c), place, Level(Math.Max(0L, player), level), fixtures, PlayerShares(c), c != null ? c.Total : 0, level);
+        }
+
         /// <summary>
         /// The player's whole company on the market taken over (a bid that won, a rival tycoon's bid, the test button's): every share the founder held was paid
         /// <paramref name="money"/> in the market's whole dollars, the wallet's gain by it. The basis is what shares bought back cost and, as for a firm sold with its business, the
@@ -186,14 +192,19 @@ namespace RealLifeOverhaul.Tech
         // A whole stake sold with its company: the received money (today's cents) less the fixtures in the player's part of it and the basis the stake has left.
         private static long Dispose(GainFile f, long invested, string place, string name, long received, long fixtures, long held, long total, int day, int level)
         {
-            long own = total <= 0 ? Math.Max(0L, fixtures) : (long)((double)Math.Max(0L, fixtures) * held / total);
-            long slice = Slice(f, invested, place, held, held);
+            long gain = Disposed(f, invested, place, received, fixtures, held, total, level);
             BasisLine b = f.BasisOf(place, false);
             if (b != null)
             {
                 f.Basis.Remove(b);   // the company is gone: nothing of it is left to slice
             }
-            return Note(f, day, name, Gain(received, own + Level(slice, level)));
+            return Note(f, day, name, gain);
+        }
+
+        private static long Disposed(GainFile f, long invested, string place, long received, long fixtures, long held, long total, int level)
+        {
+            long own = total <= 0 ? Math.Max(0L, fixtures) : (long)((double)Math.Max(0L, fixtures) * held / total);
+            return Gain(received, own + Level(Slice(f, invested, place, held, held), level));
         }
 
         /// <summary>A stake the player bought in a startup of the city (an angel's line) sold with the startup: what it fetched against what the player paid for it.</summary>
