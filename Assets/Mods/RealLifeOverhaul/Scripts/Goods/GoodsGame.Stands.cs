@@ -62,7 +62,7 @@ namespace RealLifeOverhaul.Goods
         {
             BuildingRegistration reg = manager != null ? manager.buildingRegistration : null;
             List<ItemController> all = manager != null ? manager.allItemControllers : null;
-            if (reg == null || all == null || reg.RentedByPlayer || reg.BuildingCached == null || !ListedGoods.TryGetValue(reg.Address, out int goods) || goods == 0)
+            if (reg == null || all == null || reg.RentedByPlayer || !GameRegistrations.Found(reg) || !ListedGoods.TryGetValue(reg.Address, out int goods) || goods == 0)
             {
                 StandsForget();   // another room, or one of the player's own: the last room's shelves went with it
                 return 0;

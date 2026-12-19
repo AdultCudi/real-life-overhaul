@@ -64,7 +64,7 @@ namespace RealLifeOverhaul.Goods
             for (int r = 0; all != null && r < all.Count; r++)
             {
                 BuildingRegistration reg = all[r];
-                if (reg == null || reg.RentedByPlayer || reg.AvailableForRent || string.IsNullOrEmpty(reg.businessTypeName) || reg.BuildingCached == null)
+                if (reg == null || reg.RentedByPlayer || reg.AvailableForRent || string.IsNullOrEmpty(reg.businessTypeName) || !GameRegistrations.Found(reg))
                 {
                     continue;
                 }
@@ -75,7 +75,7 @@ namespace RealLifeOverhaul.Goods
                 }
                 else if (GoodsCatalogue.Sells(reg.businessTypeName) && !string.IsNullOrEmpty(reg.businessOwnerRivalId))
                 {
-                    string district = reg.BuildingCached.Neighbourhood ?? string.Empty;
+                    string district = GameRegistrations.District(reg) ?? string.Empty;
                     Shops.Add(reg);
                     ShopKeys.Add(GoodsRules.Key(reg.StreetName, reg.StreetNumber));
                     ShopDistricts.Add(district);
@@ -164,7 +164,7 @@ namespace RealLifeOverhaul.Goods
         // One place given its list: the game's own range of it, read now, with the goods after it.
         private static void Offer(BuildingRegistration reg, int goods)
         {
-            Address address = reg != null && reg.BuildingCached != null ? reg.Address : null;
+            Address address = GameRegistrations.Found(reg) ? reg.Address : null;
             if (address == null || reg.RentedByPlayer)
             {
                 return;
