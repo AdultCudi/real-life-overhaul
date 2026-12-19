@@ -303,6 +303,9 @@ namespace RealLifeOverhaul.Ui
         public readonly List<WorkAct> Acts = new List<WorkAct>(3);   // buttons of the page itself (a new ad, a search)
         public readonly List<WorkAmount> Amounts = new List<WorkAmount>(3);
         public string SortWord;                        // a sort choice's words: the tab's own order ("Newest first")
+        public string SwitchLabel;                     // a switch of the page, drawn as a chip after the filter chips (a tick while on); null for none
+        public bool SwitchOn;
+        public int SwitchKind;                         // the action a press of it does
         public string SortByOrder;                     // the words of the choice's other order, by each row's Order figure, the lowest first ("By price"); null for a tab with one order
         // shapes
         public WorkDiary Diary;

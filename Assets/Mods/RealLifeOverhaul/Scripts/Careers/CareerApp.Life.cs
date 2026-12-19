@@ -25,8 +25,24 @@ namespace RealLifeOverhaul.Careers
             box.Row("reallife_ibox_overtime", CareersText.Minutes(j.Overtime));
             if (j.Politics >= 0)
             {
+                // An office matter, told in full: what happened, and under it each answer with what it may bring and cost for this boss (the buttons below answer it).
                 Matter m = LifeRules.Matters[TalentCatalogue.Clamp(j.Politics, 0, LifeRules.Matters.Length - 1)];
-                box.Line(CareersText.T(CareersText.MatterKey(m), "employer", CareersText.Employer(j.Post.Employer)), CellTone.Yellow);
+                box.Section(MatterRules.TitleKey(m));
+                box.Note(CareersText.Fill(MatterRules.StoryKey(m), "employer", CareersText.Employer(j.Post.Employer)));
+                box.Line(CareersText.T(MatterRules.LabelKey(m, true)) + ": " + MatterRules.Brings(m, true, (BossKind)j.Boss, CareersDirector.MatterWords), CellTone.Yellow);
+                box.Line(CareersText.T(MatterRules.LabelKey(m, false)) + ": " + MatterRules.Brings(m, false, (BossKind)j.Boss, CareersDirector.MatterWords), CellTone.Yellow);
+            }
+            if (j.Matters.Count > 0)
+            {
+                // The last few matters settled here, the newest first, each with what came of it.
+                box.Section("reallife_life_recent_section");
+                for (int i = j.Matters.Count - 1; i >= 0; i--)
+                {
+                    MatterOutcome o = j.Matters[i];
+                    box.RowWords(CareersText.Day(o.Day) + ", " + CareersText.T(MatterRules.TitleKey(LifeRules.Matters[o.Matter])), MatterRules.ChoiceOf(o, CareersDirector.MatterWords),
+                        o.Favour > 0 ? CellTone.Green : o.Favour < 0 ? CellTone.Yellow : CellTone.Plain);
+                    box.Line(MatterRules.Result(o, CareersDirector.MatterWords));
+                }
             }
             if (j.Options > 0)
             {

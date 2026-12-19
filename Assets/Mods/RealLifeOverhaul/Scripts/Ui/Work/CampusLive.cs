@@ -22,7 +22,7 @@ namespace RealLifeOverhaul.Ui
 
         // the actions of this app, from 100 (the screen's own are 1 to 3)
         private const int Enrol = 100, Pay = 101, Withdraw = 102, Graduate = 103, PayChild = 104, DeclineChild = 105, Tutor = 106, ShowSchool = 107, ShowMain = 108, OpenTeacher = 109,
-            Attend = 110, Homework = 111, Sit = 112;
+            Attend = 110, Homework = 111, Sit = 112, HideDone = 120;   // (113 to 119 are the Universities tab's)
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private static readonly StudyMode[] Modes = { StudyMode.FullTime, StudyMode.PartTime, StudyMode.Distance };
         private int _local, _wanted = -1, _readGeneration = -1, _readTab = -1, _pickId = -1, _pickTab = -1;
@@ -189,12 +189,20 @@ namespace RealLifeOverhaul.Ui
                 Chips = new[] { SubjectName(w, 0), SubjectName(w, 1), SubjectName(w, 2), SubjectName(w, 3), SubjectName(w, 4) },
                 EmptyTitle = w.T("reallife_work_empty_courses_title", "No course matches"), EmptyBody = w.T("reallife_work_empty_courses", "Another subject, or a shorter search, may show one.") };
             RealLifeOverhaul.Careers.Job job = d.Work != null ? d.Work.Job : null;
+            bool hide = CampusView.HideCompleted;
+            int completed = 0;   // the passed courses on offer, hidden or not: the switch's figure
             for (int i = 0; i < StudyCatalogue.All.Length; i++)
             {
                 CourseDef c = StudyCatalogue.All[i];
                 if (!CareersDirector.Offered(c))
                 {
                     continue;
+                }
+                CourseState state = CampusCards.StateOf(f, c);
+                completed += state == CourseState.Completed ? 1 : 0;
+                if (!CampusCards.Listed(hide, state))
+                {
+                    continue;   // the switch: the page, its filter counts and the bands under it all leave a passed course out together
                 }
                 Intake intake = d.IntakeOf(c);
                 int fee = Prices.At(StudyRules.Fee(c, d.GrantFor(c)));
@@ -211,12 +219,21 @@ namespace RealLifeOverhaul.Ui
                 string loanWhy = loanKey != null ? CareersText.T(loanKey) : null;
                 int seatsLeft = intake != null ? RosterRules.Left(intake) : -1;
                 string tag = CareersText.Kind(c.Kind);
+                // A course the player has passed says so on its card, with a tick; one under way says that. The kind then stands in the detail's head.
+                string stateWords = state == CourseState.None ? null : w.T(CampusCards.Key(state), state == CourseState.Completed ? "Completed" : "Studying");
                 var r = new WorkRow { Id = c.Id, Icon = WorkGlyphs.Course(c), Name = CareersText.Course(c.Id), Sub = d.PlaceOf(c, StudyMode.FullTime),
-                    Line = CareersText.About(c), Status = seatsLeft == 0 ? w.T("reallife_work_full", "Full") : tag,
-                    Tone = seatsLeft == 0 ? UiRole.Warn : c.Kind == CourseKind.Short || c.Kind == CourseKind.Certificate ? UiRole.Muted : UiRole.Accent,
+                    Line = CareersText.About(c), Status = stateWords != null ? (state == CourseState.Completed ? "\u2713 " : string.Empty) + stateWords
+                        : seatsLeft == 0 ? w.T("reallife_work_full", "Full") : tag,
+                    Tone = state == CourseState.Completed ? UiRole.Ok : state == CourseState.Studying ? UiRole.Accent : seatsLeft == 0 ? UiRole.Warn
+                        : c.Kind == CourseKind.Short || c.Kind == CourseKind.Certificate ? UiRole.Muted : UiRole.Accent,
                         Group = WorkGlyphs.Subject(c), FootRight = feeWords, Values = new[] { fee, c.Timetabled ? StudyRules.Length(c, StudyMode.FullTime) : 0 },
                     FootLeft = c.Timetabled ? WorkBuilder.Weeks(w, Math.Max(1, StudyRules.Length(c, StudyMode.FullTime) / 7)) : CareersText.Mode(StudyMode.Distance) };
-                if (c.Timetabled)
+                if (stateWords != null)
+                {
+                    r.Chip = tag;
+                    r.ChipTone = UiRole.Muted;
+                }
+                if (c.Timetabled && state != CourseState.Completed)
                 {
                     r.NextLabel = w.T("reallife_work_next_class", "Next class");
                     r.NextValue = CareersText.TimetableShort(StudyRules.Days(c, StudyMode.FullTime), StudyRules.Hour(c, StudyMode.FullTime));
@@ -233,6 +250,10 @@ namespace RealLifeOverhaul.Ui
                 if (homeworkPlan != null)
                 {
                     r.Figures.Add(new KeyValuePair<string, string>(w.T("reallife_work_homework", "Homework"), homeworkPlan));
+                }
+                if (state == CourseState.Completed)
+                {
+                    r.Figures.Add(new KeyValuePair<string, string>(w.T("reallife_campus_col_grade", "Grade"), CareersText.Grade(c, f.GradeOf(c.Id))));
                 }
                 var learn = new WorkSection { Part = WorkPart.Bars, Title = w.T("reallife_work_you_will_learn", "What you will learn"),
                     Note = w.T("reallife_work_skill_after", "skill after the course") };
@@ -305,6 +326,17 @@ namespace RealLifeOverhaul.Ui
                 }
                 r.Acts.Add(ShowOnMap(w, c, StudyMode.FullTime));
                 t.Rows.Add(r);
+            }
+            if (completed > 0)
+            {
+                // the switch beside the subject chips, with the figure of what it would hide; kept on this computer (CampusView)
+                t.SwitchLabel = w.T("reallife_campus_hide_done", "Hide completed") + " " + completed.ToString(Inv);
+                t.SwitchOn = hide;
+                t.SwitchKind = HideDone;
+                if (hide && t.Rows.Count == 0)
+                {
+                    t.EmptyBody = w.T("reallife_campus_all_done", "Every course on offer is completed. Switch off Hide completed to see them.");
+                }
             }
             ChooseMode(d, f, t, view, w);
             CampusBands.Picks(w, t.Below, t.Rows);
@@ -960,6 +992,11 @@ namespace RealLifeOverhaul.Ui
                         why = d.Enrol(act.Arg / 8, Modes[Math.Max(0, Math.Min(2, act.Arg & 3))], (act.Arg & 4) != 0);
                         break;
                     }
+                    case HideDone:
+                        CampusView.Flip();
+                        view.Row = 0;       // the list changes under the pick: the first card is the pick again
+                        view.Offset = 0f;
+                        break;
                     case Pay: why = d.PayOwed(act.Arg); break;
                     case Attend: why = d.Attend(act.Arg); break;
                     case Homework: why = d.Homework(act.Arg); break;

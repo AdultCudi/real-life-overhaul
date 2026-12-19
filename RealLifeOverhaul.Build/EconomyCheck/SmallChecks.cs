@@ -12,6 +12,8 @@ internal static partial class Program
         SmallExplorer();
         SmallJson();
         SmallRaises();
+        SmallCampus();
+        SmallMatters();
     }
 
     private static void SmallExplorer()
@@ -43,7 +45,7 @@ internal static partial class Program
         // The pairs take the names as a line of the text file would.
         var origins = new List<RealNamesOrigin> { new RealNamesOrigin(RealNamesGroup.Tech, "Alder Software", "ALD", 900, 10, 0, true), new RealNamesOrigin(RealNamesGroup.Tech, "Birch Systems", "BIR", 800, 11, 1, true) };
         string json = RealNamesRules.FromJson("{\"Alder Software\": \"Made Up One | MUO\", \"Nobody Ltd\": \"X\"}", out pairs, out left);
-        RealNamesResult r = RealNamesRules.Parse("[Tech]\nBirch Renamed\n" + "\n[Names]\n" + json, origins);
+        RealNamesResult r = RealNamesRules.Parse("[Names]\nBirch Systems = Birch Renamed\n" + "\n[Names]\n" + json, origins);
         Check(r.Names.ContainsKey("Alder Software") && r.Names["Alder Software"] == "Made Up One" && r.Tickers["ALD"] == "MUO" && r.Names["Birch Systems"] == "Birch Renamed" && r.Unknown == 1,
             "small: the text file and a .json together name the companies, and an original no company has is counted as unknown");
         Check(RealNamesRules.FromJson("{\"A\": \"B\"}", out pairs, out left) == RealNamesRules.FromJson("{\"A\": \"B\"}", out pairs, out left), "small: the same file gives the same lines every time");
