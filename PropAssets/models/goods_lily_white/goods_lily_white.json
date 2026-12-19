@@ -1,0 +1,6 @@
+{
+ "budget": 420,
+ "material": "lit",
+ "pivot": "ground centre",
+ "note": "A white lily in a clay pot: 0.150 m wide, 0.118 m deep, 0.222 m high. Made by scripts/goods_models.py for the mod's Goods feature (item prefabs and shelf displays; Goods/GoodsGame.cs); plain finishes only."
+}

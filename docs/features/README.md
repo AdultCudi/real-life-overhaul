@@ -107,6 +107,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Interiors and decor](interiors.md).
 - [Ready-made designs](designs.md): the interior installation firms' designs for the mod's own businesses.
 - [New kinds of shop](shops.md): an ice cream parlour, a tea bar and a tobacconist to start in BizMan.
+- [Gym goods and flowers](goods.md): protein shakes, bars, supplements and shaker bottles for the gym, and fourteen potted flowers for florists, gift shops and the home, with seasons and holidays.
 - [Districts](districts.md): the district view on the city map.
 - [A landlord's duties](landlord.md): tenants' satisfaction, repair calls, the city's inspections, rent owed, lettings agencies and property managers, for the buildings you let.
 - [Parking spaces](parking-spaces.md): a single space bought or rented in a building's car park, the hourly charge paid back, the tycoons' and the city's spaces.

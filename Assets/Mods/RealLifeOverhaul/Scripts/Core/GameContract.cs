@@ -121,6 +121,10 @@ namespace RealLifeOverhaul
             "stand-ins for the spray and the sound of a car that has none, so the game's car wash in a repair bay ends on it");
         public static readonly GamePart ModCarPrefabs = ContractBook.Part("mod_car_prefabs", "garage",
             "the mod's own cars handed to the game under the names it looks its vehicles up by");
+        public static readonly GamePart GoodsItems = ContractBook.Part("goods_items", "goods",
+            "the market price of the mod's own goods, their pictures in the game's item lists, and what the game remembers of a kind of shop's goods and of a carried item");
+        public static readonly GamePart GoodsPrefabs = ContractBook.Part("goods_prefabs", "goods",
+            "the mod's own goods and the shelves that show them handed to the game under the names it looks its prefabs up by");
         public static readonly GamePart OtherCarMatch = ContractBook.Part("other_car_match", "garage",
             "other mods' cars drawn as the game's own cars are, and offered at the Car Showroom");
         public static readonly GamePart RoofCargo = ContractBook.Part("roof_cargo", "garage",
@@ -583,6 +587,13 @@ namespace RealLifeOverhaul
         public static readonly GameMember RoofInstanceName = Optional(Field(RoofCargo, Game, "VehicleInstance", "vehicleTypeName", "String"));
         public static readonly GameMember RoofTypeLookup = Optional(StaticMethod(RoofCargo, Game, "Vehicles.VehicleTypes.VehicleTypeHelper", "GetVehicleType", "VehicleType", "String"));
         public static readonly GameMember PrefabCache = Optional(StaticField(ModCarPrefabs, Game, "Helpers.PrefabHelper", "PrefabCache", "Dictionary<String,Object>"));
+        public static readonly GameMember ItemMarketPrice = Optional(Field(GoodsItems, "BigAmbitions.Items", "BigAmbitions.Items.Item", "defaultMarketPrice", "Single"));
+        public static readonly GameMember ItemIcons = Optional(StaticField(GoodsItems, Game, "ItemHelper", "ItemIconsCache", "Dictionary<String,Sprite>"));
+        public static readonly GameMember GoodsPrefabCache = Optional(StaticField(GoodsPrefabs, Game, "Helpers.PrefabHelper", "PrefabCache", "Dictionary<String,Object>"));
+        public static readonly GameMember GoodsIconKeys = Optional(StaticField(GoodsItems, Game, "BigAmbitions.SaveSystem.AddressableResolver", "CachedAddressLookups",
+            "Dictionary<String,String>"));
+        public static readonly GameMember GoodsTypeProducts = Optional(Field(GoodsItems, Game, "BusinessType", "_cachedAllProducts", "HashSet<String>"));
+        public static readonly GameMember GoodsItemCache = Optional(Field(GoodsItems, "BigAmbitions.Items", "BigAmbitions.Items.ItemInstance", "_itemCached", "Item"));
         public static readonly GameMember WashSpray = Optional(Field(CarWash, Game, "CarController", "washVfx", "GameObject"));
         public static readonly GameMember WashSound = Optional(Field(CarWash, Game, "CarController", "washAudioSource", "AudioSource"));
 

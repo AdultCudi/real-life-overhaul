@@ -1157,6 +1157,10 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Shops\ShopsCatalogue.cs" Link="Mod\ShopsCatalogue.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Shops\ShopsRules.cs" Link="Mod\ShopsRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Shops\ShopsText.cs" Link="Mod\ShopsText.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Goods\GoodsCatalogue.cs" Link="Mod\GoodsCatalogue.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Goods\GoodsLine.cs" Link="Mod\GoodsLine.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Goods\GoodsRules.cs" Link="Mod\GoodsRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Goods\GoodsText.cs" Link="Mod\GoodsText.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Core\RedrawRules.cs" Link="Mod\RedrawRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Core\LookupRules.cs" Link="Mod\LookupRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Finance\CashTable.cs" Link="Mod\CashTable.cs" />

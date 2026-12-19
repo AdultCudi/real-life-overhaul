@@ -53,3 +53,19 @@ Product Manufacturing
 Purchasing Agent
 United Ocean Import
 Wholesale / Import
+# The game's shops, shelves, goods and importers the page about the gym goods and flowers names.
+Wholesale Store
+Seaside Internationals
+Jet Cargo Imports
+Bluestone Imports
+Rounded Shelf
+Display Stand (Tiered Product)
+Drinks Fridge
+Drinks Fridge (Large)
+Product Panel
+Gym
+Energy Drink
+Soda Can
+Supermarket
+Gift Shop
+Florist

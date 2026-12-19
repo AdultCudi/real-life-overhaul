@@ -90,6 +90,7 @@ schools	reallife_guide_schools	Birchwood School
 universities	reallife_guide_universities	private universities
 subway-uptown	reallife_guide_uptown_subway,reallife_guide_uptown_subway_about	subway stations in Uptown and Cedar Heights
 seasons	reallife_guide_seasons	seasons
+goods	reallife_guide_goods	gym goods and potted flowers
 shops	reallife_guide_shops	new kinds of shop
 social	reallife_guide_social	social life
 staffing	reallife_staff_guide	Staff and roles

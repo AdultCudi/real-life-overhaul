@@ -195,6 +195,7 @@ namespace RealLifeOverhaul.Meta
             public int Academies;         // academies made recruitment agencies again
             public int Branches;          // bank branches made gift shops again
             public int Builders;          // construction companies made design studios again
+            public int GoodNames;           // names of the mod's flowers and gym goods changed to the game's flowers, energy drinks, donuts and gifts
             public int ShopKinds;         // ice cream parlours, tea bars and tobacconists made fast food restaurants, coffee shops and liquor stores
 
             public int Total => Modifiers.Count + Contacts.Count + DataKeys.Count + Notifications;
@@ -257,6 +258,7 @@ namespace RealLifeOverhaul.Meta
             removed.Academies += Careers.AcademyType.Strip(save);   // the player's academies, made the game's own recruitment agency again
             removed.Branches += Economy.BranchType.Strip(save);   // the player's bank branches, made the game's own gift shops again
             removed.Builders += Construction.ConstructionType.Strip(save);   // the player's construction companies, made the game's own design studios again
+            removed.GoodNames += Goods.GoodsGame.Strip(save);   // the mod's flowers and gym goods, made the game's own flowers, energy drinks, donuts and gifts where the save names them
             removed.ShopKinds += Shops.ShopsGame.Strip(save);   // ice cream parlours, tea bars and tobacconists, made the game's fast food restaurants, coffee shops and liquor stores
 
             if (save.Contacts != null)

@@ -781,6 +781,18 @@ Scenes: `scene_server_room`, `scene_hq_lobby`, `scene_tech_office`, `scene_dc_fr
 | id | size (m) | triangles | pivot and facing | use |
 |---|---|---|---|---|
 | `basketball` | 0.24 x 0.24 x 0.24 | 320 | the middle of the ball | Shoot hoops (`Scripts\Leisure\Activities\Hoops.cs`): in the player's right hand from the start of the throw to the release of `throw_ball`, then flown to the rim and let fall; its plain stand-in (`LeisureProps`) is an orange drum with a black band, of the same size |
+| `goods_rose_red`, `_pink`, `_white` | 0.11 x 0.24 x 0.10 | 402 | ground centre of the pot; front +Z | the gym goods and flowers (`Scripts\Goods`), all eighteen made by `scripts\goods_models.py`, which also draws their pictures (`Bundles\goods_icons`): three roses in a pot. On a shelf a model is sized to the place of the game's own good (`GoodsShelf`), put down it stands as it is (`GoodsLook`) |
+| `goods_lily_white`, `_orange` | 0.15 x 0.22 x 0.12 | 210 | the same | lilies in a pot |
+| `goods_tulip_red`, `_yellow`, `_purple` | 0.11 x 0.24 x 0.10 | 288 | the same | tulips in a pot |
+| `goods_orchid_purple`, `_white` | 0.15 x 0.23 x 0.12 | 362 | the same | an orchid in a pot |
+| `goods_sunflower` | 0.12 x 0.26 x 0.11 | 252 | the same; the flower looks to the front | a sunflower in a pot |
+| `goods_lavender` | 0.11 x 0.26 x 0.10 | 418 | the same | lavender in a pot |
+| `goods_daisy` | 0.11 x 0.18 x 0.10 | 336 | the same | daisies in a pot |
+| `goods_succulent` | 0.11 x 0.13 x 0.11 | 172 | the same | a succulent in a pot |
+| `goods_protein_shake` | 0.07 x 0.18 x 0.06 | 112 | ground centre; the label faces +Z | a bottle of protein shake |
+| `goods_protein_bar` | 0.16 x 0.15 x 0.06 | 156 | the same | protein bars in their box |
+| `goods_supplement_tub` | 0.13 x 0.18 x 0.13 | 102 | the same | a tub of supplements |
+| `goods_shaker` | 0.08 x 0.20 x 0.09 | 96 | the same | a shaker bottle |
 
 ## Fit to the character
 

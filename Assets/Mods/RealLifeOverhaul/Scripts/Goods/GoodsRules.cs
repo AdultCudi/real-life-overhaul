@@ -1,0 +1,223 @@
+using System;
+using System.Collections.Generic;
+
+namespace RealLifeOverhaul.Goods
+{
+    /// <summary>
+    /// The goods' arithmetic, game-free (checked by EconomyCheck): the holidays of the calendar as the year the save has them,
+    /// what a good's sales are in a season and at a holiday, and which of a district's rival shops stock which good. Nothing is
+    /// random and nothing is kept: a day, a year and the shops' addresses are all it takes, so every machine of a session has the same.
+    /// </summary>
+    public static class GoodsRules
+    {
+        public const int Thousand = 1000;
+        public const int ValentineDay = 45;       // the day of a 365 day year Valentine's Day falls on
+        public const int MothersDay = 133;        // the second Sunday of May
+        public const int RunUpDays = 10;          // days of a 365 day year the shops stock up before a holiday
+        public const int RunUpLeast = 2;          // days, in a short year
+        public const int RunUpStart = 300;        // thousandths of the rise a holiday's first day of run-up already has
+        public const int RatioLeast = 250;        // thousandths of a good's own ratio: no season and holiday take more off
+        public const int RatioMost = 2500;        // thousandths of it: nor put more on
+        public const int ProvidersMost = 7;       // the game's own: the most shops of a district a good is made for (Item.GetOptimalProviders)
+        public const int ProvidersPrice = 1300;   // the game's own: a good is made for the square root of this over its price shops, rounded up
+        public const int RivalsWide = 2;          // rival shops of a district that stock a good made for the most shops
+        public const int RivalsNarrow = 1;        // rival shops of a district that stock a dearer good, made for fewer
+
+        /// <summary>A holiday's day in a year of this many days, 1 to the year.</summary>
+        public static int HolidayDay(int fromYear365, int year)
+        {
+            year = Math.Max(1, year);
+            return Math.Max(1, Math.Min(year, (int)Math.Round(fromYear365 * (double)year / 365.0)));
+        }
+
+        /// <summary>The days of run-up before a holiday in a year of this many days.</summary>
+        public static int RunUp(int year)
+        {
+            return Math.Max(RunUpLeast, (int)Math.Round(RunUpDays * (double)Math.Max(1, year) / 365.0));
+        }
+
+        /// <summary>
+        /// How much of a holiday's rise a day of the year has, thousandths: none before the run-up, a start of it on its first day,
+        /// the whole rise on the holiday itself, and none the day after.
+        /// </summary>
+        public static int Rise(int dayOfYear, int holiday, int year)
+        {
+            int run = RunUp(year);
+            int from = holiday - run;
+            if (dayOfYear < from || dayOfYear > holiday)
+            {
+                return 0;
+            }
+            if (dayOfYear >= holiday)
+            {
+                return Thousand;
+            }
+            return RunUpStart + (Thousand - RunUpStart) * (dayOfYear - from) / Math.Max(1, run);
+        }
+
+        /// <summary>A holiday's factor for a good, thousandths: its rise at the peak, scaled by how far into the run-up the day is.</summary>
+        public static int HolidayFactor(int peak, int dayOfYear, int holiday, int year)
+        {
+            int rise = Rise(dayOfYear, holiday, year);
+            return Thousand + (Math.Max(Thousand, peak) - Thousand) * rise / Thousand;
+        }
+
+        /// <summary>The factor on a good's own ratio on a day, thousandths: its season times its holidays, kept within the least and most.</summary>
+        public static int Factor(GoodDef good, int season, int dayOfYear, int year)
+        {
+            long f = good.Seasons != null && season >= 0 && season < good.Seasons.Length ? good.Seasons[season] : Thousand;
+            f = f * HolidayFactor(good.Valentine, dayOfYear, HolidayDay(ValentineDay, year), year) / Thousand;
+            f = f * HolidayFactor(good.Mothers, dayOfYear, HolidayDay(MothersDay, year), year) / Thousand;
+            return (int)Math.Max(RatioLeast, Math.Min(RatioMost, f));
+        }
+
+        /// <summary>A good's sales ratio on a day, the game's own (0.5 is half of a district's customers who want it).</summary>
+        public static float Ratio(GoodDef good, int season, int dayOfYear, int year)
+        {
+            return good.Ratio * (long)Factor(good, season, dayOfYear, year) / 1e6f;
+        }
+
+        /// <summary>The market's price over the wholesaler's, thousandths: 4000 is four times.</summary>
+        public static int Markup(GoodDef good)
+        {
+            return good.WholesaleCents <= 0 ? 0 : (int)(good.MarketCents * 1000L / good.WholesaleCents);
+        }
+
+        /// <summary>The holiday a day is in the run-up to or on, 0 none, 1 Valentine's Day, 2 Mother's Day.</summary>
+        public static int HolidayOn(int dayOfYear, int year)
+        {
+            if (Rise(dayOfYear, HolidayDay(ValentineDay, year), year) > 0)
+            {
+                return 1;
+            }
+            return Rise(dayOfYear, HolidayDay(MothersDay, year), year) > 0 ? 2 : 0;
+        }
+
+        /// <summary>The shops of a district the game makes a good for, from its market price: the game's own sum (Item.GetOptimalProviders).</summary>
+        public static int Providers(int marketCents)
+        {
+            if (marketCents <= 0)
+            {
+                return ProvidersMost;
+            }
+            return Math.Min(ProvidersMost, (int)Math.Ceiling(Math.Sqrt(ProvidersPrice * 100.0 / marketCents)));
+        }
+
+        /// <summary>
+        /// How many rival shops of a district stock a good. Every shop that offers a good takes a seventh (or more) off what the
+        /// district wants of it, the player's own shop too, so the rivals are few: two for a good made for seven shops, one for a
+        /// dearer one. A district's demand for a good the player also sells so stays between about 40 and 70 in a hundred.
+        /// </summary>
+        public static int RivalCap(GoodDef good)
+        {
+            return Providers(good.MarketCents) >= ProvidersMost ? RivalsWide : RivalsNarrow;
+        }
+
+        /// <summary>
+        /// Which of a district's shops that could sell a good stock it: the <paramref name="cap"/> with the lowest numbers made from
+        /// each shop's address and the good (ties by the address), so the choice is the same at every load and on every machine, a
+        /// shop keeps its range while its neighbours stay, and no good is everywhere. Their places in <paramref name="shops"/> are
+        /// written to <paramref name="into"/>.
+        /// </summary>
+        public static void Choose(IReadOnlyList<string> shops, string good, int cap, List<int> into)
+        {
+            into.Clear();
+            for (int pick = 0; pick < cap && pick < shops.Count; pick++)
+            {
+                int best = -1;
+                uint low = 0;
+                for (int i = 0; i < shops.Count; i++)
+                {
+                    if (into.Contains(i))
+                    {
+                        continue;
+                    }
+                    uint h = Hash(shops[i], good);
+                    if (best < 0 || h < low || (h == low && string.CompareOrdinal(shops[i], shops[best]) < 0))
+                    {
+                        best = i;
+                        low = h;
+                    }
+                }
+                if (best >= 0)
+                {
+                    into.Add(best);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Which of a place's shelves the player buys from by hand show which goods: for each of <paramref name="goods"/> its shelf's
+        /// place in the lists, or -1, written to <paramref name="into"/>. <paramref name="sells"/> is what each shelf sells now and
+        /// <paramref name="shows"/> the kinds it can show (a bit for each GoodKind), both in an order that is the same on every machine.
+        /// Only a shelf to spare is given, so what the place sold before still sells from at least one; a good takes one of the
+        /// game's good it stands in for first (a rose a flower stand, a shake an energy drink's fridge), then any that can show it.
+        /// </summary>
+        public static void Stands(IReadOnlyList<string> sells, IReadOnlyList<int> shows, IReadOnlyList<GoodDef> goods, List<int> into)
+        {
+            into.Clear();
+            for (int g = 0; g < goods.Count; g++)
+            {
+                into.Add(-1);
+            }
+            for (int pass = 0; pass < 2; pass++)
+            {
+                for (int g = 0; g < goods.Count; g++)
+                {
+                    if (into[g] >= 0 || goods[g] == null)
+                    {
+                        continue;
+                    }
+                    int bit = 1 << (int)goods[g].Kind;
+                    string own = GoodsCatalogue.StandIn(goods[g]);
+                    for (int i = 0; i < sells.Count && i < shows.Count; i++)
+                    {
+                        if ((shows[i] & bit) != 0 && !into.Contains(i) && (pass > 0 || sells[i] == own) && Spare(sells, into, i))
+                        {
+                            into[g] = i;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        // True while another shelf that is not given away sells what this one sells.
+        private static bool Spare(IReadOnlyList<string> sells, List<int> given, int shelf)
+        {
+            for (int j = 0; j < sells.Count; j++)
+            {
+                if (j != shelf && sells[j] == sells[shelf] && !given.Contains(j))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>A shop's address as the rules name it: the street, a tilde and the number.</summary>
+        public static string Key(string street, int number)
+        {
+            return (street ?? string.Empty) + "~" + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// A stable hash of two strings with a bar between them (FNV-1a), not string.GetHashCode, which differs between runs.
+        /// Nothing is made for it: it is asked for every shop and good of a district at each day's look at the ranges.
+        /// </summary>
+        public static uint Hash(string a, string b)
+        {
+            uint h = 2166136261u;
+            for (int i = 0; a != null && i < a.Length; i++)
+            {
+                h = (h ^ a[i]) * 16777619u;
+            }
+            h = (h ^ '|') * 16777619u;
+            for (int i = 0; b != null && i < b.Length; i++)
+            {
+                h = (h ^ b[i]) * 16777619u;
+            }
+            return h;
+        }
+    }
+}
