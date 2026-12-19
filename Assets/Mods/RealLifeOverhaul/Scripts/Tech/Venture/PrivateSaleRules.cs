@@ -10,7 +10,7 @@ namespace RealLifeOverhaul.Tech
     /// </summary>
     public static class PrivateSaleRules
     {
-        private const long Enough = long.MaxValue / 4;   // the wallet the holders' parts are worked out with: whether the player can pay them is the Services app's to say, and it refuses the sale if not
+        private const long Enough = long.MaxValue / 4;   // the wallet the parts are worked out with: whether the player can pay them is the Services app's to say
 
         /// <summary>The sale as an exit at that price comes to, with everybody paid whole. <paramref name="price"/> in today's dollars, <paramref name="level"/> the prices' level.</summary>
         public static SaleResult Result(Cap c, int price, int day, int level)

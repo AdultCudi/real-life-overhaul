@@ -27,7 +27,8 @@ namespace RealLifeOverhaul.Tech
             {
                 Kind = plan.Kind, PlanOk = plan.Ok, PlanWhy = plan.Why, Price = o.Price, Deferred = plan.Deferred, Grant = plan.Grant, Further = plan.Further,
                 Least = plan.Figure * SaleTermCatalogue.KeepMille / 1000, Years = plan.Years, LockDays = plan.LockDays, Mille = plan.Mille, Day = Save != null ? Save.Day : 0,
-                Lapse = o.Lapse, AgreedLapse = ExitRules.IsAgreed(e, o.Id) ? e.Agreed.Lapse : 0, Cap = plan.Cap, Owed = sale.Owed, Paid = sale.Paid, Gap = sale.Gap, Taken = sale.Taken, Partners = sale.OthersPaid,
+                Lapse = o.Lapse, AgreedLapse = ExitRules.IsAgreed(e, o.Id) ? e.Agreed.Lapse : 0, Cap = plan.Cap, Owed = sale.Owed, Paid = sale.Paid, Gap = sale.Gap, Taken = sale.Taken,
+                Partners = sale.OthersPaid,
                 Fraud = sale.Fraud, HandRefusal = ExitBridges.WhyNotHand(place), BuyerStartup = o.Buyer == 1, SharesBuyable = TermsHaveShares(o),
                 CanBoss = ExitBridges.HandOverReady != null && ExitBridges.HandOverReady(place), BuyerCash = buyer != null && buyer.Alive ? Math.Max(0L, buyer.Cash) : 0L
             };

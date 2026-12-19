@@ -32,7 +32,8 @@ namespace RealLifeOverhaul.Economy
         /// <summary>True while a tech firm, by its place, is on another firm's cap table since a merger of their boards (Tech/Venture): it is not sold by itself. Default: false.</summary>
         public static Func<string, bool> Merged;
 
-        /// <summary>True while a tech firm, by its place, carries other firms on its cap table since a merger of their boards (Tech/Venture): it is not sold by itself either. Default: false.</summary>
+        /// <summary>True while a tech firm, by its place, carries other firms on its cap table since a merger of their boards (Tech/Venture): it is not sold by itself either.
+        /// Default: false.</summary>
         public static Func<string, bool> Survivor;
 
         /// <summary>

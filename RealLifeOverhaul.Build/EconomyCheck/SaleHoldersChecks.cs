@@ -207,8 +207,9 @@ internal static partial class Program
             "sale holders: both pages, the question and the sale work the money out in one place");
         Check(old.Contains("_director.Money(reg, b.Value, 0, b)") && kit.Contains("_d.Money(reg, b.Value, 0, b)") && Occurs(old, "ServicesText.Holders(") == 2 && kit.Contains("ServicesText.Holders(m)"),
             "sale holders: both interfaces say what the others get and what the player keeps, at the business's worth and at every offer");
-        Check(InOrder(sell, "ServicesBridges.SharesHold?.Invoke(place, true);", "Pay(m.Now") && InOrder(sell, "ServicesBridges.PayInvestors(reg)", "ServicesBridges.SharesHold?.Invoke(place, false);")
-              && InOrder(sell, "ServicesBridges.SharesHold?.Invoke(place, false);", "ServicesGame.Complete(") && InOrder(sell, "ServicesGame.Complete(", "ServicesBridges.SharesSettle(place, name")
+        Check(InOrder(sell, "HoldShares(place, true);", "Pay(m.Now") && InOrder(sell, "ServicesBridges.PayInvestors(reg)", "HoldShares(_holding, false);")
+              && InOrder(sell, "HoldShares(_holding, false);", "ServicesGame.Complete(") && InOrder(sell, "ServicesGame.Complete(", "ServicesBridges.SharesSettle(place, name")
+              && MemberText(services, "private void SaleFault(").Contains("HoldShares(_holding, false);")
               && sell.Contains("ServicesBridges.Sold?.Invoke(place, m.CompanyPart);") && sell.Contains("SaleRules.Record(_state, name, price, m.GainHere, day)"),
             "sale holders: the wallet's floor is lifted before money moves and put back if the sale is called off, and the others are paid once the business has passed");
         Check(InOrder(priv, "PrivateSaleRules.Result(", "VentureGame.Pay(s.Investors") && InOrder(priv, "VentureGame.Pay(s.Partners", "ExitGains.ForSale(") && InOrder(priv, "ExitGains.ForSale(", "StockSold(place")

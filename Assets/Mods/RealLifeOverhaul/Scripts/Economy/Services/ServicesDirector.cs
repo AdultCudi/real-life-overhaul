@@ -270,6 +270,7 @@ namespace RealLifeOverhaul.Economy
         private void SaleFault(string where, Exception e)
         {
             _saleBroken = true;
+            HoldShares(_holding, false);   // a sale that broke half way leaves no firm's investors without their floor
             _parts = (CleaningOn ? 1 : 0) | (SaleOn ? 2 : 0);
             Logger?.Error(e);
             Logger?.Warn("Services: selling a business is switched off for this session after an error in " + where

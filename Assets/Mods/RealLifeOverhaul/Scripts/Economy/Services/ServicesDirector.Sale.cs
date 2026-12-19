@@ -36,6 +36,18 @@ namespace RealLifeOverhaul.Economy
             return SaleRules.Settle(price, parts, b, ServicesGame.Cash, shares);
         }
 
+        private string _holding;   // the shared firm whose sale is under way, by its place; null between sales
+
+        // A shared firm's sale begins, or is called off: the wallet's floor for its investors is lifted or put back. Nothing for no place.
+        private void HoldShares(string place, bool on)
+        {
+            _holding = on ? place : null;
+            if (place != null)
+            {
+                ServicesBridges.SharesHold?.Invoke(place, on);
+            }
+        }
+
         private void SaleGuard(string what, Action work)
         {
             try
@@ -329,16 +341,13 @@ namespace RealLifeOverhaul.Economy
 
             if (m.Shares.Shared)
             {
-                ServicesBridges.SharesHold?.Invoke(place, true);
+                HoldShares(place, true);
             }
             Pay(m.Now, ServicesGame.SaleKey, name, address, null, "the price of " + price + (parts > 1 ? " in " + parts + " parts, the first today" : ", at once") + " from " + buyerName);
             if (m.Investors > 0 && ServicesBridges.PayInvestors != null && !ServicesBridges.PayInvestors(reg))
             {
                 Charge(m.Now, ServicesGame.SaleKey, name, address, null, false, true, "the sale is called off: an investor could not be bought out, so the day's payment goes back");
-                if (m.Shares.Shared)
-                {
-                    ServicesBridges.SharesHold?.Invoke(place, false);
-                }
+                HoldShares(_holding, false);
                 Notifications.ShowError("reallife_svc_refuse_investors");
                 Logger?.Warn("Selling a business: the sale of '" + name + "' is called off. An investor could not be bought out through Ventures; "
                              + "the payment was returned and nothing of the business was changed.");
@@ -353,8 +362,10 @@ namespace RealLifeOverhaul.Economy
             SaleAfter after = ServicesGame.Complete(reg, keepsStaff, rival, out int deposit, out string log);
             if (m.Shares.Shared && (ServicesBridges.SharesSettle == null || !ServicesBridges.SharesSettle(place, name, buyerName, price, fixtures, m.Shares)))
             {
+                HoldShares(_holding, false);   // its cap table stands, and is wound down as that of any firm that is gone
                 Logger?.Warn("Selling a business: the other holders of '" + name + "' could not be paid their " + m.Shares.Owed + " of the price.");
             }
+            _holding = null;
 
             _state.Unlist(place);
             CleaningClient client = _state.Client(place);
@@ -395,7 +406,8 @@ namespace RealLifeOverhaul.Economy
             bool clean = !reg.RentedByPlayer && reg.itemInstances.Count == 0 && ServicesGame.StaffAt(reg) == 0 && !ServicesGame.IsSellable(reg) && closed;
             Logger?.Info("Selling a business: sold " + log + ". Price " + price + " from " + buyerName + ": " + m.Now + " today"
                          + (due != null ? ", " + due.Left + " part(s) of " + due.Part + " from day " + due.NextDay : string.Empty) + "; investors bought out for " + m.Investors
-                         + (m.Shares.Shared ? ", the firm's other holders paid " + m.Shares.Owed : string.Empty) + ", loans paid off " + (loans ? m.Loans.ToString() : "0 (could not be paid)") + "; capital gain noted " + m.Gain
+                         + (m.Shares.Shared ? ", the firm's other holders paid " + m.Shares.Owed : string.Empty)
+                         + ", loans paid off " + (loans ? m.Loans.ToString() : "0 (could not be paid)") + "; capital gain noted " + m.Gain
                          + (clause != null ? "; no business of type " + type + " in " + district + " until day " + clause.Until : string.Empty) + ".");
             Logger?.Info("Services check (sale, " + name + "): the building is " + (reg.RentedByPlayer ? "STILL" : "no longer") + " rented by the player, " + reg.itemInstances.Count
                          + " item(s) left in it, " + ServicesGame.StaffAt(reg) + " employee(s) still assigned to it, the mod's listing and offers for it " + (closed ? "closed" : "STILL OPEN")
