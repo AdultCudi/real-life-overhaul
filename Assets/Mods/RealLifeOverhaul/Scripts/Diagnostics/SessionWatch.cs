@@ -174,6 +174,9 @@ namespace RealLifeOverhaul
             }
         }
 
+        /// <summary>True while the record runs: the mod's own scripts are then timed for it (Core/HotSpots), whoever else reads them.</summary>
+        public static bool Recording => _instance != null && _instance.enabled;
+
         /// <summary>Starts or stops the record with the "Developer diagnostics" switch (Meta.Dev.Apply).</summary>
         public static void Apply(bool on)
         {

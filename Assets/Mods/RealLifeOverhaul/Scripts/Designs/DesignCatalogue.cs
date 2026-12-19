@@ -93,7 +93,9 @@ namespace RealLifeOverhaul.Designs
             new DesignKind(DealerCatalogue.TypeName, Retail, DesignWay.Showroom,
                 new Donor(DonorRoot.Layouts, "CarDealership"), Offered("JewelryStore"), Offered("ElectronicsStore"), Offered("LiquorStore"), Offered("Bookstore"),
                 Offered("ClothingStore"), Offered("GiftShop"), Offered("Florist"), Offered("Hairdresser"), Offered("CoffeeShop"), Offered("FruitAndVegetableStore"),
-                Offered("FastFoodRestaurant"), Offered("Nightclub"), Offered("Supermarket"), Offered("Gym"))
+                Offered("FastFoodRestaurant"), Offered("Nightclub"), Offered("Supermarket"), Offered("Gym")),
+            // the support company's office, last: a design's kind is its place in this list, so the kinds before it keep their numbers
+            new DesignKind("reallife:businesstype_supportcompany", Office, DesignWay.Copy, Offered("WebDevelopmentAgency"))
         };
 
         /// <summary>What a Car Showroom keeps, by item name without "ba:itemname_": no shelves, cases or cars on show, as it sells its lot's.</summary>

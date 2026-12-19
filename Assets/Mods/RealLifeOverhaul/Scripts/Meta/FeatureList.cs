@@ -52,6 +52,7 @@ namespace RealLifeOverhaul.Meta
             Meals.MealsGuide.Register();
             Networking.NetworkGuide.Register();
             Shops.ShopsGuide.Register();
+            Goods.GoodsGuide.Register();
             Loyalty.LoyaltyGuide.Register();
             Outlook.OutlookGuide.Register();
             Population.PopulationGuide.Register();

@@ -276,6 +276,7 @@
         public const string TechInfraOfferId = "tech_infra_offer";
         public const string TechStartupsId = "tech_startups";
         public const string TechDeployId = "tech_deployments";
+        public const string TechSupportId = "tech_support";
         public const string TechResearchId = "tech_research";
         public const string TechSiteRoomsId = "tech_site_rooms";
         public const string TechSiteHqId = "tech_site_hq";
@@ -302,6 +303,8 @@
         public const string UiNeedsPlaceId = "ui_needs_place";   // ...and where they stand: in the bar, or a row of their own along the top
         public const string LivingStudioId = "living_studio";
         public const string TechGamePaceId = "tech_game_pace";   // how fast a studio builds a game: 0 normal, 1 brisk (a third shorter), 2 fast (half)
+        public const string TechProfitAiId = "tech_profit_ai";   // what the AI labs' products earn, per cent of the rules' figure (Tech/Firms/TechProfitRules)
+        public const string TechProfitOtherId = "tech_profit_other";   // ...and what every other tech company's earn
         public const string LivingFlareId = "living_flare";
         public const string LivingFirmsId = "living_firms";
         public const string TechPartnersId = "tech_partners";   // partnerships between a tech firm's product and a listed company or a startup (Tech/Partners)
@@ -497,6 +500,7 @@
         public const string InteriorsStaffId = "interiors_staff";
         public const string DesignsId = "designs";
         public const string NewShopsId = "new_shops";
+        public const string GoodsId = "goods";
         public const string LoyaltyId = "loyalty";
         public const string PermadeathId = "permadeath";
         public const string NewGroundTestRoadId = "newground_test_road";   // NewGround: a developer's test road, read at each load
@@ -773,6 +777,8 @@
         public static bool TechSiteCloud = true;         // the player's data centres signed with the cloud's name, a booth and a barrier, "Your cloud" on the map
         public static bool TechSiteOffices = true;       // a few tech fittings in an office a tech firm of the player's runs in, where there is room
         public static bool TechStartups = true;          // startups and venture capital (off: no startup is founded or pitches; holdings are kept)
+        // support companies: a firm that answers customers for the player's other firms and for outside clients (off: nothing is handed over, offered or changed; the saved lines stay inert)
+        public static bool TechSupport = true;
         public static bool TechDeploy = true;            // products at work for clients (off: nothing is offered, shown or changed; deals kept in the save stay inert)
         public static bool TechResearch = true;          // tech research: the firms' labs and the rivals' (off: nothing is earned, spent or applied and the clocks stand still)
         public static bool EconomyOnline = true;         // online shops (off: no orders come, nothing is charged or paid)
@@ -797,6 +803,8 @@
         public static int UiMotion = 0;                  // the RLO interface's motion: 0 full, 1 calm (slower, half the distance), 2 off
         public static bool LivingDesks = true;           // ...hands-on management sessions at a firm's own office desk, and managers who take them (Desks)
         public static int TechGamePace = 1;              // ...how fast its games are built: 0 as before, 1 brisk (the default), 2 fast (Tech/Studio/StudioPace)
+        public static int TechProfitAi = 100;            // ...what AI labs' products earn: per cent of the rules' figure, 50 to 400 (100: exactly as the rules give it; Tech/Firms/TechProfitRules)
+        public static int TechProfitOther = 100;         // ...and what the other tech companies' earn, the rivals' too
         public static bool LivingStudio = true;          // ...the game studio rebuilt: genres, platforms, production at the desk, hype, reviews, sales from a real audience (Studio)
         public static bool LivingFlare = true;           // ...Flare in the city: residents follow, hear and go where they heard good things; reviews from real customers, ads (Social/Flare/City)
         public static bool LivingSchemes = true;         // ...schemes that pay until they are found out: invented claims and expenses, dressed books, a sham club, washed cash, bought favour (Schemes)
@@ -1006,6 +1014,7 @@
         public static bool InteriorsStanding = true;        // a well kept place lifts its brand's standards and Standing's customers, and makes the news; a shabby one the other way
         public static bool Designs = true;                  // the interior installation firms offer the mod's business types ready-made designs
         public static bool Loyalty = true;                  // loyalty cards for the player's shops (off: no scheme runs, none costs or brings anything, and the tab is gone)
+        public static bool Goods = true;                    // the gym goods and the new flowers are sold in the game's shops, wholesale stores and importers (the items stay either way)
         public static bool NewShops = true;                 // the ice cream parlour, tea bar and tobacconist are offered when a business is started
         public static bool InteriorsStaff = true;           // plants, good light and a rest corner lift staff; a good office helps hiring and a firm's bids
         public static bool Permadeath = false;           // what the options page shows; the switch itself is kept per save, off unless switched on
@@ -1333,6 +1342,7 @@
             TechInfraOffer = Bool(modId, TechInfraOfferId, TechInfraOffer);
             TechStartups = Bool(modId, TechStartupsId, TechStartups);
             TechDeploy = Bool(modId, TechDeployId, TechDeploy);
+            TechSupport = Bool(modId, TechSupportId, TechSupport);
             TechResearch = Bool(modId, TechResearchId, TechResearch);
             TechSiteRooms = Bool(modId, TechSiteRoomsId, TechSiteRooms);
             TechSiteHq = Bool(modId, TechSiteHqId, TechSiteHq);
@@ -1361,6 +1371,8 @@
             Ui.UiScreenSwitches.Load((id, on) => Bool(modId, id, on));   // each screen's own switch, declared in its entry (Ui/UiScreenSwitches)
             LivingStudio = Bool(modId, LivingStudioId, LivingStudio);
             TechGamePace = System.Math.Max(0, System.Math.Min(2, Int(modId, TechGamePaceId, TechGamePace)));
+            TechProfitAi = System.Math.Max(Tech.TechProfitRules.Least, System.Math.Min(Tech.TechProfitRules.Most, Int(modId, TechProfitAiId, TechProfitAi)));
+            TechProfitOther = System.Math.Max(Tech.TechProfitRules.Least, System.Math.Min(Tech.TechProfitRules.Most, Int(modId, TechProfitOtherId, TechProfitOther)));
             LivingFlare = Bool(modId, LivingFlareId, LivingFlare);
             LivingFirms = Bool(modId, LivingFirmsId, LivingFirms);
             TechPartners = Bool(modId, TechPartnersId, TechPartners);
@@ -1561,6 +1573,7 @@
             UptownHeights = Bool(modId, UptownHeightsId, UptownHeights);
             UptownAmenities = Bool(modId, UptownAmenitiesId, UptownAmenities);
             NewShops = Bool(modId, NewShopsId, NewShops);
+            Goods = Bool(modId, GoodsId, Goods);
             Loyalty = Bool(modId, LoyaltyId, Loyalty);
         }
 

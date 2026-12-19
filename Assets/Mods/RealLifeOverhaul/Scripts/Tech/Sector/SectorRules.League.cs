@@ -22,6 +22,12 @@ namespace RealLifeOverhaul.Tech
         /// </summary>
         public static long RivalMonthly(RivalProduct r)
         {
+            return TechProfitRules.Scale(RivalRuleMonthly(r), NicheRules.IsAi(Clamp(r.Market, 0, (int)SectorMarket.Count - 1)) ? TechProfitRules.Ai : TechProfitRules.Other);
+        }
+
+        // The rules' own figure, before the profit options.
+        private static long RivalRuleMonthly(RivalProduct r)
+        {
             int tier = Clamp(r.Tier, 0, 2);
             long price = (long)FirmsCatalogue.Price[Clamp(BuyersOf(r.Market), 0, 2)] * FirmsCatalogue.PriceTiers[tier] / 1000;
             switch ((SectorMarket)Clamp(r.Market, 0, (int)SectorMarket.Count - 1))

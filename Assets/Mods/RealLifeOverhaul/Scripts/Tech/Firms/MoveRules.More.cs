@@ -15,6 +15,7 @@ namespace RealLifeOverhaul.Tech
         public PartnerFile Partners;    // the partnerships of the firm's products, the partners asked to its desk and those that refused it
         public DeployFile Deploy;       // the products it has at work for clients
         public ResearchFile Research;   // the firm's lab: its bank, its technologies and its projects
+        public SupportFile Support;     // a support company's desk, the products handed to it and its outside contracts
     }
 
     /// <summary>
@@ -76,6 +77,79 @@ namespace RealLifeOverhaul.Tech
             Partners(x.Partners, from, to, whole, replaced, ref n);
             Deploy(x.Deploy, from, to, whole, replaced, ref n);
             Research(x.Research, from, to, whole, replaced, ref n);
+            Support(x.Support, from, to, whole, replaced, ref n);
+        }
+
+        /// <summary>A support company's desk, the products handed to it and its contracts follow it; a replaced firm's at the new building go.</summary>
+        public static void Support(SupportFile f, string from, string to, bool whole, bool replaced, ref MoveCount n)
+        {
+            if (f == null)
+            {
+                return;
+            }
+            bool atOld = f.DeskAt(from, false) != null, atNew = f.DeskAt(to, false) != null;
+            for (int i = 0; i < f.Contracts.Count; i++)
+            {
+                atOld |= f.Contracts[i].Place == from;
+                atNew |= f.Contracts[i].Place == to;
+            }
+            for (int i = 0; i < f.Recs.Count; i++)
+            {
+                atOld |= f.Recs[i].Place == from;
+                atNew |= f.Recs[i].Place == to;
+            }
+            if (Over(atNew, atOld, whole, replaced))
+            {
+                for (int i = f.Desks.Count - 1; i >= 0; i--)
+                {
+                    if (f.Desks[i].Place == to)
+                    {
+                        f.Desks.RemoveAt(i);
+                        n.Dropped++;
+                    }
+                }
+                for (int i = f.Contracts.Count - 1; i >= 0; i--)
+                {
+                    if (f.Contracts[i].Place == to)
+                    {
+                        f.Contracts.RemoveAt(i);
+                        n.Dropped++;
+                    }
+                }
+                for (int i = 0; i < f.Recs.Count; i++)
+                {
+                    f.Recs[i].Place = f.Recs[i].Place == to ? string.Empty : f.Recs[i].Place;   // the products it answered for go back to their makers' teams
+                }
+                atNew = false;
+            }
+            if (!atOld || atNew)
+            {
+                return;
+            }
+            for (int i = 0; i < f.Desks.Count; i++)
+            {
+                if (f.Desks[i].Place == from)
+                {
+                    f.Desks[i].Place = to;
+                    n.Supports++;
+                }
+            }
+            for (int i = 0; i < f.Contracts.Count; i++)
+            {
+                if (f.Contracts[i].Place == from)
+                {
+                    f.Contracts[i].Place = to;
+                    n.Supports++;
+                }
+            }
+            for (int i = 0; i < f.Recs.Count; i++)
+            {
+                if (f.Recs[i].Place == from)
+                {
+                    f.Recs[i].Place = to;
+                    n.Supports++;
+                }
+            }
         }
 
         // Whether the record at the new building is the replaced firm's, which the moved firm's record takes the place of.

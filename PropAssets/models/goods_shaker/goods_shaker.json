@@ -1,0 +1,6 @@
+{
+ "budget": 300,
+ "material": "lit",
+ "pivot": "ground centre",
+ "note": "A shaker bottle with a flip lid: 0.084 m wide, 0.092 m deep, 0.200 m high. Made by scripts/goods_models.py for the mod's Goods feature (item prefabs and shelf displays; Goods/GoodsGame.cs); plain finishes only."
+}

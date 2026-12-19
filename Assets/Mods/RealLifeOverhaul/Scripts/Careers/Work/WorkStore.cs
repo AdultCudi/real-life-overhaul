@@ -47,7 +47,7 @@ namespace RealLifeOverhaul.Careers
                     .Add(j.Due).Add(j.Worked).Add(j.Late).Add(j.Absent).Add(j.WeekOf).Add(j.WeekMinutes).Add(j.Overtime).Add(j.Burnout).Add(j.Rating).Add(j.ReviewDay).Add(j.LowRuns)
                     .Add(j.Warnings).Add(j.Raises).Add(j.Politics).Add(j.PoliticsDay).Add(j.Favour).Add(j.Options).Add(j.VestDay).Add(j.NonCompete).Add(j.Exclusive).Add(j.NoticeEnd)
                     .Add(j.Leaving).Add(j.Declared).Add(j.ConflictSeen).Add(j.Earned).Add(j.Bonus).Add(j.AskDay).Add(j.OffUntil).Add(j.Post.Shift).Add(j.ShutDay).Add(j.FitWarnDay).Add(j.FitStrikeDay)
-                    .Add(j.LostDay).Add(j.LostMinutes);
+                    .Add(j.LostDay).Add(j.LostMinutes).Add(MatterRules.Encode(j.Matters));   // the matters settled: appended last, a save from before it has none
             }
             w.Part('y');
             for (int i = 0; i < f.History.Count; i++)
@@ -213,6 +213,7 @@ namespace RealLifeOverhaul.Careers
                 j.FitStrikeDay = Math.Max(0, x.Int());
                 j.LostDay = x.Int(-1);
                 j.LostMinutes = x.Int();                   // appended with the lost shift's excuse: a save from before it reads -1
+                MatterRules.Decode(x.Text(), j.Matters);   // appended with the matters' list: a save from before it reads an empty field
                 f.Job = j;
                 break;
             }

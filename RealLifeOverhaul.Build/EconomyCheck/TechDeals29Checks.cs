@@ -82,9 +82,9 @@ internal static partial class Program
         {
             same &= types.Contains("\"" + ClientFilter.SectorTypes[i].Substring("reallife:businesstype_".Length) + "\"");
         }
-        Check(sector && same && ClientFilter.SectorTypes.Length == 5 && !ClientFilter.TypeExcluded("reallife:businesstype_academy") && !ClientFilter.TypeExcluded("reallife:businesstype_construction")
+        Check(sector && same && ClientFilter.SectorTypes.Length == 6 && !ClientFilter.TypeExcluded("reallife:businesstype_academy") && !ClientFilter.TypeExcluded("reallife:businesstype_construction")
               && !ClientFilter.TypeExcluded(null) && !ClientFilter.TypeAllowed(string.Empty),
-            "tech deals: the sector's five own business types are barred as clients (the list is TechTypes' own), a mod type of another trade is not");
+            "tech deals: the sector's six own business types, the support company among them, are barred as clients (the list is TechTypes' own), a mod type of another trade is not");
         // every listed company of the city: none of the software sector, none that competes with the game's web or design businesses, in the colocation pool or in any trade's pool
         var colo = new HashSet<int>(ColoRules.Pool());
         bool none = true, kept = false, software = false;

@@ -176,14 +176,19 @@ internal static partial class Program
             "own desk professions: the sector's own firms can be worked in as a developer, a data or security professional, a designer, IT support or sales (" + sector + ")");
         Check(agency == string.Join(",", ProCatalogue.Developer, ProCatalogue.Designer, ProCatalogue.ItSupport), "own desk professions: a web development agency as a developer, a designer or IT support (" + agency + ")");
         Check(designer == ProCatalogue.Designer.ToString(), "own desk professions: a graphic designer as a designer (" + designer + ")");
+        // a support company's day is made by the people who answer customers and by account managers (FirmsRules.WorksFor): IT support and sales alone work at its desk
+        string support = string.Join(",", ProCatalogue.ItSupport, ProCatalogue.Sales);
         bool every = true;
+        int alike = 0;
         foreach (string type in ProCatalogue.TechSector)
         {
             OwnRules.FirmProfessions(type, list);
-            every &= string.Join(",", list) == sector;
+            every &= string.Join(",", list) == (type == ProCatalogue.SupportType ? support : sector);
+            alike += type == ProCatalogue.SupportType ? 0 : 1;
         }
         OwnRules.FirmProfessions("ba:businesstype_supermarket", list);
-        Check(every && list.Count == 0, "own desk professions: all five of the sector's kinds alike, and a shop none");
+        Check(every && alike == 5 && ProCatalogue.TechSector.Length == 6 && list.Count == 0,
+            "own desk professions: the five kinds of the sector that build and sell alike, a support company as IT support or sales alone, and a shop none");
 
         var nobody = new StudyFile();
         Check(OwnRules.FirmProfession(nobody, studio, 100, 60, out int junior) == ProCatalogue.Sales && junior == 0 && OwnRules.FirmProfession(nobody, web, 100, 60, out int none) == -1

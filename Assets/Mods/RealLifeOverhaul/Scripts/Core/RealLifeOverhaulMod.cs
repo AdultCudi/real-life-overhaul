@@ -60,6 +60,8 @@ namespace RealLifeOverhaul
             Economy.Dealership.DealerType.Logger = log;
             Guard.Step("the car dealership's business type", () => Economy.Dealership.DealerType.Register());   // before any save is read
             Guard.Step("the mod's own cars", () => ModCars.Start(context));   // their vehicle types, before any save is read
+            Goods.GoodsGame.Logger = context.Logger;
+            Guard.Step("the gym goods and flowers", () => Goods.GoodsGame.Start(context));   // their items, before any save is read: a save that holds one finds it
             Meta.Dev.Gated(context);   // the option has been read now
             Guard.Step("the player's company names", () => RealNamesGame.Start(context.Logger, Wiring.RealNamesLinks.Register));   // the options page makes the names file in the main menu too
             Guard.Start(context.Logger);   // the game contract, the game's build and the notice for an older game
@@ -153,6 +155,7 @@ namespace RealLifeOverhaul
                 .AddToggle(Settings.RealNamesId, "reallife_real_names_enabled", Settings.RealNames,
                     v => { Settings.RealNames = v; RealNamesGame.OptionChanged(v); })
                 .AddButton("reallife_real_names_file", RealNamesGame.OpenFolder)
+                .AddButton("reallife_real_names_open", RealNamesGame.OpenFile)
                 .AddButton("reallife_real_names_reload", RealNamesGame.Reload)
                 .AddSplitter()
                 .AddHeader("reallife_visuals_header")
@@ -520,6 +523,7 @@ namespace RealLifeOverhaul
                 .Guarded(o => o.AddInteriors())   // interiors and decor that matter (Scripts/Interiors)
                 .Guarded(o => Loyalty.LoyaltyOptions.AddLoyalty(o))   // loyalty cards for the player's shops (Scripts/Loyalty)
                 .Guarded(o => Designs.DesignsOptions.AddDesigns(o))   // the installation firms' designs for the mod's types (Scripts/Designs)
+                .Guarded(o => Goods.GoodsOptions.AddGoods(o))   // the gym goods and the new flowers (Scripts/Goods)
                 .Guarded(o => Shops.ShopsOptions.AddShops(o))   // the ice cream parlour, tea bar and tobacconist (Scripts/Shops)
                 .AddHeader("reallife_home_header")
                 .AddToggle(Settings.HomeLifeId, "reallife_home_enabled", Settings.HomeLife,
@@ -1389,6 +1393,10 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_studio_test_year", () => Tech.TechDirector.Instance?.TestStudioYear())
                 .AddDropdown(Settings.TechGamePaceId, "reallife_game_pace", new[] { "reallife_game_pace_0", "reallife_game_pace_1", "reallife_game_pace_2" }, Settings.TechGamePace,
                     v => Settings.TechGamePace = v)
+                .AddSlider(Settings.TechProfitAiId, "reallife_tech_profit_ai", Tech.TechProfitRules.Least, Tech.TechProfitRules.Most, Settings.TechProfitAi,
+                    v => Settings.TechProfitAi = v, Meta.SettingsTable.SliderPercent)
+                .AddSlider(Settings.TechProfitOtherId, "reallife_tech_profit_other", Tech.TechProfitRules.Least, Tech.TechProfitRules.Most, Settings.TechProfitOther,
+                    v => Settings.TechProfitOther = v, Meta.SettingsTable.SliderPercent)
                 .AddToggle(Settings.LivingFirmsId, "reallife_tech_mkt_enabled", Settings.LivingFirms,
                     v => Settings.LivingFirms = v)
                 .AddToggle(Settings.TechPartnersId, "reallife_tech_partners_enabled", Settings.TechPartners,
@@ -1577,6 +1585,13 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_dep_test_rival", () => Tech.TechDirector.Instance?.TestDeployRival())
                 .AddButton("reallife_dep_test_hack", () => Tech.TechDirector.Instance?.TestDeployHack())
                 .AddButton("reallife_dep_test_claim", () => Tech.TechDirector.Instance?.TestDeployClaim())
+                .AddToggle(Settings.TechSupportId, "reallife_sup_opt", Settings.TechSupport,
+                    v => Settings.TechSupport = v)
+                .AddButton("reallife_sup_test_hand", () => Tech.TechDirector.Instance?.TestSupportHand())
+                .AddButton("reallife_sup_test_pool", () => Tech.TechDirector.Instance?.TestSupportPool())
+                .AddButton("reallife_sup_test_offer", () => Tech.TechDirector.Instance?.TestSupportOffer())
+                .AddButton("reallife_sup_test_sign", () => Tech.TechDirector.Instance?.TestSupportSign())
+                .AddButton("reallife_sup_test_money", () => Tech.TechDirector.Instance?.TestSupportMoney())
                 .AddButton("reallife_vc_test_pitch", () => Tech.TechDirector.Instance?.TestPitch())
                 .AddButton("reallife_vc_test_sale", () => Tech.TechDirector.Instance?.TestSale())
                 .AddButton("reallife_vc_test_round", () => Tech.TechDirector.Instance?.TestRound())
@@ -1883,6 +1898,7 @@ namespace RealLifeOverhaul
             Guard.Step("the bank branch's business type", () => Economy.BranchType.Register());   // dressed as the city's banks once their type is known
             Guard.Step("the construction company's business type", () => Construction.ConstructionType.Register());   // furnished as the game's design studio once its type is known
             Guard.Step("the new kinds of shop", Shops.ShopsDirector.CityLoaded);   // trading as the game's shops they are made like once those are loaded
+            Guard.Step("the gym goods and flowers in the city", () => Goods.GoodsGame.Ready(SaveGameManager.Current));   // for a load that did not pass the main menu
             Guard.Step("other authors' mods", () => OtherMods.Look(context.Logger));   // one walk over the loaded assemblies
             Guard.Step("GoingPublic", () => GoingPublic.Logger = context.Logger);
             Guard.Step("GoingPublicLink", () => GoingPublicLink.Logger = context.Logger);
@@ -2256,6 +2272,8 @@ namespace RealLifeOverhaul
             Guard.Step("Outlook.OutlookDirector", () => Guard.Add<Outlook.OutlookDirector>(_root));
             Guard.Step("DaySeries.DaySeriesDirector", () => DaySeries.DaySeriesDirector.Logger = context.Logger);
             Guard.Step("DaySeries.DaySeriesDirector", () => Guard.Add<DaySeries.DaySeriesDirector>(_root));
+            Guard.Step("Goods.GoodsDirector", () => Goods.GoodsDirector.Logger = context.Logger);
+            Guard.Step("Goods.GoodsDirector", () => Guard.Add<Goods.GoodsDirector>(_root));   // the goods put in the city's shops once the models are read
             Guard.Step("Population.PopulationDirector", () => Population.PopulationDirector.Logger = context.Logger);
             // The city's people: after the city's economy, the company, the estate and Uptown's buildings, whose figures it reads. No Update.
             Guard.Step("Population.PopulationDirector", () => Guard.Add<Population.PopulationDirector>(_root));

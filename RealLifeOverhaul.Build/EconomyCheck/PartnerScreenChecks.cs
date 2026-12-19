@@ -559,7 +559,7 @@ internal static partial class Program
         string products = PartnerSource(@"Ui\Tech\TechLive.Products.cs"), pages = PartnerSource(@"Tech\Firms\TechApp.Pages.cs"), kitRivals = PartnerSource(@"Ui\Tech\TechLive.Contracts.cs");
         string oldRivals = PartnerSource(@"Tech\Firms\TechApp.Rivals.cs");
         Check(products.Contains("partner = PartnerCard(p)") && products.Contains("right.Add(partner)") && pages.Contains("WritePartnerCard(box, p);"), "partner screens: both product pages carry the card");
-        Check(products.Contains("_d.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek)") && pages.Contains("_director.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek)")
+        Check(products.Contains("_d.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek, wide)") && pages.Contains("_director.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek, wide)")
               && products.Contains("PartnerSeekStep(card, kind);") && pages.Contains("WritePartnerSeek(box, kind);"), "partner screens: both new product pages ask the question and pass the answer on");
         Check(kitRivals.Contains("TechCard side = PartnersCity(place);") && oldRivals.Contains("WritePartnerCity(box, m.Place);")
               && kitRivals.Contains("side.Section(TechText.T(\"reallife_research_card_rivals\"))") && kitRivals.Contains("_m.Side = side?.Build();") && !kitRivals.Contains("_m.Side = labs.Build();"),

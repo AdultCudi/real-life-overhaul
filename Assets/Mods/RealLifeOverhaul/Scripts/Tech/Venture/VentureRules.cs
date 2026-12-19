@@ -54,6 +54,18 @@ namespace RealLifeOverhaul.Tech
             return s;
         }
 
+        /// <summary>What a startup's revenue brings in a month, cents: its figure at its venture's profit option (the rules' own at 100 per cent).</summary>
+        public static long Takes(Startup s) => TechProfitRules.Of((Venture)Math.Max(0, Math.Min((int)Venture.Count - 1, s.Sector)), s.Mrr);
+
+        /// <summary>
+        /// The revenue a page names for a startup, cents: what it takes in once that is known (diligence done, or heard in a meeting), else what its deck claims, each at its venture's
+        /// profit option, so the figure beside its cash and runway is the one they move by. What a stake costs and fetches is still worked out from the rules' own revenue.
+        /// </summary>
+        public static long Shown(Startup s, bool known)
+        {
+            return known ? Takes(s) : TechProfitRules.Of((Venture)Math.Max(0, Math.Min((int)Venture.Count - 1, s.Sector)), Claimed(s));
+        }
+
         /// <summary>The days of money a startup has left at its burn, less what its revenue brings in.</summary>
         public static int Runway(long cash, long burn, long mrr)
         {
@@ -271,8 +283,8 @@ namespace RealLifeOverhaul.Tech
             int mood = Mood(cycle);
             int growth = Growth(s, mood, hype);
             Grow(s, growth);
-            s.Cash += s.Mrr / 30 - s.Burn;
-            int runway = Runway(s.Cash, s.Burn, s.Mrr);
+            s.Cash += Takes(s) / 30 - s.Burn;
+            int runway = Runway(s.Cash, s.Burn, Takes(s));
             if (s.State == (int)StartupState.Running && runway < VentureCatalogue.RaiseWhenMonths * 30 && s.Stage < (int)RoundStage.Growth)
             {
                 s.State = (int)StartupState.Raising;

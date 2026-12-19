@@ -340,6 +340,7 @@ namespace RealLifeOverhaul.Tech
                     }
                     break;
                 case StudioAct.Share: SetProduct(id, -1, -1, StudioRules.Clamp(value, 0, 4) * 25); break;
+                case StudioAct.Want: SetWant(place, PlanRules.WantAt(StudioRules.Clamp(value, 0, PlanRules.Choices - 1))); break;
                 case StudioAct.LaunchNow: LaunchNow(g, day); break;
                 case StudioAct.OpenEarly: OpenEarly(g, day); break;
                 case StudioAct.Project: Project(g, value); break;
@@ -475,6 +476,8 @@ namespace RealLifeOverhaul.Tech
             s.Desks = TechBridges.DesksNow();
             s.Tickets = StudioTicketsAt(s.Place);
             s.Support = firm.Crew.Support;
+            s.Crew = firm.Crew;
+            s.Want = firm.File.Want;
             for (int i = 0; i < _people.Count; i++)
             {
                 Profile p = _people[i].File;

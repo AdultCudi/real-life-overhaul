@@ -44,6 +44,7 @@ namespace RealLifeOverhaul.Tech
         public int PrevDays;             // the days Prev30 has gathered, up to a month
         public long Prev60;              // the month before Prev30, cents: what Prev30 sheds a day, gathered then aged the same way, so a growth can be read over three months
         public int Prev60Days;           // the days Prev60 has gathered, up to a month (TechStatusRules.ThirdFromDays)
+        public int Want;                 // the points a day its plan page is worked out for (PlanRules); 0: as the team is now
         // Of the takings above, what the player's own other businesses paid the firm (a contract with a client that is theirs): money from one pocket to the other, so a
         // listing never counts it. The same three figures as the takings' own, rolled by the same day.
         public long Self30;
@@ -86,6 +87,7 @@ namespace RealLifeOverhaul.Tech
         public int Moving;                    // an AI model re-launched for another segment (SegmentRules): off sale until this day, 0 never
         public int Owe;                       // ...and the work points of that re-launch its engineers have still to put in before the next feature
         public int Ended;                     // the day it was withdrawn; 0 not withdrawn, or withdrawn before the day was kept
+        public bool Wide;                     // made for the whole market, not the niche its firm was founded in (chosen when it was started; false: as every older product, in its niche)
         public int Put = -1;                  // the engineering points the firm's day gave it, as its last day gave them; -1 until a day has; not saved
         public ProductDay Last;               // its last day on sale under the sector, for the page; not saved (empty until the next day after a load)
         public int LastDay = -1;              // the day Last is of
@@ -194,6 +196,8 @@ namespace RealLifeOverhaul.Tech
         public long SecurityBrought; // what the security people at work bring, thousandths summed with no per person top (the sector's curve; TeamNeedRules reads it)
         public long ReliabilityBrought;   // ...and the site reliability and DevOps people at work
         public int SecurityWorking, ReliabilityWorking;   // how many of them worked yesterday (those the sums above are of)
+        // a support company's people who worked yesterday: agents (any support role but the next two), team leads, support engineers and account managers (Tech/Support)
+        public int Agents, Leads, Fixers, AccountMgrs;
     }
 
     /// <summary>Why nobody at a firm can work, or worked yesterday (FirmsRules.Why). The last two are of yesterday only.</summary>

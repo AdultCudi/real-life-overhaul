@@ -47,6 +47,7 @@ namespace RealLifeOverhaul.Meta
             { "reallife_windows_reset", "reallife_opt_caption_reset" },
             { "reallife_gig_music_folder", CaptionOpen },
             { "reallife_real_names_file", CaptionOpen },
+            { "reallife_real_names_open", CaptionOpen },
             { "reallife_real_names_reload", "reallife_opt_caption_apply" },
             { "reallife_apps_reset", "reallife_opt_caption_reset" },
             { "reallife_textsai_key", "reallife_opt_caption_enter" },

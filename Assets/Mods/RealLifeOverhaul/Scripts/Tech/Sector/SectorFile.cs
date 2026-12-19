@@ -34,6 +34,8 @@ namespace RealLifeOverhaul.Tech
         public SectorMarketDay Frame, View;
         public long PushMarketing;
         public int PushPoints;
+        // what the support it buys makes of its churn, thousandths (Tech/Support, SupportRules.Rivals): set each day before its own; 1000, churn as it was, while the support companies are off
+        public int SupportMille = 1000;
 
         public bool Startups => Company < 0;
 

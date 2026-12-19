@@ -103,7 +103,7 @@ internal static partial class Program
         // every business the mod registers has an entry
         var expected = new List<string> { "data_centre", "cloud_services", "hyperscaler", "scale_up", "own_bank", "bank_branch", "car_showroom", "online_shop", "cleaning_service",
             "estate_agency", "hotel", "construction_company", "academy", "broadband_company", "company_executives" };
-        string[] firms = { "software_studio", "game_studio", "it_consultancy", "cybersecurity_firm", "ai_lab" };
+        string[] firms = { "software_studio", "game_studio", "it_consultancy", "cybersecurity_firm", "ai_lab", "support_company" };
         expected.AddRange(firms);
         expected.AddRange(new[] { "web_agency", "design_studio", "ice_cream_parlour", "tea_bar", "tobacconist" });
         string lacking = string.Empty;
@@ -111,8 +111,9 @@ internal static partial class Program
         {
             lacking += ids.Contains(id) ? string.Empty : id + " ";
         }
-        Check(lacking.Length == 0 && ProCatalogue.TechSector.Length == firms.Length && FirmKind.Count == (FirmKind)7 && RealLifeOverhaul.Shops.ShopsCatalogue.Kinds.Length == 3,
-            "staff table: an entry for each of the five tech business types, the game's two office businesses, the three new shops, the dealership, the bank branch, the construction company and the academy" + (lacking.Length > 0 ? " (lacking " + lacking + ")" : string.Empty));
+        Check(lacking.Length == 0 && ProCatalogue.TechSector.Length == firms.Length && FirmKind.Count == (FirmKind)8 && RealLifeOverhaul.Shops.ShopsCatalogue.Kinds.Length == 3,
+            "staff table: an entry for each of the six tech business types (the support company among them), the game's two office businesses, the three new shops, the dealership, the bank branch, the construction company and the academy"
+            + (lacking.Length > 0 ? " (lacking " + lacking + ")" : string.Empty));
 
         // a business type the mod registers with the game, and so staffs, must come with an entry: the files that name its skills are these
         string root = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts"));

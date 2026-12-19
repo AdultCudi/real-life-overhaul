@@ -458,7 +458,7 @@ namespace RealLifeOverhaul.Meta
                     .Also("split reverse consolidation index fund tracker etf units block trade stake rival holding bank lab studio listing float ipo"),
                 S("buildersmarket").For("markets_builders").Opt("markets_builders", "ventures_market")
                     .Also("builder builders construction contractor tender shares stock cement steel bricks timber hedge hedging materials project exposure"),
-                S("realnames").For("real_names").Main("real_names").Buttons("reallife_real_names_file", "reallife_real_names_reload")
+                S("realnames").For("real_names").Main("real_names").Buttons("reallife_real_names_file", "reallife_real_names_open", "reallife_real_names_reload")
                     .Also("company companies names real world brands stock market tickers tech firms file text swap rename"),
                 S("exchange").For("exchange_house").Opts("exchange_house")
                     .Also("exchange house stock exchange bank charter listing prospectus advisers audit bankers desk register financial building lower manhattan")),
@@ -527,10 +527,15 @@ namespace RealLifeOverhaul.Meta
                 S("jobsboard").For("tech_jobs").Opt("tech_jobs", "tech_people").Opt("tech_search_rush", "tech_jobs")
                     .Also("jobs board hire hiring recruit recruitment applicants interview offer headhunter search labour market candidates rush rushed faster sooner quicker expedite days saved"),
                 S("techsector").For("tech_sector").Opt("tech_sector", "tech_people").Opt("tech_offer_notes", "tech_sector").Opt("tech_infra_offer", "tech_sector")
-                    .Opt("tech_deal_kinds", "tech_sector")
-                    .Also("tech software saas app game studio consultancy cybersecurity security breach outage product subscription contract tender developer"),
+                    .Opt("tech_deal_kinds", "tech_sector").Opt("tech_profit_ai", "tech_sector").Opt("tech_profit_other", "tech_sector")
+                    .Also("tech software saas app game studio consultancy cybersecurity security breach outage product subscription contract tender developer")
+                    .Also("tech_profit_ai", "profit profits revenue earnings takings margin money easier models")
+                    .Also("tech_profit_other", "profit profits revenue earnings takings margin money easier"),
                 S("techdeploy").For("tech_deploy").Opt("tech_deployments", "tech_sector")
                     .Also("deploy deployment deployments client clients licence royalty exclusive pilot meeting department company marks accuracy reliability product"),
+                S("techsupport").For("tech_support").Opt("tech_support", "tech_sector")
+                    .Also("support customer service helpdesk tickets agents team lead account manager service level basic standard premium churn satisfaction outsourcing contract "
+                          + "handover support only"),
                 S("startups").For("tech_startups").Opt("tech_startups", "tech_sector")
                     .Also("startup startups venture capital vc angel fund pitch term sheet valuation equity round board shares options dilution"),
                 S("techsites").For("tech_sites").Opt("tech_site_rooms", "tech_sector").Opts("tech_site_hq").Opt("tech_site_cloud", "tech_sector").Opt("tech_site_offices", "tech_sector")
@@ -578,6 +583,8 @@ namespace RealLifeOverhaul.Meta
                     .Also("loyalty card cards members points rewards scheme repeat customers regulars sign up members day bizman tab chain brand"),
                 S("designs").For("designs").Opts("designs")
                     .Also("ready made design designs interior installation installer firm layout furniture fit out showroom studio academy office shop"),
+                S("goods").For("goods").Opts("goods")
+                    .Also("goods gym protein shake bar supplements shaker bottle flowers roses lilies tulips orchids sunflower lavender daisy florist gift shop valentine"),
                 S("newshops").For("newshops").Opts("new_shops")
                     .Also("new shops kinds business types ice cream parlour gelato tea bar bubble tea slush tobacconist tobacco vape cigarettes cigars bizman start")),
 

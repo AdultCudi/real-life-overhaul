@@ -1,0 +1,6 @@
+{
+ "budget": 420,
+ "material": "lit",
+ "pivot": "ground centre",
+ "note": "A succulent in a clay pot: 0.114 m wide, 0.109 m deep, 0.130 m high. Made by scripts/goods_models.py for the mod's Goods feature (item prefabs and shelf displays; Goods/GoodsGame.cs); plain finishes only."
+}

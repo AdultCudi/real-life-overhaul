@@ -88,7 +88,7 @@ internal static partial class Program
         {
             Check(kinds.Contains(type), "designs: the business type " + type + " the mod registers has no ready-made designs");
         }
-        Check(kinds.Count == registered.Count && kinds.Count == 12, "designs: the catalogue holds the mod's twelve business types (" + kinds.Count + " in it, " + registered.Count + " registered)");
+        Check(kinds.Count == registered.Count && kinds.Count == 13, "designs: the catalogue holds the mod's thirteen business types (" + kinds.Count + " in it, " + registered.Count + " registered)");
         foreach (ShopKind shop in ShopsCatalogue.Kinds)
         {
             int at = Array.FindIndex(DesignCatalogue.Kinds, k => k.Type == shop.Type);
@@ -98,10 +98,14 @@ internal static partial class Program
         int branchKind = Array.FindIndex(DesignCatalogue.Kinds, k => k.Type == BranchCatalogue.TypeName);
         Check(branchKind >= 0 && DesignCatalogue.Kinds[branchKind].Way == DesignWay.Branch && DesignCatalogue.Kinds[branchKind].Building == BranchCatalogue.BuildingType,
             "designs: the bank branch is cut to a bank's furniture, in the building it is opened in");
-        Check(DesignCatalogue.Kinds[DesignCatalogue.Kinds.Length - 1].Type == DealerCatalogue.TypeName
-              && DesignCatalogue.Kinds[DesignCatalogue.Kinds.Length - 1].Way == DesignWay.Showroom
-              && DesignCatalogue.Kinds[DesignCatalogue.Kinds.Length - 1].Building == DealerCatalogue.BuildingType,
+        int dealerKind = Array.FindIndex(DesignCatalogue.Kinds, k => k.Type == DealerCatalogue.TypeName);
+        Check(dealerKind == 11 && DesignCatalogue.Kinds[dealerKind].Way == DesignWay.Showroom && DesignCatalogue.Kinds[dealerKind].Building == DealerCatalogue.BuildingType,
             "designs: the Car Showroom is cut for its lot, in the building it is founded in");
+        // a design's kind is its place in the list, so a type added later goes last and the kinds before it keep their numbers
+        int supportKind = Array.FindIndex(DesignCatalogue.Kinds, k => k.Type == "reallife:businesstype_supportcompany");
+        Check(supportKind == DesignCatalogue.Kinds.Length - 1 && supportKind == 12 && DesignCatalogue.Kinds[supportKind].Way == DesignWay.Copy
+              && DesignCatalogue.Kinds[supportKind].Building == DesignCatalogue.Office,
+            "designs: the Support Company is furnished as an office with the game's own office designs, and stands last so the earlier kinds keep their numbers");
     }
 
     // The game's own naming of its folders, sizes and designs.
@@ -720,7 +724,7 @@ internal static partial class Program
 
             DesignsReport first = DesignFiles.Put(root, SandboxRead, SandboxCut);
             DesignManifest list = DesignFiles.List(root);
-            Check(!first.Failed && first.Written > 0 && first.Written == list.Files.Count && first.Designs == list.Files.Count && first.Types == 12,
+            Check(!first.Failed && first.Written > 0 && first.Written == list.Files.Count && first.Designs == list.Files.Count && first.Types == 13,
                 "designs job: the first start writes every design and lists each (" + first.Written + " written, " + list.Files.Count + " listed, " + first.Types + " types"
                 + (first.Why != null ? ", " + first.Why : string.Empty) + ")");
             Check(File.ReadAllText(foreign) == "somebody else's" && !list.Holds("Office/C1/ailab/Modern.json") && first.Skipped == 1,

@@ -11,7 +11,7 @@ namespace RealLifeOverhaul.Tech
         {
             long v = kind == WorkKind.Managed ? FirmsCatalogue.ManagedMonth
                 : (long)points * (kind == WorkKind.Audit || kind == WorkKind.PenTest || kind == WorkKind.Incident ? FirmsCatalogue.SecurityRate : FirmsCatalogue.PointRate);
-            return council ? v * FirmsCatalogue.CouncilShare / 1000 : v;
+            return TechProfitRules.OfOther(council ? v * FirmsCatalogue.CouncilShare / 1000 : v);
         }
 
         /// <summary>The day's offers to the firms that take contracts, from the city or the player's own businesses, and a council tender now and then.</summary>

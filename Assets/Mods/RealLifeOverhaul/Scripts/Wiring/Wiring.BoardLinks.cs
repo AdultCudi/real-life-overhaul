@@ -19,7 +19,8 @@ namespace RealLifeOverhaul
 
             private static readonly string[] Types =
             {
-                TechTypes.SoftwareStudio, TechTypes.GameStudio, TechTypes.Consultancy, TechTypes.Security, TechTypes.AiLab, FirmsGame.WebAgency, FirmsGame.GraphicDesigner
+                TechTypes.SoftwareStudio, TechTypes.GameStudio, TechTypes.Consultancy, TechTypes.Security, TechTypes.AiLab, FirmsGame.WebAgency, FirmsGame.GraphicDesigner,
+                TechTypes.SupportCompany   // a support company can take investors as any firm on the Funding tab can: its board asks at its own desk
             };
 
             internal static void Connect()

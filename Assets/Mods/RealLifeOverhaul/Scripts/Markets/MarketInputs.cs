@@ -23,7 +23,7 @@ namespace RealLifeOverhaul.Markets
         // The tech sector's own business types (Tech/Firms/TechTypes), furnished as the web development agency: software
         // companies on the market, so a tech firm counts towards its owner's company's sector and competes as one.
         private static readonly string[] TechTypes = { "reallife:businesstype_softwarestudio", "reallife:businesstype_gamestudio", "reallife:businesstype_itconsultancy",
-            "reallife:businesstype_cybersecurity", "reallife:businesstype_ailab" };
+            "reallife:businesstype_cybersecurity", "reallife:businesstype_ailab", "reallife:businesstype_supportcompany" };
         private static readonly int TechTrade = Array.IndexOf(Trades, "webdevelopment");
 
         /// <summary>The trade the tech sector counts as: software. A data centre's takings, the cloud's among them, count in it though its building is a warehouse.</summary>

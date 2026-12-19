@@ -67,6 +67,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Careers](careers.md): the employers' ranks, and education and the professions.
 - [The police career](careers-police.md): the academy, the station's front desk, a patrol in uniform, incidents near you with their danger and odds, and ranks from cadet to lieutenant.
 - [Products at work for clients](tech-deployments.md): a software, AI or security product taken on by a city company or department: four marks, offers, the meeting at the desk, three ways to be paid, the engineers it takes, the result, and what happens when it is hacked: an incident call at the desk and a suit in the Legal file.
+- [Support companies](tech-support.md): a kind of tech firm that answers customers for the player's other firms and for outside clients: support agents, team leads, support engineers and account managers, a product's support handed over or taken back, support only, three service levels with a support charge, one queue shared out by customer type, contracts signed at the desk, and the city's four providers that the rivals' products buy from.
 - [Desk sessions](desk-sessions.md): management work held at the owner's own desk on the game's activity panel, or by a manager the player hired.
 - [Hiring professionals](tech-hiring.md): the jobs board, applicants and offers in Open Roles, a search firm's search for senior people and for a data centre's crew, and paying to bring a hire's start forward: a search rushed, a notice bought out.
 - [Building trades](trades.md): the trades at the city's works sites, each with a game of its own, the architects' practice on a floor (the floor plan, the facade and the frame), the trades' courses and three ladders.
@@ -107,6 +108,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Interiors and decor](interiors.md).
 - [Ready-made designs](designs.md): the interior installation firms' designs for the mod's own businesses.
 - [New kinds of shop](shops.md): an ice cream parlour, a tea bar and a tobacconist to start in BizMan.
+- [Gym goods and flowers](goods.md): protein shakes, bars, supplements and shaker bottles for the gym, and fourteen potted flowers for florists, gift shops and the home, with seasons and holidays.
 - [Districts](districts.md): the district view on the city map.
 - [A landlord's duties](landlord.md): tenants' satisfaction, repair calls, the city's inspections, rent owed, lettings agencies and property managers, for the buildings you let.
 - [Parking spaces](parking-spaces.md): a single space bought or rented in a building's car park, the hourly charge paid back, the tycoons' and the city's spaces.

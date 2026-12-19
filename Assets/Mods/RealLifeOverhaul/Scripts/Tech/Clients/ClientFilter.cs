@@ -13,11 +13,11 @@ namespace RealLifeOverhaul.Tech
         public const string WebAgencyType = "ba:businesstype_webdevelopmentagency";
         public const string DesignType = "ba:businesstype_graphicdesigner";
 
-        /// <summary>The sector's five business types (TechTypes.All, which a check holds to this list).</summary>
+        /// <summary>The sector's six business types (TechTypes.All, which a check holds to this list).</summary>
         public static readonly string[] SectorTypes =
         {
             "reallife:businesstype_softwarestudio", "reallife:businesstype_gamestudio", "reallife:businesstype_itconsultancy", "reallife:businesstype_cybersecurity",
-            "reallife:businesstype_ailab"
+            "reallife:businesstype_ailab", "reallife:businesstype_supportcompany"
         };
 
         /// <summary>The business type a listed company competes with, as MarketCatalogue writes it, for the two trades a tech firm is in.</summary>

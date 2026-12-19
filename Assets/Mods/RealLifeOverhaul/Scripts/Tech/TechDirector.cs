@@ -46,12 +46,12 @@ namespace RealLifeOverhaul.Tech
             _onHour = Guard.Wrap(OnHour);
             _onDay = Guard.Wrap(OnDay);
             _onRegChange = Guard.Wrap<Address>(OnRegistrationChange);
-            _places = new PlaceDays(TechBridges.ComfortAt, TechBridges.TeamWeekAt, PullOfPlace);
+            _places = new PlaceDays(TechBridges.ComfortAt, TeamWeekOf, PullOfPlace);   // the team meeting's week, and a support company's week on the queue (Tech/Support)
             StartCoroutine(Guard.Routine(Tick()));
             // Its first load after a save compiled behind the loading screen (Core/LoadWarm): 45 to 52 ms in play at a session's first (1.0.50, Dec 2026).
             LoadWarm.Add("tech: its first load after the save compiled", new[] { typeof(TechNews) }, typeof(TechDirector), nameof(Slow), nameof(StartPeople), nameof(StartHiring),
                 nameof(StartFirms), nameof(StartStudio), nameof(StartSector), nameof(StartResearch), nameof(StartVenture), nameof(StartInfra), nameof(StartMoney), nameof(StartPartners),
-                nameof(StartDeploy), nameof(StartExits), nameof(StartGains), nameof(StartExitStock), nameof(StartFounding), nameof(StartRivalry));
+                nameof(StartDeploy), nameof(StartSupport), nameof(StartExits), nameof(StartGains), nameof(StartExitStock), nameof(StartFounding), nameof(StartRivalry));
         }
 
         private void OnDestroy()
@@ -115,6 +115,7 @@ namespace RealLifeOverhaul.Tech
                 _newsOf = Save;
             }
             StartCards.Keep();   // BizMan's start screen; a null test once it stands
+            TechProfitRules.Set(Settings.TechProfitAi, Settings.TechProfitOther);   // the profit options, read where the money is made (two whole numbers, nothing to allocate)
             bool people = Settings.TechPeople;
             if (people && !_peopleOn)
             {
@@ -195,6 +196,15 @@ namespace RealLifeOverhaul.Tech
             else if (!deploy && _deployOn)
             {
                 StopDeploy(true);
+            }
+            bool support = Settings.TechSupport && _firmsOn;
+            if (support && !_supportOn)
+            {
+                StartSupport();
+            }
+            else if (!support && _supportOn)
+            {
+                StopSupport(true);
             }
             if (_crewsDue && _firmsOn)
             {
@@ -288,6 +298,7 @@ namespace RealLifeOverhaul.Tech
                     using var people = HotSpots.Time(HotDayPeople);   // the game's employees' moods and absences, before its own daily run of them
                     PeopleDay(Save.Day);
                     ManagerDay(Save.Day);   // the firms' named managers run their firms, after the people's own day
+                    AskedAfterManagers();   // the requests for a rise they left open are told to the player now
                 }
                 if (_firmsOn)
                 {
@@ -359,6 +370,10 @@ namespace RealLifeOverhaul.Tech
                 if (_deployOn)
                 {
                     WriteDeploy(Save.modData);
+                }
+                if (_supportOn)
+                {
+                    WriteSupport(Save.modData);
                 }
                 if (_researchOn)
                 {
@@ -473,6 +488,7 @@ namespace RealLifeOverhaul.Tech
             _sector = null;
             _partners = null;
             _deploy = null;
+            _support = null;
             _research = null;
             _venture = null;
             _infra = null;

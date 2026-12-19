@@ -136,8 +136,11 @@ namespace RealLifeOverhaul.Careers
         /// </summary>
         public static readonly string[] TechSector =
         {
-            TechTypes + "softwarestudio", TechTypes + "gamestudio", TechTypes + "itconsultancy", TechTypes + "cybersecurity", TechTypes + "ailab"
+            TechTypes + "softwarestudio", TechTypes + "gamestudio", TechTypes + "itconsultancy", TechTypes + "cybersecurity", TechTypes + "ailab", SupportType
         };
+
+        /// <summary>The sector's support company (Tech/Support): its desks are answered by support roles and account managers alone (OwnRules.DeskRank).</summary>
+        public const string SupportType = TechTypes + "supportcompany";
 
         public const int Developer = 0, DataPro = 1, SecurityPro = 2, Designer = 3, Accountant = 4, Lawyer = 5, Architect = 6, CivilEngineer = 7, Nurse = 8, Teacher = 9,
             Marketer = 10, Banker = 11, Manager = 12, CouncilOfficer = 13, Electrician = 14, Plumber = 15, Carpenter = 16, Chef = 17, Stylist = 18, ItSupport = 19, Sales = 20,

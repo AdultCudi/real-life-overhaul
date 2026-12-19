@@ -63,6 +63,7 @@ namespace RealLifeOverhaul
             { "RealLifeOverhaul.RivalsSeen", "rivals_seen" },
             { "RealLifeOverhaul.Dynasty", "dynasty" }, { "RealLifeOverhaul.Pets", "pets" },
             { "RealLifeOverhaul.Shops", "newshops" },
+            { "RealLifeOverhaul.Goods", "goods" },
             { "RealLifeOverhaul.Outlook", "economy_app" },
             { "RealLifeOverhaul.Population", "population" },
             { "RealLifeOverhaul.Sessions", "living" },

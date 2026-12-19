@@ -17,6 +17,7 @@ namespace RealLifeOverhaul.Tech
         public int Hours;             // the hours its people worked yesterday
         public long Today;            // takings booked today, cents
         public long TodaySelf;        // ...of which the player's own other businesses paid (a contract whose client is theirs): not counted for a listing
+        public long Booked;           // takings booked at the firm today under a key of their own (the charge its customers pay for a service level: Tech/Support), counted in its revenue
         public int Mbps = NetSpeedRules.Unknown;   // the office's plan speed read for the day's work (TechBridges.PlanMbps)
         public int Net = 1000;        // thousandths of the day's work points its connection gives (FirmsRules.Connection)
         public int OwnMinutes;        // the owner's minutes at a desk here yesterday (OwnDeskRules), as the day's crew read them
@@ -84,6 +85,7 @@ namespace RealLifeOverhaul.Tech
                 return;
             }
             DeskDown();
+            StopSupport(keep);
             StopDeploy(keep);   // before the markets its marks read
             StopStudio(keep);   // first: it leaves the games as the firms' own rules carry on with
             StopSector(keep);   // the products, contracts and racks are the firms' own records either way
@@ -470,6 +472,7 @@ namespace RealLifeOverhaul.Tech
             {
                 PartnersBegin(day);   // deals that end today end, before the markets' pull reads a partner's sales
             }
+            SupportBegin(day);   // the support companies' pool, before the products sell: each product's cover, and the money between the firms
             if (_sectorOn)
             {
                 SectorDayBegin(day, cycle);   // the shared markets, every product's pull and the rivals' day, before the firms sell into them
@@ -510,7 +513,7 @@ namespace RealLifeOverhaul.Tech
                 for (int i = _firmsFile.FirstAt(file.Place); i >= 0; i = _firmsFile.NextAt(i))   // the firm's own products only, in the list's order
                 {
                     Product p = _firmsFile.Products[i];
-                    shares += p.Place == file.Place && p.Stage < 2 ? Math.Max(0, p.Share) : 0;
+                    shares += p.Place == file.Place && p.Stage < 2 && !SupportOnly(p.Id) ? Math.Max(0, p.Share) : 0;   // a product on support only is given no time
                 }
                 int quality = 0, rated = 0;
                 long hosting = 0, marketing = 0;
@@ -532,8 +535,9 @@ namespace RealLifeOverhaul.Tech
                     {
                         continue;   // a studio's games are the studio part's (StudioFirm, below)
                     }
-                    int points = shares > 0 ? (int)((long)engineering * Math.Max(0, p.Share) / shares) : 0;
-                    int testing = shares > 0 ? (int)((long)c.Testing * Math.Max(0, p.Share) / shares) : 0;
+                    bool supportOnly = SupportOnly(p.Id);
+                    int points = shares > 0 && !supportOnly ? (int)((long)engineering * Math.Max(0, p.Share) / shares) : 0;
+                    int testing = shares > 0 && !supportOnly ? (int)((long)c.Testing * Math.Max(0, p.Share) / shares) : 0;
                     p.Put = points;
                     rndPoints += points;
                     int before = p.Features;
@@ -566,7 +570,7 @@ namespace RealLifeOverhaul.Tech
                         marketing += p.K == ProductKind.Game ? FirmsCatalogue.MarketingDay[TalentCatalogue.Clamp(p.Marketing, 0, 4)] : 0;
                         continue;
                     }
-                    ProductDay r = SegmentRules.Moving(p, day) ? default(ProductDay) : FirmsRules.Sell(_firmsFile, file, p, c, c.Support, day, cycle, HostingRate(file.Place));
+                    ProductDay r = SegmentRules.Moving(p, day) ? default(ProductDay) : FirmsRules.Sell(_firmsFile, file, p, c, c.Support, day, cycle, HostingRate(file.Place), SupportHandled(p.Id));
                     firm.Today += r.Takings * level / 1000;
                     hosting += r.Hosting * level / 1000;
                     marketing += r.Marketing;
@@ -648,8 +652,8 @@ namespace RealLifeOverhaul.Tech
                 }
                 FirmsGame.Cost((long)c.Seats * FirmsCatalogue.SoftwarePerSeat * level / 1000, FirmsGame.SoftwareKey, firm.Reg, file.Name, dated);
                 FirmsGame.Cost(marketing * level / 1000, FirmsGame.MarketingKey, firm.Reg, file.Name, dated);
-                FirmsRules.Roll(file, day, firm.Today, firm.TodaySelf);
-                firm.Today = firm.TodaySelf = 0;
+                FirmsRules.Roll(file, day, firm.Today + firm.Booked, firm.TodaySelf);
+                firm.Today = firm.TodaySelf = firm.Booked = 0;
             }
             for (int i = 0; i < _work.Count; i++)
             {

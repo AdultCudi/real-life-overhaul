@@ -4,7 +4,10 @@ namespace RealLifeOverhaul.Ui
     public static class TechGlyphs
     {
         // Indexed by FirmKind, ProductKind, WorkKind and Genre as the catalogues number them; EconomyCheck holds the counts to the catalogues'.
-        public static readonly UiIcon[] Firm = { UiIcon.Code, UiIcon.GameController, UiIcon.Handshake, UiIcon.ShieldCheck, UiIcon.Brain, UiIcon.Globe, UiIcon.PaintBrush };
+        public static readonly UiIcon[] Firm =
+        {
+            UiIcon.Code, UiIcon.GameController, UiIcon.Handshake, UiIcon.ShieldCheck, UiIcon.Brain, UiIcon.Globe, UiIcon.PaintBrush, UiIcon.Headset
+        };
         public static readonly UiIcon[] Product = { UiIcon.Cloud, UiIcon.Phone, UiIcon.Key, UiIcon.GameController, UiIcon.Brain };
         public static readonly UiIcon[] Work = { UiIcon.Globe, UiIcon.Arrows, UiIcon.Gear, UiIcon.ClipboardText, UiIcon.ShieldCheck, UiIcon.Fire, UiIcon.PaintBrush };
         public static readonly UiIcon[] Client = { UiIcon.Handshake, UiIcon.Bank, UiIcon.Person, UiIcon.Store };   // ClientKind: an old client, a department, an individual, a company

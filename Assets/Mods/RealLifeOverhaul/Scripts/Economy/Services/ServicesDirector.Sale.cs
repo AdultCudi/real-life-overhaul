@@ -448,9 +448,17 @@ namespace RealLifeOverhaul.Economy
         {
             // Each business's worth is noted once a day for the change on the month and the line under the figure.
             ServicesGame.Sellable(_regs);
-            for (int i = 0; i < _regs.Count; i++)
+            ServicesGame.StaffRun(true);   // every business's staff in one pass over the game's employees, not one pass a business
+            try
             {
-                ContractRules.NoteWorth(_state, ServicesGame.Place(_regs[i]), day, Value(_regs[i]).Value);
+                for (int i = 0; i < _regs.Count; i++)
+                {
+                    ContractRules.NoteWorth(_state, ServicesGame.Place(_regs[i]), day, Value(_regs[i]).Value);
+                }
+            }
+            finally
+            {
+                ServicesGame.StaffRun(false);
             }
             _regs.Clear();
             // A listing no longer the player's, or past its days, comes off; the rest may draw an offer.

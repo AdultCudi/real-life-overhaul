@@ -146,7 +146,7 @@ namespace RealLifeOverhaul.Staffing
                 {
                     var weights = new long[(int)Tech.Family.Count];
                     string[] tech = { "data_centre", "cloud_services", "hyperscaler", "software_studio", "game_studio", "it_consultancy", "cybersecurity_firm", "ai_lab", "web_agency",
-                        "design_studio" };
+                        "design_studio", "support_company" };
                     StaffPlace[] places = StaffTable.Places;
                     for (int p = 0; p < places.Length; p++)
                     {

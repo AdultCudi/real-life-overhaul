@@ -69,12 +69,7 @@ namespace RealLifeOverhaul.Tech
                     _moveCount = 0;
                     Refresh();
                 });
-                box.Selector(able + 1, _moveCount, i => i == 0 ? TechText.Fill("reallife_roles_move_all", "count", able.ToString(CultureInfo.InvariantCulture))
-                    : i.ToString(CultureInfo.InvariantCulture), i =>
-                {
-                    _moveCount = i;
-                    Refresh();
-                });
+                CountControl(box, able);
             }
             int month = GameCalendar.MonthDays;
             string going = Signed(figures.GoingMonthly(month));
@@ -105,6 +100,35 @@ namespace RealLifeOverhaul.Tech
                 var ids = new List<string>(_raiseIds);
                 int count = plan.Moved;
                 InfoBox.Button(box.ButtonRow(), InfoBox.Positive, "reallife_roles_button_move", () => ConfirmMove(ids, from, to, asked, count, going));
+            }
+        }
+
+        // How many move: a slider over every number from "all who can" (0) to how many can, so a firm of two hundred is moved by any number and not by two or all, and the number typed in
+        // the game's own box where the slider is too coarse. Where the game's slider is not to be had the steps of the old selector stand in.
+        private void CountControl(InfoBox box, int able)
+        {
+            string All = TechText.Fill("reallife_roles_move_all", "count", able.ToString(CultureInfo.InvariantCulture));
+            System.Func<int, string> words = i => i == 0 ? All : i.ToString(CultureInfo.InvariantCulture);
+            if (!box.Slider("reallife_roles_move_step_count", able, _moveCount, words, i =>
+                {
+                    _moveCount = i;
+                    Refresh();
+                }))
+            {
+                box.Selector(able + 1, _moveCount, words, i =>
+                {
+                    _moveCount = i;
+                    Refresh();
+                });
+            }
+            if (able > 1 && GameUi.TextBox.CanType)
+            {
+                InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_roles_move_type", () => GameUi.TextBox.Ask("reallife_roles_move_type_placeholder", "common_confirm",
+                    text => UiClone.Safe(() =>
+                    {
+                        _moveCount = RoleMoveRules.Typed(text, able);
+                        Refresh();
+                    }), null, _moveCount > 0 ? _moveCount.ToString(CultureInfo.InvariantCulture) : string.Empty, true, RoleMoveRules.TypedLength));
             }
         }
 

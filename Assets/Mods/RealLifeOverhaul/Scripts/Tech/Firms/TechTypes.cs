@@ -11,7 +11,7 @@ using UnityEngine;
 namespace RealLifeOverhaul.Tech
 {
     /// <summary>
-    /// The sector's five kinds of business as game business types (ModdingAPI.RegisterModBusinessType), registered at the main menu
+    /// The sector's six kinds of business (the five of the products and services, and the support company) as game business types (ModdingAPI.RegisterModBusinessType), registered at the main menu
     /// whatever the options say, since a save holding one must find its type; furnished as the web development agency.
     /// </summary>
     public static class TechTypes
@@ -22,10 +22,14 @@ namespace RealLifeOverhaul.Tech
         public const string Consultancy = Prefix + "itconsultancy";
         public const string Security = Prefix + "cybersecurity";
         public const string AiLab = Prefix + "ailab";
+        public const string SupportCompany = Prefix + "supportcompany";
         public const string Template = "ba:businesstype_webdevelopmentagency";
         public const string Office = "ba:buildingtype_office";
 
-        public static readonly string[] All = { SoftwareStudio, GameStudio, Consultancy, Security, AiLab };
+        public static readonly string[] All = { SoftwareStudio, GameStudio, Consultancy, Security, AiLab, SupportCompany };
+
+        // The kind (FirmKind) of each type in All: the first five are in FirmKind's order, the support company is the kind after the game's two office businesses.
+        private static readonly int[] KindIds = { 0, 1, 2, 3, 4, (int)FirmKind.Support };
 
         private static readonly string[][] Aliases =
         {
@@ -33,12 +37,13 @@ namespace RealLifeOverhaul.Tech
             new[] { "Games", "Game studio", "Developer" },
             new[] { "IT", "Consultancy", "Managed services" },
             new[] { "Security", "Cyber" },
-            new[] { "AI", "Research", "Lab" }
+            new[] { "AI", "Research", "Lab" },
+            new[] { "Support", "Helpdesk", "Customer service", "Account management" }
         };
 
         public static IModLogger Logger;
 
-        private static readonly List<BusinessType> Made = new List<BusinessType>(5);
+        private static readonly List<BusinessType> Made = new List<BusinessType>(6);
         private static bool _registered, _furnished;
 
         public static bool Is(string type) => type != null && type.StartsWith(Prefix, StringComparison.Ordinal);
@@ -50,7 +55,7 @@ namespace RealLifeOverhaul.Tech
             {
                 if (All[i] == type)
                 {
-                    return i;
+                    return KindIds[i];
                 }
             }
             return -1;
@@ -75,7 +80,7 @@ namespace RealLifeOverhaul.Tech
                         done++;
                         continue;
                     }
-                    BusinessType t = Make(i);
+                    BusinessType t = Make(i, KindIds[i]);
                     if (ModdingAPI.RegisterModBusinessType(t))
                     {
                         Made.Add(t);
@@ -97,11 +102,11 @@ namespace RealLifeOverhaul.Tech
         }
 
         // An office business the player may start, that takes money, with no customers or products of the game's.
-        private static BusinessType Make(int kind)
+        private static BusinessType Make(int at, int kind)
         {
             BusinessType t = ScriptableObject.CreateInstance<BusinessType>();
-            t.name = All[kind];
-            t.businessTypeName = All[kind];
+            t.name = All[at];
+            t.businessTypeName = All[at];
             t.suitableBuildingType = Office;
             t.simulator = null;
             t.spawnCustomers = false;
@@ -125,7 +130,7 @@ namespace RealLifeOverhaul.Tech
             t.logoShapes = new List<string> { "notfound" };
             t.dayFactorMultipliers = new List<DayFactorMultiplier>();
             t.hourlyFactorMultipliers = new List<HourlyFactorMultiplier>();
-            t.aliases = Aliases[kind];
+            t.aliases = Aliases[at];
             t.hasPedestriansOutside = false;
             t.hasMusicOutside = false;
             t.radioVolume = 0.15f;

@@ -96,7 +96,7 @@ namespace RealLifeOverhaul.Tech
                 Grow(s, Growth(s, Mood(cycle), hype));
                 s.Mrr = Math.Min(s.Mrr, ceiling);
             }
-            s.Cash = Math.Max(0, s.Cash + s.Mrr / 30 - s.Burn);
+            s.Cash = Math.Max(0, s.Cash + Takes(s) / 30 - s.Burn);
             s.State = (int)StartupState.Running;
             s.Ask = null;
         }

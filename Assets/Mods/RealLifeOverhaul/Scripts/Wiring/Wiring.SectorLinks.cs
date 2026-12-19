@@ -35,10 +35,12 @@ namespace RealLifeOverhaul
                 ResearchLinks.Connect();   // the research review joins the kinds while the research part runs
                 ExitLinks.Connect();    // exits: the sales, the listing and the roadshow's sessions, and what they ask of the market, the population and the careers
                 DeployLinks.Connect();  // products at work for clients: the client meeting
+                SupportLinks.Connect(); // the support companies: the queue review and the contract talks
             }
 
             internal static void Disconnect()
             {
+                SupportLinks.Disconnect();
                 DeployLinks.Disconnect();
                 ExitLinks.Disconnect();
                 PartnerLinks.Disconnect();
@@ -126,7 +128,8 @@ namespace RealLifeOverhaul
             private static readonly string[] Agency = { FirmsGame.WebAgency, FirmsGame.GraphicDesigner };
             private static readonly string[] Operations =
             {
-                TechTypes.SoftwareStudio, TechTypes.GameStudio, TechTypes.Consultancy, TechTypes.Security, TechTypes.AiLab, FirmsGame.WebAgency, FirmsGame.GraphicDesigner, InfraGame.Warehouse
+                TechTypes.SoftwareStudio, TechTypes.GameStudio, TechTypes.Consultancy, TechTypes.Security, TechTypes.AiLab, FirmsGame.WebAgency, FirmsGame.GraphicDesigner, InfraGame.Warehouse,
+                TechTypes.SupportCompany
             };
 
             private const string Mod = "reallife", D = Mod + "_tech_desk_";   // the keys' start, written so the source holds no key prefix as a literal

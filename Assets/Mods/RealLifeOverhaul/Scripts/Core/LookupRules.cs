@@ -265,6 +265,70 @@ namespace RealLifeOverhaul
     }
 
     /// <summary>
+    /// Whole-number sums and counts by key (each business's staff and their skill), made in one pass over a list in
+    /// place of a walk along all of it for every key: the same sum and the same count as that walk gives, in whatever
+    /// order the figures come. Game-free, checked by EconomyCheck.
+    /// COST: a dictionary look-up a figure and an asking; nothing allocated once grown.
+    /// </summary>
+    public sealed class KeyedTotals<TKey>
+    {
+        private readonly Dictionary<TKey, int> _at;
+        private int[] _sums = new int[64];
+        private int[] _counts = new int[64];
+        private int _keys;
+
+        public KeyedTotals(IEqualityComparer<TKey> comparer = null)
+        {
+            _at = new Dictionary<TKey, int>(64, comparer ?? EqualityComparer<TKey>.Default);
+        }
+
+        /// <summary>Keys with a figure.</summary>
+        public int Keys => _keys;
+
+        /// <summary>Figures taken in since the last Clear, for the checks.</summary>
+        public int Figures { get; private set; }
+
+        /// <summary>Adds a figure to its key's sum and one to its count.</summary>
+        public void Add(TKey key, int figure)
+        {
+            if (!_at.TryGetValue(key, out int at))
+            {
+                at = _keys++;
+                if (at == _sums.Length)
+                {
+                    Array.Resize(ref _sums, at * 2);
+                    Array.Resize(ref _counts, at * 2);
+                }
+                _sums[at] = _counts[at] = 0;
+                _at.Add(key, at);
+            }
+            _sums[at] += figure;
+            _counts[at]++;
+            Figures++;
+        }
+
+        /// <summary>A key's sum and count; false, with nothing for both, if no figure came for it.</summary>
+        public bool Of(TKey key, out int sum, out int count)
+        {
+            if (_at.TryGetValue(key, out int at))
+            {
+                sum = _sums[at];
+                count = _counts[at];
+                return true;
+            }
+            sum = count = 0;
+            return false;
+        }
+
+        public void Clear()
+        {
+            _at.Clear();
+            _keys = 0;
+            Figures = 0;
+        }
+    }
+
+    /// <summary>
     /// One day's items of a queue the game adds to at its end and drops from at its head (its transactions, kept a
     /// week; 25,000 to 35,000 of them), in its order: walked in full once a day, then only past the last item seen, so
     /// every sum over them is the same to the last bit as a full walk. The game drops days older than its day less six
@@ -389,6 +453,37 @@ namespace RealLifeOverhaul
             s.Head = queue.Count > 0 ? queue.Peek() : null;
             s.Last = last;
             return true;
+        }
+    }
+
+    /// <summary>
+    /// The newest item of a queue the game adds to at its end (its transactions). A queue shows only its head, and a walk to its
+    /// end opens every item: the day's 200 looks at 35,000 transactions were 120 ms of a player's midnight. The queue's own copy
+    /// to an array moves the references in one or two blocks instead, in its order, and the last of them is the newest.
+    /// Game-free, checked by EconomyCheck. COST: one block copy an asking; nothing allocated once the array has grown.
+    /// </summary>
+    public sealed class QueueEnd<T> where T : class
+    {
+        private const int Spare = 1024;   // room for what is added before the array must grow again
+
+        private T[] _items = Array.Empty<T>();
+
+        /// <summary>The queue's last item, as a walk over all of it would end with; null for none.</summary>
+        public T Of(Queue<T> queue)
+        {
+            int count = queue != null ? queue.Count : 0;
+            if (count == 0)
+            {
+                return null;
+            }
+            if (_items.Length < count)
+            {
+                _items = new T[count + Spare];
+            }
+            queue.CopyTo(_items, 0);
+            T last = _items[count - 1];
+            Array.Clear(_items, 0, count);   // nothing the game drops is kept alive here
+            return last;
         }
     }
 

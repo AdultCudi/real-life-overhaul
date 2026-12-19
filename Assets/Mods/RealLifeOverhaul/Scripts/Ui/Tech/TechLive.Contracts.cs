@@ -389,6 +389,11 @@ namespace RealLifeOverhaul.Ui
                     Icon = c.Kind == (int)RivalKind.Company ? UiIcon.Building : c.Kind == (int)RivalKind.Startup ? TechGlyphs.Startup : UiIcon.Store, Role = RivalKindWords(c) };
                 var now = new TechCard(_runs, TechText.T("reallife_ibox_sec_now"));
                 now.Row(TechText.T("reallife_tech_col_meet"), MeetWords(m.Kind, c));
+                string holds = _d.SupportRivalWords(m, c);   // a support company's competitor: how well it answers and whom it holds today
+                if (holds.Length > 0)
+                {
+                    now.Say(holds);
+                }
                 string titles = _d.RivalTitles(c);   // what it sells, by name
                 if (titles.Length > 0)
                 {
@@ -533,6 +538,10 @@ namespace RealLifeOverhaul.Ui
 
             private static string MeetWords(int kind, Competitor c)
             {
+                if (kind == (int)FirmKind.Support)
+                {
+                    return TechText.T("reallife_sup_meet");   // a support company meets every competitor on the one thing it sells
+                }
                 switch ((RivalKind)c.Kind)
                 {
                     case RivalKind.Company:

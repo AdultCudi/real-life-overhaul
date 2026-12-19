@@ -54,10 +54,10 @@ internal static partial class Program
         bool six = true;
         for (int k = 0; k < CompetitorRules.Kinds; k++)
         {
-            bool mods = k <= (int)FirmKind.AiLab || k == CompetitorRules.Academy;
+            bool mods = k <= (int)FirmKind.AiLab || k == (int)FirmKind.Support || k == CompetitorRules.Academy;
             six &= CompetitorRules.InCity(k) == mods;
         }
-        Check(six && !CompetitorRules.InCity(-1) && !CompetitorRules.InCity(CompetitorRules.Kinds), "competitors: the start screen says the city's competitors for the mod's own six kinds alone; the web agency and the graphic designer keep the game's count");
+        Check(six && !CompetitorRules.InCity(-1) && !CompetitorRules.InCity(CompetitorRules.Kinds), "competitors: the start screen says the city's competitors for the mod's own seven kinds alone; the web agency and the graphic designer keep the game's count");
         Check(CompetitorRules.StartupSectors.Length == CompetitorRules.Kinds, "competitors: the startups each kind competes with, for every kind");
         bool symmetric = true, self = true, academy = true;
         for (int a = 0; a < CompetitorRules.Kinds; a++)
@@ -65,11 +65,14 @@ internal static partial class Program
             for (int b = 0; b < CompetitorRules.Kinds; b++)
             {
                 symmetric &= CompetitorRules.Competes(a, b) == CompetitorRules.Competes(b, a);
-                academy &= (a == CompetitorRules.Academy || b == CompetitorRules.Academy) ? CompetitorRules.Competes(a, b) == (a == b) : true;
+                bool alone = a == CompetitorRules.Academy || b == CompetitorRules.Academy || a == (int)FirmKind.Support || b == (int)FirmKind.Support;
+                academy &= alone ? CompetitorRules.Competes(a, b) == (a == b) : true;
             }
-            self &= CompetitorRules.Competes(a, a) == (a == CompetitorRules.Academy || CompetitorRules.Makes(a) != 0 || CompetitorRules.Takes(a) != 0);
+            self &= CompetitorRules.Competes(a, a) == (a == CompetitorRules.Academy || a == (int)FirmKind.Support || CompetitorRules.Makes(a) != 0 || CompetitorRules.Takes(a) != 0);
         }
-        Check(symmetric && self && academy, "competitors: two kinds compete both ways, a kind with anything to sell with its own, an academy with academies alone");
+        Check(symmetric && self && academy && CompetitorRules.Makes((int)FirmKind.Support) == 0 && CompetitorRules.Takes((int)FirmKind.Support) == 0,
+            "competitors: two kinds compete both ways, a kind with anything to sell with its own, an academy with academies alone and a support company (which makes no product and takes "
+            + "none of the sector's work) with support companies alone");
         Check(!CompetitorRules.Competes(-1, 0) && !CompetitorRules.Competes(0, CompetitorRules.Kinds), "competitors: no kind out of range competes");
         Check(CompetitorRules.Competes((int)FirmKind.Software, (int)FirmKind.Consultancy) && CompetitorRules.Competes((int)FirmKind.Software, (int)FirmKind.WebAgency)
               && !CompetitorRules.Competes((int)FirmKind.Games, (int)FirmKind.Software) && !CompetitorRules.Competes((int)FirmKind.Design, (int)FirmKind.Software),
@@ -96,10 +99,13 @@ internal static partial class Program
         {
             for (int c = 0; c < HiringCatalogue.RivalFirms.Length; c++)
             {
-                meet &= (CompetitorRules.Meet(k, CompetitorRules.CompanyMakes[c], CompetitorRules.CompanyTakes[c]) != 0) == CompetitorRules.CompanyCompetes(k, c);
+                bool met = CompetitorRules.Meet(k, CompetitorRules.CompanyMakes[c], CompetitorRules.CompanyTakes[c]) != 0;
+                meet &= k == (int)FirmKind.Support ? !met && CompetitorRules.CompanyCompetes(k, c) == CompetitorRules.CompanySupports[c] : met == CompetitorRules.CompanyCompetes(k, c);
             }
         }
-        Check(meet, "competitors: where a firm and a company meet is something exactly when they compete");
+        Check(meet && companies[(int)FirmKind.Support] == SupportCatalogue.RivalProviders.Length,
+            "competitors: where a firm and a company meet is something exactly when they compete; a support company meets none on a product or a kind of work, and is up against the "
+            + "four companies that answer customers for others");
         Check(CompetitorRules.StartupCompetes((int)FirmKind.AiLab, (int)Venture.Ai) && !CompetitorRules.StartupCompetes((int)FirmKind.AiLab, (int)Venture.Games)
               && CompetitorRules.StartupCompetes((int)FirmKind.Security, (int)Venture.Security) && !CompetitorRules.StartupCompetes(CompetitorRules.Academy, (int)Venture.Software)
               && !CompetitorRules.StartupCompetes((int)FirmKind.Software, -1) && !CompetitorRules.StartupCompetes((int)FirmKind.Software, (int)Venture.Count),

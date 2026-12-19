@@ -120,7 +120,7 @@ namespace RealLifeOverhaul.Tech
                     if (pr.Place == file.Place && pr.Live)
                     {
                         live++;
-                        need += pr.K == ProductKind.Game ? 0 : FirmsRules.SupportNeeded(pr);
+                        need += pr.K == ProductKind.Game ? 0 : SupportNeed(pr);
                     }
                 }
                 if (_studioOn && file.Kind == (int)FirmKind.Games)

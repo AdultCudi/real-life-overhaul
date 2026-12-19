@@ -645,9 +645,11 @@ namespace RealLifeOverhaul.Tech
                         TalentRules.StandDown(p);
                     }
                     bool promote = TalentRules.CanPromote(p, day, year, person.MainPoints);
-                    if (p.RaiseAsk > 0 && ManagerHandles(p))
+                    if (p.RaiseAsk > 0 && ManagerMayAnswer(p))
                     {
-                        // the firm's manager answers this request this morning: the player is not asked as well (the week's notice says what they agreed)
+                        // the firm has a manager with the raises duty: whether they answer this morning is known only after their round (they may be off sick today, which
+                        // the people's loop has not reached yet), so the player is asked after it, and only if the request is still open (AskedAfterManagers)
+                        _askLater.Add(p.Id);
                     }
                     else if (reviews <= TalentCatalogue.NoticesMost)
                     {

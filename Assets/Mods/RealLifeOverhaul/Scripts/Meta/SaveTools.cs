@@ -354,6 +354,7 @@ namespace RealLifeOverhaul.Meta
             AppendType(report, "reallife_meta_report_types_branches", removed.Branches);
             AppendType(report, "reallife_meta_report_types_construction", removed.Builders);
             AppendType(report, "reallife_meta_report_types_shops", removed.ShopKinds);
+            AppendType(report, "reallife_meta_report_goods", removed.GoodNames);
             if (removed.Transactions > 0)
             {
                 report.Add("- " + "reallife_meta_report_transactions".GetLocalization().Replace("{count}", removed.Transactions.ToString(CultureInfo.InvariantCulture)));
