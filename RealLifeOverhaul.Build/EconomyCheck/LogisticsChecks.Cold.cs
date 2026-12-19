@@ -884,8 +884,8 @@ internal static partial class Program
         bool left = MovedWeeks(false, out string _, out int same, out int _, out bool _, out bool _);
         _coldRandom = kept;
         Check(exact && stands && moves > 600 && lates > 100,
-            "delivery days, a moved business: over " + moves + " moves in 300 runs of 14 weeks, with " + lates + " late deliveries, the order it takes along brings what each week asks for, no part "
-            + "lost and none twice, and its own amount stands (wrong: " + wrong + ")");
+            "delivery days, a moved business: over " + moves + " moves in 300 runs of 14 weeks, the order it takes along brings its amount exactly in every week, the week of a move too, and "
+            + "in the runs with late deliveries (" + lates + " of them, which may come in the week after) the 14 weeks' amounts in all; its own amount stands (wrong: " + wrong + ")");
         Check(!left && same > 600, "delivery days, a moved business: with the days left behind at the old building such moves bring too much, so the runs above would show it");
         Check(once, "delivery days, a moved business: the order of a business it replaced is out only in the week of that move, by less than two weeks' amounts, and exact in every other, "
                     + "moves on from there with it included");
@@ -909,7 +909,7 @@ internal static partial class Program
             var theirs = new GameOrder { Next = 1, Amount = 1 + ColdNext(2400), Limits = false, From = "Wholesale~7" };
             int amount = order.Amount, other = theirs.Amount, at = 0, beside = 1, left = -1, late = 0, joined = -1;
             long total = 0;
-            var got = new int[weeks];
+            int[] got = new int[weeks], own = new int[weeks];
             for (int day = 1; day <= 7 * weeks; day++)
             {
                 bool quiet = day > 7 * (weeks - 2);   // the last two weeks: no move and no delay, so what was due has come by their end
@@ -926,7 +926,9 @@ internal static partial class Program
                     int to = !quiet && ColdNext(700) == 0 ? (at + 1 + ColdNext(2)) % 3 : -1;
                     bool along = beside == at;
                     string toKey = to >= 0 ? places[to] : null;
-                    total += DaysGameHour(order, s, places[at], day, hour, ref stands, default, toKey);
+                    int came = DaysGameHour(order, s, places[at], day, hour, ref stands, default, toKey);
+                    total += came;
+                    own[(day - 1) / 7] += came;
                     got[(day - 1) / 7] += DaysGameHour(theirs, s, places[beside], day, hour, ref stands, default, along ? toKey : null);
                     if (to >= 0)
                     {
@@ -968,6 +970,11 @@ internal static partial class Program
             for (int w = 0; w < weeks; w++)
             {
                 once &= w == joined ? got[w] < 2 * other + 2 : got[w] == other;
+                if (run % 2 == 0 && own[w] != amount)   // no late delivery in these runs: each week by itself
+                {
+                    exact = false;
+                    wrong = "run " + run + ", week " + (w + 1) + ": " + own[w] + " of " + amount;
+                }
             }
         }
         return exact;
@@ -1916,7 +1923,8 @@ internal static partial class Program
               && ModSource(@"Economy\Logistics\ColdPage.cs").Contains("(GoingPublic.IsGuest ? \"reallife_cold_days_guest\" : \"reallife_cold_days_off\").GetLocalization()")
               && links.Contains("CompanyBridges.OrderDays = (reg, day) => LogisticsDirector.Instance != null ? LogisticsDirector.Instance.DaysInForce(reg, day) : DeliveryDayRules.Weekly;")
               && links.Contains("CompanyBridges.OrderDays = null;")
-              && cold.Contains("DaysOn && reg != null && reg.Address != null ? DeliveryDayRules.InForce(_cold.Plan(LogisticsGame.Key(reg.Address)), day) : DeliveryDayRules.Weekly;"),
+              && cold.Contains("public int DaysInForce(BuildingRegistration reg, int day) => DaysOn && _cold.Days.Count > 0 && reg != null && reg.Address != null")
+              && cold.Contains("? DeliveryDayRules.InForce(_cold.Plan(LogisticsGame.Key(reg.Address)), day) : DeliveryDayRules.Weekly;"),
             "delivery days, wiring: a guest of a Going Public session has delivery days off (the host's game delivers its orders, and a guest's writing of days and amounts is "
             + "never made), its option's row and the Cold store tab say so, and the managers are told the days in force at a place");
         Check(MemberText(cold, "public ColdRefusal SetDays(BuildingRegistration reg, int mask)")

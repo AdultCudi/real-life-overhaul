@@ -662,10 +662,11 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>
         /// The days of the week the game's orders come to a place on, in force on a day, a mask: Monday alone for a place with none chosen (the game's own) and while
-        /// delivery days are off. For the mod's managers, who set the week's amount of a place's orders, and the rota planner, which counts what comes on each day.
+        /// delivery days are off. For the mod's managers, who set the week's amount of a place's orders, and the rota planner, which counts what comes on each day
+        /// and asks with each stamp it takes: no key is made while no place has days chosen.
         /// </summary>
-        public int DaysInForce(BuildingRegistration reg, int day) =>
-            DaysOn && reg != null && reg.Address != null ? DeliveryDayRules.InForce(_cold.Plan(LogisticsGame.Key(reg.Address)), day) : DeliveryDayRules.Weekly;
+        public int DaysInForce(BuildingRegistration reg, int day) => DaysOn && _cold.Days.Count > 0 && reg != null && reg.Address != null
+            ? DeliveryDayRules.InForce(_cold.Plan(LogisticsGame.Key(reg.Address)), day) : DeliveryDayRules.Weekly;
 
         /// <summary>
         /// The hour watch is about to bring deliveries the game's own hour did not reach (true), and has brought them (false). The orders of the places with chosen
