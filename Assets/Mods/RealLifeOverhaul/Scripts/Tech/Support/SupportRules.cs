@@ -76,24 +76,44 @@ namespace RealLifeOverhaul.Tech
     {
         // ---------------------------------------------------------------- the team
 
-        /// <summary>Tickets a team answers in a day, in thousandths of a ticket: its agents, and the agents its team leads coach, answering more.</summary>
-        public static long Capacity(in Crew c, bool queue)
+        /// <summary>
+        /// Tickets a team answers in a day, in thousandths of a ticket: its agents, and the agents its team leads coach, answering more. A week on the queue (<paramref name="mode"/>) is
+        /// long days, so more is answered; a week on root causes takes part of the agents' day, who reproduce the faults for the engineers.
+        /// </summary>
+        public static long Capacity(in Crew c, int mode)
         {
             int covered = Math.Min(c.Agents, c.Leads * SupportCatalogue.AgentsPerLead);
             long milli = ((long)c.Agents * 1000 + (long)covered * SupportCatalogue.LeadLift) * FirmsCatalogue.TicketsPerPerson;
-            return queue ? milli * (1000 + SupportCatalogue.QueueBoost) / 1000 : milli;
+            return mode == SupportCatalogue.ModeQueue ? milli * (1000 + SupportCatalogue.QueueBoost) / 1000
+                : mode == SupportCatalogue.ModeRoots ? milli * (1000 - SupportCatalogue.RootsCost) / 1000 : milli;
         }
 
         /// <summary>
-        /// What a manager who holds the queue review puts the team on for the week: the queue while tickets go unanswered, root causes while it keeps up and has engineers, steady otherwise.
+        /// True when a week on root causes answers a larger share of the tickets than a steady week: what the engineers take out more is worth more than the part of the agents' day it
+        /// costs. A few engineers do not make up for it, and neither do so many that their cut is at its most anyway.
+        /// </summary>
+        public static bool RootsHelp(in Crew c) =>
+            (1000L - Cut(c, true)) * 1000 < (1000L - Cut(c, false)) * (1000 - SupportCatalogue.RootsCost);
+
+        /// <summary>The burnout a day worked adds to a support company's people in a week its team is on the queue, thousandths; none in any other week.</summary>
+        public static int QueueBurnout(SupportDesk desk, int day) =>
+            desk != null && day <= desk.ModeUntil && desk.Mode == SupportCatalogue.ModeQueue ? SupportCatalogue.QueueBurnout : 0;
+
+        /// <summary>
+        /// What a manager who holds the queue review puts the team on for the week: the queue while tickets go unanswered (the long days cost the team burnout, so not otherwise), root
+        /// causes while it keeps up and they answer more that way (<see cref="RootsHelp"/>), steady otherwise.
         /// </summary>
         public static int ModeFor(SupportPool pool, in Crew c)
         {
-            if (pool != null && pool.Demand > 0 && pool.Cover < SupportCatalogue.QueueCover)
+            if (pool == null || pool.Demand <= 0)
+            {
+                return SupportCatalogue.ModeSteady;
+            }
+            if (pool.Cover < SupportCatalogue.QueueCover)
             {
                 return SupportCatalogue.ModeQueue;
             }
-            return c.Fixers > 0 && pool != null && pool.Demand > 0 ? SupportCatalogue.ModeRoots : SupportCatalogue.ModeSteady;
+            return RootsHelp(c) ? SupportCatalogue.ModeRoots : SupportCatalogue.ModeSteady;
         }
 
         /// <summary>The share of tickets the support engineers take out for good by fixing what raised them, thousandths.</summary>
@@ -371,8 +391,7 @@ namespace RealLifeOverhaul.Tech
             {
                 SupportProvider pv = providers[pi];
                 SupportDesk desk = f.DeskAt(pv.Place, false);
-                bool boosted = desk != null && day <= desk.ModeUntil;
-                bool queue = boosted && desk.Mode == SupportCatalogue.ModeQueue, roots = boosted && desk.Mode == SupportCatalogue.ModeRoots;
+                int mode = desk != null && day <= desk.ModeUntil ? desk.Mode : SupportCatalogue.ModeSteady;   // the week the desk put the team on, while it lasts
                 int policy = desk != null ? desk.Policy : SupportCatalogue.PolicyType;
                 SupportPool pool = into.PoolOf(pv.Place);
                 pool.Clear();
@@ -382,8 +401,8 @@ namespace RealLifeOverhaul.Tech
                 pool.Leads = pv.Crew.Leads;
                 pool.Fixers = pv.Crew.Fixers;
                 pool.Managers = pv.Crew.AccountMgrs;
-                long capacity = Capacity(pv.Crew, queue);
-                int cut = Cut(pv.Crew, roots);
+                long capacity = Capacity(pv.Crew, mode);
+                int cut = Cut(pv.Crew, mode == SupportCatalogue.ModeRoots);
                 pool.Cut = cut;
                 into.Items.Clear();
                 into.ItemRec.Clear();

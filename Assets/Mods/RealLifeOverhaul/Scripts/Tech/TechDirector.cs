@@ -46,7 +46,7 @@ namespace RealLifeOverhaul.Tech
             _onHour = Guard.Wrap(OnHour);
             _onDay = Guard.Wrap(OnDay);
             _onRegChange = Guard.Wrap<Address>(OnRegistrationChange);
-            _places = new PlaceDays(TechBridges.ComfortAt, TechBridges.TeamWeekAt, PullOfPlace);
+            _places = new PlaceDays(TechBridges.ComfortAt, TeamWeekOf, PullOfPlace);   // the team meeting's week, and a support company's week on the queue (Tech/Support)
             StartCoroutine(Guard.Routine(Tick()));
             // Its first load after a save compiled behind the loading screen (Core/LoadWarm): 45 to 52 ms in play at a session's first (1.0.50, Dec 2026).
             LoadWarm.Add("tech: its first load after the save compiled", new[] { typeof(TechNews) }, typeof(TechDirector), nameof(Slow), nameof(StartPeople), nameof(StartHiring),

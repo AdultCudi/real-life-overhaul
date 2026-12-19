@@ -26,7 +26,8 @@ namespace RealLifeOverhaul
 
             private static readonly string[] Types =
             {
-                TechTypes.SoftwareStudio, TechTypes.GameStudio, TechTypes.Consultancy, TechTypes.Security, TechTypes.AiLab, FirmsGame.WebAgency, FirmsGame.GraphicDesigner
+                TechTypes.SoftwareStudio, TechTypes.GameStudio, TechTypes.Consultancy, TechTypes.Security, TechTypes.AiLab, FirmsGame.WebAgency, FirmsGame.GraphicDesigner,
+                TechTypes.SupportCompany   // ...and can be sold or listed as they can
             };
 
             internal static void Connect()

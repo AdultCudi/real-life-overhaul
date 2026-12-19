@@ -115,6 +115,26 @@ namespace RealLifeOverhaul.Tech
             Managed | Audit          // Fibreway Networks: managed networks, and their audits
         };
 
+        /// <summary>
+        /// The companies that run customer support for others, in the order of HiringCatalogue.RivalFirms: the four that take on managed work and make no product of their own. They are
+        /// the competitors of a support company (Tech/Support: SupportCatalogue.RivalProviders lists the same four, and EconomyCheck holds the two alike).
+        /// </summary>
+        public static readonly bool[] CompanySupports =
+        {
+            false,   // Codeharbour Software
+            true,    // Skyvault Systems: its services desk
+            false,   // Abacus Lane Software
+            false,   // Shopfront Online
+            false,   // Pixel Harbour Games
+            false,   // Tallyrow Analytics
+            false,   // Signpost Search
+            true,    // Circuitry Works: the help desk behind the computers it fits
+            false,   // Quartzline Semiconductors
+            false,   // Ledgerline Payments
+            true,    // Signalhill Telecom: its call centres
+            true     // Fibreway Networks: its service centres
+        };
+
         /// <summary>The startups each kind competes with, one bit per Venture, by kind (FirmKind, then the academy).</summary>
         public static readonly int[] StartupSectors =
         {
@@ -129,8 +149,8 @@ namespace RealLifeOverhaul.Tech
             0
         };
 
-        /// <summary>True for the kinds of the mod's own six types, whose start screen cards give their competitors in the city.</summary>
-        public static bool InCity(int kind) => (kind >= 0 && kind <= (int)FirmKind.AiLab) || kind == Academy;
+        /// <summary>True for the kinds of the mod's own seven types (the support company among them), whose start screen cards give their competitors in the city.</summary>
+        public static bool InCity(int kind) => (kind >= 0 && kind <= (int)FirmKind.AiLab) || kind == (int)FirmKind.Support || kind == Academy;
 
         /// <summary>What a kind makes, one bit per ProductKind (the academy makes none).</summary>
         public static int Makes(int kind) => kind >= 0 && kind < (int)FirmKind.Count ? FirmsCatalogue.MakesProducts[kind] : 0;
@@ -138,24 +158,35 @@ namespace RealLifeOverhaul.Tech
         /// <summary>What a kind takes on, one bit per WorkKind (the academy takes none).</summary>
         public static int Takes(int kind) => kind >= 0 && kind < (int)FirmKind.Count ? FirmsCatalogue.TakesWork[kind] : 0;
 
-        /// <summary>True when two kinds make or take on something the same; an academy competes with an academy alone.</summary>
+        /// <summary>
+        /// True when two kinds make or take on something the same; an academy competes with an academy alone, and a support company with a support company alone (it makes no product and
+        /// takes none of the sector's work: what it sells is answering customers).
+        /// </summary>
         public static bool Competes(int a, int b)
         {
             if (a < 0 || b < 0 || a >= Kinds || b >= Kinds)
             {
                 return false;
             }
-            if (a == Academy || b == Academy)
+            if (a == Academy || b == Academy || a == (int)FirmKind.Support || b == (int)FirmKind.Support)
             {
                 return a == b;
             }
             return (Makes(a) & Makes(b)) != 0 || (Takes(a) & Takes(b)) != 0;
         }
 
+        /// <summary>True when a company competes with a kind: it makes or takes on something the same, or, for a support company, it runs support for others (<see cref="CompanySupports"/>).</summary>
         public static bool CompanyCompetes(int kind, int company)
         {
-            return company >= 0 && company < CompanyMakes.Length && kind >= 0 && kind < Academy
-                   && ((CompanyMakes[company] & Makes(kind)) != 0 || (CompanyTakes[company] & Takes(kind)) != 0);
+            if (company < 0 || company >= CompanyMakes.Length || kind < 0 || kind >= Academy)
+            {
+                return false;
+            }
+            if (kind == (int)FirmKind.Support)
+            {
+                return CompanySupports[company];
+            }
+            return (CompanyMakes[company] & Makes(kind)) != 0 || (CompanyTakes[company] & Takes(kind)) != 0;
         }
 
         public static bool StartupCompetes(int kind, int sector) =>

@@ -128,7 +128,8 @@ namespace RealLifeOverhaul
             private static readonly string[] Agency = { FirmsGame.WebAgency, FirmsGame.GraphicDesigner };
             private static readonly string[] Operations =
             {
-                TechTypes.SoftwareStudio, TechTypes.GameStudio, TechTypes.Consultancy, TechTypes.Security, TechTypes.AiLab, FirmsGame.WebAgency, FirmsGame.GraphicDesigner, InfraGame.Warehouse
+                TechTypes.SoftwareStudio, TechTypes.GameStudio, TechTypes.Consultancy, TechTypes.Security, TechTypes.AiLab, FirmsGame.WebAgency, FirmsGame.GraphicDesigner, InfraGame.Warehouse,
+                TechTypes.SupportCompany
             };
 
             private const string Mod = "reallife", D = Mod + "_tech_desk_";   // the keys' start, written so the source holds no key prefix as a literal

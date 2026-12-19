@@ -123,6 +123,19 @@ namespace RealLifeOverhaul.Tech
             return p == null ? 0 : r != null && r.Place.Length > 0 ? 0 : FirmsRules.SupportNeeded(p);
         }
 
+        /// <summary>
+        /// A place's team week for the people's day: what its weekly team meeting set, and on top the burnout of a week a support company's team is on the queue (long days cost its
+        /// people as a pushed week does). Asked once a place a day (PlaceDays).
+        /// </summary>
+        private void TeamWeekOf(string place, int day, out int output, out int burnout)
+        {
+            TechBridges.TeamWeekAt(place, day, out output, out burnout);
+            if (_supportOn && _support.Desks.Count > 0)
+            {
+                burnout += SupportRules.QueueBurnout(_support.DeskAt(place, false), day);
+            }
+        }
+
         /// <summary>True for a product on support only: it is given no engineering time and no testing, and its makers' points go to the firm's other products.</summary>
         internal bool SupportOnly(int product)
         {

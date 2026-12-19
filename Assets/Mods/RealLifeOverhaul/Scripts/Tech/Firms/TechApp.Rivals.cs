@@ -88,7 +88,7 @@ namespace RealLifeOverhaul.Tech
                 box.Selector(_rivalFirms.Count, at, i => _rivalFirms[i].File.Name, i => Set(() => _picked = RivalsRow + _rivalFirms[i].File.Place));
             }
             box.Line(TechText.Fill("reallife_tech_rivals_count", "companies", companies.ToString(), "startups", startups.ToString(), "firms", firms.ToString()));
-            box.Row("reallife_tech_rivals_what", OfferWords(CompetitorRules.Makes(m.Kind), CompetitorRules.Takes(m.Kind)));
+            box.Row("reallife_tech_rivals_what", m.K == FirmKind.Support ? TechText.T("reallife_sup_meet") : OfferWords(CompetitorRules.Makes(m.Kind), CompetitorRules.Takes(m.Kind)));
             WritePartnerCity(box, m.Place);
             if (_director.ResearchHas(firm))
             {
@@ -108,6 +108,11 @@ namespace RealLifeOverhaul.Tech
             box.Subtitle(RivalKindWords(c));
             box.Section("reallife_ibox_sec_now");
             box.Row("reallife_tech_col_meet", MeetWords(m.Kind, c));
+            string holds = _director.SupportRivalWords(m, c);   // a support company's competitor: how well it answers and whom it holds today
+            if (holds.Length > 0)
+            {
+                box.Line(holds);
+            }
             string titles = _director.RivalTitles(c);   // what it sells, by name
             if (titles.Length > 0)
             {
@@ -260,6 +265,10 @@ namespace RealLifeOverhaul.Tech
         // The products and work a kind and a competitor share, or a startup's sector.
         private string MeetWords(int kind, Competitor c)
         {
+            if (kind == (int)FirmKind.Support)
+            {
+                return TechText.T("reallife_sup_meet");   // a support company meets every competitor on the one thing it sells
+            }
             switch ((RivalKind)c.Kind)
             {
                 case RivalKind.Company:

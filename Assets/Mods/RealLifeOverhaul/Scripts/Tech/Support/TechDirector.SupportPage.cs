@@ -278,7 +278,7 @@ namespace RealLifeOverhaul.Tech
             }
             else if (c.Agents > 0)
             {
-                card.Say("reallife_sup_firm_idle", ViewTone.Plain, "capacity", TechText.Whole(SupportRules.Capacity(c, false) / 1000));
+                card.Say("reallife_sup_firm_idle", ViewTone.Plain, "capacity", TechText.Whole(SupportRules.Capacity(c, SupportCatalogue.ModeSteady) / 1000));
             }
             card.Say("reallife_sup_firm_month", ViewTone.Plain, "outside", TechText.Cents(f.File.Revenue30), "inside", TechText.Cents(desk != null ? desk.In30 : 0));
             ViewLine own = SupportOwnLine(f);
@@ -290,10 +290,10 @@ namespace RealLifeOverhaul.Tech
                      "how", TechText.T("reallife_sup_policy_" + policy.ToString(Inv2) + "_trade"));
             card.Step(TechText.T("reallife_sup_firm_policy_label"), SupportActs.Policy, policy, TechText.T("reallife_sup_policy_0"), TechText.T("reallife_sup_policy_1"),
                       TechText.T("reallife_sup_policy_2"));
-            int mode = desk != null && day <= desk.ModeUntil ? desk.Mode : SupportCatalogue.ModeSteady;
+            int mode = desk != null && day < desk.ModeUntil ? desk.Mode : SupportCatalogue.ModeSteady;   // the days that are still to be worked that way
             if (mode != SupportCatalogue.ModeSteady)
             {
-                card.Say("reallife_sup_firm_mode", ViewTone.Good, "mode", TechText.T("reallife_sup_mode_" + mode.ToString(Inv2)), "days", Math.Max(0, desk.ModeUntil - day + 1).ToString(Inv2));
+                card.Say("reallife_sup_firm_mode", ViewTone.Plain, "mode", TechText.T("reallife_sup_mode_" + mode.ToString(Inv2)), "days", (desk.ModeUntil - day).ToString(Inv2));
             }
             bool atDesk = next == SupportActs.Desk;
             if (desks)
@@ -548,10 +548,13 @@ namespace RealLifeOverhaul.Tech
             return card;
         }
 
-        /// <summary>What a provider of the city's holds today, for its page among a support company's competitors: its cover and its clients, in words. Empty for a company that is none.</summary>
-        internal string SupportRivalWords(int company)
+        /// <summary>
+        /// What a provider of the city's holds today, for its page among a support company's competitors: its cover and its clients, in words. Empty for any other firm's competitor and
+        /// for a competitor that is no provider.
+        /// </summary>
+        internal string SupportRivalWords(Firm firm, Competitor c)
         {
-            int k = _supportOn ? SupportRules.ProviderOfCompany(company) : -1;
+            int k = _supportOn && firm != null && firm.K == FirmKind.Support && c != null && c.Kind == (int)RivalKind.Company ? SupportRules.ProviderOfCompany(c.Company) : -1;
             if (k < 0)
             {
                 return string.Empty;

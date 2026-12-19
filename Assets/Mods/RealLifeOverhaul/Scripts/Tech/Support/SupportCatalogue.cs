@@ -32,8 +32,10 @@ namespace RealLifeOverhaul.Tech
         public const int LeadLift = 150;          // thousandths of an agent's tickets that a coached agent answers more
         public const int FixerCutEach = 25;       // thousandths of the tickets a support engineer takes out for good, by fixing what raised them
         public const int FixerCutMost = 300;      // ...and the most all of them take out
-        public const int QueueBoost = 100;        // thousandths more tickets answered in a week the owner puts the team on the queue (the desk session)
-        public const int RootsBoost = 1500;       // thousandths of the engineers' cut in a week the owner puts them on root causes
+        public const int QueueBoost = 100;        // thousandths more tickets answered in a week the owner puts the team on the queue (the desk session)...
+        public const int QueueBurnout = 12;       // ...and thousandths of burnout each day worked of that week adds to its people, as a pushed team week does (MeetingRules.PushBurnout)
+        public const int RootsBoost = 1500;       // thousandths of the engineers' cut in a week the owner puts them on root causes...
+        public const int RootsCost = 50;          // ...and thousandths of the agents' day that week takes: they reproduce the faults for the engineers
         public const int BoostDays = 7;           // days a desk session's choice stands, and the days between two queue reviews
         public const int Modes = 3;               // what the team is put on for those days: 0 steady, 1 on the queue, 2 on root causes
         public const int ModeSteady = 0, ModeQueue = 1, ModeRoots = 2;

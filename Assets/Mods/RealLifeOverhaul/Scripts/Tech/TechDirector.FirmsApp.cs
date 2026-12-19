@@ -105,6 +105,7 @@ namespace RealLifeOverhaul.Tech
             {
                 n[0] += _firmsFile.Contracts[i].Stage == (int)WorkStage.Offered || _firmsFile.Contracts[i].Stage == (int)WorkStage.Tender ? 1 : 0;
             }
+            n[0] += SupportWaiting();   // a support contract an outside client offers waits for an answer as the other offers do
             for (int i = 0; i < _firmsFile.Products.Count; i++)
             {
                 Product p = _firmsFile.Products[i];
