@@ -5,7 +5,7 @@ material is a swatch (atlas.py MODEL_SWATCHES), so no picture is baked. Z up, Y 
 middle of the footprint, scale 1, rotation applied.
 
     blender -b -P PropAssets/scripts/goods_models.py                 # writes every model folder
-    blender -b -P PropAssets/scripts/goods_models.py -- icons        # also renders the icons (EEVEE, the GPU) to PropAssets/goods_icons/
+    blender -b -P PropAssets/scripts/goods_models.py -- icons        # also renders the icons (EEVEE, the GPU) to the mod's Bundles/goods_icons/
 
 The ids are the item names' second part with a "goods_" in front (the mod's Goods/GoodsCatalogue.cs lists the same).
 """
@@ -21,7 +21,9 @@ from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MODELS = os.path.join(ROOT, "models")
-ICONS = os.path.join(ROOT, "goods_icons")
+ICONS = os.path.join(os.path.dirname(ROOT), "Assets", "Mods", "RealLifeOverhaul", "Bundles", "goods_icons")
+# The items' ids differ from the models' names where the model's name has an underscore the item's cannot have.
+ICON_NAME = {"goods_protein_shake": "proteinshake", "goods_protein_bar": "proteinbar", "goods_supplement_tub": "supplements"}
 
 # Swatch name -> (sRGB colour, metallic, roughness). The mod's atlas paints these (scripts/atlas.py MODEL_SWATCHES holds the same).
 SWATCHES = {
@@ -382,7 +384,7 @@ def icon_render(model_id, obj):
     bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
     bg.inputs["Color"].default_value = (0.8, 0.8, 0.8, 1.0)
     bg.inputs["Strength"].default_value = 0.6
-    scene.render.filepath = os.path.join(ICONS, model_id.replace("goods_", "") + ".png")
+    scene.render.filepath = os.path.join(ICONS, ICON_NAME.get(model_id, model_id.replace("goods_", "").replace("_", "")) + ".png")
     bpy.ops.render.render(write_still=True)
 
 
