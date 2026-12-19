@@ -67,6 +67,7 @@ namespace RealLifeOverhaul.Meta
             Economy.LogisticsGuide.Register();
             Parties.PartyGuide.Register();
             Schemes.SchemeGuide.Register();
+            Pets.PetGuide.Register();
         }
 
         private static void RegisterGameplay()

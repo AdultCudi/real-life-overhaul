@@ -63,19 +63,29 @@ namespace RealLifeOverhaul.Pets
 
         private static readonly string[] CounterLevelKeys = { null, "reallife_pet_counter_set_1", "reallife_pet_counter_set_2", "reallife_pet_counter_set_3" };
 
-        /// <summary>Closes the pet counter for good: nothing of its fit-out comes back.</summary>
+        /// <summary>Closes the pet counter for good, after the game's own question: nothing of its fit-out comes back. False with no counter to close.</summary>
         public bool CounterClose()
         {
             if (!Running || _s.CounterLevel <= 0)
             {
                 return false;
             }
+            GameConfirm.Show("reallife_pet_counter_close_title", "reallife_pet_counter_close_body", () => UiClone.Safe(CounterClosed), null,
+                "reallife_pet_counter_close_yes", "reallife_pet_counter_close_no", false, true);
+            return true;
+        }
+
+        private void CounterClosed()
+        {
+            if (!Running || _s.CounterLevel <= 0)
+            {
+                return;
+            }
             _s.CounterLevel = 0;
             _s.CounterPlace = string.Empty;
             PetText.Say(NotificationType.Info, "reallife_pet_counter_closed");
             CounterDown("the counter was closed");
             Touch();
-            return true;
         }
 
         /// <summary>The rival tycoons in business who sell pet goods in their shops now: each takes a share of the pet counter's trade.</summary>

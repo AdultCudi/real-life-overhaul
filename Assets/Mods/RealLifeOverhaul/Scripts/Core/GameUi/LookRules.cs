@@ -197,7 +197,7 @@ namespace RealLifeOverhaul.GameUi
             "RealLifeNewsstand", "RealLifeLedger", "RealLifeStocks", "RealLifeGuide", "RealLifeSettings", "RealLifePlanner",
             "RealLifeFlare", "RealLifeTechSector", "RealLifeOpenRoles", "RealLifeOverhaulUtilities", "Interior",
             "RealLifeBuilders", "RealLifeEconomy", "RealLifeGiving", "RealLifeStaff", "RealLifeParties", "RealLifeHealth", "RealLifeSuppliers", "RealLifeDynasty",
-            "RealLifeInsurance", "RealLifeHolding"
+            "RealLifeInsurance", "RealLifeHolding", "RealLifePets"
         };
 
         public static readonly int[] AccentColours =
@@ -207,7 +207,7 @@ namespace RealLifeOverhaul.GameUi
             0x2C3A60, 0x2C3A60, 0x20784E, 0xE0680A, 0x3A465C, 0xE23D6C,
             0xD63E62, 0x3C32A0, 0x287078, 0x287896, 0x596975,
             0xC4701C, 0x0E8F82, 0xBE3C64, 0x1E7850, 0x963460, 0x1E786E, 0x2C5C96, 0x3C5496,
-            0x1E6096, 0x34468C
+            0x1E6096, 0x34468C, 0x965C28
         };
 
         /// <summary>The game's slate, its headlines' colour in the box, for an app with no colour of its own.</summary>

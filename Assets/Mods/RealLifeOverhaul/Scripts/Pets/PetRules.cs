@@ -651,6 +651,13 @@ namespace RealLifeOverhaul.Pets
         /// <summary>The deposit of a rented home that allows pets, whole money at the start's prices, from its day's rent; none for an owned home or for a pet already in it.</summary>
         public static int Deposit(float rentPerDay) => rentPerDay <= 0f ? 0 : (int)Math.Min(100000f, rentPerDay * PetCatalogue.DepositDays);
 
+        /// <summary>
+        /// What a landlord charges a month for an animal the home does not allow (the player moved in with it): so many days of the rent, whole money at the start's prices;
+        /// nothing for an animal that is allowed or a home with no rent.
+        /// </summary>
+        public static int LandlordFee(int landlord, PetSpecies species, float rentPerDay) =>
+            Allowed(landlord, species) || rentPerDay <= 0f ? 0 : (int)Math.Min(100000f, rentPerDay * PetCatalogue.LandlordFeeDays);
+
         /// <summary>Whether the player may take a pet of a kind home now.</summary>
         public static PetRefusal CanTake(PetSave s, int kind, int landlord, int sqm, bool off, bool guest)
         {

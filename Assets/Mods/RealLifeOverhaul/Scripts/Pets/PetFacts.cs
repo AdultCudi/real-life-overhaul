@@ -7,7 +7,8 @@ namespace RealLifeOverhaul.Pets
     {
         public int Id, Kind;
         public PetSpecies Species;
-        public string Name = string.Empty, Age = string.Empty;
+        public string Name = string.Empty;
+        public int AgeDays;
         public bool Male, Ageless, OnWalk, Walkable, Trainable, JabsDue, Entered;
         public int Stage;           // 0 young, 1 grown, 2 old
         public int Food, Fun, Coat, Mess, Health, Mood, MoodTier, Bond, BondLevel, Training, TraitA, TraitB, Ill, Toys;
@@ -21,8 +22,9 @@ namespace RealLifeOverhaul.Pets
     /// <summary>A pet remembered.</summary>
     public sealed class PetMemoryFact
     {
-        public string Name = string.Empty, Age = string.Empty;
-        public int Kind, BondLevel, Wins, Cause;
+        public string Name = string.Empty;
+        public int Kind, AgeDays, BondLevel, Wins;
+        public int Cause;           // 0 old age, 1 an illness, 2 it went to a new home
     }
 
     /// <summary>A vet's bill the policy answered.</summary>
@@ -48,7 +50,7 @@ namespace RealLifeOverhaul.Pets
 
         public bool Ready = true;            // pets run for this save
         public bool Guest;                   // a guest in a Going Public session keeps no pets
-        public int Day;
+        public int Day, DaysPerYear = 28;
         public long Cash;
         public readonly List<PetFact> Pets = new List<PetFact>(PetCatalogue.MostPets);
         public readonly List<PetMemoryFact> Memories = new List<PetMemoryFact>(PetRules.MemoriesKept);

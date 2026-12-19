@@ -79,6 +79,7 @@ namespace RealLifeOverhaul.Pets
         public int Lost;            // pets that died, counted
         public int OfferWeek;       // the week the bits below are of
         public int OfferTaken;      // the animals on offer that week the player took home: a bit a slot, the shelter's from bit 0 and the pet shop's from bit 8
+        public int LandlordDay;     // the last day a landlord charged for an animal the home does not allow
 
         public bool Any => Pets.Count > 0;
 

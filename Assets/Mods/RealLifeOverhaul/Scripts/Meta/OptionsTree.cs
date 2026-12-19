@@ -248,6 +248,8 @@ namespace RealLifeOverhaul.Meta
                 S("insurance").For("insurance").Opts("insurance").Also("insure cover policy premium claim excess tier car home health business third party comprehensive no claims"),
                 S("health").For("health").Opts("health").Also("ill illness injury doctor gp hospital insurance plan premium sick leave sick pay flu medical debt"),
                 S("household").For("home_household").Opts("home_household").Also("staff cleaner cook butler maid housekeeper mechanic servant chores car wash"),
+                S("pets").For("pets").Main("pets").Opts("pets_ageless", "pets_city")
+                    .Also("pet pets dog cat hamster budgie parrot bird animal puppy kitten walk lead leash vet shelter adopt show groom grooming kennel cage"),
                 S("utilities").For("utilities").Main("utilities").Opt("utilities_net_speed", "utilities").Opt("utilities_line_market", "utilities")
                     .Also("power water electricity bills utility office deposit").Also("utilities_net_speed", "internet speed mbps broadband fibre tech online shop orders")
                     .Also("utilities_line_market", "line provider fibre leased data centre cloud rival fibreway wirecastle signalhill dig district"),

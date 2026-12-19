@@ -136,6 +136,7 @@ namespace RealLifeOverhaul.Pets
         public const int HomeNoneChance = 18;          // per cent of rented homes whose landlord allows no pet at all
         public const int HomeNoDogsChance = 14;        // ...and, of the rest, whose landlord allows no dog
         public const int DepositDays = 3;              // days of the rent kept as a pet deposit at the first pet in a rented home, given back with the last pet's going
+        public const int LandlordFeeDays = 2;          // days of the rent a landlord charges each month for an animal the home does not allow (the player moved in with it)
 
         // ---- needs (points 0 to 100; 100 is as well as can be)
 

@@ -465,6 +465,7 @@ namespace RealLifeOverhaul.Pets
             }
             Premium(day, dpy);
             PetHome home = PetGame.Home();
+            Landlord(home, day);
             int atHome = home.Valid && PetBridges.AtHome != null ? PetBridges.AtHome(home.Street, home.Number) : 0;
             bool happy = false;
             for (int i = 0; i < _s.Pets.Count; i++)
@@ -495,6 +496,47 @@ namespace RealLifeOverhaul.Pets
             {
                 PetText.Say(NotificationType.Info, "reallife_pet_note_show_today", "name", _s.Find(_s.ShowPet).Name, "from", PetText.Whole(PetCatalogue.ShowFrom),
                     "until", PetText.Whole(PetCatalogue.ShowHour));
+            }
+        }
+
+        // A rented home's landlord, for a player who moved with their animals: the deposit asked where none is held and given back in a home of their own, and a month's
+        // fee for an animal the home does not allow.
+        private void Landlord(PetHome home, int day)
+        {
+            if (!home.Valid)
+            {
+                return;
+            }
+            if (home.Owned)
+            {
+                ReturnDeposit();
+                return;
+            }
+            int rent = PetGame.AtStart(home.RentPerDay);
+            if (_s.Deposit == 0)
+            {
+                int deposit = PetRules.Deposit(rent);
+                if (deposit > 0 && PetGame.Pay(deposit, PetGame.DepositKey))
+                {
+                    _s.Deposit = deposit;
+                    PetText.Say(NotificationType.Info, "reallife_pet_note_deposit", "amount", PetText.Money(deposit));
+                }
+            }
+            if (day - _s.LandlordDay < PetGame.MonthDays)
+            {
+                return;
+            }
+            int landlord = PetRules.Landlord(_s.Seed, home.Street, home.Number, false);
+            for (int i = 0; i < _s.Pets.Count; i++)
+            {
+                PetRecord p = _s.Pets[i];
+                int fee = PetRules.LandlordFee(landlord, p.Species, rent);
+                if (fee > 0 && PetGame.Pay(fee, PetGame.LandlordKey))
+                {
+                    _s.LandlordDay = day;
+                    PetText.Say(NotificationType.Warning, "reallife_pet_note_landlord", "name", p.Name, "amount", PetText.Money(fee));
+                    return;
+                }
             }
         }
 

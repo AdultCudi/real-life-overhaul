@@ -36,6 +36,7 @@ namespace RealLifeOverhaul.Pets
         public const string PremiumKey = "reallife_transaction_pet_premium";
         public const string DepositKey = "reallife_transaction_pet_deposit";
         public const string DepositBackKey = "reallife_transaction_pet_deposit_back";
+        public const string LandlordKey = "reallife_transaction_pet_landlord_fee";
         public const string ShowFeeKey = "reallife_transaction_pet_show_fee";
         public const string ShowPrizeKey = "reallife_transaction_pet_show_prize";
         public const string CounterFitKey = "reallife_transaction_pet_counter_fitout";

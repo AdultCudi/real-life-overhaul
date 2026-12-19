@@ -241,7 +241,7 @@ namespace RealLifeOverhaul.Pets
                 case DoCover:
                     if (PetBridges.OpenCover == null || !PetBridges.OpenCover())
                     {
-                        OpenApp();
+                        OpenApp(RealLifeOverhaul.Ui.PetPages.TabVet);   // (insurance is off: the policy is on the pets' own page)
                     }
                     break;
             }

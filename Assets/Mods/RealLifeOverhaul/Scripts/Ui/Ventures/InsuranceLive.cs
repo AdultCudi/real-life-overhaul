@@ -156,6 +156,12 @@ namespace RealLifeOverhaul.Ui
             _local++;
         }
 
+        public void TakePets(int plan)
+        {
+            InsuranceBridges.TakePets?.Invoke(plan);   // Pets takes the first month and says what happened
+            _local++;
+        }
+
         public void BuyHome(string place, int tier)
         {
             InsuranceDirector d = InsuranceDirector.Instance;

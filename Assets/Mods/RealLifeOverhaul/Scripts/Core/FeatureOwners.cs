@@ -61,7 +61,7 @@ namespace RealLifeOverhaul
             { "RealLifeOverhaul.SideJobs", "side_jobs" },
             { "RealLifeOverhaul.Suppliers", "suppliers" },
             { "RealLifeOverhaul.RivalsSeen", "rivals_seen" },
-            { "RealLifeOverhaul.Dynasty", "dynasty" },
+            { "RealLifeOverhaul.Dynasty", "dynasty" }, { "RealLifeOverhaul.Pets", "pets" },
             { "RealLifeOverhaul.Shops", "newshops" },
             { "RealLifeOverhaul.Outlook", "economy_app" },
             { "RealLifeOverhaul.Population", "population" },
