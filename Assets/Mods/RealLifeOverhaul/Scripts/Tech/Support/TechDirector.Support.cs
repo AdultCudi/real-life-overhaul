@@ -49,7 +49,7 @@ namespace RealLifeOverhaul.Tech
             }
             if (file.Seed == 0)
             {
-                file.Seed = Math.Max(1, Math.Abs(unchecked(_firmsFile.Seed * 17 + 5)));   // from the firms' seed: a reload gives the same offers
+                file.Seed = Math.Max(1, unchecked(_firmsFile.Seed * 17 + 5) & int.MaxValue);   // from the firms' seed: a reload gives the same offers
             }
             _support = file;
             _supportOn = true;
@@ -58,9 +58,7 @@ namespace RealLifeOverhaul.Tech
             _supFresh = false;
             _supMoneyDay = -1;
             CatchUpMoves(MoveRules.PartSupport);
-            SupportProviders();
-            _supWentBack.Clear();
-            int mended = SupportRules.Mend(_support, _firmsFile, _supProviders, Save.Day, _supWentBack);
+            int mended = SupportMend(Save.Day);
             try
             {
                 SupportBridges.Sessions?.Invoke(true);
@@ -105,6 +103,24 @@ namespace RealLifeOverhaul.Tech
             if (_support != null && data != null)
             {
                 data[SupportStore.Key] = SupportStore.Write(_support);
+            }
+        }
+
+        /// <summary>
+        /// For the save tools: the support companies' line is forgotten; the timer starts the part again from the firms as they stand, with nothing handed over, every product at basic
+        /// service and no client.
+        /// </summary>
+        public void ForgetSupport()
+        {
+            try
+            {
+                StopSupport(false);
+                _support = null;
+                Save?.modData?.Remove(SupportStore.Key);
+            }
+            catch (Exception e)
+            {
+                Fault("the save tools", e);
             }
         }
 
@@ -193,17 +209,8 @@ namespace RealLifeOverhaul.Tech
                 return;
             }
             using var support = HotSpots.Time(HotDaySupport);
-            SupportProviders();
-            _supWentBack.Clear();
-            SupportRules.Mend(_support, _firmsFile, _supProviders, day, _supWentBack);
-            for (int i = 0; i < _supWentBack.Count; i++)
-            {
-                Product p = _firmsFile.ProductOf(_supWentBack[i]);
-                if (p != null)
-                {
-                    TellTech(NotificationType.Warning, "reallife_sup_note_back", Data("product", p.Name), TabProducts, TechApp.ProductRow + p.Id);
-                }
-            }
+            SupportMend(day);
+            SupportProviders();   // after the mending: a product that went back to its maker's team is answered there today
             SupportRules.Day(_support, _firmsFile, _sectorOn ? _sector : null, _supProviders, day, _supDay);
             _supFresh = true;
             int dated = day - 1;
@@ -282,6 +289,22 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        // The records put right against the firms as they stand (SupportRules.Mend), and each product told whose support company is no more: its own firm's team answers it again.
+        private int SupportMend(int day)
+        {
+            _supWentBack.Clear();
+            int mended = SupportRules.Mend(_support, _firmsFile, day, _supWentBack);
+            for (int i = 0; i < _supWentBack.Count; i++)
+            {
+                Product p = _firmsFile.ProductOf(_supWentBack[i]);
+                if (p != null)
+                {
+                    TellTech(NotificationType.Warning, "reallife_sup_note_back", Data("product", p.Name), TabProducts, TechApp.ProductRow + p.Id);
+                }
+            }
+            return mended;
+        }
+
         // A sum between two firms (or of one firm, with no provider) added to the day's list: a handful of entries, so a pass finds the pair.
         private void SupportSumAdd(string maker, string provider, long cents)
         {
@@ -348,7 +371,8 @@ namespace RealLifeOverhaul.Tech
                 case SupportDay.NoteOffer:
                     // signed at the desk while desk sessions run, on the firm's page while they do not: each notice says where
                     TellTech(NotificationType.Info, TechBridges.DesksNow() ? "reallife_sup_note_offer" : "reallife_sup_note_offer_here",
-                             Data("client", c.Name, "firm", firm.File.Name, "level", level, "fee", TechText.Cents(Level(c.Fee)), "days", SupportCatalogue.OfferDays.ToString(CultureInfo.InvariantCulture)),
+                             Data("client", c.Name, "firm", firm.File.Name, "level", level, "fee", TechText.Cents(Level(c.Fee)),
+                                  "days", SupportCatalogue.OfferDays.ToString(CultureInfo.InvariantCulture)),
                              TabFirms, pick);
                     break;
                 case SupportDay.NoteGone:
@@ -365,9 +389,37 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        internal static string LevelKey(int level) => "reallife_sup_level_" + TalentCatalogue.Clamp(level, 0, SupportCatalogue.Levels - 1).ToString(CultureInfo.InvariantCulture);
+        // The texts of the levels, the customer types, the orders of answering and the team's weeks: each key written whole, so the texts' checks find every one of them.
+        private static readonly string[] LevelKeys = { "reallife_sup_level_0", "reallife_sup_level_1", "reallife_sup_level_2" };
+        private static readonly string[] SegmentKeys = { "reallife_sup_seg_0", "reallife_sup_seg_1", "reallife_sup_seg_2" };
+        private static readonly string[] PolicyKeys = { "reallife_sup_policy_0", "reallife_sup_policy_1", "reallife_sup_policy_2" };
+        private static readonly string[] PolicyTradeKeys = { "reallife_sup_policy_0_trade", "reallife_sup_policy_1_trade", "reallife_sup_policy_2_trade" };
+        private static readonly string[] ModeKeys = { "reallife_sup_mode_0", "reallife_sup_mode_1", "reallife_sup_mode_2" };
+        private static readonly string[] ModeTradeKeys = { "reallife_sup_mode_0_trade", "reallife_sup_mode_1_trade", "reallife_sup_mode_2_trade" };
 
-        internal static string SegmentKey(int segment) => "reallife_sup_seg_" + TalentCatalogue.Clamp(segment, 0, 2).ToString(CultureInfo.InvariantCulture);
+        internal static string LevelKey(int level) => LevelKeys[TalentCatalogue.Clamp(level, 0, LevelKeys.Length - 1)];
+
+        internal static string SegmentKey(int segment) => SegmentKeys[TalentCatalogue.Clamp(segment, 0, SegmentKeys.Length - 1)];
+
+        internal static string PolicyKey(int policy) => PolicyKeys[TalentCatalogue.Clamp(policy, 0, PolicyKeys.Length - 1)];
+
+        internal static string PolicyTradeKey(int policy) => PolicyTradeKeys[TalentCatalogue.Clamp(policy, 0, PolicyTradeKeys.Length - 1)];
+
+        internal static string ModeKey(int mode) => ModeKeys[TalentCatalogue.Clamp(mode, 0, ModeKeys.Length - 1)];
+
+        internal static string ModeTradeKey(int mode) => ModeTradeKeys[TalentCatalogue.Clamp(mode, 0, ModeTradeKeys.Length - 1)];
+
+        // The text of a reason a contract cannot be signed (SupportRules.CannotSign): the offer gone, run out, the firm full, or nobody to serve it.
+        private static string WhyKey(string why)
+        {
+            switch (why)
+            {
+                case "late": return "reallife_sup_why_late";
+                case "full": return "reallife_sup_why_full";
+                case "nobody": return "reallife_sup_why_nobody";
+                default: return "reallife_sup_why_gone";
+            }
+        }
 
         // ---------------------------------------------------------------- what the player does
 
@@ -486,7 +538,9 @@ namespace RealLifeOverhaul.Tech
             return true;
         }
 
-        /// <summary>Puts a support company's team on steady work, the queue or root causes for a week from today (the queue review's second step; the page's own while desk sessions are off).</summary>
+        /// <summary>
+        /// Puts a support company's team on steady work, the queue or root causes for a week from today (the queue review's second step; the page's own while desk sessions are off).
+        /// </summary>
         internal bool SupportSetMode(string place, int mode)
         {
             FirmPlace f = _supportOn ? FirmOf(place) : null;
@@ -538,7 +592,7 @@ namespace RealLifeOverhaul.Tech
             string why = SupportRules.CannotSign(_support, c, f.Crew.Agents, Save.Day);
             if (why != null)
             {
-                key = "reallife_sup_why_" + why;
+                key = WhyKey(why);
                 return false;
             }
             SupportRules.Sign(c, term, level, Save.Day);
@@ -629,7 +683,9 @@ namespace RealLifeOverhaul.Tech
             return SupportRules.ModeFor(_supDay.Pools.TryGetValue(place, out SupportPool pool) ? pool : null, f.Crew);
         }
 
-        /// <summary>The queue review held: who the pool answers first (0 customer type, 1 all alike, 2 people first) and what the team is put on for a week (0 steady, 1 the queue, 2 root causes).</summary>
+        /// <summary>
+        /// The queue review held: who the pool answers first (0 customer type, 1 all alike, 2 people first) and what the team is put on for a week (0 steady, 1 the queue, 2 root causes).
+        /// </summary>
         internal bool SupportQueueSession(string place, int[] choices, out string key, out string[] pairs)
         {
             pairs = Array.Empty<string>();
@@ -646,13 +702,15 @@ namespace RealLifeOverhaul.Tech
             d.ModeUntil = d.Mode == 0 ? 0 : Save.Day + SupportCatalogue.BoostDays;
             d.Reviewed = Save.Day;
             key = "reallife_sup_desk_reviewed";
-            pairs = new[] { "firm", f.File.Name, "policy", TechText.T("reallife_sup_policy_" + d.Policy.ToString(CultureInfo.InvariantCulture)),
-                            "mode", TechText.T("reallife_sup_mode_" + d.Mode.ToString(CultureInfo.InvariantCulture)) };
+            pairs = new[] { "firm", f.File.Name, "policy", TechText.T(PolicyKey(d.Policy)), "mode", TechText.T(ModeKey(d.Mode)) };
             SupportChanged();
             return true;
         }
 
-        /// <summary>The contract talks held: the term (0 six months, 1 a year, 2 two years), the level (0 as asked, 1 a step up, 2 a step down) and whether the firm signs at all (0 sign, 1 pass).</summary>
+        /// <summary>
+        /// The contract talks held: the term (0 six months, 1 a year, 2 two years), the level (0 as asked, 1 a step up, 2 a step down) and whether the firm signs (0 sign, 1 turn the
+        /// client down, 2 leave the offer waiting).
+        /// </summary>
         internal bool SupportTalksSession(string place, int[] choices, out string key, out string[] pairs)
         {
             pairs = Array.Empty<string>();

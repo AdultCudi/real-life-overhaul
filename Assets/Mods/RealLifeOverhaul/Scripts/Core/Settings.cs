@@ -768,7 +768,8 @@
         public static bool TechSiteCloud = true;         // the player's data centres signed with the cloud's name, a booth and a barrier, "Your cloud" on the map
         public static bool TechSiteOffices = true;       // a few tech fittings in an office a tech firm of the player's runs in, where there is room
         public static bool TechStartups = true;          // startups and venture capital (off: no startup is founded or pitches; holdings are kept)
-        public static bool TechSupport = true;           // support companies: a firm that answers customers for the player's other firms and for outside clients (off: nothing is handed over, offered or changed; the saved lines stay inert)
+        // support companies: a firm that answers customers for the player's other firms and for outside clients (off: nothing is handed over, offered or changed; the saved lines stay inert)
+        public static bool TechSupport = true;
         public static bool TechDeploy = true;            // products at work for clients (off: nothing is offered, shown or changed; deals kept in the save stay inert)
         public static bool TechResearch = true;          // tech research: the firms' labs and the rivals' (off: nothing is earned, spent or applied and the clocks stand still)
         public static bool EconomyOnline = true;         // online shops (off: no orders come, nothing is charged or paid)

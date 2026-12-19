@@ -387,7 +387,8 @@ namespace RealLifeOverhaul.Tech
         /// the products that took it; churn, takings, hosting and the risks (an outage, a breach) by the firms' own rules.
         /// The share is the only cap: no product has a market of its own.
         /// </summary>
-        public static ProductDay SellDay(FirmsFile f, Firm firm, Product p, in Crew c, int support, int day, SectorMarketDay m, int appeal, int awareness, int hostingRate, long former = 0, in Handled handled = default)
+        public static ProductDay SellDay(FirmsFile f, Firm firm, Product p, in Crew c, int support, int day, SectorMarketDay m, int appeal, int awareness, int hostingRate, long former = 0,
+            in Handled handled = default)
         {
             var r = new ProductDay();
             int seg = Clamp(p.Segment, 0, 2), who = Clamp(m.Who, 0, (int)SectorBuyers.Count - 1);

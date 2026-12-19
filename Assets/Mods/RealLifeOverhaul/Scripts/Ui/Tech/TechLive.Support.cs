@@ -116,7 +116,8 @@ namespace RealLifeOverhaul.Ui
                 {
                     new UiColumn { Title = TechText.T("reallife_ui_tech_col_product") }, new UiColumn { Title = TechText.T("reallife_ui_tech_col_firm"), Width = 160f },
                     new UiColumn { Title = TechText.T("reallife_ui_tech_col_level"), Width = 96f }, new UiColumn { Title = TechText.T("reallife_ui_tech_col_customers"), Width = 96f, Right = true },
-                    new UiColumn { Title = TechText.T("reallife_sup_col_answered"), Width = 96f, Right = true }, new UiColumn { Title = TechText.T("reallife_sup_col_satisfied"), Width = 136f, Right = true }
+                    new UiColumn { Title = TechText.T("reallife_sup_col_answered"), Width = 96f, Right = true },
+                    new UiColumn { Title = TechText.T("reallife_sup_col_satisfied"), Width = 136f, Right = true }
                 };
                 app.GradeColumn = -1;
                 var rows = new List<UiAppRow>(6);
@@ -148,7 +149,8 @@ namespace RealLifeOverhaul.Ui
                 app.MoreColumns = new[]
                 {
                     new UiColumn { Title = TechText.T("reallife_sup_col_client"), Grow = true }, new UiColumn { Title = TechText.T("reallife_ui_tech_col_level"), Width = 96f },
-                    new UiColumn { Title = TechText.T("reallife_ui_tech_col_per_month"), Width = 104f, Right = true }, new UiColumn { Title = TechText.T("reallife_sup_col_answered"), Width = 96f, Right = true },
+                    new UiColumn { Title = TechText.T("reallife_ui_tech_col_per_month"), Width = 104f, Right = true },
+                    new UiColumn { Title = TechText.T("reallife_sup_col_answered"), Width = 96f, Right = true },
                     new UiColumn { Title = TechText.T("reallife_ui_tech_col_status"), Width = 136f, Right = true }
                 };
                 app.MoreGrade = -1;

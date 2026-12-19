@@ -21,11 +21,18 @@ namespace RealLifeOverhaul.Tech
         /// <summary>What a support company bills the product's maker for each ticket it answers, cents at each level.</summary>
         public static readonly int[] TicketFee = { 600, 900, 1500 };
 
-        /// <summary>What it bills a month for each customer on the product, cents, by level and then by segment (people, businesses, companies): the account work.</summary>
-        public static readonly int[][] AccountFee = { new[] { 0, 0, 0 }, new[] { 1, 80, 6000 }, new[] { 3, 200, 15000 } };
+        /// <summary>
+        /// What it bills a month for each customer on the product, cents, by level and then by segment (people, businesses, companies): the account work. Set so that the accounts one
+        /// manager looks after (<see cref="AccountsPerManager"/>) pay about a manager's month, and so that with the dearer tickets it stays under what the customers are charged for the
+        /// level (<see cref="ChargeMille"/> of the segment's price): the maker keeps a margin on a level it sells, and the support company covers the people the level asks for.
+        /// </summary>
+        public static readonly int[][] AccountFee = { new[] { 0, 0, 0 }, new[] { 1, 350, 14000 }, new[] { 3, 700, 28000 } };
 
-        /// <summary>Customers one account manager looks after at a standard level, by segment; a premium level asks twice the managers. People need none.</summary>
-        public static readonly int[] AccountsPerManager = { 0, 120, 25 };
+        /// <summary>
+        /// Customers one account manager looks after at a standard level, by segment; a premium level asks twice the managers. People need none. A company's account is worth about forty
+        /// businesses' (FirmsCatalogue.Price), so one manager holds as much money in either: a thousand businesses, or twenty-five companies.
+        /// </summary>
+        public static readonly int[] AccountsPerManager = { 0, 1000, 25 };
 
         // Staffing
         public const int AgentsPerLead = 8;       // agents one team lead coaches
@@ -47,7 +54,8 @@ namespace RealLifeOverhaul.Tech
         // Satisfaction
         public const int SatStep = 40;            // thousandths a day it moves towards where the service puts it
         public const int SatCoverFloor = 300;     // thousandths of its aim that a product with nobody answering is held to
-        public const int AccountFloor = 700;      // thousandths of its aim that a business or enterprise product without any account manager is held to
+        // thousandths of its aim that a business or enterprise product without any account manager is held to: a premium level then pleases less than basic service
+        public const int AccountFloor = 600;
         public const int ChurnNeutral = 1275;     // churn, thousandths, is this less half the satisfaction: basic service at its aim (550) is churn as it was
         public const int ChargeChurn = 250;       // thousandths of the support charge that comes back as customers leaving
         public const int OnlyChurn = 1150;        // churn thousandths of a product put on support only: no new features, so it ages (its rivals' features add to this as they ever did)
@@ -62,6 +70,7 @@ namespace RealLifeOverhaul.Tech
         public const int OfferNameLift = 80;      // ...more at a name of 1000 (scaled by the name above 500)
         public const int OfferChanceLeast = 10;   // ...and never under this, whatever the name
         public const int OfferDays = 7;           // an offer waits this long
+        public const int RivalAsks = 333;         // per mille of the days a firm is asked on which the asker is a rival's product, if one of them is shopping and free (a city's company otherwise)
         public const int OffersMost = 3;          // offers open at a firm at once
         public const int ContractsMost = 12;      // contracts at work at one firm
         public const int RecordsMost = 48;        // contract records kept at a firm, the ended ones too
@@ -88,7 +97,9 @@ namespace RealLifeOverhaul.Tech
         public const int WindowCycle = 120;       // days of a client's shopping cycle
 
         // The other providers: the city's companies that run customer support as a service. A client that is not with a firm of the player's is with one of them.
-        /// <summary>Their places in HiringCatalogue.RivalFirms: the four companies that take on managed work and make no product of their own (CompetitorRules.CompanySupports says the same).</summary>
+        /// <summary>
+        /// Their places in HiringCatalogue.RivalFirms: the four companies that take on managed work and make no product of their own (CompetitorRules.CompanySupports says the same).
+        /// </summary>
         public static readonly int[] RivalProviders = { 1, 7, 10, 11 };
 
         /// <summary>The share of a client's tickets each of them answers, thousandths, in the same order: the service a client gets while it is with them.</summary>

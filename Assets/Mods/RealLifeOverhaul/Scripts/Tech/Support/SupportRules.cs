@@ -123,7 +123,9 @@ namespace RealLifeOverhaul.Tech
             return (int)Math.Min(SupportCatalogue.FixerCutMost, cut);
         }
 
-        /// <summary>The time a product's tickets take, in thousandths of a ticket: after the engineers' cut and at the level's effort. <paramref name="ticketsMilli"/> is the tickets a day, thousandths.</summary>
+        /// <summary>
+        /// The time a product's tickets take, in thousandths of a ticket: after the engineers' cut and at the level's effort. <paramref name="ticketsMilli"/> is the tickets a day, thousandths.
+        /// </summary>
         public static long Demand(long ticketsMilli, int level, int cut) =>
             ticketsMilli * SupportCatalogue.EffortMille[TalentCatalogue.Clamp(level, 0, SupportCatalogue.Levels - 1)] / 1000 * (1000 - cut) / 1000;
 
@@ -199,7 +201,9 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- how pleased the customers are
 
-        /// <summary>Where a service puts satisfaction: its aim at the level, held down by tickets left unanswered and, for a business or enterprise product at a level that has account managers, by too few.</summary>
+        /// <summary>
+        /// Where a service puts satisfaction: its aim at the level, held down by tickets left unanswered and, for a business or enterprise product at a level that has account managers, by too few.
+        /// </summary>
         public static int Aim(int level, int cover, int accountCover, int segment)
         {
             int l = TalentCatalogue.Clamp(level, 0, SupportCatalogue.Levels - 1);
@@ -279,10 +283,11 @@ namespace RealLifeOverhaul.Tech
         public static bool IsDefault(SupportRec r) => string.IsNullOrEmpty(r.Place) && r.Level == SupportCatalogue.Basic && !r.Only;
 
         /// <summary>
-        /// Puts the records right: a product that is gone, withdrawn or a game loses its record, a hand-over to a firm that is no support company any more (<paramref name="providers"/>) goes back to
-        /// the maker's team (<paramref name="wentBack"/> lists those products), and a record that says nothing is taken out. Returns how many records were mended.
+        /// Puts the records right: a product that is gone, withdrawn or a game loses its record, a hand-over to a firm that is no support company any more (<see cref="IsSupportIn"/>) goes
+        /// back to the maker's team (<paramref name="wentBack"/> lists those products), a record that says nothing is taken out, and the desk and the contracts of such a firm go with it.
+        /// Returns how many records were mended.
         /// </summary>
-        public static int Mend(SupportFile f, FirmsFile ff, IReadOnlyList<SupportProvider> providers, int day, List<int> wentBack)
+        public static int Mend(SupportFile f, FirmsFile ff, int day, List<int> wentBack)
         {
             int n = 0;
             for (int i = f.Recs.Count - 1; i >= 0; i--)
@@ -295,7 +300,7 @@ namespace RealLifeOverhaul.Tech
                     n++;
                     continue;
                 }
-                if (!string.IsNullOrEmpty(r.Place) && !IsSupportAt(providers, r.Place))
+                if (!string.IsNullOrEmpty(r.Place) && !IsSupportIn(ff, r.Place))
                 {
                     wentBack?.Add(r.Product);
                     r.Place = string.Empty;
@@ -310,26 +315,31 @@ namespace RealLifeOverhaul.Tech
             }
             for (int i = f.Desks.Count - 1; i >= 0; i--)
             {
-                if (!IsSupportAt(providers, f.Desks[i].Place))
+                if (!IsSupportIn(ff, f.Desks[i].Place))
                 {
                     f.Desks.RemoveAt(i);
+                    n++;
+                }
+            }
+            for (int i = f.Contracts.Count - 1; i >= 0; i--)
+            {
+                if (!IsSupportIn(ff, f.Contracts[i].Place))
+                {
+                    f.Contracts.RemoveAt(i);   // its clients are with the city's other providers again (ProviderOf): nothing is owed either way for a firm that is gone
                     n++;
                 }
             }
             return n;
         }
 
-        /// <summary>True if the firm at a place is a support company that is read now.</summary>
-        public static bool IsSupportAt(IReadOnlyList<SupportProvider> providers, string place)
+        /// <summary>
+        /// True unless the firms' file shows that the firm at a place is no support company: there is none (it was closed or sold) or it is of another kind now. A support company whose
+        /// business was not read this time is still in the file (the firms hold it as it is, FirmsKeep.Sweep), so what was handed to it and what it holds stay until it is read again.
+        /// </summary>
+        public static bool IsSupportIn(FirmsFile ff, string place)
         {
-            for (int i = 0; providers != null && i < providers.Count; i++)
-            {
-                if (providers[i].Support && providers[i].Place == place)
-                {
-                    return true;
-                }
-            }
-            return false;
+            Firm firm = ff != null ? ff.FirmAt(place) : null;
+            return ff == null || (firm != null && firm.Kind == (int)FirmKind.Support);
         }
 
         /// <summary>The record of a product, made when it does not have one yet (not stored until it says something).</summary>
@@ -475,6 +485,27 @@ namespace RealLifeOverhaul.Tech
                     {
                         Contract(f, pool, it, into.ItemRec[i], day, into, dry);
                     }
+                }
+            }
+            // A product handed to a support company that was not read today (its business is held as it is) stays as it was last answered: nothing moves and nothing is billed between
+            // the firms. Its customers go on paying for the level they are sold.
+            for (int i = 0; i < f.Recs.Count; i++)
+            {
+                SupportRec r = f.Recs[i];
+                if (string.IsNullOrEmpty(r.Place) || into.Handled.ContainsKey(r.Product))
+                {
+                    continue;
+                }
+                Product p = ff.ProductOf(r.Product);
+                if (p == null || !p.Live || p.K == ProductKind.Game)
+                {
+                    continue;
+                }
+                into.Handled[p.Id] = new Handled { Active = true, Only = r.Only, Level = r.Level, Cover = r.Cover, Sat = r.Sat };
+                long charge = dry ? 0 : ChargeDay(p, r.Level);
+                if (charge > 0)
+                {
+                    into.Charges.Add(new SupportDay.Charge { Product = p.Id, Maker = p.Place, Cents = charge });
                 }
             }
         }

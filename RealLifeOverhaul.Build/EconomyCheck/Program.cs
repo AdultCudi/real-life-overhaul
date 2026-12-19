@@ -2113,6 +2113,17 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--support")
+        {
+            Support();   // (the support companies: the team, the pool, satisfaction and churn, the money between the player's firms, contracts, offers, the rivals' side, the save: SupportChecks.cs)
+            Competitors();      // and the neighbours it stands among: the competitors' table, the staff reference, the businesses' lines, the firms' internet and the careers' roles
+            StaffReference();
+            BizIncome();
+            NetSpeed();
+            Work();
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--techstaff29")
         {
             TechStaff29();   // (the roles changed together, which roles build a game and what a studio lacks, and a firm's named manager, alone: TechStaff29Checks.cs)
@@ -2356,6 +2367,7 @@ internal static partial class Program
         Days33();   // the weekday names of 27 Nov (Days33Checks.cs)
         TechDeals29();   // the new kinds of client of a tech firm (TechDeals29Checks.cs)
         TechDeploy();   // products at work for clients: offers, signing and pay (TechDeployChecks.cs)
+        Support();   // the support companies: the team, the pool, the money between the player's firms, contracts, offers, the rivals' side and the save (SupportChecks.cs)
         TechPlan29();   // the team lines' people for the most, the way up explained and the game development pace (TechPlanChecks.cs)
         TechPoints();   // an AI lab's page never shows negative points to go, a product with no customers says why, and the sector's licence says its deals (TechPointsChecks.cs)
         StaffReference();   // the Staff and roles reference: generated from the code's tables, its figures held to the code, its texts and its search (StaffChecks.cs)

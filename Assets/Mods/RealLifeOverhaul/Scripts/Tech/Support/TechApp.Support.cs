@@ -1,5 +1,5 @@
-using UnityEngine;
 using RealLifeOverhaul.GameUi;
+using UnityEngine;
 
 namespace RealLifeOverhaul.Tech
 {
@@ -50,7 +50,8 @@ namespace RealLifeOverhaul.Tech
                 string title = b.ConfirmTitle, body = b.ConfirmBody;
                 if (b.Danger)
                 {
-                    InfoBox.Button(row, InfoBox.Negative, b.Key, () => GameConfirm.Show(title, body, () => UiClone.Safe(() => Do(() => _director.SupportAct(subject, act, arg))), null, null, null, true, true));
+                    InfoBox.Button(row, InfoBox.Negative, b.Key,
+                                   () => GameConfirm.Show(title, body, () => UiClone.Safe(() => Do(() => _director.SupportAct(subject, act, arg))), null, null, null, true, true));
                 }
                 else
                 {

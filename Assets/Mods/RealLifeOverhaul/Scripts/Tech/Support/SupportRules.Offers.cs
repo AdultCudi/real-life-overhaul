@@ -11,7 +11,7 @@ namespace RealLifeOverhaul.Tech
     /// </summary>
     public static partial class SupportRules
     {
-        private const int StreamOffer = 101, StreamPick = 102, StreamLevel = 103, StreamWindow = 104, StreamBuys = 105, StreamRival = 107;
+        private const int StreamOffer = 101, StreamPick = 102, StreamLevel = 103, StreamWindow = 104, StreamBuys = 105, StreamRival = 107, StreamKind = 201, StreamRivalPick = 202;
         public const int WorldSeed = 52052;
 
         /// <summary>A month's fee for a client, cents at the start's prices: its tickets at the level (billed at the outside rate), and a retainer for the account.</summary>
@@ -159,71 +159,106 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // One offer at a firm from a client picked by the dice among those that are shopping and not held.
+        /// <summary>
+        /// One offer at a firm from a client picked by the dice among those that are shopping and not held. On one day in three of those a firm is asked on, the asker is a rival's product
+        /// if any of them is shopping and free (each is tried in turn from the one the dice picked: they are few); otherwise it is a company of the city's, in six picks, so a day often
+        /// brings none. With <paramref name="anyTime"/> (a test's) the shopping windows are left aside and every client is tried in turn from the one the dice picked, so there is an offer
+        /// unless no client at all is free.
+        /// </summary>
         public static SupportContract Make(SupportFile f, SectorFile world, SupportProvider pv, int placeKey, int day, bool anyTime)
         {
             int cities = MarketCatalogue.All.Length;
             int rivals = world != null ? Math.Min(world.Rivals.Count, SectorCatalogue.RivalProductsMost) : 0;
             int total = cities + rivals;
-            for (int tries = 0; tries < 6 && total > 0; tries++)
+            if (total == 0)
             {
-                int at = TechRandom.Range(f.Seed, day, placeKey, StreamPick + tries * 7, 0, total - 1);
-                SupportContract c = null;
-                if (at < cities)
+                return null;
+            }
+            if (anyTime)
+            {
+                int first = TechRandom.Range(f.Seed, day, placeKey, StreamPick, 0, total - 1);
+                for (int tries = 0; tries < total; tries++)
                 {
-                    CompanyDef def = MarketCatalogue.All[at];
-                    if (!CityClient(def) || (!anyTime && !Shopping(0, def.Id, day)) || Holds(f, 0, def.Id, day))
+                    SupportContract c = Ask(f, world, pv, (first + tries) % total, cities, day, true);
+                    if (c != null)
                     {
-                        continue;
+                        return c;
                     }
-                    int size = SizeOf(def.Size);
-                    c = new SupportContract
-                    {
-                        Kind = 0, Client = def.Id, Name = def.Name, Segment = size == 0 ? SupportCatalogue.SegmentBusinesses : SupportCatalogue.SegmentCompanies, Size = size, Customers = 0,
-                        Volume = SupportCatalogue.SizeTickets[size]
-                    };
                 }
-                else
+                return null;
+            }
+            if (rivals > 0 && TechRandom.Mille(f.Seed, day, placeKey, StreamKind) < SupportCatalogue.RivalAsks)
+            {
+                int first = TechRandom.Range(f.Seed, day, placeKey, StreamRivalPick, 0, rivals - 1);
+                for (int tries = 0; tries < rivals; tries++)
                 {
-                    RivalProduct r = world.Rivals[at - cities];
-                    if (!BuysOutside(r) || (!anyTime && !Shopping(1, r.Id, day)) || Holds(f, 1, r.Id, day))
+                    SupportContract c = Ask(f, world, pv, cities + (first + tries) % rivals, cities, day, false);
+                    if (c != null)
                     {
-                        continue;
+                        return c;
                     }
-                    c = new SupportContract
-                    {
-                        Kind = 1, Client = r.Id, Name = r.Called, Segment = SectorRules.BuyersOf(r.Market), Size = RivalSize(r), Customers = (int)Math.Min(int.MaxValue, r.Customers),
-                        Volume = RivalVolume(r)
-                    };
                 }
-                c.Level = ClientLevel(c.Kind, c.Client, c.Size);   // the level it buys wherever it is
-                c.Id = f.Next();
-                c.Place = pv.Place;
-                c.Stage = (int)SupportStage.Offered;
-                c.Offered = day;
-                c.OfferEnd = day + SupportCatalogue.OfferDays;
-                c.Months = SupportCatalogue.TermMonths[1];
-                c.Fee = FeeOf(c.Volume, c.Size, c.Level, 1);
-                f.Contracts.Add(c);
-                return c;
+            }
+            for (int tries = 0; cities > 0 && tries < 6; tries++)
+            {
+                SupportContract c = Ask(f, world, pv, TechRandom.Range(f.Seed, day, placeKey, StreamPick + tries * 7, 0, cities - 1), cities, day, false);
+                if (c != null)
+                {
+                    return c;
+                }
             }
             return null;
+        }
+
+        // The offer of the client at a place in the list (the city's companies first, then the rivals' products), or null when it is no client, is not shopping today or is held already.
+        private static SupportContract Ask(SupportFile f, SectorFile world, SupportProvider pv, int at, int cities, int day, bool anyTime)
+        {
+            SupportContract c;
+            if (at < cities)
+            {
+                CompanyDef def = MarketCatalogue.All[at];
+                if (!CityClient(def) || (!anyTime && !Shopping(0, def.Id, day)) || Holds(f, 0, def.Id, day))
+                {
+                    return null;
+                }
+                int size = SizeOf(def.Size);
+                c = new SupportContract
+                {
+                    Kind = 0, Client = def.Id, Name = def.Name, Segment = size == 0 ? SupportCatalogue.SegmentBusinesses : SupportCatalogue.SegmentCompanies, Size = size, Customers = 0,
+                    Volume = SupportCatalogue.SizeTickets[size]
+                };
+            }
+            else
+            {
+                RivalProduct r = world.Rivals[at - cities];
+                if (!BuysOutside(r) || (!anyTime && !Shopping(1, r.Id, day)) || Holds(f, 1, r.Id, day))
+                {
+                    return null;
+                }
+                c = new SupportContract
+                {
+                    Kind = 1, Client = r.Id, Name = r.Called, Segment = SectorRules.BuyersOf(r.Market), Size = RivalSize(r), Customers = (int)Math.Min(int.MaxValue, r.Customers),
+                    Volume = RivalVolume(r)
+                };
+            }
+            c.Level = ClientLevel(c.Kind, c.Client, c.Size);   // the level it buys wherever it is
+            c.Id = f.Next();
+            c.Place = pv.Place;
+            c.Stage = (int)SupportStage.Offered;
+            c.Offered = day;
+            c.OfferEnd = day + SupportCatalogue.OfferDays;
+            c.Months = SupportCatalogue.TermMonths[1];
+            c.Fee = FeeOf(c.Volume, c.Size, c.Level, 1);
+            f.Contracts.Add(c);
+            return c;
         }
 
         /// <summary>An offer now, at a firm, whatever the dice and the shopping windows say (a test's). Null when no client is free to ask.</summary>
         public static SupportContract OfferNow(SupportFile f, SectorFile world, SupportProvider pv, int day) => Make(f, world, pv, TechRandom.Of(pv.Place), day, true);
 
-        // The ended, lost, lapsed and declined records beyond what a firm keeps go, the oldest first; the records of a firm that is no support company any more go with its desk.
+        // The ended, lost, lapsed and declined records beyond what a firm keeps go, the oldest first (the records of a firm that is no support company any more go in Mend).
         private static void Trim(SupportFile f, IReadOnlyList<SupportProvider> providers)
         {
-            for (int i = f.Contracts.Count - 1; i >= 0; i--)
-            {
-                SupportContract c = f.Contracts[i];
-                if (!IsSupportAt(providers, c.Place) && !c.Running)
-                {
-                    f.Contracts.RemoveAt(i);
-                }
-            }
             for (int pi = 0; pi < providers.Count; pi++)
             {
                 string place = providers[pi].Place;

@@ -28,7 +28,7 @@ namespace RealLifeOverhaul.Tech
 
         private static void SupportTestSay(string key, params string[] pairs) => Notifications.Show(NotificationType.Info, key, Data(pairs), 10f);
 
-        /// <summary>The first product on sale that is not a support company's is handed to the first support company, at standard service.</summary>
+        /// <summary>The first product on sale that can be handed over is handed to the first support company, at the service level it has.</summary>
         public void TestSupportHand()
         {
             if (!SupportTestReady())

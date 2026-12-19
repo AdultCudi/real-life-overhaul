@@ -24,12 +24,13 @@ namespace RealLifeOverhaul.Staffing
                     Note("reallife_staff_sup_lead_lack")),
                 Line(Ids(KeyOf(TalentCatalogue.SupportEngineer)), StaffNeed.Optional,
                     Note("reallife_staff_sup_fixer_does", P("each", SupportCatalogue.FixerCutEach), P("most", SupportCatalogue.FixerCutMost)),
-                    Note("reallife_staff_sup_fixer_count", P("each", SupportCatalogue.FixerCutEach), P("most", SupportCatalogue.FixerCutMost), N("people", SupportCatalogue.FixerCutMost / SupportCatalogue.FixerCutEach)),
+                    Note("reallife_staff_sup_fixer_count", P("each", SupportCatalogue.FixerCutEach), P("most", SupportCatalogue.FixerCutMost),
+                        N("people", SupportCatalogue.FixerCutMost / SupportCatalogue.FixerCutEach)),
                     Note("reallife_staff_sup_fixer_lack")),
                 Line(Ids(KeyOf(TalentCatalogue.AccountManager)), StaffNeed.Optional,
-                    Note("reallife_staff_sup_account_does", N("business", SupportCatalogue.AccountsPerManager[1]), N("enterprise", SupportCatalogue.AccountsPerManager[2]), P("floor", 1000 - SupportCatalogue.AccountFloor)),
-                    Note("reallife_staff_sup_account_count", N("business", SupportCatalogue.AccountsPerManager[1]), N("enterprise", SupportCatalogue.AccountsPerManager[2]),
-                        N("business_premium", SupportCatalogue.AccountsPerManager[1] / 2), N("enterprise_premium", SupportCatalogue.AccountsPerManager[2] / 2)),
+                    Note("reallife_staff_sup_account_does", N("business", SupportCatalogue.AccountsPerManager[1]), N("enterprise", SupportCatalogue.AccountsPerManager[2]),
+                        P("floor", 1000 - SupportCatalogue.AccountFloor)),
+                    Note("reallife_staff_sup_account_count", N("business", SupportCatalogue.AccountsPerManager[1]), N("enterprise", SupportCatalogue.AccountsPerManager[2])),
                     Note("reallife_staff_sup_account_lack", P("floor", 1000 - SupportCatalogue.AccountFloor)))
             };
             var wanted = new int[8];

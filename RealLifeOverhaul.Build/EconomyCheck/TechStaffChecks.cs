@@ -1239,7 +1239,9 @@ internal static partial class Program
         Check(day.Contains("reviews <= TalentCatalogue.NoticesMost") && day.Contains("++offersTold <= TalentCatalogue.NoticesMost") && day.Contains("reallife_talent_note_reviews_many") && day.Contains("reallife_talent_note_poach_many")
               && day.Contains("StudioRules.Prune(_studio, _fileOf)") && day.Contains("TalentCatalogue.DayMs(_people.Count)") && day.Contains("ms <= wanted ? \"PASS\" : \"FAIL\""),
             "tech staff sources: only the first " + TalentCatalogue.NoticesMost + " reviews and offers of a day are told by name and the rest together, the studio's experience of those who left is let go, and the day's time is written as PASS or FAIL against its share");
-        Check(ModSource(@"Tech\TechDirector.cs").Contains("_places = new PlaceDays(TechBridges.ComfortAt, TechBridges.TeamWeekAt, PullOfPlace);")
+        // (the team week comes through the director's own TeamWeekOf since the support companies: the same bridge, with the burnout of a support company's week on the queue on it)
+        Check(ModSource(@"Tech\TechDirector.cs").Contains("_places = new PlaceDays(TechBridges.ComfortAt, TeamWeekOf, PullOfPlace);")
+              && ModSource(@"Tech\Support\TechDirector.Support.cs").Contains("TechBridges.TeamWeekAt(place, day, out output, out burnout);")
               && people.Contains("private int PullOfPlace(string place, int day) => Math.Max(StudioPull(place, day), SectorPull(place, day));"),
             "tech staff sources: the place's cache asks the same bridges the day asked for each professional");
 

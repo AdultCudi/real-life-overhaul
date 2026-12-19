@@ -45,11 +45,14 @@ namespace RealLifeOverhaul.Tech
             bool only = r != null && r.Only;
             string place = r != null ? r.Place : string.Empty;
             FirmPlace provider = place.Length > 0 ? FirmOf(place) : null;
+            // a support company whose business was not read this time is held as it is (FirmsKeep): the product is still with it, by the name the firms' file keeps
+            string with = provider != null ? provider.File.Name : place.Length > 0 ? _firmsFile.FirmAt(place)?.Name : null;
+            bool handed = !string.IsNullOrEmpty(with);
             card.Shown = true;
             card.Title = "reallife_sup_card_title";
             card.Subject = p.Id.ToString(Inv2);
             SupportFirms(_supFirms);
-            card.Say(provider != null ? "reallife_sup_card_with" : "reallife_sup_card_own", ViewTone.Plain, "firm", provider != null ? provider.File.Name : maker.File.Name);
+            card.Say(handed ? "reallife_sup_card_with" : "reallife_sup_card_own", ViewTone.Plain, "firm", handed ? with : maker.File.Name);
             FirmPlace picked = null;
             if (_supFirms.Count > 0)
             {
@@ -108,7 +111,7 @@ namespace RealLifeOverhaul.Tech
             {
                 card.Buttons.Add(new SupportButton { Key = "reallife_sup_button_hand", Act = SupportActs.Hand, Arg = _supPickAt, Enabled = picked.Crew.Agents > 0 });
             }
-            if (provider != null)
+            if (handed)
             {
                 card.Buttons.Add(new SupportButton { Key = "reallife_sup_button_back", Act = SupportActs.Back });
             }
@@ -263,7 +266,8 @@ namespace RealLifeOverhaul.Tech
                 {
                     if (pool.SegDemand[s] > 0)
                     {
-                        card.Say("reallife_sup_firm_seg", ViewTone.Plain, "who", TechText.T(SegmentKey(s)), "demand", TechText.Whole(pool.SegDemand[s] / 1000), "cover", TechText.Mille(pool.CoverOf(s)));
+                        card.Say("reallife_sup_firm_seg", ViewTone.Plain, "who", TechText.T(SegmentKey(s)), "demand", TechText.Whole(pool.SegDemand[s] / 1000),
+                                 "cover", TechText.Mille(pool.CoverOf(s)));
                     }
                 }
                 if (pool.AccountCover < 1000)
@@ -286,14 +290,13 @@ namespace RealLifeOverhaul.Tech
             {
                 card.Lines.Add(own);
             }
-            card.Say("reallife_sup_firm_policy", ViewTone.Plain, "policy", TechText.T("reallife_sup_policy_" + policy.ToString(Inv2)),
-                     "how", TechText.T("reallife_sup_policy_" + policy.ToString(Inv2) + "_trade"));
+            card.Say("reallife_sup_firm_policy", ViewTone.Plain, "policy", TechText.T(PolicyKey(policy)), "how", TechText.T(PolicyTradeKey(policy)));
             card.Step(TechText.T("reallife_sup_firm_policy_label"), SupportActs.Policy, policy, TechText.T("reallife_sup_policy_0"), TechText.T("reallife_sup_policy_1"),
                       TechText.T("reallife_sup_policy_2"));
             int mode = desk != null && day < desk.ModeUntil ? desk.Mode : SupportCatalogue.ModeSteady;   // the days that are still to be worked that way
             if (mode != SupportCatalogue.ModeSteady)
             {
-                card.Say("reallife_sup_firm_mode", ViewTone.Plain, "mode", TechText.T("reallife_sup_mode_" + mode.ToString(Inv2)), "days", (desk.ModeUntil - day).ToString(Inv2));
+                card.Say("reallife_sup_firm_mode", ViewTone.Plain, "mode", TechText.T(ModeKey(mode)), "days", (desk.ModeUntil - day).ToString(Inv2));
             }
             bool atDesk = next == SupportActs.Desk;
             if (desks)
@@ -308,7 +311,7 @@ namespace RealLifeOverhaul.Tech
             else
             {
                 // no desk sessions: the week's work is set here
-                card.Say("reallife_sup_mode_" + mode.ToString(Inv2) + "_trade", ViewTone.Plain);
+                card.Say(ModeTradeKey(mode), ViewTone.Plain);
                 card.Step(TechText.T("reallife_sup_firm_mode_label"), SupportActs.Mode, mode, TechText.T("reallife_sup_mode_0"), TechText.T("reallife_sup_mode_1"), TechText.T("reallife_sup_mode_2"));
             }
             ProductLines(card, place);
@@ -345,7 +348,8 @@ namespace RealLifeOverhaul.Tech
                     continue;
                 }
                 FirmPlace maker = FirmOf(p.Place);
-                card.Say("reallife_sup_firm_product", r.Cover < SupportCatalogue.ProductShort ? ViewTone.Bad : r.Cover < SupportCatalogue.ProductFine ? ViewTone.Warn : ViewTone.Plain, "product", p.Name,
+                ViewTone tone = r.Cover < SupportCatalogue.ProductShort ? ViewTone.Bad : r.Cover < SupportCatalogue.ProductFine ? ViewTone.Warn : ViewTone.Plain;
+                card.Say("reallife_sup_firm_product", tone, "product", p.Name,
                          "firm", maker != null ? maker.File.Name : string.Empty, "level", TechText.T(LevelKey(r.Level)), "who", TechText.T(SegmentKey(p.Segment)),
                          "cover", TechText.Mille(r.Cover), "sat", TechText.Mille(r.Sat));
             }
