@@ -97,10 +97,10 @@ namespace RealLifeOverhaul.Pets
         {
             if (!Running || !PetPlace.Where(kind, out FloorWhere at))
             {
-                PetText.Say(NotificationType.Info, "reallife_pet_note_no_place", "place", PetText.T(PetPlace.NameKey(kind)));
+                PetText.Say(NotificationType.Info, "reallife_pet_note_no_place", "place", PetText.T(PetPlace.KeyOf(kind)));
                 return false;
             }
-            string name = PetText.Fill("reallife_pet_place_mark", "place", PetText.T(PetPlace.NameKey(kind)), "floor", PetText.Whole(at.Floor),
+            string name = PetText.Fill("reallife_pet_place_mark", "place", PetText.T(PetPlace.KeyOf(kind)), "floor", PetText.Whole(at.Floor),
                 "address", CivicCity.AddressText(at.Street, at.Number));
             _markKind = kind;
             bool shown = _mark.Show(at.Door, name);
@@ -196,7 +196,7 @@ namespace RealLifeOverhaul.Pets
         }
 
         private static string DeskTitle(int kind, string what) =>
-            PetText.Fill("reallife_pet_desk_title", "place", PetText.T(PetPlace.NameKey(kind)), "what", what);
+            PetText.Fill("reallife_pet_desk_title", "place", PetText.T(PetPlace.KeyOf(kind)), "what", what);
 
         private void DeskPressed(int slot)
         {
@@ -571,7 +571,7 @@ namespace RealLifeOverhaul.Pets
             PetRecord p = DeskPet();
             if (p == null)
             {
-                panel.Lines(PetText.T(PetPlace.NameKey(PetPlace.VetKind)), PetText.T("reallife_pet_vet_none"), null, WorldPanel.White());
+                panel.Lines(PetText.T(PetPlace.KeyOf(PetPlace.VetKind)), PetText.T("reallife_pet_vet_none"), null, WorldPanel.White());
                 return;
             }
             int day = PetGame.Day, dpy = PetGame.DaysPerYear;

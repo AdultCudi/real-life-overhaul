@@ -49,7 +49,7 @@ namespace RealLifeOverhaul.Pets
         public static PetPlace Of(int kind) => kind == ShopKind ? Shop : kind == VetKind ? Vet : Shelter;
 
         /// <summary>The name's key of a place, for a page and a marker.</summary>
-        public static string NameKey(int kind) => NameKeys[kind == ShopKind ? ShopKind : kind == VetKind ? VetKind : ShelterKind];
+        public static string KeyOf(int kind) => NameKeys[kind == ShopKind ? ShopKind : kind == VetKind ? VetKind : ShelterKind];
 
         /// <summary>The place the player is on and its desk, or false.</summary>
         public static bool Desk(out PetPlace place, out Vector3 at, out Vector3 face)

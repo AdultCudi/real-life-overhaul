@@ -243,6 +243,7 @@ namespace RealLifeOverhaul.Pets
                 : PetText.Fill("reallife_pet_traits", "a", PetText.TraitName(one.TraitA), "b", PetText.TraitName(one.TraitB)));
             box.RowWords(T("reallife_pet_row_mood"), PetText.MoodName(one.MoodTier), Tone(one.MoodTier));
             box.RowWords(T("reallife_pet_row_bond"), PetText.BondName(one.BondLevel));
+            box.RowWords(T("reallife_pet_row_carer"), T("reallife_pet_carer_" + Mathf.Clamp(one.Carer, 0, 4)));
             box.MeterWords(T("reallife_pet_meter_food"), one.Food / 100f, PetText.Whole(one.Food), one.Food < 30 ? CellTone.Yellow : CellTone.Plain);
             box.MeterWords(T("reallife_pet_meter_fun"), one.Fun / 100f, PetText.Whole(one.Fun), one.Fun < 30 ? CellTone.Yellow : CellTone.Plain);
             box.MeterWords(T("reallife_pet_meter_coat"), one.Coat / 100f, PetText.Whole(one.Coat), one.Coat < 30 ? CellTone.Yellow : CellTone.Plain);
@@ -303,7 +304,7 @@ namespace RealLifeOverhaul.Pets
             for (int i = 0; i < PetFacts.PlaceCount; i++)
             {
                 TableRow row = Row("w" + i);
-                row.Set(0, T(PetPlace.NameKey(i)));
+                row.Set(0, T(PetPlace.KeyOf(i)));
                 row.Set(1, f.Places[i] ?? T("reallife_pet_place_none"), f.Places[i] != null ? TableRow.Plain : TableRow.Yellow);
             }
             box.Title(T("reallife_pet_sec_cupboard"));

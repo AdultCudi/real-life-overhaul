@@ -240,6 +240,8 @@ namespace RealLifeOverhaul.Ui
                 : w.F("reallife_pet_traits", "{a}, {b}", "a", TraitName(w, p.TraitA), "b", TraitName(w, p.TraitB))));
             right.Add(VentBlock.Row(w.T("reallife_pet_row_mood", "Mood"), MoodName(w, p.MoodTier), p.MoodTier >= 2 ? UiRole.Text : UiRole.Warn));
             right.Add(VentBlock.Row(w.T("reallife_pet_row_bond", "Bond"), BondName(w, p.BondLevel)));
+            int carer = Math.Max(0, Math.Min(CarerEnglish.Length - 1, p.Carer));
+            right.Add(VentBlock.Row(w.T("reallife_pet_row_carer", "Fed last by"), w.T("reallife_pet_carer_" + carer, CarerEnglish[carer])));
             right.Add(VentBlock.Meter(w.T("reallife_pet_meter_food", "Fed"), p.Food, p.Food.ToString()));
             right.Add(VentBlock.Meter(w.T("reallife_pet_meter_fun", "Played with"), p.Fun, p.Fun.ToString()));
             right.Add(VentBlock.Meter(w.T("reallife_pet_meter_coat", "Coat"), p.Coat, p.Coat.ToString()));
