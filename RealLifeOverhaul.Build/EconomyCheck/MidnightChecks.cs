@@ -12,7 +12,9 @@ using RealLifeOverhaul.Population;
 // daily passes over its links find each link in one look-up and each person in their slot, and leave exactly what the walks left, over many days of
 // hires, leavers, loads and people gone (Population/PopulationLinks); the lines held in the day's frame keep their order and their level, a warning
 // among them (Core/LineHold, Core/DayLines); a slice of work is bound by the clock, so items that cost more are fewer a frame, whatever the machine
-// (Core/WorkSlice); and the sources say that the day's steps, the save and the probe are wired as the rules above need.
+// (Core/WorkSlice); the worth of every business noted each day counts the staff in one pass over the employees and not in one pass a business,
+// with the sums and counts the game's own query gives (Core/LookupRules.KeyedTotals, Economy/Services); and the sources say that the day's steps,
+// the save and the probe are wired as the rules above need.
 internal static partial class Program
 {
     private static void MidnightAll()
@@ -22,6 +24,7 @@ internal static partial class Program
         MidnightBudget();
         MidnightLinks();
         MidnightLinksCost();
+        MidnightStaff();
         MidnightSources();
     }
 
@@ -581,6 +584,195 @@ internal static partial class Program
         }
     }
 
+    // ---------------------------------------------------------------- the staff of every business in one pass
+
+    private sealed class MnWorker
+    {
+        public MoAddr At;
+        public bool Candidate;
+        public int Skill;
+    }
+
+    // The game's "no address": Address.IsNull.
+    private static bool MnNone(MoAddr a) => string.IsNullOrEmpty(a.Street) && a.Number == 0;
+
+    // The game's Address operator !=, line for line.
+    private static bool MnDiffers(MoAddr a, MoAddr b)
+    {
+        if (ReferenceEquals(a, b))
+        {
+            return false;
+        }
+        if (a is null)
+        {
+            return !MnNone(b);
+        }
+        if (b is null)
+        {
+            return !MnNone(a);
+        }
+        return a.Number != b.Number || a.Street != b.Street;
+    }
+
+    // As before: the game's query for the business (every employee looked at), then the mod's own test of each one found.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static void MnStaffByWalk(List<MnWorker> all, MnWorker self, MoAddr at, out int sum, out int count, ref long looks)
+    {
+        sum = count = 0;
+        if (!MnDiffers(at, null))
+        {
+            return;   // reg.Address == null: also true for the game's "no address"
+        }
+        for (int i = 0; i < all.Count; i++)
+        {
+            MnWorker e = all[i];
+            looks++;
+            if (MnDiffers(e.At, at))
+            {
+                continue;
+            }
+            if (!e.Candidate && !ReferenceEquals(e, self))
+            {
+                sum += e.Skill;
+                count++;
+            }
+        }
+    }
+
+    // As now (ServicesGame.ReadStaff): one pass, left out when a place in the list is empty.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static bool MnStaffPass(List<MnWorker> all, MnWorker self, KeyedTotals<MoAddr> totals, ref long looks)
+    {
+        totals.Clear();
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (all[i] == null)
+            {
+                return false;
+            }
+        }
+        for (int i = 0; i < all.Count; i++)
+        {
+            MnWorker e = all[i];
+            looks++;
+            if (e.At is null || e.Candidate || ReferenceEquals(e, self))
+            {
+                continue;
+            }
+            totals.Add(e.At, e.Skill);
+        }
+        return true;
+    }
+
+    private static void MnStaffByPass(KeyedTotals<MoAddr> totals, MoAddr at, out int sum, out int count, ref long looks)
+    {
+        sum = count = 0;
+        if (!MnDiffers(at, null))
+        {
+            return;
+        }
+        looks++;
+        totals.Of(at, out sum, out count);
+    }
+
+    private static void MidnightStaff()
+    {
+        var totals = new KeyedTotals<string>(StringComparer.Ordinal);
+        bool none = !totals.Of("a", out int s0, out int c0) && s0 == 0 && c0 == 0 && totals.Keys == 0;
+        for (int i = 0; i < 1000; i++)
+        {
+            totals.Add("k" + (i % 300), i);   // past the 64 keys it starts with
+        }
+        bool kept = totals.Keys == 300 && totals.Figures == 1000;
+        for (int k = 0; k < 300; k++)
+        {
+            int sum = 0, count = 0;
+            for (int i = k; i < 1000; i += 300)
+            {
+                sum += i;
+                count++;
+            }
+            kept &= totals.Of("k" + k, out int s, out int c) && s == sum && c == count;
+        }
+        Check(none && kept && !totals.Of("k300", out _, out _), "totals by key: every figure in its key's sum and count, as many keys as come, none for a key never seen");
+        totals.Clear();
+        totals.Add("k1", 7);
+        Check(totals.Keys == 1 && totals.Figures == 1 && totals.Of("k1", out int s1, out int c1) && s1 == 7 && c1 == 1 && !totals.Of("k2", out _, out _),
+            "totals by key: cleared, they start from nothing");
+
+        // The save of the report: 271 businesses and 6,400 employees, over 40 days of hires, moves and leavers. Each business's staff by the walk the
+        // game's query makes and by the one pass: the same sum and the same number, so the same skill and the same worth.
+        var r = new Random(893);
+        var places = new List<MoAddr>(280);
+        for (int b = 0; b < 271; b++)
+        {
+            places.Add(new MoAddr("Street " + (b % 31), 1 + b / 31));   // (streets shared by many, numbers shared across streets)
+        }
+        places.Add(new MoAddr(null, 5));          // a street with no name is not the street named ""
+        places.Add(new MoAddr(string.Empty, 5));
+        places.Add(new MoAddr(string.Empty, 0));  // the game's "no address", twice over: nobody is counted there
+        places.Add(new MoAddr(null, 0));
+        var empty = new MoAddr("Street 3", 900);  // a business nobody works at
+        var all = new List<MnWorker>(6500);
+        MnWorker self = new MnWorker { At = new MoAddr("Street 0", 1), Skill = 100 };   // the player, at a business of their own: never counted
+        all.Add(self);
+        for (int i = 0; i < 6400; i++)
+        {
+            all.Add(MnHire(r, places));
+        }
+        var byKey = new KeyedTotals<MoAddr>();
+        bool same = true;
+        long walkLooks = 0, passLooks = 0;
+        int staffed = 0, most = 0;
+        for (int day = 0; day < 40; day++)
+        {
+            for (int m = 0; m < 120; m++)
+            {
+                int at = 1 + r.Next(all.Count - 1);
+                switch (r.Next(4))
+                {
+                    case 0: all[at] = MnHire(r, places); break;                                             // somebody leaves, somebody is hired
+                    case 1: all[at].At = r.Next(6) == 0 ? null : MnCopy(places[r.Next(places.Count)]); break;   // moved, or taken off every business
+                    case 2: all[at].Candidate = !all[at].Candidate; break;
+                    default: all[at].Skill = r.Next(101); break;
+                }
+            }
+            same &= MnStaffPass(all, self, byKey, ref passLooks);
+            for (int b = 0; b < places.Count; b++)
+            {
+                MnStaffByWalk(all, self, places[b], out int sumWalk, out int countWalk, ref walkLooks);
+                MnStaffByPass(byKey, places[b], out int sumPass, out int countPass, ref passLooks);
+                same &= sumWalk == sumPass && countWalk == countPass;
+                staffed += day == 39 && countPass > 0 ? 1 : 0;
+                most = Math.Max(most, countPass);
+            }
+        }
+        Check(same && staffed >= 271 && most > 10, "staff in one pass: over 40 days every business's skills summed and heads counted as the game's query and the walk give them ("
+            + staffed + " staffed on the last day, " + most + " at the largest)");
+        MnStaffByPass(byKey, places[273], out int noneSum, out int noneCount, ref passLooks);
+        MnStaffByPass(byKey, places[274], out int nullSum, out int nullCount, ref passLooks);
+        MnStaffByPass(byKey, empty, out int emptySum, out int emptyCount, ref passLooks);
+        MnStaffByWalk(all, self, empty, out int emptyWalk, out int emptyHeads, ref walkLooks);
+        Check(noneSum == 0 && noneCount == 0 && nullSum == 0 && nullCount == 0 && emptySum == 0 && emptyCount == 0 && emptyWalk == 0 && emptyHeads == 0,
+            "staff in one pass: nobody at the game's \"no address\" or at a business nobody works at");
+        // The work, counted and not timed: the same on every machine.
+        Check(passLooks * 100 < walkLooks, "staff in one pass: a hundredth of the walk's looks or fewer (" + passLooks + " against " + walkLooks + " over the 40 days)");
+        all[all.Count / 2] = null;
+        long spare = 0;
+        Check(!MnStaffPass(all, self, byKey, ref spare) && byKey.Keys == 0, "staff in one pass: with an empty place in the game's list the pass is left out, and the game's query answers as before");
+        if (Environment.GetEnvironmentVariable("RLO_MIDNIGHT_REPORT") == "1")
+        {
+            Console.WriteLine("  staff in one pass: " + passLooks + " looks against " + walkLooks + " over 40 days of " + places.Count + " businesses and " + all.Count + " employees");
+        }
+    }
+
+    private static MoAddr MnCopy(MoAddr a) => new MoAddr(a.Street, a.Number);   // equal, and never the same object: as an employee's address is to a building's
+
+    private static MnWorker MnHire(Random r, List<MoAddr> places)
+    {
+        return new MnWorker { At = r.Next(12) == 0 ? null : MnCopy(places[r.Next(places.Count)]), Candidate = r.Next(15) == 0, Skill = r.Next(101) };
+    }
+
     // ---------------------------------------------------------------- the sources
 
     private static void MidnightSources()
@@ -616,6 +808,22 @@ internal static partial class Program
         Check(look.Contains("if (BuildingHelper.GetBuilding(address) != null)") && Occurs(look, "return BuildingHelper.GetBuildingRegistration(address);") == 2
               && tryAt > 0 && catchAt > tryAt && look.Substring(catchAt).Contains("return null;"),
             "midnight: a business whose building has gone gives no registration instead of the game's fault, and every other asking is the game's own answer");
+        string rivals = System.IO.File.ReadAllText(System.IO.Path.Combine(scripts, @"Economy\Services\ServicesGame.Rivals.cs"));
+        string sale = System.IO.File.ReadAllText(System.IO.Path.Combine(scripts, @"Economy\Services\ServicesDirector.Sale.cs"));
+        string skill = MemberText(rivals, "private static void StaffSkill(BuildingRegistration reg, out int skill, out int count)");
+        string pass = MemberText(rivals, "private static void ReadStaff()");
+        Check(InOrder(skill, "if (reg.Address == null)", "if (_staffRun)") && InOrder(skill, "if (_staffWhole)", "StaffTotals.Of(reg.Address, out int total, out count);")
+              && InOrder(skill, "skill = count > 0 ? Mathf.RoundToInt(total / (float)count) : 0;", "EmployeeHelper.GetEmployeeInstances(new EmployeeInstancesQueryInfo { withAssignedAddress = reg.Address }, Workers);")
+              && Occurs(skill, "Mathf.RoundToInt(") == 2,
+            "staff in one pass: a business with an address is answered from the run's pass by the same rounding, and by the game's query outside a run or when the pass was left out");
+        Check(InOrder(pass, "if (all[i] == null)", "EmployeeInstance self = Self();") && InOrder(pass, "EmployeeInstance self = Self();", "Address at = e.assignedAddress;")
+              && pass.Contains("if (ReferenceEquals(at, null) || e.IsCandidate || ReferenceEquals(e, self))") && InOrder(pass, "StaffTotals.Add(at, SkillOf(e));", "_staffWhole = true;"),
+            "staff in one pass: the pass takes whom the query hands a business and the mod counts (assigned there, no candidate, not the player), and is whole only with no empty place in the list");
+        string run = MemberText(rivals, "public static void StaffRun(bool on)"), saleDay = MemberText(sale, "private void SaleDay(int day)");
+        Check(run.Contains("_staffRead = _staffWhole = false;") && run.Contains("StaffTotals.Clear();")
+              && InOrder(saleDay, "ServicesGame.StaffRun(true);", "try") && InOrder(saleDay, "ContractRules.NoteWorth(_state, ServicesGame.Place(_regs[i]), day, Value(_regs[i]).Value);", "finally")
+              && InOrder(saleDay, "finally", "ServicesGame.StaffRun(false);") && Occurs(rivals + sale, "StaffRun(true)") == 1,
+            "staff in one pass: only the day's worth of every business runs on the pass, which ends with it whatever happens and keeps nothing");
         MidnightProbeSources(scripts);
     }
 
