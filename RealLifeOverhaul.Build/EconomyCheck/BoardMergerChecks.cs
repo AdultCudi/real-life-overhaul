@@ -273,6 +273,19 @@ internal static partial class Program
         two.Rt.RaiseStage = -2;
         CapMerge.JoinRights(n.Joint, one, two, 90);
         Check(asked && n.Joint.Rt.RaiseStage != n.Joint.Stage, "board merger: a salary vote of this round is not asked again, and one of an earlier round does not bar the next");
+        one.OptionsGranted = two.OptionsGranted = 50;
+        one.OptionsChecked = two.OptionsChecked = 1;
+        one.Unassigned = 7;
+        two.Unassigned = 1000;
+        MergeFigures q = CapMerge.Plan(one, two, 1000000, 500000, default(MergeTerms));
+        Check(q.Ok && q.Joint.Unassigned == 7 + CapMerge.Swap(1000, q.Ratio) && q.Ratio == CapMerge.Ratio(1000000, one.Total, 500000, two.Total, 0) && q.Joint.OptionsChecked == 1,
+            "board merger: options waiting for the joining firm's staff come in at the exchange, as every share does");
+        two.OptionsGranted = 0;
+        two.OptionsChecked = 0;
+        bool none = CapMerge.Plan(one, two, 1000000, 500000, default(MergeTerms)).Joint.OptionsChecked == 1;
+        two.OptionsGranted = 50;
+        Check(none && CapMerge.Plan(one, two, 1000000, 500000, default(MergeTerms)).Joint.OptionsChecked == 0,
+            "board merger: a firm with no options is looked over already, so the other's are not looked for again; one not looked over yet is");
         two.Pressure = 2;
         one.Pressure = 0;
         bool warned = CapMerge.Plan(one, two, 1000000, 1000000, default(MergeTerms)).Joint.Pressure == 1;
@@ -505,6 +518,10 @@ internal static partial class Program
         string root = System.IO.Path.Combine(RepoRoot(), "Assets", "Mods", "RealLifeOverhaul", "Scripts");
         string rules = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Economy/Holding/BoardRules.cs")), merge = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Tech/Venture/CapMerge.cs"));
         Check(!rules.Contains("using UnityEngine") && !merge.Contains("using UnityEngine") && !rules.Contains("RealLifeOverhaul.Tech") && !rules.Contains("TechRandom"), "board sources: the rules name no Unity and the group's rules name no other feature");
+        string boards = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Tech/TechDirector.Boards.cs")), venture = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Tech/TechDirector.Venture.cs"));
+        Check(boards.Contains("CapMerge.JoinRights(joint, ss, oo, day);") && boards.Contains("SwapOptions(oo, f.Ratio);") && boards.Contains("CapMerge.Swap(p.Options, ratio)")
+            && venture.Contains("private static bool OfCap(Cap c, string place) => place == c.Place || c.Sites.Contains(place);") && venture.Contains("if (OfCap(c, p.Place))"),
+            "board sources: both boards' records and the joining firm's staff options come into the joint table, and new options go to the people of every firm in it");
         Check(!merge.Contains("Random(") && !rules.Contains("new Random") && !rules.Contains("DateTime"), "board sources: nothing in the rules is unseeded or reads the clock, so every machine gets the same answer");
     }
 }

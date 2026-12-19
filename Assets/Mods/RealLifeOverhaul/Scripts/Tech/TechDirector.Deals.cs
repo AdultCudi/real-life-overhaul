@@ -332,7 +332,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
-            int people = PeopleAt(place);
+            int people = PeopleOf(c);
             if (people == 0)
             {
                 FirmPlace firm = FirmOf(place);
@@ -340,7 +340,7 @@ namespace RealLifeOverhaul.Tech
                 return false;
             }
             long shares = VentureRules.Grant(c, VentureCatalogue.OptionGrant);
-            GiveOptions(c, place, shares + c.Unassigned, people);
+            GiveOptions(c, shares + c.Unassigned, people);
             ChangedTech();
             return true;
         }

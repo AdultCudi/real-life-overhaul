@@ -49,7 +49,8 @@ namespace RealLifeOverhaul.Tech
         public long Cash;                 // paid by the player to outside owners of the other firm
         public long Bought;               // shares the player bought with it
         public long Basis;                // what the player's joint line has cost: what was put into both firms' lines, and the cash paid here (the tax return's basis)
-        public int RatioMille;            // survivor shares for 1000 of the other firm's, rounded
+        public decimal Ratio;             // survivor shares for one of the other firm's: the exchange itself
+        public int RatioMille;            // ...for 1000 of them, rounded, for the pages
         public int PlayerBeforeS, PlayerBeforeO, PlayerAfter;   // the player's share, thousandths
         public bool ControlLost;          // the player holds under half of the joint firm
         public long PrefS, PrefO, PrefJoint;   // preferences carried
@@ -152,6 +153,9 @@ namespace RealLifeOverhaul.Tech
             return priceO / priceS;
         }
 
+        /// <summary>Shares of the other firm's as shares of the survivor's at the exchange, rounded down: a holder's line, a staff member's options, the options nobody has been given yet.</summary>
+        public static long Swap(long shares, decimal ratio) => (long)Math.Floor(Math.Max(0L, shares) * ratio);
+
         /// <summary>The cap table a firm with no investors stands on: the player holds it all.</summary>
         public static Cap Plain(string place) => VentureRules.NewCap(place);
 
@@ -188,6 +192,7 @@ namespace RealLifeOverhaul.Tech
             t.PremiumBp = Math.Max(-9000, Math.Min(20000, t.PremiumBp));
             t.CashBp = Math.Max(0, Math.Min(10000, t.CashBp));
             decimal ratio = Ratio(valueS, f.TotalS, valueO, f.TotalO, t.PremiumBp);
+            f.Ratio = ratio;
             f.RatioMille = (int)Math.Min(int.MaxValue, Math.Round(ratio * 1000m));
             long valueDeal = (long)((decimal)valueO * (10000 + t.PremiumBp) / 10000m);
             long[] before = VentureRules.Waterfall(s.Holders, valueS), beforeO = VentureRules.Waterfall(o.Holders, valueO), dealO = VentureRules.Waterfall(o.Holders, valueDeal);
@@ -208,7 +213,7 @@ namespace RealLifeOverhaul.Tech
             long issued = 0;
             for (int i = 0; i < o.Holders.Count; i++)
             {
-                swapped[i] = (long)Math.Floor(o.Holders[i].Shares * ratio);
+                swapped[i] = Swap(o.Holders[i].Shares, ratio);
                 issued += swapped[i];
             }
             if (issued > 0)
@@ -276,7 +281,7 @@ namespace RealLifeOverhaul.Tech
             // the joint table's scalars: the survivor's, the other's brought in
             Cap j = new Cap { Place = s.Place, Stage = Math.Max(s.Stage, o.Stage), Post = valueS + valueO, Ceo = s.Ceo, Meetings = s.Meetings + o.Meetings, Bridge = s.Bridge + o.Bridge,
                 BridgeDay = s.Bridge > 0 ? s.BridgeDay : o.BridgeDay, LastMrr = s.LastMrr + o.LastMrr, TargetMrr = s.TargetMrr + o.TargetMrr, TargetDay = s.TargetDay > 0 ? s.TargetDay : o.TargetDay,
-                Unassigned = s.Unassigned + o.Unassigned, OptionsChecked = s.OptionsChecked & o.OptionsChecked,
+                Unassigned = s.Unassigned + Swap(o.Unassigned, ratio), OptionsChecked = Looked(s) && Looked(o) ? 1 : 0,
                 // what either board holds against the firm's figures stays: the targets missed, and a warning; a chief executive the joining firm's board put in runs the joint firm no more
                 Misses = Math.Max(s.Misses, o.Misses), Pressure = s.Pressure == 2 ? 2 : s.Pressure > 0 || o.Pressure > 0 ? 1 : 0 };
             for (int i = 0; i < lines.Count; i++)
@@ -317,6 +322,9 @@ namespace RealLifeOverhaul.Tech
             CollectAfter(f, lines, after);
             return f;
         }
+
+        // A table's options have been looked over for shares nobody holds (TechDirector.OptionsDay), or it has none to look for.
+        private static bool Looked(Cap c) => c.OptionsChecked != 0 || c.OptionsGranted == 0;
 
         // New shares of the player's or the staff's go on their line, with what they cost; a line is made when there is none and there are shares to hold.
         private static void AddTo(List<Holder> lines, HolderKind kind, long shares, long invested)

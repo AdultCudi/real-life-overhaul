@@ -384,6 +384,14 @@ namespace RealLifeOverhaul.Tech
                 }
                 StockSyncFor(placeS, s, day);   // the cap table is what the stock says before two tables are made one
             }
+            if (s != null)
+            {
+                OptionsLook(s);   // what nobody holds of either firm's options is known before their staff are one
+            }
+            if (o != null)
+            {
+                OptionsLook(o);
+            }
             MergeFigures f = BoardFigures(placeS, placeO, t, out BoardRead rs, out BoardRead ro);
             if (f == null || !f.Ok)
             {
@@ -408,6 +416,7 @@ namespace RealLifeOverhaul.Tech
             joint.SiteDays[ss.Sites.Count] = day;
             done.Accounts = Whole(CapMerge.JoinAccounts(joint, ss, oo, day));
             CapMerge.JoinRights(joint, ss, oo, day);
+            SwapOptions(oo, f.Ratio);
             if (s != null)
             {
                 _venture.Caps.Remove(s);
@@ -447,6 +456,19 @@ namespace RealLifeOverhaul.Tech
                          + TechText.Cents(Level(f.Cash)) + ", the player holds " + f.PlayerAfter + " thousandths" + (f.ControlLost ? ", control lost" : string.Empty) + ".");
             ChangedTech();
             return done;
+        }
+
+        // The joining firm's people hold options of the joint firm now, at the exchange every share was given; what was something stays something, so it keeps them as before.
+        private void SwapOptions(Cap o, decimal ratio)
+        {
+            for (int i = 0; _talent != null && i < _talent.People.Count; i++)
+            {
+                Profile p = _talent.People[i];
+                if (p.Options > 0 && OfCap(o, p.Place))
+                {
+                    p.Options = (int)Math.Min(int.MaxValue, Math.Max(1L, CapMerge.Swap(p.Options, ratio)));
+                }
+            }
         }
 
         // The tax basis follows the shares: what was noted of the other firm's (shares bought back, basis used by sales) joins the surviving firm's, whose line now holds both.

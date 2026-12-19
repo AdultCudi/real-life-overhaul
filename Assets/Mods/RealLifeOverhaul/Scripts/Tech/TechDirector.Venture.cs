@@ -427,29 +427,32 @@ namespace RealLifeOverhaul.Tech
             Story("reallife_tech_news_chief", "firm", firm.File.Name, "name", chief.Name);
         }
 
-        private int PeopleAt(string place)
+        // Somebody at a place works for a cap table's firm: at its own place, or at a firm a merger of boards folded into it.
+        private static bool OfCap(Cap c, string place) => place == c.Place || c.Sites.Contains(place);
+
+        private int PeopleOf(Cap c)
         {
             int people = 0;
             for (int i = 0; i < _people.Count; i++)
             {
-                people += _people[i].File.Place == place ? 1 : 0;
+                people += OfCap(c, _people[i].File.Place) ? 1 : 0;
             }
             return people;
         }
 
         // What the firm's people hold now, shares.
-        private long HeldAt(string place)
+        private long HeldIn(Cap c)
         {
             long held = 0L;
             for (int i = 0; i < _people.Count; i++)
             {
-                held += _people[i].File.Place == place ? Math.Max(0, _people[i].File.Options) : 0;
+                held += OfCap(c, _people[i].File.Place) ? Math.Max(0, _people[i].File.Options) : 0;
             }
             return held;
         }
 
         // Split evenly, each a little happier; what does not divide waits for the next split.
-        private void GiveOptions(Cap c, string place, long shares, int people)
+        private void GiveOptions(Cap c, long shares, int people)
         {
             long each = VentureRules.Split(shares, people, out long left);
             c.Unassigned = left;
@@ -460,10 +463,23 @@ namespace RealLifeOverhaul.Tech
             for (int i = 0; i < _people.Count; i++)
             {
                 Profile p = _people[i].File;
-                if (p.Place == place)
+                if (OfCap(c, p.Place))
                 {
                     p.Options = (int)Math.Min(int.MaxValue, p.Options + each);
                     p.Morale = Math.Min(1000, p.Morale + VentureCatalogue.OptionMorale);
+                }
+            }
+        }
+
+        // A cap not yet looked over counts what nobody holds as waiting, once.
+        private void OptionsLook(Cap c)
+        {
+            if (c.OptionsChecked == 0)
+            {
+                c.OptionsChecked = 1;
+                if (c.OptionsGranted > 0)
+                {
+                    c.Unassigned = Math.Max(c.Unassigned, VentureRules.Unheld(c, HeldIn(c)));
                 }
             }
         }
@@ -472,20 +488,13 @@ namespace RealLifeOverhaul.Tech
         // are enough for one each.
         private void OptionsDay(Cap c)
         {
-            if (c.OptionsChecked == 0)
-            {
-                c.OptionsChecked = 1;
-                if (c.OptionsGranted > 0)
-                {
-                    c.Unassigned = Math.Max(c.Unassigned, VentureRules.Unheld(c, HeldAt(c.Place)));
-                }
-            }
-            int people = PeopleAt(c.Place);
+            OptionsLook(c);
+            int people = PeopleOf(c);
             if (people > 0 && c.Unassigned >= people)
             {
                 FirmPlace firm = FirmOf(c.Place);
                 long given = c.Unassigned;
-                GiveOptions(c, c.Place, given, people);
+                GiveOptions(c, given, people);
                 Logger?.Info("Tech: share options waiting at " + (firm != null ? firm.File.Name : c.Place) + " went to its " + people + " professional(s): "
                              + (given - c.Unassigned) + " share(s), " + c.Unassigned + " left over.");
                 ChangedTech();
