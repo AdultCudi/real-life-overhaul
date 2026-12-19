@@ -3,12 +3,17 @@ using System.Collections.Generic;
 
 namespace RealLifeOverhaul.Economy
 {
-    /// <summary>A place's choice of delivery days: the days chosen, the days in force before them, and the Monday the chosen ones count from.</summary>
+    /// <summary>
+    /// A place's choice of delivery days: the days chosen, the days in force before them, and the Monday the chosen ones count from. The days in force before
+    /// those are kept as well: a delivery put off across a Monday is owed the parts of both sides of it, though other days be chosen before it has come.
+    /// </summary>
     public sealed class DayPlan
     {
         public int Mask = DeliveryDayRules.Weekly;   // the days chosen
         public int Old = DeliveryDayRules.Weekly;    // the days in force until From
         public int From;                             // the first day the chosen days are in force, a Monday; 0 when nothing waits
+        public int Past = DeliveryDayRules.Weekly;   // the days in force before Since
+        public int Since;                            // the Monday the days before the last choice counted from; 0 when none is kept
     }
 
     /// <summary>
@@ -29,7 +34,8 @@ namespace RealLifeOverhaul.Economy
     /// fresher goods and not more of them. A new choice of days counts from the next Monday (<see cref="Choose"/>), so no week's amount comes twice or is
     /// cut short, and a day is never written sooner than tomorrow (<see cref="Written"/>), as the game's own urgent order comes. A delivery another feature
     /// puts off by a day is noted and left on its late day, and brings then every part it was due (<see cref="PutOff"/>, <see cref="Stands"/>,
-    /// <see cref="Parts"/>). A route's departures use the same masks. Game-free; checked offline (EconomyCheck, LogisticsChecks.Cold.cs).
+    /// <see cref="Parts"/>). While the days stand off the orders (the option off) the game's Monday brings a week whole, and the days count again from the Monday
+    /// after it (<see cref="Resume"/>). A route's departures use the same masks. Game-free; checked offline (EconomyCheck, LogisticsChecks.Cold.cs).
     /// </summary>
     public static class DeliveryDayRules
     {
@@ -135,8 +141,11 @@ namespace RealLifeOverhaul.Economy
         /// <summary>The first Monday after a day.</summary>
         public static int NextMonday(int day) => day + 7 - Weekday(day);
 
-        /// <summary>The days in force at a place on a day: the chosen ones from their Monday on, the ones before until then; Monday alone where no choice was made.</summary>
-        public static int InForce(DayPlan plan, int day) => plan == null ? Weekly : MaskFor(day >= plan.From ? plan.Mask : plan.Old);
+        /// <summary>
+        /// The days in force at a place on a day: the chosen ones from their Monday on, the ones before until then, and the ones before those on the days before
+        /// the Monday they ended on; Monday alone where no choice was made.
+        /// </summary>
+        public static int InForce(DayPlan plan, int day) => plan == null ? Weekly : MaskFor(day < plan.Since ? plan.Past : day >= plan.From ? plan.Mask : plan.Old);
 
         /// <summary>Whether a choice still waits for its Monday.</summary>
         public static bool Waits(DayPlan plan, int day) => plan != null && day < plan.From;
@@ -147,7 +156,8 @@ namespace RealLifeOverhaul.Economy
         /// <summary>
         /// A choice of days made at a place on a day. It counts from the next Monday: the week it is made in ends on the days it began with, so the week's
         /// amount never comes twice (a week's whole delivery of a Monday, then parts as well) and is never cut short. A choice made again before its Monday
-        /// replaces the one waiting, and the days in force chosen again leave nothing waiting. False when it is the choice already made.
+        /// replaces the one waiting, and the days in force chosen again leave nothing waiting. The days that ended on the last Monday a choice counted from stay
+        /// known (<see cref="DayPlan.Past"/>): a week of days back holds one Monday, so no more are ever asked for. False when it is the choice already made.
         /// </summary>
         public static bool Choose(DayPlan plan, int mask, int day)
         {
@@ -158,6 +168,11 @@ namespace RealLifeOverhaul.Economy
             }
             if (day >= plan.From)   // nothing waits: the days chosen before are the ones in force
             {
+                if (plan.From > 0)
+                {
+                    plan.Past = MaskFor(plan.Old);
+                    plan.Since = plan.From;
+                }
                 plan.Old = MaskFor(plan.Mask);
                 plan.From = NextMonday(day);
             }
@@ -166,6 +181,23 @@ namespace RealLifeOverhaul.Economy
             {
                 plan.From = 0;
             }
+            return true;
+        }
+
+        /// <summary>
+        /// A choice of days taken up again after the days stood off the orders, with the game's own Monday deliveries whole again from the Monday
+        /// <paramref name="rests"/> on (<see cref="ColdState.Rest"/>). Before that Monday's delivery the game has brought nothing of its own, and the choice goes on
+        /// as it stood. After it the week's whole amount has come, so the choice counts from the next Monday, as a new one does. True when it was begun anew so.
+        /// </summary>
+        public static bool Resume(DayPlan plan, int rests, int day, int hour)
+        {
+            if (rests <= 0 || day < rests || (day == rests && hour < DeliveryHour))
+            {
+                return false;
+            }
+            plan.Old = plan.Past = Weekly;
+            plan.Since = 0;
+            plan.From = MaskFor(plan.Mask) == Weekly ? 0 : NextMonday(day);
             return true;
         }
 
@@ -291,6 +323,13 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>The first day a late order's parts are owed from when it comes on a day: the day noted, where the note is of this delivery; else the day itself.</summary>
         public static int OwedFrom(LateOrder note, int current, int day) => note != null && note.Day >= 1 && note.Day == current ? Math.Min(note.Due, day) : day;
+
+        /// <summary>
+        /// Whether a held order's amount is put back to its standing one after the delivery: it still has the part written for the day, or less where the game
+        /// cuts what it has delivered (<paramref name="cut"/>: a wholesaler's), or has been put back already (the hour watch holds the same lines around a delivery
+        /// on another day than a Monday). Any other amount was set by the player meanwhile and is left.
+        /// </summary>
+        public static bool PutsBack(int now, int part, int standing, bool cut) => now == standing || now == part || (cut && now < part);
 
         /// <summary>
         /// A wholesaler's delivery kept within the game's weekly limit of a product. The game counts what each delivery after the Monday's brought and cuts

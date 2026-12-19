@@ -20,11 +20,27 @@ namespace RealLifeOverhaul.Economy
         public const string ColdServiceKey = "reallife_transaction_cold_service";
         public const string ColdFitKey = "reallife_transaction_cold_fit";
 
-        /// <summary>A building's floor in square metres; 0 when it is not found.</summary>
+        /// <summary>
+        /// The floor a place has, in square metres: the one the player rents and walks about in, by the building's size (BuildingSizeData.squareMeters: 690, 1,292,
+        /// 2,184 or 2,610 for the game's warehouses), never the whole building's area (Building.totalSqm, up to 13,400 for a floor of 1,292). 0 when it is not found
+        /// or of a size the game has no data of, for which BuildingSizeHelper.GetData throws.
+        /// </summary>
         public static int Floor(BuildingRegistration reg)
         {
             Building building = GameRegistrations.BuildingOf(reg);
-            return building != null ? Mathf.Max(0, building.totalSqm) : 0;
+            if (building == null)
+            {
+                return 0;
+            }
+            try
+            {
+                BuildingSizeData size = BuildingSizeHelper.GetData(building.BuildingSize);
+                return size != null ? Mathf.Max(0, size.squareMeters) : 0;
+            }
+            catch (Exception)
+            {
+                return 0;
+            }
         }
 
         /// <summary>The player's cash in whole money.</summary>
@@ -343,15 +359,31 @@ namespace RealLifeOverhaul.Economy
         public static bool HoldingOrders => HeldItems.Count > 0 || HeldProducts.Count > 0;
 
         /// <summary>
-        /// Puts every held order's standing amount back. An amount that is no longer the part written nor less (the player set another in the second the hold stood,
-        /// when the game's own end of the hour did not come) is left as it is. Returns the amounts put back.
+        /// The standing amount of a wholesaler's line: the one it gets back after the delivery while it is held to a part, else its own. The hour watch keeps the same
+        /// lines around a delivery on another day than a Monday and asks for it (HourWatch.Standing), whichever of the two holds comes first.
+        /// </summary>
+        public static int StandingOf(DeliveryContractItem line)
+        {
+            for (int i = 0; i < HeldItems.Count; i++)
+            {
+                if (ReferenceEquals(HeldItems[i], line))
+                {
+                    return HeldItemAmounts[i];
+                }
+            }
+            return line != null ? line.amount : 0;
+        }
+
+        /// <summary>
+        /// Puts every held order's standing amount back. An amount that is neither the hold's own nor the standing one (the player set another in the second the hold
+        /// stood, when the game's own end of the hour did not come) is left as it is (<see cref="DeliveryDayRules.PutsBack"/>). Returns the amounts that stand again.
         /// </summary>
         public static int ReleaseOrders()
         {
             int n = 0;
             for (int i = 0; i < HeldItems.Count; i++)
             {
-                if (HeldItems[i].amount <= HeldItemParts[i])   // the part, or what the game cut it to after its delivery
+                if (DeliveryDayRules.PutsBack(HeldItems[i].amount, HeldItemParts[i], HeldItemAmounts[i], true))   // (the game cuts a wholesaler's amount after its delivery)
                 {
                     HeldItems[i].amount = HeldItemAmounts[i];
                     n++;
@@ -359,7 +391,7 @@ namespace RealLifeOverhaul.Economy
             }
             for (int i = 0; i < HeldProducts.Count; i++)
             {
-                if (HeldProducts[i].amount == HeldProductParts[i])
+                if (DeliveryDayRules.PutsBack(HeldProducts[i].amount, HeldProductParts[i], HeldProductAmounts[i], false))
                 {
                     HeldProducts[i].amount = HeldProductAmounts[i];
                     n++;

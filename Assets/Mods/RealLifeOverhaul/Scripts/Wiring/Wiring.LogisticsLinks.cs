@@ -43,6 +43,7 @@ namespace RealLifeOverhaul
                 // Delivery days and the features that touch the same orders: a late supplier's delivery, the hour watch's bringing, the managers' weekly amount.
                 BusinessGame.Delayed = Delayed;
                 HourWatch.Bringing = Bringing;
+                HourWatch.Standing = LogisticsGame.StandingOf;
                 CompanyBridges.OrderDays = (reg, day) => LogisticsDirector.Instance != null ? LogisticsDirector.Instance.DeliveriesAt(reg, day) : 1;
                 _made = _search = null;
                 _begun = false;
@@ -54,6 +55,7 @@ namespace RealLifeOverhaul
                 LogisticsBridges.Reset();
                 BusinessGame.Delayed = null;
                 HourWatch.Bringing = null;
+                HourWatch.Standing = null;
                 CompanyBridges.OrderDays = null;
                 _made = _search = null;
                 _begun = false;

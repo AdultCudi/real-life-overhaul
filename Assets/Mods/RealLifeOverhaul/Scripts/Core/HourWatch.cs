@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using BAModAPI;
+using Entities;
 using UI.Load;
 using UI.Notification;
 using UnityEngine;
@@ -37,6 +38,12 @@ namespace RealLifeOverhaul
         /// days are held to their part, as in the game's own delivery hour, and put back). It does not throw.
         /// </summary>
         public static Action<bool> Bringing;
+
+        /// <summary>
+        /// The standing amount of a wholesale order's line (set by Wiring/LogisticsLinks): the line may be held to a part of it for this hour's delivery, and what a
+        /// late delivery brings may be more than the whole, so the line's own amount is not what to keep. Null until linked. It does not throw.
+        /// </summary>
+        public static Func<DeliveryContractItem, int> Standing;
 
         private const string NewHourEvent = "ba:gameevent_newhour";   // the game's own end of an hour's pass
         private const float ReadyAfter = 4f;                           // seconds of real time after a save is first seen: the game's world is up by then

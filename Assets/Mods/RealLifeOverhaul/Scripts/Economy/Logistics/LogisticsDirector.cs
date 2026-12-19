@@ -144,15 +144,15 @@ namespace RealLifeOverhaul.Economy
             }
             EconomyDirector credit = EconomyDirector.Instance;
             bool parts = !GameContract.TripsPart.Off, trips = parts && TripsWanted, spoil = parts && SpoilWanted, days = parts && DaysWanted;
-            if (_running && _daysOn && !days)
+            if (_running && !days)
             {
-                DaysOff();   // the option went off: the orders go back to the game's own Monday
-                _daysOn = false;
+                DaysStop();   // the option went off: the orders go back to the game's own Monday
             }
             if ((!trips && !spoil && !days) || credit == null || !credit.Running)
             {
                 if (_running)
                 {
+                    DaysStop();   // no hour of the economy's holds an order to its day's part from here on: back to the game's own Monday
                     StandDown(!trips && !spoil && !days ? "the options are off" : "the credit side is not running");
                 }
                 TripsPage.Keep(false);   // the old page's Departures button goes with the trips
@@ -262,6 +262,7 @@ namespace RealLifeOverhaul.Economy
         {
             _broken = true;
             Logger?.Error(e);
+            DaysStop();   // the orders are not left on chosen days with nothing to hold them to their parts
             try
             {
                 StandDown("a fault");

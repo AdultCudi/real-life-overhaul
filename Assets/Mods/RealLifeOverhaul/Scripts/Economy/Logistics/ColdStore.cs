@@ -6,15 +6,16 @@ using System.Text;
 namespace RealLifeOverhaul.Economy
 {
     /// <summary>
-    /// The cold rooms and the delivery days in a save: each room by its place's key, each place's choice of delivery days (the days chosen, the days in
-    /// force before them and the Monday the chosen ones count from), and the deliveries put off that still wait for their late day. Game-free; written by
-    /// <see cref="ColdStore"/>.
+    /// The cold rooms and the delivery days in a save: each room by its place's key, each place's choice of delivery days (<see cref="DayPlan"/>), the deliveries
+    /// put off that still wait for their late day, and whether the days stand off the orders. What the player chooses, what is done with and what a pause of the
+    /// feature does to the choices is decided here, so the offline checks run the same code as the game. Game-free; written by <see cref="ColdStore"/>.
     /// </summary>
     public sealed class ColdState
     {
         public readonly Dictionary<string, ColdRoom> Rooms = new Dictionary<string, ColdRoom>(StringComparer.Ordinal);
         public readonly Dictionary<string, DayPlan> Days = new Dictionary<string, DayPlan>(StringComparer.Ordinal);   // the days orders are delivered to a place, once the player chose
-        public readonly List<LateOrder> Late = new List<LateOrder>(2);   // wholesalers' deliveries to such places put off by a day: one or two at a time
+        public readonly List<LateOrder> Late = new List<LateOrder>(2);   // wholesalers' deliveries put off by a day: one or two at a time
+        public int Rests;   // while the days stand off the orders (the option off, the feature stopped): the Monday the game's own whole deliveries come from; else 0
 
         public ColdRoom Room(string key) => Rooms.TryGetValue(key, out ColdRoom r) && r.Size > 0 ? r : null;
 
@@ -23,14 +24,83 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>The days in force at a place on a day, a mask; 0 where no choice was made, so the game's own Monday is left to the game.</summary>
         public int MaskAt(string key, int day) => key != null && Days.TryGetValue(key, out DayPlan plan) ? DeliveryDayRules.InForce(plan, day) : 0;
+
+        /// <summary>The player's choice of days at a place (<see cref="DeliveryDayRules.Choose"/>); its record goes when it is done with. False when it is the choice already made.</summary>
+        public bool Choose(string key, int mask, int day)
+        {
+            DayPlan plan = Plan(key) ?? new DayPlan();
+            if (!DeliveryDayRules.Choose(plan, mask, day))
+            {
+                return false;
+            }
+            if (Done(key, plan, day))
+            {
+                Days.Remove(key);
+            }
+            else
+            {
+                Days[key] = plan;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Whether a place's record of days is done with: the game's own Monday alone is in force again with nothing waiting, and no delivery put off there is still to
+        /// come (the parts it was due are worked out from the days that were in force on each of them).
+        /// </summary>
+        public bool Done(string key, DayPlan plan, int day) => DeliveryDayRules.Settled(plan, day) && !DeliveryDayRules.Awaited(Late, key);
+
+        /// <summary>The notes of deliveries put off that are done with go: delivered, their hour behind, or of no delivery any more.</summary>
+        public void TidyLate(int day, int hour)
+        {
+            for (int i = Late.Count - 1; i >= 0; i--)
+            {
+                if (DeliveryDayRules.Over(Late[i], day, hour))
+                {
+                    Late.RemoveAt(i);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The days stand off the orders from now on: the game's own Monday brings each week whole again, from the first one whose delivery is still to come. The choices
+        /// stay for when the days are taken up again. False when there is no choice of days, or they stand off already.
+        /// </summary>
+        public bool Rest(int day, int hour)
+        {
+            if (Rests > 0 || Days.Count == 0)
+            {
+                return false;
+            }
+            Late.Clear();   // a delivery put off until now is the game's own again
+            Rests = DeliveryDayRules.Next(DeliveryDayRules.Weekly, day, hour);
+            return true;
+        }
+
+        /// <summary>The days go on the orders again (<see cref="DeliveryDayRules.Resume"/>). Returns the choices that begin anew from the next Monday; -1 when the days did not stand off.</summary>
+        public int Resume(int day, int hour)
+        {
+            if (Rests <= 0)
+            {
+                return -1;
+            }
+            int anew = 0;
+            foreach (DayPlan plan in Days.Values)
+            {
+                anew += DeliveryDayRules.Resume(plan, Rests, day, hour) ? 1 : 0;
+            }
+            Rests = 0;
+            return anew;
+        }
     }
 
     /// <summary>
     /// The cold store's line in the save: "v=1", then '^' and one record each, its fields split by '|': C a room (its place's key, size, 1 when frozen, the day
     /// built, the day last serviced, the day it works again, the last day told, the last day its day was looked at, the day it last failed), D a place's delivery days (its key, the
-    /// mask chosen, the mask in force before it and the Monday the chosen one counts from, 0 when nothing waits), L a delivery put off (its place's key, its
-    /// wholesaler's, the first day it was due and the day it comes now). Records sorted by key, so a state always writes the same line. A save from before has
-    /// no line: no rooms, and the game's own Monday. Game-free.
+    /// mask chosen, the mask in force before it and the Monday the chosen one counts from, 0 when nothing waits; then, only where they are kept, the mask in force
+    /// before that and the Monday it ended on), L a delivery put off (its place's key, its wholesaler's, the first day it was due and the day it comes now), O the
+    /// Monday the game's own whole deliveries come from while the days stand off the orders. Records sorted by key, so a state always writes the same line. A save
+    /// from before has no line: no rooms, and the game's own Monday. Game-free.
     /// </summary>
     public static class ColdStore
     {
@@ -63,6 +133,10 @@ namespace RealLifeOverhaul.Economy
                 DayPlan plan = s.Days[keys[i]];
                 t.Append("^D|").Append(TripStore.Escape(keys[i])).Append('|').Append(N(DeliveryDayRules.MaskFor(plan.Mask))).Append('|').Append(N(DeliveryDayRules.MaskFor(plan.Old)))
                     .Append('|').Append(N(Math.Max(0, plan.From)));
+                if (plan.Since > 0)
+                {
+                    t.Append('|').Append(N(DeliveryDayRules.MaskFor(plan.Past))).Append('|').Append(N(plan.Since));
+                }
             }
             var late = new List<LateOrder>(s.Late);
             late.Sort(ByOrder);
@@ -73,6 +147,10 @@ namespace RealLifeOverhaul.Economy
                     t.Append("^L|").Append(TripStore.Escape(late[i].Place)).Append('|').Append(TripStore.Escape(late[i].Seller)).Append('|').Append(N(late[i].Due))
                         .Append('|').Append(N(late[i].Day));
                 }
+            }
+            if (s.Rests > 0)
+            {
+                t.Append("^O|").Append(N(s.Rests));
             }
             return t.ToString();
         }
@@ -93,7 +171,7 @@ namespace RealLifeOverhaul.Economy
             for (int i = 1; i < records.Length; i++)
             {
                 string[] c = records[i].Split('|');
-                bool ok = c[0] == "C" ? RoomOf(c, s) : c[0] == "D" ? DaysOf(c, s) : c[0] == "L" && LateOf(c, s);
+                bool ok = c[0] == "C" ? RoomOf(c, s) : c[0] == "D" ? DaysOf(c, s) : c[0] == "L" ? LateOf(c, s) : c[0] == "O" && RestsOf(c, s);
                 if (!ok)
                 {
                     return null;
@@ -117,14 +195,21 @@ namespace RealLifeOverhaul.Economy
 
         private static bool DaysOf(string[] c, ColdState s)
         {
-            if (c.Length != 5 || !I(c[2], out int mask) || mask < 1 || mask > DeliveryDayRules.Every || !I(c[3], out int old) || old < 1 || old > DeliveryDayRules.Every
+            if ((c.Length != 5 && c.Length != 7) || !I(c[2], out int mask) || mask < 1 || mask > DeliveryDayRules.Every || !I(c[3], out int old) || old < 1 || old > DeliveryDayRules.Every
                 || !I(c[4], out int from) || from < 0)
             {
                 return false;
             }
-            s.Days[TripStore.Unescape(c[1])] = new DayPlan { Mask = mask, Old = old, From = from };
+            var plan = new DayPlan { Mask = mask, Old = old, From = from };
+            if (c.Length == 7 && (!I(c[5], out plan.Past) || plan.Past < 1 || plan.Past > DeliveryDayRules.Every || !I(c[6], out plan.Since) || plan.Since < 1))
+            {
+                return false;
+            }
+            s.Days[TripStore.Unescape(c[1])] = plan;
             return true;
         }
+
+        private static bool RestsOf(string[] c, ColdState s) => c.Length == 2 && I(c[1], out s.Rests) && s.Rests >= 1;
 
         private static bool LateOf(string[] c, ColdState s)
         {
