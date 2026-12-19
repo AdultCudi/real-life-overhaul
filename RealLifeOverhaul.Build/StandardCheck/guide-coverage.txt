@@ -19,6 +19,7 @@ flare-city	reallife_guide_flare_city	Flare connected to the city's residents
 giving	reallife_guide_giving	charities, gifts and loans
 wealth	reallife_guide_wealth,reallife_guide_wealth_give	gifts, paid plans, paid silence, the hospital's fast lane and the giveaway on Flare
 insurance	reallife_guide_insurance	cover for cars, health, homes and businesses
+pets	reallife_guide_pets	pets adopted, looked after, walked, insured and shown, and the pet counter
 health	reallife_guide_health	illness, the doctor, hospital stays, health plans and sick leave
 parking-spaces	reallife_guide_parking_spaces	a parking space bought or rented in a building's car park
 loyalty	reallife_guide_loyalty	loyalty cards for the player's shops

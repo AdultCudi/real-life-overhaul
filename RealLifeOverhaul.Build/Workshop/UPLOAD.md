@@ -33,8 +33,9 @@ The upload is done from inside the game. Everything else is prepared here. What 
    | `Bundles\reallife_props` | 10,650,842 bytes |
    | `Bundles\reallife_props_2` | 1,956,592 bytes (the second props bundle: Birchwood School's three buildings, the seven corner buildings and their atlas) |
    | `Bundles\reallife_props_site` | 535,280 bytes (the building sites' props and Uptown's stadium) |
+   | `Bundles\reallife_props_pets` | 3,500,991 bytes (the pets, the things of their homes and their atlas) |
 
-   The whole folder is uploaded as it stands (about 66 MB), so delete anything else you find in it. There must be exactly one `.dll` in the folder's root, and `thumbnail.jpg` must be the only picture there: the game takes the first `.jpg`, `.jpg` or `.jpeg` in the root that is within its size limit (1 MB) as the thumbnail, whatever it is called.
+   The whole folder is uploaded as it stands (about 70 MB), so delete anything else you find in it. There must be exactly one `.dll` in the folder's root, and `thumbnail.jpg` must be the only picture there: the game takes the first `.jpg`, `.jpg` or `.jpeg` in the root that is within its size limit (1 MB) as the thumbnail, whatever it is called.
 4. Play once from this folder with a save you care about and one new game. The welcome panel should appear once, "Show test tools" and "Developer diagnostics" should be off, and `Player.log` should have one line "Real Life Overhaul 0.1.0 initialised." and otherwise only warnings, if any.
 
 ## The upload
@@ -45,7 +46,7 @@ The upload is done from inside the game. Everything else is prepared here. What 
 4. Title: paste `title.txt`.
 5. Description: paste `description.txt`. If the field cuts it short or will not take line breaks, paste `summary.txt` instead and put the full text on the Steam page afterwards (Workshop item, "Edit title & description").
 6. Target build: leave the number the form shows. It is the build of the game you are running, and the form refuses a higher one.
-7. Press **Upload**. The item is created with the tag "mod" and **public visibility**; the form has no field for either. A progress bar runs while about 66 MB goes up.
+7. Press **Upload**. The item is created with the tag "mod" and **public visibility**; the form has no field for either. A progress bar runs while about 70 MB goes up.
 8. When it finishes, the game subscribes you to your own item, switches it on, and opens its Steam page.
 
 If it fails, the game shows which of these it was: not connected to Steam, the folder or the thumbnail not found, or Steam's own error code. Details are in `Player.log`.

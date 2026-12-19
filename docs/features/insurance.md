@@ -42,7 +42,7 @@ InsuranceApp                  the app in the game's own frame; the kit's page is
 4. **Businesses.** The Businesses tab lists each business's three kinds of cover. **Buy this cover** (from the insurer showing) and **Cancel cover** are the Company's own calls.
 5. **Claims.** The Claims tab lists every claim, newest first, with the bill, the player's part and what the insurer paid. A business claim still to be put in has **Put in the claim** (the Company's own call).
 
-Every tab opens on what is held and what it costs, and ends on a sentence of how it works and the pointer to the Guide.
+Every tab opens on what is held and what it costs, and ends on a sentence of how it works and the pointer to the Guide. With Pets on there is a **Pets** tab too: the policy of the player's animals, taken, changed and ended by that feature's own calls ([Pets](pets.md)), and its claims stand in the Claims tab with the rest.
 
 ## The car's tiers
 

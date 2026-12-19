@@ -87,8 +87,9 @@ read that one table.
 | `reallife_props` | the procedural modules (`scripts\props.py` and its modules) | **no**: closed, it keeps what it has | 130 000 | 4096 x 2048, fixed | 16 MB |
 | `reallife_props_2` | `models\<id>\`, one Blender export each | **yes** | 100 000 | grows by powers of two from 256 x 256 to 2048 x 2048 | 8 MB |
 | `reallife_props_site` (the set `site`) | the procedural modules `build` and `landmarks`: the building sites' props and Uptown's stadium | no: closed | 12 000 | 1024 x 512, fixed | 1 MB |
+| `reallife_props_pets` (the set `pets`) | `models_pets\<id>\`, made by `scripts\make_pets.py`: the pets, moved by bones, and the things of their homes | no: closed | 45 000 | grows up to 2048 x 2048 | 6 MB |
 
-**Which bundle a prop goes in.** A new prop goes in the second bundle (the last open row of `sets.json`; the `site` row after it is closed). A prop of
+**Which bundle a prop goes in.** A new prop goes in the second bundle (the last open row of `sets.json`; the `site` and `pets` rows after it are closed). A prop of
 the first stays where it is; the build refuses a new id in a closed bundle. A prop's id is unique across the bundles:
 the build refuses an id another bundle's `contents\` list holds, the mod uses the earlier bundle's if two ever did,
 and StandardCheck fails on it. Callers never say which bundle: `PropLibrary.TryGet(id, ...)` looks in all of them.
@@ -194,7 +195,7 @@ is one draw for each material it uses: the atlas, brick and glass, three at most
    procedural props: no normal map.
 4. **No LODs, no collision, no rig.** Export one mesh at the detail it needs at street distance: the budget is the
    limit. Objects named `*_LOD1` and the like, or `UCX_`/`UBX_`/`UCP_`/`USP_` collision meshes, stop the build; a
-   caller that must be hit gives the prop a box from `PropLibrary.SizeOf(id)`. Props are static.
+   caller that must be hit gives the prop a box from `PropLibrary.SizeOf(id)`. Props are static (the pets' own set is the one with bones).
 5. **Export** to `models\<id>\<id>.glb` (glTF binary, the default settings, +Y Up on, with its picture packed in) or
    `<id>.fbx` (the default settings, the picture beside it as `<id>.png`; the build reads either back in Blender, so the axes come out as they were made). The id is the folder's
    name: lower case letters, digits and `_`, new to every bundle. Beside it, `<id>.json`:
@@ -273,6 +274,54 @@ as the first does; the first bundle is not touched by it.
 | `stadium_floodlight` | 5.6 x 34.0 x 1.97 | 104 | ground centre; its lamp frame looks down towards +Z | a mast at each outer corner, turned to the middle of the pitch |
 | `stadium_lamps` | 5.4 x 2.84 x 1.18 (34 m up) | 144 | the mast's pivot | the frame's twelve lamps, the **glow** material, stood where the mast stands |
 | `stadium_pitch` | 52.0 x 0 x 48.0 | 2 | ground centre, 4 cm up | the field: grass in stripes, a pitch's lines and a running track (`paint_landmarks.py`'s `stadium_pitch`), stretched to the field the stands leave |
+
+## The pets' bundle (the set `pets`)
+
+The nine pets and the eleven things of their homes (`docs\features\pets.md`) are in a bundle of their own, `Bundles\reallife_props_pets`, with
+an atlas of its own (2048 x 2048 colour, 46 % used). They are 34 254 triangles, and the second bundle has no room for them beside its buildings. The
+set is closed: it takes what the Pets feature needs and nothing else. It is the one set with moving models (`"skinned": true` in `sets.json`).
+
+- **Made by script, whole.** `scripts\make_pets.py` makes every model into `models_pets\<id>\` (`blender -b -P PropAssets\scripts\make_pets.py`, or
+  `-- pet_bed pet_cat_` for some of them, by name or by a name's beginning). An animal (`pets_dogs.py`, `pets_cats.py`, `pets_small.py`) is written
+  as soft shapes joined into one skin (`pets_sculpt.py`) and painted from the point in space each texel covers (`pets_coat.py`), so there
+  is no seam where a leg meets the body, in any pose. The things are plain parts in the atlas's own finishes (`pets_kit.Part`).
+- **Full colours, no tints.** Each breed and each cat's coat is a model of its own. The coats are matt (a smoothness of 0.06 to 0.14 in the
+  mask); only eyes, noses and the like shine.
+- **Bones.** `RIG` in `make_pets.py` is the one table of the joints; `Scripts\Pets\PetRig.cs` holds the same numbers and EconomyCheck `--pets` compares
+  them. A mesh carries its bind poses and at most four bones a point (`skins.py`, checked again by the bundle's load check) and stays
+  readable. The bones are plain transforms the mod makes and turns: there is no clip and no Animator.
+- **After a change of the rig or of how an animal moves** (`scripts\pets_pose.py` and `PetRig.cs`, always both): `python PropAssets\scripts\pets_table.py`,
+  and commit `pets_table.json`. EconomyCheck fails until it is done.
+- **Build**: `build.ps1 -Set pets`. A closed set refuses an id its `contents\` list does not hold, so for a new one delete
+  `contents\reallife_props_pets.json` first; the build writes it again.
+- **Look at it**: `blender -b -P PropAssets\scripts\pets_preview.py -- <out folder> [dog_shepherd cat_tabby ...]` draws each animal from the built
+  bundle's own meshes and atlas, standing, sitting, lying, walking, at its bowl and from the game's camera, on one sheet.
+  `pets_look.py -- <out folder> <animal>` draws one while it is being sculpted, without a build.
+- **In the mod**: `Scripts\Pets\PetBody.cs` draws an animal with one `SkinnedMeshRenderer` on the bundle's shared `lit` material (the game's `HDRP/Lit`, as
+  every prop). Without the bundle each is a plain shape of two pieces.
+
+| id | size (m) | triangles | pivot and facing | use |
+|---|---|---|---|---|
+| `pet_dog_retriever` | 0.27 x 0.71 x 1.26 | 4 692 | ground centre; the nose along +Z | a golden retriever, 0.55 m at the shoulder; 21 bones |
+| `pet_dog_terrier` | 0.16 x 0.39 x 0.52 | 3 532 | ground centre; the nose along +Z | a white and tan terrier, 0.30 m at the shoulder; 21 bones |
+| `pet_dog_shepherd` | 0.27 x 0.84 x 1.17 | 4 256 | ground centre; the nose along +Z | a shepherd dog with a black saddle, 0.60 m at the shoulder; 21 bones |
+| `pet_cat_ginger` | 0.13 x 0.35 x 0.67 | 3 702 | ground centre; the nose along +Z | a ginger cat, 0.25 m at the shoulder; 21 bones, one set of joints for the three cats |
+| `pet_cat_tabby` | 0.13 x 0.35 x 0.67 | 3 702 | ground centre; the nose along +Z | a grey tabby |
+| `pet_cat_black` | 0.13 x 0.35 x 0.67 | 3 702 | ground centre; the nose along +Z | a black cat |
+| `pet_hamster` | 0.09 x 0.08 x 0.16 | 2 064 | ground centre; the nose along +Z | a golden hamster; 6 bones |
+| `pet_budgie` | 0.07 x 0.17 x 0.18 | 2 346 | the perch under its feet | a green and yellow budgie; 5 bones (body, head, tail, two wings) |
+| `pet_parrot` | 0.14 x 0.34 x 0.42 | 2 842 | the perch under its feet | a red parrot with blue and yellow wings; 5 bones |
+| `pet_bed` | 0.62 x 0.06 x 0.61 | 392 | ground centre | the cushion an animal sleeps on, scaled to it |
+| `pet_bowls` | 0.46 x 0.10 x 0.26 | 248 | ground centre | water and food on a mat; the nose comes down to the food (`eat` in the rig) |
+| `pet_food_bag` | 0.30 x 0.48 x 0.14 | 36 | ground centre | a sack of food beside the bowls, and on the pet counter |
+| `pet_litter` | 0.42 x 0.10 x 0.32 | 24 | ground centre | the cats' tray |
+| `pet_scratch_post` | 0.36 x 0.56 x 0.36 | 272 | ground centre | the cats' post |
+| `pet_cage` | 0.50 x 0.32 x 0.34 | 976 | ground centre | the hamster's cage: its floor 0.095 m up, with a wheel, a little house and a bottle |
+| `pet_birdcage` | 0.42 x 0.67 x 0.35 | 676 | ground centre | the budgie's cage, its perch 0.26 m up |
+| `pet_perch` | 0.51 x 1.10 x 0.38 | 212 | ground centre | the parrot's stand, its bar 1.05 m up |
+| `pet_ball` | 0.09 x 0.08 x 0.08 | 232 | the ground under it | a toy, at home and on the pet counter |
+| `pet_bone` | 0.06 x 0.04 x 0.19 | 252 | ground centre | a dog's toy |
+| `pet_lead_grip` | 0.09 x 0.01 x 0.09 | 96 | the loop's middle | the handle of the lead in the player's hand; the lead itself is plain pieces from there to the collar (`PetBody.DrawLead`) |
 
 ## Using a prop
 
