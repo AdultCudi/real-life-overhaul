@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using BAModAPI;
+using Entities;
 using UI.Load;
 using UI.Notification;
 using UnityEngine;
@@ -31,6 +32,18 @@ namespace RealLifeOverhaul
         private static readonly FeatureGuard FrameGuard = Guard.For(null, "HourWatch", typeof(HourWatch));   // its handlers and timer
 
         public static IModLogger Logger;
+
+        /// <summary>
+        /// Told around the look's bringing of missed deliveries, true before and false after (set by Wiring/LogisticsLinks: orders that come in parts on chosen
+        /// days are held to their part, as in the game's own delivery hour, and put back). It does not throw.
+        /// </summary>
+        public static Action<bool> Bringing;
+
+        /// <summary>
+        /// The standing amount of a wholesale order's line (set by Wiring/LogisticsLinks): the line may be held to a part of it for this hour's delivery, and what a
+        /// late delivery brings may be more than the whole, so the line's own amount is not what to keep. Null until linked. It does not throw.
+        /// </summary>
+        public static Func<DeliveryContractItem, int> Standing;
 
         private const string NewHourEvent = "ba:gameevent_newhour";   // the game's own end of an hour's pass
         private const float ReadyAfter = 4f;                           // seconds of real time after a save is first seen: the game's world is up by then
@@ -208,7 +221,9 @@ namespace RealLifeOverhaul
             using var hotSpot = HotSpots.Time(HotScan);
             _wholesale.Clear();
             _imports.Clear();
+            Bringing?.Invoke(true);
             int brought = HourWatchGame.Mend(save, day, hour, _look.LoadDay, _wholesale, _imports, out int weekCleared);   // what is due before the load's day was stuck before it
+            Bringing?.Invoke(false);
             bool acted = _wholesale.Acted || _imports.Acted || weekCleared > 0;
             Report(day, hour, brought, weekCleared, acted);
             _look.Marks.Clear();

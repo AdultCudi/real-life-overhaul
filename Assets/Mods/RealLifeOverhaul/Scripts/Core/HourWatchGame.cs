@@ -111,9 +111,10 @@ namespace RealLifeOverhaul
         {
             for (int k = 0; k < c.items.Count; k++)
             {
-                if (c.items[k] != null)
+                DeliveryContractItem line = c.items[k];
+                if (line != null)
                 {
-                    Held.Add(new HeldLine { Line = c.items[k], Amount = c.items[k].amount, Week = c.items[k].amountOrderedThisWeek });
+                    Held.Add(new HeldLine { Line = line, Amount = HourWatch.Standing != null ? HourWatch.Standing(line) : line.amount, Week = line.amountOrderedThisWeek });
                 }
             }
         }

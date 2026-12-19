@@ -27,6 +27,7 @@ namespace RealLifeOverhaul.Economy
         public readonly bool[] Bag = new bool[ProductsMost];        // a paper bag
         public readonly bool[] Backorder = new bool[ProductsMost];  // the wholesaler has none this week (said, not counted: a week's event)
         public readonly bool[] Shortage = new bool[ProductsMost];   // the wholesaler is short this week and sends less (said, not counted)
+        public int OrderDays = DeliveryDayRules.Weekly;   // the days of the week the contracts bring their part of Weekly on, a mask (Monday alone: the game's own, all at once)
         public int Boxes;       // box places in the business's storage these goods may use
         public int Goods;       // hundredths a customer leaves for goods not counted here one by one (they still need a bag)
         public int Other;       // hundredths a customer leaves for what needs neither goods nor a bag: entrance fees, services
@@ -56,6 +57,7 @@ namespace RealLifeOverhaul.Economy
         public void Clear()
         {
             Products = Boxes = Goods = Other = 0;
+            OrderDays = DeliveryDayRules.Weekly;
             Array.Clear(PerCustomer, 0, ProductsMost);
             Array.Clear(UnitMargin, 0, ProductsMost);
             Array.Clear(OnSite, 0, ProductsMost);
@@ -243,8 +245,9 @@ namespace RealLifeOverhaul.Economy
     /// <summary>
     /// A week of a plan against the goods, hour by hour as the game runs it: a logistics round tops each product up to
     /// its target at 2, with no more than its warehouse holds (LogisticsManagerPlanDestination.ProcessStockTarget); the
-    /// contracts arrive at 8 on a Monday, onto the shelves, then into storage a box at a time, the rest refunded
-    /// (DeliverCargoToBuilding), and the warehouse's own at the same hour; a sale takes a unit and an empty shelf refills
+    /// contracts arrive at 8 on a Monday, or in parts on the days chosen for the place (DeliveryDayRules.Part), onto the
+    /// shelves, then into storage a box at a time, the rest refunded (DeliverCargoToBuilding), and the warehouse's own at 8
+    /// on a Monday; a sale takes a unit and an empty shelf refills
     /// at once from all on site (ItemHelper.SubtractFromStock); without a bag, where the type needs one, nobody buys goods
     /// (RetailBusinessSimulator.GetIdealPointOfSale). A run is two weeks, the first from what is there now, the second
     /// counted. Nothing is allocated.
@@ -292,14 +295,21 @@ namespace RealLifeOverhaul.Economy
                     }
                 }
             }
-            if (cell == RotaStock.DeliveryHour)
+            int day = cell / RotaCatalogue.Hours + 1;   // the planner's first day is a Monday, as the game's day 1 is
+            if (hour == RotaStock.DeliveryHour && DeliveryDayRules.On(s.OrderDays, day))
             {
                 for (int p = 0; p < s.Products; p++)
                 {
                     if (s.Weekly[p] > 0)
                     {
-                        Bring(p, s.Weekly[p], week);
+                        Bring(p, DeliveryDayRules.Part(s.Weekly[p], s.OrderDays, day), week);
                     }
+                }
+            }
+            if (cell == RotaStock.DeliveryHour)
+            {
+                for (int p = 0; p < s.Products; p++)
+                {
                     _store[p] += s.Target[p] > 0 ? Math.Max(0, s.Restock[p]) : 0;
                 }
             }

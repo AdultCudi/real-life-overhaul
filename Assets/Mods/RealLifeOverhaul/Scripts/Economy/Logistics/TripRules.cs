@@ -57,12 +57,23 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>The first departure strictly after <paramref name="after"/> (an absolute game minute), on the hour.</summary>
-        public static int Next(int after, int first, int runs, int gap, List<int> hours)
+        public static int Next(int after, int first, int runs, int gap, List<int> hours) => Next(after, first, runs, gap, hours, DeliveryDayRules.Every);
+
+        /// <summary>The first departure strictly after <paramref name="after"/> on a day of the mask (a mask with no day reads as every day).</summary>
+        public static int Next(int after, int first, int runs, int gap, List<int> hours, int days)
         {
             Hours(first, runs, gap, hours);
-            int day = Floor(after, DayMinutes);
-            for (int d = day; d <= day + 1; d++)
+            if (DeliveryDayRules.Clean(days) == 0)
             {
+                days = DeliveryDayRules.Every;
+            }
+            int day = Floor(after, DayMinutes);
+            for (int d = day; d <= day + 8; d++)
+            {
+                if (!DeliveryDayRules.On(days, d))
+                {
+                    continue;
+                }
                 for (int i = 0; i < hours.Count; i++)
                 {
                     int at = d * DayMinutes + hours[i] * 60;
@@ -72,7 +83,7 @@ namespace RealLifeOverhaul.Economy
                     }
                 }
             }
-            return (day + 2) * DayMinutes + hours[0] * 60;
+            return (day + 9) * DayMinutes + hours[0] * 60;
         }
 
         /// <summary>The departures a route keeps when the player set none: the game's own 02:00, and 14:00 too for goods that spoil.</summary>
@@ -254,13 +265,16 @@ namespace RealLifeOverhaul.Economy
         /// What comes off a rival's day, cents: its trip, the delay and the spoiled share of its sales (thousandths, from
         /// SpoilRules.RivalLoss), never more than <see cref="RivalShareMost"/> of the day nor anything when it made nothing.
         /// </summary>
-        public static int RivalDay(int dayCents, int tripCents, int delayMille, int spoilMille)
+        public static int RivalDay(int dayCents, int tripCents, int delayMille, int spoilMille) => RivalDay(dayCents, tripCents, delayMille, spoilMille, 0);
+
+        /// <summary>The same with the electricity of the cold store a rival's fresh goods are kept in (thousandths of its sales, ColdRoomRules.RivalCold).</summary>
+        public static int RivalDay(int dayCents, int tripCents, int delayMille, int spoilMille, int coldMille)
         {
             if (dayCents <= 0)
             {
                 return 0;
             }
-            long cost = Math.Max(0, tripCents) + (long)dayCents * (Math.Max(0, delayMille) + Math.Max(0, spoilMille)) / 1000;
+            long cost = Math.Max(0, tripCents) + (long)dayCents * (Math.Max(0, delayMille) + Math.Max(0, spoilMille) + Math.Max(0, coldMille)) / 1000;
             return (int)Math.Min(cost, (long)dayCents * RivalShareMost / 1000);
         }
 

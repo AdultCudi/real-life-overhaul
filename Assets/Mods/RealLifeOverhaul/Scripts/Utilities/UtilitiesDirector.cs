@@ -131,6 +131,13 @@ namespace RealLifeOverhaul.Utilities
             return a == null || UtilitiesRules.Supplied(a, UtilitiesGame.Today);
         }
 
+        /// <summary>The city's power bill carries a place's power: the utilities run and the place has a power account (so a cold room's electricity is on its bill).</summary>
+        public static bool Bills(BuildingRegistration reg)
+        {
+            UtilitiesDirector d = Instance;
+            return d != null && d._loaded && reg != null && Settings.Utilities && d._state.Find(UtilitiesGame.Place(reg), Service.Power) != null;
+        }
+
         /// <summary>A place's power, water and internet a day now, money, at today's prices; nothing for what is not supplied.</summary>
         public static float DayCost(BuildingRegistration reg)
         {
@@ -156,6 +163,10 @@ namespace RealLifeOverhaul.Utilities
                     if (a != null && UtilitiesRules.Supplied(a, today))
                     {
                         long use = UtilitiesRules.Use(service, place.Kind, place.Sqm, UtilitiesGame.People(place), true, season);
+                        if (service == Service.Power && UtilitiesBridges.ExtraPower != null)
+                        {
+                            use += UtilitiesBridges.ExtraPower(place.Reg, today);
+                        }
                         sum += UtilitiesRules.DayCents(service, use, level, a.State != SupplyState.Active) / 100f;
                     }
                 }
@@ -512,7 +523,12 @@ namespace RealLifeOverhaul.Utilities
                         Account a = _index.Find(_state, place.Place, service);
                         if (a != null)
                         {
-                            UtilitiesRules.AddDay(a, UtilitiesRules.Use(service, place.Kind, place.Sqm, people, open, season), level, d);
+                            long use = UtilitiesRules.Use(service, place.Kind, place.Sqm, people, open, season);
+                            if (service == Service.Power && UtilitiesBridges.ExtraPower != null)
+                            {
+                                use += UtilitiesBridges.ExtraPower(place.Reg, d);   // a cold room's compressors, on the building's own meter
+                            }
+                            UtilitiesRules.AddDay(a, use, level, d);
                         }
                     }
                 }

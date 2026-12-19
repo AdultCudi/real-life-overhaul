@@ -105,6 +105,7 @@ namespace RealLifeOverhaul.Ui
             Row("The mod's clothes in the clothes screen", SweepState.Follows, "wardrobe", "the mod's tiles are read with the game's", "Character/GridLooks.cs"),
             Row("The Interior tab in BizMan", SweepState.Follows, "bizman", "a page of the BizMan screen", "Interiors/InteriorTab.cs"),
             Row("The Loyalty tab in BizMan", SweepState.Follows, "bizman", "a page of the BizMan screen", "Loyalty/LoyaltyTab.cs"),
+            Row("The Cold store tab in BizMan", SweepState.Follows, "bizman", "a page of the BizMan screen", "Economy/Logistics/ColdTab.cs"),
             Row("The claimed buildings' refusals", SweepState.NotScreen, null, "watchers on the game's pages; they draw nothing", "Core/ClaimedOffers.cs"),
             Row("Custom work in the vehicle purchase panel", SweepState.Follows, "vehicle_purchase",
                 "a button copied beside the game's Cancel in its panel; the kit hides that panel and its own panel draws the button and the line of what was ordered",

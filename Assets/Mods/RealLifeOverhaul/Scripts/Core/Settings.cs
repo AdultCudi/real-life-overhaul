@@ -311,6 +311,9 @@
         public const string LivingSpoilageId = "living_spoilage";
         public const string LivingSpoilagePaceId = "living_spoilage_pace";
         public const string LivingSpoilageGiveId = "living_spoilage_give";
+        public const string LivingColdRoomsId = "living_cold_rooms";
+        public const string LivingColdFridgesId = "living_cold_fridges";
+        public const string LivingDeliveryDaysId = "living_delivery_days";
         public const string LivingPartiesId = "living_parties";
         public const string WealthPartyId = "wealth_party";
         public const string LivingSuppliersId = "living_suppliers";
@@ -809,6 +812,9 @@
         public static bool LivingRivalsSeen = true;      // ...rivals seen around the city: at the places their week has them, their cars, the sightings (RivalsSeen)
         public static bool LivingSpoilage = true;        // ...food spoils: shelf life by kind, longer in a fridge or freezer, oldest sold first (Economy/Logistics)
         public static bool LivingSpoilageGive = false;   // ...food that would be thrown out tomorrow is given to charity this evening (Economy/Logistics, FoodGiftRules); off by default
+        public static bool LivingColdRooms = true;       // ...a warehouse's or factory's floor as a cold room, counted with its fridges and freezers, and the stock page's planner (ColdRoomRules)
+        public static bool LivingColdFridges = true;     // ...an industrial fridge or freezer keeps four times as much at a warehouse or a factory as at a shop (ColdRoomRules.FridgeFactor)
+        public static bool LivingDeliveryDays = true;    // ...the days of the week orders from the importers and wholesalers are delivered, and the days a route departs (DeliveryDayRules)
         public static int LivingSpoilagePace = 100;      // per cent of the usual shelf life, 25 to 400; 100 in a Going Public session (SpoilRules)
         public static bool LivingParties = true;         // ...parties with friends and company events for a business's staff, the rivals' too (Parties)
         public static bool WealthParty = true;           // ...people paid to come to a party, a hired crowd and a VIP table, and the lavish party that buys a contact's favour (Parties, Wealth)
@@ -1375,6 +1381,9 @@
             LivingSpoilage = Bool(modId, LivingSpoilageId, LivingSpoilage);
             LivingSpoilagePace = global::RealLifeOverhaul.Economy.SpoilRules.ClampPace(Int(modId, LivingSpoilagePaceId, LivingSpoilagePace));
             LivingSpoilageGive = Bool(modId, LivingSpoilageGiveId, LivingSpoilageGive);
+            LivingColdRooms = Bool(modId, LivingColdRoomsId, LivingColdRooms);
+            LivingColdFridges = Bool(modId, LivingColdFridgesId, LivingColdFridges);
+            LivingDeliveryDays = Bool(modId, LivingDeliveryDaysId, LivingDeliveryDays);
             global::RealLifeOverhaul.Economy.SpoilRules.PaceSource = SpoilPaceNow;
             LivingParties = Bool(modId, LivingPartiesId, LivingParties);
             WealthParty = Bool(modId, WealthPartyId, WealthParty);

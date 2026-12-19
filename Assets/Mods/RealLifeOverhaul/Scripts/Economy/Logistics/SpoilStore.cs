@@ -9,7 +9,7 @@ namespace RealLifeOverhaul.Economy
     /// Food spoilage's line in the save: "v=1", then '^' and one record each, its fields split by '|': P a place (its key, the last
     /// day turned, the seven days' stamps, pieces spoiled, pieces come in and the spoiled cost, each seven split by ',', then
     /// its products split by ';', each a name, '=' and its batches day:count split by ',', then, only when it is not the usual one, the pace its
-    /// batches' days were last read at), N the last day a notice was given.
+    /// batches' days were last read at), N the last day a notice was given, U a product's seven days of use (the planner's rate; a line from before has none).
     /// Places and products sorted by name, so a state always writes the same line. A save from before has no line: everything
     /// held then is taken as stocked on the day it loads. Game-free.
     /// </summary>
@@ -72,6 +72,16 @@ namespace RealLifeOverhaul.Economy
                         Week(t, p.Sold[sold[k]]);
                     }
                 }
+                var used = new List<string>(p.Used.Keys);
+                used.Sort(StringComparer.Ordinal);
+                for (int k = 0; k < used.Count; k++)
+                {
+                    if (Stamped(p.Used[used[k]]))   // a day of no use is knowledge too: the planner's rate of goods that do not move
+                    {
+                        t.Append("^U|").Append(TripStore.Escape(keys[i])).Append('|').Append(TripStore.Escape(used[k]));
+                        Week(t, p.Used[used[k]]);
+                    }
+                }
                 if (!p.GaveStanding.Empty || !p.GaveStaff.Empty)
                 {
                     t.Append("^G|").Append(TripStore.Escape(keys[i]));
@@ -109,7 +119,7 @@ namespace RealLifeOverhaul.Economy
             for (int i = 1; i < records.Length; i++)
             {
                 string[] c = records[i].Split('|');
-                bool ok = c[0] == "P" ? PlaceOf(c, s) : c[0] == "S" ? SoldOf(c, s) : c[0] == "G" ? GaveOf(c, s) : c[0] == "M" ? MoodOf(c, s)
+                bool ok = c[0] == "P" ? PlaceOf(c, s) : c[0] == "S" ? SoldOf(c, s) : c[0] == "G" ? GaveOf(c, s) : c[0] == "U" ? UsedOf(c, s) : c[0] == "M" ? MoodOf(c, s)
                     : c[0] == "R" && c.Length == 2 && MendedOf(c, s) ? true
                     : c[0] == "N" && c.Length == 2 && I(c[1], out s.Told);
                 if (!ok)
@@ -172,6 +182,22 @@ namespace RealLifeOverhaul.Economy
         // Giving food away: a product's sales, a place's standing and lift, the player's week. Each week is two rings, the days and the counts.
         private static bool SoldOf(string[] c, SpoilState s) =>
             c.Length == 5 && Week(c, 3, s.Place(TripStore.Unescape(c[1])).SoldRing(TripStore.Unescape(c[2])));
+
+        // Whether any day of a week was looked at.
+        private static bool Stamped(WeekRing w)
+        {
+            for (int i = 0; i < w.Stamp.Length; i++)
+            {
+                if (w.Stamp[i] >= 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool UsedOf(string[] c, SpoilState s) =>
+            c.Length == 5 && Week(c, 3, s.Place(TripStore.Unescape(c[1])).UsedRing(TripStore.Unescape(c[2])));
 
         private static bool GaveOf(string[] c, SpoilState s)
         {

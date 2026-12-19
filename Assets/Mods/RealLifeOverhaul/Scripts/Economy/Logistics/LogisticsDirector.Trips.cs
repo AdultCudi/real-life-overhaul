@@ -94,7 +94,7 @@ namespace RealLifeOverhaul.Economy
                 }
                 for (int k = 0; k < CatchUpRuns; k++)
                 {
-                    int next = TripRules.Next(r.Last, r.First, r.Runs, r.Gap, _hours);
+                    int next = TripRules.Next(r.Last, r.First, r.Runs, r.Gap, _hours, RouteDays(r));
                     if (next > now)
                     {
                         break;
@@ -625,6 +625,19 @@ namespace RealLifeOverhaul.Economy
             Logger?.Info("Delivery trips: a route's departures set to " + r.Runs + " a day from " + r.First + ":00, every " + r.Gap + " hour(s).");
         }
 
+        /// <summary>Sets the days of the week a route departs from its page (a mask, Monday the lowest bit); kept in the save.</summary>
+        public void SetRouteDays(LogisticsManagerPlan plan, int mask)
+        {
+            if (!TripsOn || !DaysOn || plan == null || string.IsNullOrEmpty(plan.id) || DeliveryDayRules.Clean(mask) == 0)
+            {
+                return;
+            }
+            RouteTimes r = Times(plan);
+            r.Days = DeliveryDayRules.Clean(mask);
+            _changes++;
+            Logger?.Info("Delivery trips: a route's departures set to days " + r.Days + " (a mask, Monday the lowest bit).");
+        }
+
         /// <summary>The trip of a warehouse's slot on the road or waiting to leave; null when its vehicle is parked.</summary>
         public Trip OnRoad(BuildingRegistration warehouse, int slot) => TripsOn && warehouse != null ? _trips.Busy(LogisticsGame.Key(warehouse.Address), slot) : null;
 
@@ -681,7 +694,7 @@ namespace RealLifeOverhaul.Economy
                 return -1;
             }
             RouteTimes r = Times(plan);
-            return TripRules.Next(Math.Max(r.Last == int.MinValue ? LogisticsGame.Now : r.Last, LogisticsGame.Now), r.First, r.Runs, r.Gap, _hours);
+            return TripRules.Next(Math.Max(r.Last == int.MinValue ? LogisticsGame.Now : r.Last, LogisticsGame.Now), r.First, r.Runs, r.Gap, _hours, RouteDays(r));
         }
     }
 }

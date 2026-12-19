@@ -20,6 +20,7 @@ internal static partial class Program
         SpoilSave();
         SpoilPace();
         SpoilCold();
+        ColdStoreChecks();   // LogisticsChecks.Cold.cs: cold rooms, delivery days and the planner
         FoodGifts();
         SendNowCap();
         StockSent();
@@ -537,9 +538,11 @@ internal static partial class Program
         // The game side, read as source: what is left alone, where the rule stops, what the pages say.
         string game = ModSource(@"Economy\Logistics\LogisticsGame.Spoil.cs");
         string look = MemberText(game, "public static void Spoilable(BuildingRegistration reg, List<string> items, List<int> lives, List<int> chilled");
-        Check(look.Contains("bool inside = cold && ShownCold(cargo.itemName);") && look.Contains("!ShownCold(items[i])") && look.Contains("if (covered && IsShop(reg))")
-              && look.Contains("SpoilRules.Share(CoverStock, CoverNames, room, CoverShare)") && MemberText(game, "private static bool IsShop(BuildingRegistration reg)").Contains("type != Residential"),
-            "cold storage: a product with a cold shelf of its own is cold only inside a fridge as before and is not helped by the new rule; a home's fridge is not shop equipment");
+        Check(look.Contains("bool inside = cold && ShownCold(cargo.itemName);") && look.Contains("covered |= !ShownCold(cargo.itemName);") && look.Contains("if (IsShop(reg))")
+              && look.Contains("if (room > 0 && (!shown || roomCovers))") && look.Contains("CoverStock.Add(shown ? Outside[i] : Pieces[i]);")
+              && look.Contains("roomCovers = true;") && MemberText(game, "public static bool IsShop(BuildingRegistration reg)").Contains("type != Residential"),
+            "cold storage: a product with a cold shelf of its own is cold inside a fridge as before, and a fridge's room does not help it: outside one only a cold room covers it "
+            + "(LogisticsChecks.Cold.cs); a home's fridge is not shop equipment");
         string spoil = ModSource(@"Economy\Logistics\LogisticsDirector.Spoil.cs"), place = ModSource(@"Economy\Logistics\SpoilState.cs"), store = ModSource(@"Economy\Logistics\SpoilStore.cs");
         Check(spoil.Contains("SpoilRules.Expired(kv.Value, life, coldLife, at >= 0 ? _spoilChilled[at] : 0, today)") && spoil.Contains("p.Chilled.TryGetValue(item, out int cold)")
               && place.Contains("not saved") && !store.Contains("Chilled") && !store.Contains("ColdLives"),

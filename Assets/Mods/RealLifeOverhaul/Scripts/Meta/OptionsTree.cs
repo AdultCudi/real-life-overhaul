@@ -499,10 +499,14 @@ namespace RealLifeOverhaul.Meta
                 S("schemes").For("schemes").Opt("living_schemes", "living_population")
                     .Also("fraud scam scheme schemes laundering launder bribe bribes bribery gift secret inquiry investigation trial insurance claim expense books club cash "
                         + "favour judge investigator councillor rival fund"),
-                S("trips").For("trips").Opt("living_trips", "living_population").Opt("living_spoilage", "living_population")
+                S("trips").For("trips", "coldstore").Opt("living_trips", "living_population").Opt("living_spoilage", "living_population")
                     .Opt("living_spoilage_pace", "living_population", "living_spoilage")
                     .Opt("living_spoilage_give", "living_population", "living_spoilage")
-                    .Also("logistics route routes delivery deliveries trip trips van truck vehicle driver fuel departure warehouse spoil spoilage spoiled shelf life fresh fridge freezer food"),
+                    .Opt("living_cold_rooms", "living_population", "living_spoilage")
+                    .Opt("living_cold_fridges", "living_population", "living_spoilage")
+                    .Opt("living_delivery_days", "living_population")
+                    .Also("logistics route routes delivery deliveries trip trips van truck vehicle driver fuel departure warehouse spoil spoilage spoiled shelf life fresh fridge freezer "
+                        + "food cold room store chilled frozen planner delivery days importer wholesaler weekly"),
                 S("parties").For("parties").Opt("living_parties", "living_population")
                     .Also("party parties host guests friends invite invitation dinner drinks staff event lunch evening team day morale satisfaction standing company"),
                 S("partiespaid").For("parties_paid").Opt("wealth_party", "wealth", "living_parties")

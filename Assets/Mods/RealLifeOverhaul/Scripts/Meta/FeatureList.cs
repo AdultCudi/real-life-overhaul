@@ -54,6 +54,7 @@ namespace RealLifeOverhaul.Meta
             Shops.ShopsGuide.Register();
             Goods.GoodsGuide.Register();
             Loyalty.LoyaltyGuide.Register();
+            Economy.ColdGuide.Register();
             Outlook.OutlookGuide.Register();
             Population.PopulationGuide.Register();
             Population.PopDemandGuide.Register();

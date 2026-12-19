@@ -66,7 +66,8 @@ namespace RealLifeOverhaul.Economy
                 int trip = _tripsOn ? TripRules.RivalTrip(road, pump) : 0;
                 int delay = _tripsOn ? TripRules.RivalDelay(road) : 0;
                 int spoil = _spoilOn ? SpoilRules.RivalLoss(r.businessTypeName) : 0;
-                int cost = TripRules.RivalDay(day, trip, delay, spoil);
+                int cold = _coldOn ? ColdRoomRules.RivalCold(r.businessTypeName) : 0;   // the cold store's electricity, as the player's rooms pay it
+                int cost = TripRules.RivalDay(day, trip, delay, spoil, cold);
                 if (cost > 0)
                 {
                     LogisticsGame.Charge(r, cost);

@@ -64,8 +64,12 @@ namespace RealLifeOverhaul.Utilities
         /// <summary>A district's homes and businesses against the anchor day's, thousandths, by the game's id (the living population); 0 for none, as before. Default: none.</summary>
         public static Func<string, int> Connections;
 
+        /// <summary>Thousandths of a kWh a place uses on a day beyond its floor's own: the cold room at a warehouse or a factory (Economy/Logistics). Default: none.</summary>
+        public static Func<BuildingRegistration, int, long> ExtraPower;
+
         public static void Reset()
         {
+            ExtraPower = null;
             Connections = null;
             Homes = null;
             Middle = null;

@@ -12,6 +12,7 @@ namespace RealLifeOverhaul.Economy
         private readonly List<int> _spoilChilled = new List<int>(8);      // pieces of each the place's fridges and freezers keep cold
         private readonly List<int> _spoilColdLives = new List<int>(8);    // and the days those keep at the usual pace
         private readonly List<string> _gone = new List<string>(8);
+        private readonly List<string> _staleUse = new List<string>(8);   // the products whose week of use holds no day of the last seven, at a place's turn of the day
         private readonly List<Cohort> _taken = new List<Cohort>(SpoilRules.CohortsMost);
         private int _ownedHour = -1;          // the absolute game hour the list of places was read in
         private int _spoilAt;                 // the next place looked at
@@ -37,6 +38,7 @@ namespace RealLifeOverhaul.Economy
         private void SpoilSecond(int today)
         {
             RoundStep(today);
+            ColdSecond(today);
             int hour = LogisticsGame.Now / 60;
             if (hour != _ownedHour)
             {
@@ -105,6 +107,7 @@ namespace RealLifeOverhaul.Economy
                 p.ColdLives[_spoilItems[i]] = SpoilRules.Scale(_spoilColdLives[i], pace);
                 List<Cohort> held = p.Of(_spoilItems[i]);
                 int had = SpoilRules.Total(held), onSite = LogisticsGame.InStock(reg, _spoilItems[i]);
+                p.UsedRing(_spoilItems[i]).Add(today, Math.Max(0, had - onSite));   // the planner's use rate: what left, never what spoiled (those were taken from the batches already)
                 int came = SpoilRules.Match(held, onSite, today);
                 if (GiveWanted && onSite < had)
                 {
@@ -122,6 +125,7 @@ namespace RealLifeOverhaul.Economy
             }
             for (int i = 0; i < _gone.Count; i++)
             {
+                p.UsedRing(_gone[i]).Add(today, SpoilRules.Total(p.Batches[_gone[i]]));
                 if (GiveWanted)
                 {
                     Sold(p, _gone[i], SpoilRules.Total(p.Batches[_gone[i]]), today);   // all of it left
@@ -219,6 +223,7 @@ namespace RealLifeOverhaul.Economy
         // The turn of a day at a place: each product's pieces past their life thrown out by the game's own calls.
         private void Turn(BuildingRegistration reg, SpoilPlace p, int today)
         {
+            SpoilPlanRules.Forget(p.Used, today, _staleUse);   // the planner's rate of a product not held for a week is gone with it
             int spoiled = 0, cents = 0;
             foreach (KeyValuePair<string, List<Cohort>> kv in p.Batches)
             {
@@ -286,6 +291,7 @@ namespace RealLifeOverhaul.Economy
             if (_spoil.Places.TryGetValue(fromKey, out SpoilPlace from) && from.Batches.TryGetValue(item, out List<Cohort> b))
             {
                 SpoilRules.Take(b, count, _taken);
+                from.UsedRing(item).Add(LogisticsGame.Day, count);   // sent on: use, to the planner
                 fromPace = from.Pace;
             }
             SpoilPlace to = _spoil.Place(toKey);
