@@ -125,6 +125,7 @@ namespace RealLifeOverhaul.Tech
             1 << (int)Venture.Ai,
             1 << (int)Venture.Marketplace,
             0,
+            0,   // a support company
             0
         };
 

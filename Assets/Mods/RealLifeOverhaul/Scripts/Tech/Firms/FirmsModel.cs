@@ -194,6 +194,7 @@ namespace RealLifeOverhaul.Tech
         public long SecurityBrought; // what the security people at work bring, thousandths summed with no per person top (the sector's curve; TeamNeedRules reads it)
         public long ReliabilityBrought;   // ...and the site reliability and DevOps people at work
         public int SecurityWorking, ReliabilityWorking;   // how many of them worked yesterday (those the sums above are of)
+        public int Agents, Leads, Fixers, AccountMgrs;   // a support company's people who worked yesterday: agents (any support role but the next two), team leads, support engineers and account managers (Tech/Support)
     }
 
     /// <summary>Why nobody at a firm can work, or worked yesterday (FirmsRules.Why). The last two are of yesterday only.</summary>

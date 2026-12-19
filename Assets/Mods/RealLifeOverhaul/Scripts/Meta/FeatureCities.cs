@@ -80,6 +80,7 @@ namespace RealLifeOverhaul.Meta
             new Line("tech_startups", CityScope.AnyCity, "startups and funds"),
             new Line("tech_partners", CityScope.AnyCity, "partnerships"),
             new Line("tech_deploy", CityScope.AnyCity, "the player's tech firms and listed clients"),
+            new Line("tech_support", CityScope.AnyCity, "the player's tech firms, listed clients and the rivals' products"),
             new Line("tech_research", CityScope.AnyCity, "the labs of the player's tech firms and the rivals', which stand on no building of New York's"),
             new Line("tech_sites", CityScope.NewYork, "the shared towers it claims in New York"),
             new Line("economy_dealer", CityScope.AnyCity, "the player's showroom"),

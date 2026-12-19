@@ -1577,6 +1577,13 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_dep_test_rival", () => Tech.TechDirector.Instance?.TestDeployRival())
                 .AddButton("reallife_dep_test_hack", () => Tech.TechDirector.Instance?.TestDeployHack())
                 .AddButton("reallife_dep_test_claim", () => Tech.TechDirector.Instance?.TestDeployClaim())
+                .AddToggle(Settings.TechSupportId, "reallife_sup_opt", Settings.TechSupport,
+                    v => Settings.TechSupport = v)
+                .AddButton("reallife_sup_test_hand", () => Tech.TechDirector.Instance?.TestSupportHand())
+                .AddButton("reallife_sup_test_pool", () => Tech.TechDirector.Instance?.TestSupportPool())
+                .AddButton("reallife_sup_test_offer", () => Tech.TechDirector.Instance?.TestSupportOffer())
+                .AddButton("reallife_sup_test_sign", () => Tech.TechDirector.Instance?.TestSupportSign())
+                .AddButton("reallife_sup_test_money", () => Tech.TechDirector.Instance?.TestSupportMoney())
                 .AddButton("reallife_vc_test_pitch", () => Tech.TechDirector.Instance?.TestPitch())
                 .AddButton("reallife_vc_test_sale", () => Tech.TechDirector.Instance?.TestSale())
                 .AddButton("reallife_vc_test_round", () => Tech.TechDirector.Instance?.TestRound())

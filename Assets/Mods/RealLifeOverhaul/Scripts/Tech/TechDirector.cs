@@ -51,7 +51,7 @@ namespace RealLifeOverhaul.Tech
             // Its first load after a save compiled behind the loading screen (Core/LoadWarm): 45 to 52 ms in play at a session's first (1.0.50, Dec 2026).
             LoadWarm.Add("tech: its first load after the save compiled", new[] { typeof(TechNews) }, typeof(TechDirector), nameof(Slow), nameof(StartPeople), nameof(StartHiring),
                 nameof(StartFirms), nameof(StartStudio), nameof(StartSector), nameof(StartResearch), nameof(StartVenture), nameof(StartInfra), nameof(StartMoney), nameof(StartPartners),
-                nameof(StartDeploy), nameof(StartExits), nameof(StartGains), nameof(StartExitStock), nameof(StartFounding), nameof(StartRivalry));
+                nameof(StartDeploy), nameof(StartSupport), nameof(StartExits), nameof(StartGains), nameof(StartExitStock), nameof(StartFounding), nameof(StartRivalry));
         }
 
         private void OnDestroy()
@@ -195,6 +195,15 @@ namespace RealLifeOverhaul.Tech
             else if (!deploy && _deployOn)
             {
                 StopDeploy(true);
+            }
+            bool support = Settings.TechSupport && _firmsOn;
+            if (support && !_supportOn)
+            {
+                StartSupport();
+            }
+            else if (!support && _supportOn)
+            {
+                StopSupport(true);
             }
             if (_crewsDue && _firmsOn)
             {
@@ -360,6 +369,10 @@ namespace RealLifeOverhaul.Tech
                 {
                     WriteDeploy(Save.modData);
                 }
+                if (_supportOn)
+                {
+                    WriteSupport(Save.modData);
+                }
                 if (_researchOn)
                 {
                     WriteResearch(Save.modData);
@@ -473,6 +486,7 @@ namespace RealLifeOverhaul.Tech
             _sector = null;
             _partners = null;
             _deploy = null;
+            _support = null;
             _research = null;
             _venture = null;
             _infra = null;

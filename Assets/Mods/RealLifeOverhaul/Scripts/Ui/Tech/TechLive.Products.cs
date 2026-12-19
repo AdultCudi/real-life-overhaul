@@ -228,6 +228,7 @@ namespace RealLifeOverhaul.Ui
                 _m.Left = new[] { now.Build() };
                 UiFactCardModel move = p.K == ProductKind.Model ? MoveCard(p) : null, partner = PartnerCard(p);
                 UiFactCardModel clients = DeployCard(p);   // what clients see of it, while the part runs
+                UiFactCardModel support = SupportProductCard(p);   // who answers its customers and at what service level, while the part runs
                 var right = new List<UiFactCardModel>(4) { ProductSettings(p) };
                 if (move != null)
                 {
@@ -240,6 +241,10 @@ namespace RealLifeOverhaul.Ui
                 if (partner != null)
                 {
                     right.Add(partner);
+                }
+                if (support != null)
+                {
+                    right.Add(support);
                 }
                 _m.Right = right.ToArray();
             }

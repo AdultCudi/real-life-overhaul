@@ -1,0 +1,83 @@
+namespace RealLifeOverhaul.Tech
+{
+    /// <summary>
+    /// Every figure of the support companies (Tech/Support): service levels, staffing, fees, the support charge, outside clients. Game-free; cents at the start's prices; each constant carries its
+    /// unit and its reason. The Guide page reads them from here.
+    /// </summary>
+    public static class SupportCatalogue
+    {
+        // Service levels, per product
+        public const int Basic = 0, Standard = 1, Premium = 2, Levels = 3;
+
+        /// <summary>Time one ticket takes at each level, thousandths of a basic answer: a standard answer follows the ticket up, a premium one has a named person on it.</summary>
+        public static readonly int[] EffortMille = { 1000, 1500, 2500 };
+
+        /// <summary>How pleased customers are at each level when every ticket is answered, thousandths; basic is the neutral level (it leaves churn as it was before support companies).</summary>
+        public static readonly int[] SatisfactionAim = { 550, 700, 850 };
+
+        /// <summary>The support charge, thousandths of what a customer pays a month: basic is included in the price.</summary>
+        public static readonly int[] ChargeMille = { 0, 80, 180 };
+
+        /// <summary>What a support company bills the product's maker for each ticket it answers, cents at each level.</summary>
+        public static readonly int[] TicketFee = { 600, 900, 1500 };
+
+        /// <summary>What it bills a month for each customer on the product, cents, by level and then by segment (people, businesses, companies): the account work.</summary>
+        public static readonly int[][] AccountFee = { new[] { 0, 0, 0 }, new[] { 1, 80, 6000 }, new[] { 3, 200, 15000 } };
+
+        /// <summary>Customers one account manager looks after at a standard level, by segment; a premium level asks twice the managers. People need none.</summary>
+        public static readonly int[] AccountsPerManager = { 0, 120, 25 };
+
+        // Staffing
+        public const int AgentsPerLead = 8;       // agents one team lead coaches
+        public const int LeadLift = 150;          // thousandths of an agent's tickets that a coached agent answers more
+        public const int FixerCutEach = 25;       // thousandths of the tickets a support engineer takes out for good, by fixing what raised them
+        public const int FixerCutMost = 300;      // ...and the most all of them take out
+        public const int QueueBoost = 100;        // thousandths more tickets answered in a week the owner puts the team on the queue (the desk session)
+        public const int RootsBoost = 1500;       // thousandths of the engineers' cut in a week the owner puts them on root causes
+        public const int BoostDays = 7;           // days a desk session's choice stands
+
+        // Satisfaction
+        public const int SatStep = 40;            // thousandths a day it moves towards where the service puts it
+        public const int SatCoverFloor = 300;     // thousandths of its aim that a product with nobody answering is held to
+        public const int AccountFloor = 700;      // thousandths of its aim that a business or enterprise product without any account manager is held to
+        public const int ChurnNeutral = 1275;     // churn, thousandths, is this less half the satisfaction: basic service at its aim (550) is churn as it was
+        public const int ChargeChurn = 250;       // thousandths of the support charge that comes back as customers leaving
+        public const int OnlyChurn = 1150;        // churn thousandths of a product put on support only: no new features, so it ages (its rivals' features add to this as they ever did)
+        public const int SatStart = 550;          // where a product's satisfaction begins
+
+        // Pool
+        public const int Policies = 3;            // who is answered first: 0 by customer type (companies, businesses, people), 1 all alike, 2 people first
+        public const int PolicyType = 0, PolicyEven = 1, PolicyPeople = 2;
+
+        // Outside clients
+        public const int OfferChance = 70;        // per mille a day that a support company with a team is asked for a contract, at a name of 500
+        public const int OfferNameLift = 80;      // ...more at a name of 1000 (scaled by the name above 500)
+        public const int OfferDays = 7;           // an offer waits this long
+        public const int OffersMost = 3;          // offers open at a firm at once
+        public const int ContractsMost = 12;      // contracts at work at one firm
+        public const int RecordsMost = 48;        // contract records kept at a firm, the ended ones too
+        public const int RivalShare = 400;        // per mille of the rivals' products that buy support from outside at all (fixed by their number, never saved)
+        public const int RivalLeast = 300;        // customers a rival's product needs before it buys support from outside
+        public const int RivalWindow = 14;        // days of every 120 a rival product shops for a provider, staggered by its number
+        public const int OutsidePremium = 1250;   // thousandths: an outside client pays this much over what a firm of the player's is billed for the same tickets
+        public const int TermsKinds = 3;          // terms to choose at the table
+        public static readonly int[] TermMonths = { 6, 12, 24 };
+        public static readonly int[] TermFee = { 1100, 1000, 920 };   // thousandths of the fee, by term: a longer term is cheaper a month
+        public static readonly int[] SizeTickets = { 18, 55, 160 };   // tickets a day of a small, a mid-sized and a large company
+        public static readonly int[] LevelRetainer = { 500, 1000, 2000 };   // thousandths of the retainer, by level
+        public static readonly int[] SizeRetainer = { 40000, 120000, 400000 };   // a month's retainer for the account, cents, before the level
+        public const int RivalTicketsPerThousand = 4;   // a rival product's tickets a day for each thousand customers, all segments alike (its volume is capped by the bounds below)
+        public const int RivalTicketsLeast = 12, RivalTicketsMost = 300;
+        public static readonly int[] ServiceFloor = { 600, 750, 900 };   // the cover a client of each level expects, thousandths
+        public const int MissLimit = 6;           // days in a row under it that make the client leave
+        public const int MissEase = 1;            // days a good day takes off the count
+        public const int NameLost = 40;           // a firm's name lost when a client leaves for bad service
+        public const int NameEnded = 20;          // ...and when the owner ends a contract early
+        public const int NameGood = 6;            // gained when a contract runs its term with good service
+        public const int Cover = 1000;
+        public const int OwnRepeat = 90;          // days a client that left or ended does not ask the same firm again
+        public const int WindowCycle = 120;       // days of a client's shopping cycle
+
+        public const int SegmentConsumers = 0, SegmentBusinesses = 1, SegmentCompanies = 2;
+    }
+}

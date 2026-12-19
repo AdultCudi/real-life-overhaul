@@ -136,7 +136,7 @@ namespace RealLifeOverhaul.Careers
         /// </summary>
         public static readonly string[] TechSector =
         {
-            TechTypes + "softwarestudio", TechTypes + "gamestudio", TechTypes + "itconsultancy", TechTypes + "cybersecurity", TechTypes + "ailab"
+            TechTypes + "softwarestudio", TechTypes + "gamestudio", TechTypes + "itconsultancy", TechTypes + "cybersecurity", TechTypes + "ailab", TechTypes + "supportcompany"
         };
 
         public const int Developer = 0, DataPro = 1, SecurityPro = 2, Designer = 3, Accountant = 4, Lawyer = 5, Architect = 6, CivilEngineer = 7, Nurse = 8, Teacher = 9,

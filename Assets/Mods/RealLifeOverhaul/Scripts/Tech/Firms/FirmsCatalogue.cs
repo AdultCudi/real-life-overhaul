@@ -3,7 +3,7 @@ namespace RealLifeOverhaul.Tech
     /// <summary>The kinds of tech firm: the sector's five business types (in TechTypes.All's order) and the game's two office businesses.</summary>
     public enum FirmKind
     {
-        Software = 0, Games = 1, Consultancy = 2, Security = 3, AiLab = 4, WebAgency = 5, Design = 6, Count = 7
+        Software = 0, Games = 1, Consultancy = 2, Security = 3, AiLab = 4, WebAgency = 5, Design = 6, Support = 7, Count = 8
     }
 
     /// <summary>What a product is: a subscription service, a mobile app, licensed software, a game or an AI model.</summary>
@@ -50,7 +50,8 @@ namespace RealLifeOverhaul.Tech
             1 << (int)ProductKind.Saas,
             1 << (int)ProductKind.Model,
             1 << (int)ProductKind.App,
-            0
+            0,
+            0   // a support company makes no product: it answers for the products of the player's other firms and for outside clients (Tech/Support)
         };
 
         /// <summary>The contracts each kind of firm takes on, one bit per WorkKind.</summary>
@@ -62,7 +63,8 @@ namespace RealLifeOverhaul.Tech
             (1 << (int)WorkKind.Audit) | (1 << (int)WorkKind.PenTest) | (1 << (int)WorkKind.Incident) | (1 << (int)WorkKind.Managed),
             (1 << (int)WorkKind.Integration),
             (1 << (int)WorkKind.Website),
-            1 << (int)WorkKind.Branding
+            1 << (int)WorkKind.Branding,
+            0
         };
 
         /// <summary>The customers a segment can have in the city and online: people, businesses, large companies.</summary>
@@ -153,7 +155,7 @@ namespace RealLifeOverhaul.Tech
         /// </summary>
         public static readonly int[] NetLean =
         {
-            NetSpeedRules.Usual, NetSpeedRules.Heavy, NetSpeedRules.Light, NetSpeedRules.Usual, NetSpeedRules.Heaviest, NetSpeedRules.Usual, NetSpeedRules.Light
+            NetSpeedRules.Usual, NetSpeedRules.Heavy, NetSpeedRules.Light, NetSpeedRules.Usual, NetSpeedRules.Heaviest, NetSpeedRules.Usual, NetSpeedRules.Light, NetSpeedRules.Usual
         };
 
         // Games

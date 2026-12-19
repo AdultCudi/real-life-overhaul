@@ -47,7 +47,7 @@ namespace RealLifeOverhaul.Ui
                 Add(TechSection.Overview, UiIcon.Grid, TechText.T("reallife_ui_tech_sec_overview"), 0);
                 Add(TechSection.Products, studio ? UiIcon.GameController : UiIcon.Package, TechText.T(studio ? "reallife_ui_tech_sec_games" : "reallife_tech_tab_products"), products);
                 Add(TechSection.Team, UiIcon.People, TechText.T("reallife_ui_tech_sec_team"), _firm.People);
-                Add(TechSection.Market, UiIcon.Globe, TechText.T("reallife_ui_tech_sec_market"), 0);
+                Add(TechSection.Market, UiIcon.Globe, TechText.T(_d.SupportFirmCardFor(m.Place) ? "reallife_sup_nav" : "reallife_ui_tech_sec_market"), 0);
                 Add(TechSection.Rivals, UiIcon.Flag, TechText.T("reallife_ui_tech_sec_rivals"), rivals);
                 Add(TechSection.Money, UiIcon.Coin, TechText.T("reallife_ui_tech_sec_money"), 0);
                 if (_d.ResearchHas(_firm))
@@ -535,8 +535,13 @@ namespace RealLifeOverhaul.Ui
                 string place = _firm.File.Place;
                 StudioScreen v = Studio ? _d.StudioFirmScreen(_firm, W) : _d.SectorOn ? _d.SectorFirmScreen(_firm, W) : null;
                 _m.Shape = TechShape.Sheet;
-                _m.Head = new UiHeadModel { Name = TechText.T("reallife_ui_tech_sec_market"), Icon = UiIcon.Globe, Role = _firm.File.Name };
-                if (v != null)
+                _m.Head = new UiHeadModel { Name = TechText.T(_d.SupportFirmCardFor(place) ? "reallife_sup_nav" : "reallife_ui_tech_sec_market"), Icon = UiIcon.Globe, Role = _firm.File.Name };
+                UiFactCardModel support = SupportFirmCard(place);   // a support company's pool, products, contracts and offers (Tech/Support)
+                if (support != null)
+                {
+                    left.Add(support);
+                }
+                else if (v != null)
                 {
                     for (int i = 0; i < v.Sections.Count; i++)
                     {

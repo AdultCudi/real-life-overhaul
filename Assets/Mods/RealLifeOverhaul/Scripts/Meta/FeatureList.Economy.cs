@@ -402,6 +402,7 @@ namespace RealLifeOverhaul.Meta
                 .Cleanup(() => Tech.TechDirector.Instance?.StopAll(), -2)
                 .ResetData(() => Tech.TechDirector.Instance?.Forget()));
             Tech.DeployGuide.Register();
+            Tech.SupportGuide.Register();
             Features.Add("tech_sites", "reallife_meta_title_tech_sites")
                 .About("reallife_guide_tech_sites_about").Help("reallife_guide_tech_sites")
                 .Fact("sites_most", () => Guide.Number(Tech.ServerRoomPlan.MostShown))

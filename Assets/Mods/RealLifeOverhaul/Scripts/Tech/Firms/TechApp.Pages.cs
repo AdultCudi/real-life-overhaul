@@ -140,6 +140,11 @@ namespace RealLifeOverhaul.Tech
 
         private void WriteFirm(InfoBox box, FirmsFile f, FirmPlace firm, int day)
         {
+            if (_director.SupportFirmCardFor(firm.File.Place))
+            {
+                WriteSupportFirm(box, firm, day);   // a support company has its own page (Tech/Support)
+                return;
+            }
             if (_director.SectorOn && WriteSectorFirm(box, f, firm, day))
             {
                 return;   // under Living population the firm's page is the sector's screen (TechApp.Sector)
@@ -663,6 +668,7 @@ namespace RealLifeOverhaul.Tech
             }
             WritePartnerCard(box, p);
             WriteDeployCard(box, p);   // what clients see of it: its marks and who would take it
+            WriteSupportProduct(box, p);   // who answers its customers: a support company or its own firm's team, and at what service level
             Transform buttons = box.ButtonRow();
             if (FirmsRules.CanLaunch(p))
             {
