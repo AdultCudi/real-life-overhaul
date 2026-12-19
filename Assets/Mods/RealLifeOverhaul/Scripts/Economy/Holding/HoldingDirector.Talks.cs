@@ -176,7 +176,7 @@ namespace RealLifeOverhaul.Economy.Holding
             BoardWhy why = TalksWhy(a, b, out BoardFirmPick pa, out BoardFirmPick pb);
             if (why != BoardWhy.Ok)
             {
-                TellWhy(why, Math.Max(HoldingRules.RestLeft(f, a, day), TalksRestLeft(a, b, day)));
+                TellWhy(why, PairRest(a, b, day));
                 return false;
             }
             var t = new BoardTalks { Id = f.NextId, A = a, B = b, PlaceS = pa.Place, PlaceO = pb.Place, Opened = day, Expires = day + HoldingCatalogue.TalksLastDays, Next = day, State = TalksState.Open };
@@ -214,10 +214,35 @@ namespace RealLifeOverhaul.Economy.Holding
             return Math.Max(0, Math.Max(ea != null ? ea.TalksRest - day : 0, eb != null ? eb.TalksRest - day : 0));
         }
 
+        /// <summary>The days two companies still rest before their boards may talk: the longer of either's rest from a merger or a demerger and of either's rest from talks.</summary>
+        internal int PairRest(int a, int b, int day)
+        {
+            return Math.Max(Math.Max(HoldingRules.RestLeft(_file, a, day), HoldingRules.RestLeft(_file, b, day)), TalksRestLeft(a, b, day));
+        }
+
         private void TellWhy(BoardWhy why, int rest)
         {
-            HoldingGame.Tell(NotificationType.Warning, BoardView.WhyKey(why), HoldingGame.Data("days", Num(rest), "most", Num(HoldingCatalogue.EntityMost),
-                "pool", Num(HoldingCatalogue.MergePooledDays)), () => Open(TabBoards));
+            TellWhyKey(BoardView.WhyKey(why), rest);
+        }
+
+        // A reason by its key, with the figures its sentence may name: the days left, the size a company may reach and the pool's days.
+        private void TellWhyKey(string key, int days)
+        {
+            HoldingGame.Tell(NotificationType.Warning, key, HoldingGame.Data("days", Num(days), "most", Num(HoldingCatalogue.EntityMost), "pool", Num(HoldingCatalogue.MergePooledDays)),
+                () => Open(TabBoards));
+        }
+
+        // The days a reason of standing talks names: of the shareholders' notice for the vote's own reason, else of the two companies' rest.
+        private int WhyDays(BoardTalks t, string key, int day)
+        {
+            return t == null ? 0 : key == "reallife_board_vote_why_notice" ? Math.Max(0, t.VoteDay - day) : PairRest(t.A, t.B, day);
+        }
+
+        // A test that did not start, for a reason whose sentence may name the rules' figures: written to the log as every test's refusal is, and told with them.
+        private void TestWhy(string test, string key, int days)
+        {
+            Logger?.Info(test + " test: not started (" + key + ").");
+            TellWhyKey(key, days);
         }
 
         // The talks whose terms a button may change now: they stand, the boards have not agreed yet, and the game is the player's own.
@@ -544,7 +569,7 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             return new BoardOwnerFacts
             {
-                Name = g != null ? g.Name : string.Empty, Kind = v.Kind, Who = v.Who, Sides = g != null ? g.Sides : 0, Chance = v.Chance, Lean = v.Lean, Want = v.Want, Against = v.Against,
+                Name = g != null ? g.Name : string.Empty, Kind = v.Kind, Who = v.Who, Pull = g != null ? g.Pull : 0, Chance = v.Chance, Lean = v.Lean, Want = v.Want, Against = v.Against,
                 ScoreWant = v.ScoreWant,
                 ScoreAgainst = v.ScoreAgainst, Required = v.Required, Votes = v.Votes, ValueBefore = g != null ? g.ValueBefore : 0, ValueAfter = g != null ? g.ValueAfter : 0,
                 CashIn = g != null ? g.CashIn : 0, ShareBeforeMille = g != null ? g.ShareBeforeMille : 0, ShareAfterMille = g != null ? g.ShareAfterMille : 0, Seats = g != null ? g.Seats : 0,
@@ -602,7 +627,7 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             bad = true;
             string who = BoardView.OwnerName(o.Kind, GroupName(p, o.Kind, o.Who), HoldingText.Words), want = HoldingText.T(BoardView.SayKey(o.Want, false));
-            string act = HoldingText.T(BoardView.ActKey(o.Want, SidesOf(p, o.Kind, o.Who)));
+            string act = HoldingText.T(BoardView.ActKey(o.Want, PullOf(p, o.Kind, o.Who)));
             if (t.Sittings >= HoldingCatalogue.TalksSittingsMost)
             {
                 EndTalks(t, day, HoldingCatalogue.TalksRestFailedDays, LogKind.TalksRefused, BoardRules.Key(o.Kind, o.Who), o.Want);
@@ -648,14 +673,14 @@ namespace RealLifeOverhaul.Economy.Holding
             return string.Empty;
         }
 
-        // The firms a body of owners holds in (BoardGroup.Sides); the joining firm's when it is not found.
-        private static int SidesOf(BoardPlan p, int kind, int who)
+        // Which way the exchange serves a body of owners (BoardGroup.Pull); the joining firm's way when it is not found.
+        private static int PullOf(BoardPlan p, int kind, int who)
         {
             for (int i = 0; p != null && i < p.Groups.Count; i++)
             {
                 if (p.Groups[i].Kind == kind && p.Groups[i].Who == who)
                 {
-                    return p.Groups[i].Sides;
+                    return p.Groups[i].Pull;
                 }
             }
             return 2;
@@ -710,9 +735,7 @@ namespace RealLifeOverhaul.Economy.Holding
             string blocked = VoteBlocked();
             if (blocked != null)
             {
-                BoardTalks none = _file != null ? _file.Talks : null;
-                HoldingGame.Tell(NotificationType.Warning, blocked, HoldingGame.Data("days", Num(none != null && Save != null ? Math.Max(0, none.VoteDay - Save.Day) : 0),
-                    "most", Num(HoldingCatalogue.EntityMost), "pool", Num(HoldingCatalogue.MergePooledDays)), () => Open(TabBoards));
+                TellWhyKey(blocked, _file != null && Save != null ? WhyDays(_file.Talks, blocked, Save.Day) : 0);
                 return false;
             }
             HoldingFile f = _file;
@@ -733,9 +756,10 @@ namespace RealLifeOverhaul.Economy.Holding
                 {
                     pub = _verdicts[i].Votes ? _verdicts[i] : pub;
                 }
-                EndTalks(t, day, HoldingCatalogue.TalksRestFailedDays, LogKind.TalksRefused, BoardRules.Key(BoardRules.KindPublic, 0), pub.Against);
+                int against = pub.Unmet ? pub.Against : -1;   // no want of theirs weighs against the terms: they did too little for the shareholders
+                EndTalks(t, day, HoldingCatalogue.TalksRestFailedDays, LogKind.TalksRefused, BoardRules.Key(BoardRules.KindPublic, 0), against);
                 HoldingGame.Tell(NotificationType.Warning, "reallife_board_vote_lost", HoldingGame.Data("a", a, "b", b, "chance", HoldingView.Percent(chance),
-                    "want", HoldingText.T(BoardView.SayKey(pub.Against, false)), "act", HoldingText.T(BoardView.ActKey(pub.Against, SidesOf(p, BoardRules.KindPublic, 0))),
+                    "want", HoldingText.T(BoardView.SayKey(against, false)), "act", HoldingText.T(BoardView.ActKey(against, PullOf(p, BoardRules.KindPublic, 0), true)),
                     "days", Num(HoldingCatalogue.TalksRestFailedDays)), () => Open(TabBoards));
                 Changed();
                 return true;
@@ -781,7 +805,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 Detail = HoldingText.T("reallife_board_paper_detail", "chance", HoldingView.Percent(chance), "fee", HoldingGame.Money(p != null ? p.Fee : 0), "cash",
                     HoldingGame.Money(p != null ? p.Cash : 0), "days", Num(Math.Max(0, t.Expires - day))),
                 Figure = HoldingView.Percent(chance) + "%", Enabled = blocked == null, ButtonKey = "reallife_board_paper_button",
-                Why = blocked == null ? string.Empty : HoldingText.T(blocked, "days", Num(Math.Max(0, t.VoteDay - day)), "most", Num(HoldingCatalogue.EntityMost),
+                Why = blocked == null ? string.Empty : HoldingText.T(blocked, "days", Num(WhyDays(t, blocked, day)), "most", Num(HoldingCatalogue.EntityMost),
                     "pool", Num(HoldingCatalogue.MergePooledDays))
             });
             return true;
@@ -847,6 +871,11 @@ namespace RealLifeOverhaul.Economy.Holding
             MergeDone done = HoldingRules.Merge(f, run, join, day, false, HoldingRules.IntegrationDaily(p.Integration));
             int points = done.Points + (t.Staff == 1 ? HoldingCatalogue.TrimMood : 0) + (staffNo ? HoldingCatalogue.StaffNoMood : 0);
             int staff = Lift(places, -points, out int shops);
+            if (points > 0 && staff > 0)
+            {
+                HoldingGame.Tell(NotificationType.Warning, "reallife_board_note_mood", HoldingGame.Data("a", a, "b", b, "staff", Num(staff), "shops", Num(shops), "points", Num(points)),
+                    () => Open(TabCompanies));
+            }
             f.Add(LogKind.TalksMerged, day, nameRun + " + " + nameJoin, fee + made.Cash, made.PlayerAfter);
             f.Talks = null;
             key = made.ControlLost ? "reallife_board_note_merged_lost" : "reallife_board_note_merged";
@@ -1005,7 +1034,7 @@ namespace RealLifeOverhaul.Economy.Holding
                         BoardWhy why = BoardRules.Eligible(g, x, y, day, session, _picks[i].Firms, _picks[i].Capped, _picks[j].Firms, _picks[j].Capped);
                         b.Pairs.Add(new BoardPairFacts
                         {
-                            A = x, B = y, NameA = EntityName(x), NameB = EntityName(y), Why = why, Rest = Math.Max(HoldingRules.RestLeft(g, x, day), TalksRestLeft(x, y, day))
+                            A = x, B = y, NameA = EntityName(x), NameB = EntityName(y), Why = why, Rest = PairRest(x, y, day)
                         });
                     }
                 }
@@ -1018,7 +1047,7 @@ namespace RealLifeOverhaul.Economy.Holding
             BoardPlan p = PlanOf(t);
             b.Plan = p;
             b.Why = TalksNow(t, p, day);
-            b.Rest = Math.Max(HoldingRules.RestLeft(g, t.A, day), HoldingRules.RestLeft(g, t.B, day));
+            b.Rest = PairRest(t.A, t.B, day);
             b.SittingsLeft = Math.Max(0, HoldingCatalogue.TalksSittingsMost - t.Sittings);
             b.NextIn = Math.Max(0, t.Next - day);
             b.ExpiresIn = Math.Max(0, t.Expires - day);
@@ -1090,7 +1119,7 @@ namespace RealLifeOverhaul.Economy.Holding
                         }
                     }
                 }
-                TestRefusals.TellKey(Logger, "Boards' talks", BoardView.WhyKey(last));
+                TestWhy("Boards' talks", BoardView.WhyKey(last), 0);   // every rest was lifted above
             });
         }
 
@@ -1164,7 +1193,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 string blocked = VoteBlocked();
                 if (blocked != null)
                 {
-                    TestRefusals.TellKey(Logger, "Shareholders' vote", blocked);
+                    TestWhy("Shareholders' vote", blocked, WhyDays(t, blocked, Save.Day));
                     return;
                 }
                 HoldVote();

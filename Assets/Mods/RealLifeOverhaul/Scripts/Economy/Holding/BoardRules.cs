@@ -245,8 +245,8 @@ namespace RealLifeOverhaul.Economy.Holding
         // ------------------------------------------------------------------------------------------------- the sitting and the vote
 
         /// <summary>
-        /// A sitting of the boards: each body whose say is needed rolls its chance. All agree, or the one with the least chance among those that did not is named, with what weighed most against
-        /// it. The staff are asked too, and do not block it. <paramref name="sitting"/> is the sitting's number (1 for the first).
+        /// A sitting of the boards: each body whose say is needed rolls its chance. All agree, or the one with the least chance among those that did not is named, with the want
+        /// that weighs against the terms with it (-1 when none does: the terms did too little for it). The staff are asked too, and do not block it. <paramref name="sitting"/> is the sitting's number (1 for the first).
         /// </summary>
         public static SittingOutcome Sit(List<BoardVerdict> verdicts, int seed, int talks, int sitting, out bool staffNo)
         {
@@ -275,7 +275,7 @@ namespace RealLifeOverhaul.Economy.Holding
                     o.Agreed = false;
                     o.Kind = v.Kind;
                     o.Who = v.Who;
-                    o.Want = v.Against;
+                    o.Want = v.Unmet ? v.Against : -1;
                 }
             }
             return o;

@@ -31,6 +31,7 @@ namespace RealLifeOverhaul.Tech
         public long CashIn;               // what the player pays it for shares bought
         public long PrefBefore, PrefAfter;     // the preference its lines carry
         public int ShareBeforeMille;      // of the shares of the firm it holds in, all its lines there together (of the two firms, the larger share)
+        public int ShareSMille, ShareOMille;   // the same for each firm: of the one that runs the joint company, and of the one that joins it
         internal long SideShares;         // its shares in the firm being read (Collect): no figure of the plan
         public int ShareAfterMille;       // of the joint firm's shares
         public int SeatsAfter;
@@ -457,7 +458,10 @@ namespace RealLifeOverhaul.Tech
                 MergeGroup g = f.Groups[k];   // every line of a body in this firm together: two co-founders with 150 each hold 300 of the thousand between them
                 if (g.SideShares > 0 && ownTotal > 0)
                 {
-                    g.ShareBeforeMille = Math.Max(g.ShareBeforeMille, (int)(g.SideShares * 1000 / ownTotal));
+                    int mille = (int)(g.SideShares * 1000 / ownTotal);
+                    g.ShareSMille = side == 0 ? mille : g.ShareSMille;
+                    g.ShareOMille = side == 0 ? g.ShareOMille : mille;
+                    g.ShareBeforeMille = Math.Max(g.ShareBeforeMille, mille);
                 }
             }
         }

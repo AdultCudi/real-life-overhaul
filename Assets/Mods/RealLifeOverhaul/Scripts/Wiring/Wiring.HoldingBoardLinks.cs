@@ -127,7 +127,8 @@ namespace RealLifeOverhaul
                         MergeGroup g = f.Groups[i];
                         p.Groups.Add(new BoardGroup
                         {
-                            Kind = g.Kind, Who = g.Who, Sides = g.Sides, Seats = g.Seats, SeatsAfter = g.SeatsAfter, Temper = TechDirector.BoardTemper(g.Kind, g.Who),
+                            Kind = g.Kind, Who = g.Who, Sides = g.Sides, Pull = g.Sides != 3 ? g.Sides : g.ShareOMille > g.ShareSMille ? 2 : 1, Seats = g.Seats, SeatsAfter = g.SeatsAfter,
+                            Temper = TechDirector.BoardTemper(g.Kind, g.Who),
                             ValueBefore = tech.Level(g.ValueBefore) / 100, ValueAfter = tech.Level(g.ValueAfter) / 100, CashIn = tech.Level(g.CashIn) / 100,
                             PrefBefore = tech.Level(g.PrefBefore) / 100, PrefAfter = tech.Level(g.PrefAfter) / 100, ShareBeforeMille = g.ShareBeforeMille,
                             ShareAfterMille = g.ShareAfterMille, Name = TechDirector.BoardOwnerName(g.Kind, g.Who)

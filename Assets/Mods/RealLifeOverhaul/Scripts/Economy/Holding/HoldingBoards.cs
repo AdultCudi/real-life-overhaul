@@ -64,6 +64,7 @@ namespace RealLifeOverhaul.Economy.Holding
     {
         public int Kind, Who;           // the holder's kind (Tech's HolderKind) and, for a venture firm, which one
         public int Sides;               // 1 it holds in the firm that runs the joint company, 2 in the one that joins it, 3 in both
+        public int Pull;                // which way the exchange serves it: 1 less for the joining firm (it holds the larger share of the firm that runs it), 2 more
         public int Seats;               // board seats it holds in the two boards
         public int SeatsAfter;
         public int Temper;              // 0 to 1000: how hard it is to please (a venture firm's diligence); 500 for the others
@@ -121,7 +122,7 @@ namespace RealLifeOverhaul.Economy.Holding
     public struct SittingOutcome
     {
         public bool Agreed;
-        public int Kind, Who, Want;     // who held it up and why, when it is not agreed
+        public int Kind, Who, Want;     // who held it up, when it is not agreed, and the want that weighs against the terms with it (-1: none does, it was not won over)
         public int Votes, Needed;       // owners that agreed of those whose say was needed
     }
 
@@ -130,7 +131,7 @@ namespace RealLifeOverhaul.Economy.Holding
     {
         public string Name = string.Empty;
         public int Kind, Who, Chance, Lean, Want, Against, ScoreWant, ScoreAgainst;
-        public int Sides;               // 1 it holds in the firm that runs the joint company, 2 in the one that joins it, 3 in both
+        public int Pull;                // which way the exchange serves it (BoardGroup.Pull): 1 less for the joining firm, 2 more
         public bool Required, Votes;
         public long ValueBefore, ValueAfter, CashIn;
         public int ShareBeforeMille, ShareAfterMille, Seats, SeatsAfter;

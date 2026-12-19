@@ -118,7 +118,7 @@ namespace RealLifeOverhaul.Economy.Holding
                     Entity = e.Id, Name = EntityName(e.Id), Place = e.Members.Count > 0 ? e.Members[0] : string.Empty, Members = g.MembersOf(e.Id), Distance = q.Distance, Fee = q.Fee,
                     Integration = q.Integration, Daily = q.Daily, Saved = q.Saved, Why = why, Rest = HoldingRules.RestLeft(g, e.Id, f.Day),
                     Culture = first != null ? HoldingView.CultureWord(first.Culture, HoldingText.Words) : string.Empty, Board = board,
-                    BoardRest = board == BoardWhy.Rest ? Math.Max(Math.Max(HoldingRules.RestLeft(g, entity, f.Day), HoldingRules.RestLeft(g, e.Id, f.Day)), TalksRestLeft(entity, e.Id, f.Day)) : 0
+                    BoardRest = board == BoardWhy.Rest ? PairRest(entity, e.Id, f.Day) : 0
                 });
             }
         }

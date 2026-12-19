@@ -50,8 +50,11 @@ namespace RealLifeOverhaul.Economy.Holding
             "reallife_board_act_value", "reallife_board_act_profit", "reallife_board_act_growth", "reallife_board_act_debt", "reallife_board_act_control", "reallife_board_act_terms"
         };
 
-        // For a body that holds in the firm that runs the joint company alone: a sweeter exchange is what it loses by, so its worth and its say are answered the other way.
+        // For a body that holds the larger share of the firm that runs the joint company: a sweeter exchange is what it loses by, so its worth and its say are answered the other way.
         public const string ActValueRun = "reallife_board_act_value_run", ActControlRun = "reallife_board_act_control_run";
+
+        // A body that said no though no want of its own weighs against the terms: they did too little for it. What makes its yes likelier, at a sitting and at the vote.
+        public const string BadNone = "reallife_board_bad_none", ActNone = "reallife_board_act_none", ActNonePublic = "reallife_board_act_none_public";
 
         // Why talks ended with no merger and nobody's no, by the number the log keeps: the player walked away, a company or a firm was gone, the proposal ran out.
         public static readonly string[] EndedKeys = { "reallife_board_log_walked", "reallife_board_log_gone", "reallife_board_log_lapsed" };
@@ -75,21 +78,25 @@ namespace RealLifeOverhaul.Economy.Holding
 
         private static int Want(int want) => want < 0 ? 0 : want >= GoodKeys.Length ? GoodKeys.Length - 1 : want;
 
-        /// <summary>What a body of owners says of a want: that it is met, or that it is not.</summary>
-        public static string SayKey(int want, bool met) => (met ? GoodKeys : BadKeys)[Want(want)];
+        /// <summary>What a body of owners says of a want: that it is met, or that it is not. With no want (-1) it says that the terms do too little for it.</summary>
+        public static string SayKey(int want, bool met) => !met && want < 0 ? BadNone : (met ? GoodKeys : BadKeys)[Want(want)];
 
         /// <summary>
-        /// What the player can do about a want that is not met, for a body that holds in the firms <paramref name="sides"/> says (1 the one that runs the joint company, 2 the one
-        /// that joins, 3 both): the exchange that pleases one side costs the other.
+        /// What the player can do about a want that is not met, for a body the exchange serves the way <paramref name="pull"/> says (1 less for the joining firm, else more): the
+        /// exchange that pleases one side costs the other. With no want (-1): what makes a yes likelier all the same, at a sitting or, for the shareholders, at their vote.
         /// </summary>
-        public static string ActKey(int want, int sides)
+        public static string ActKey(int want, int pull, bool votes = false)
         {
+            if (want < 0)
+            {
+                return votes ? ActNonePublic : ActNone;
+            }
             int k = Want(want);
-            if (sides == 1 && k == (int)BoardWant.Value)
+            if (pull == 1 && k == (int)BoardWant.Value)
             {
                 return ActValueRun;
             }
-            return sides == 1 && k == (int)BoardWant.Control ? ActControlRun : ActKeys[k];
+            return pull == 1 && k == (int)BoardWant.Control ? ActControlRun : ActKeys[k];
         }
 
         /// <summary>Why talks ended with no merger and nobody's no, in words (the log's number: 0 walked away, 1 gone, 2 ran out).</summary>
@@ -281,7 +288,7 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 return says;
             }
-            string act = w(ActKey(o.Against, o.Sides));
+            string act = w(ActKey(o.Against, o.Pull, o.Votes));
             bool likes = o.Want >= 0 && o.Want != o.Against && o.ScoreWant > 0;
             return likes ? w("reallife_board_say_both", "good", w(SayKey(o.Want, true)), "say", says, "act", act) : w("reallife_board_say_act", "say", says, "act", act);
         }
@@ -431,7 +438,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 {
                     BoardOwnerFacts last = LastOwner(b, t);
                     Note(into, w("reallife_board_last_adjourned", "who", OwnerName(t.LastKind, last != null ? last.Name : string.Empty, w), "want", w(SayKey(t.LastWant, false)),
-                        "act", w(ActKey(t.LastWant, last != null ? last.Sides : 2))), HoldingTone.Warn);
+                        "act", w(ActKey(t.LastWant, last != null ? last.Pull : 2))), HoldingTone.Warn);
                 }
             }
             Row(into, w("reallife_board_row_lapse"), w("reallife_hold_days_left", "days", N(b.ExpiresIn)), b.ExpiresIn <= 7 ? HoldingTone.Warn : HoldingTone.Plain);

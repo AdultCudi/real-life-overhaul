@@ -350,7 +350,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 Opinion = Math.Max(0, I(c, 12)), Sittings = HoldingCatalogue.Clamp(I(c, 13), 0, HoldingCatalogue.TalksSittingsMost), Next = Math.Max(0, I(c, 14)),
                 State = (TalksState)HoldingCatalogue.Clamp(I(c, 15), 0, (int)TalksState.Notice), VoteDay = Math.Max(0, I(c, 16)),
                 Last = (SittingResult)HoldingCatalogue.Clamp(I(c, 17), 0, (int)SittingResult.Adjourned), LastKind = Math.Max(0, I(c, 18)), LastWho = Math.Max(0, I(c, 19)),
-                LastWant = HoldingCatalogue.Clamp(I(c, 20), 0, (int)BoardWant.Count - 1), LastDay = Math.Max(0, I(c, 21))
+                LastWant = HoldingCatalogue.Clamp(I(c, 20), -1, (int)BoardWant.Count - 1), LastDay = Math.Max(0, I(c, 21))
             };
             f.NextId = Math.Max(f.NextId, id + 1);
         }
