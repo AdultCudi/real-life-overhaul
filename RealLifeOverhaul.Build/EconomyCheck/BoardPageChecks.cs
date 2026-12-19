@@ -478,6 +478,8 @@ internal static partial class Program
               && old.Contains("string main = _director.MainOf(place);") && old.IndexOf("string main = _director.MainOf(place);", StringComparison.Ordinal) < old.IndexOf("reallife_vc_cap_all_yours", StringComparison.Ordinal)
               && old.Contains("_picked = CapRow + main;") && old.Contains("_director.IsSite(picked.File.Place)") && old.Contains("\"reallife_board_cap_sites\""),
             "board page (sources): both interfaces send a merged firm's funding page to the joint cap table instead of calling it all the player's, and the surviving firm's page names the firms on its table");
+        Check(ModSource(@"Ui\Tech\TechLive.Found.cs").Contains("Cap cap = _d.JointCap(place);") && ModSource(@"Tech\TechDirector.Founding.cs").Contains("Cap c = JointCap(place);"),
+            "board page (sources): the player can part ways with a co-founder of a firm that merged into another, whose shares are on the joint table");
         Check(new[] { "reallife_board_row_merged", "reallife_board_btn_main", "reallife_board_cap_sites", "reallife_board_why_site" }.All(k => tech.Contains("\"" + k + "\""))
               && ModSource(@"Tech\TechDirector.Exchange.cs").Contains("TechText.Fill(\"reallife_board_why_site\""),
             "board page (sources): the Tech screen's entry names those texts, and the Exchange House says why a merged firm engages no bankers");
