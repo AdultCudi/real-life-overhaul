@@ -1,0 +1,6 @@
+{
+ "budget": 300,
+ "material": "lit",
+ "pivot": "ground centre",
+ "note": "A tub of supplement powder: 0.128 m wide, 0.128 m deep, 0.184 m high. Made by scripts/goods_models.py for the mod's Goods feature (item prefabs and shelf displays; Goods/GoodsGame.cs); plain finishes only."
+}

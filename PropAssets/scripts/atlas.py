@@ -232,6 +232,18 @@ MODEL_SWATCHES = {
     "steel": (_srgb((0.45, 0.48, 0.52)), 0.7, 0.55, 0.2),       # mullions, masts and the glass tower's frame
     "teal": (_srgb((0.10, 0.45, 0.45)), 0.0, 0.4, 0.3),
     "terra": (_srgb((0.70, 0.45, 0.30)), 0.0, 0.25, 0.5),       # the pre-war block's terracotta
+    # The goods (models/goods_*, scripts/goods_models.py): flowers in clay pots and the gym's shakes, bars, tubs and shakers. sRGB as given.
+    "bloom_red": ((0.78, 0.07, 0.10), 0.0, 0.45, 0.1), "bloom_pink": ((0.93, 0.50, 0.65), 0.0, 0.45, 0.1),
+    "bloom_white": ((0.96, 0.95, 0.90), 0.0, 0.5, 0.1), "bloom_yellow": ((0.97, 0.80, 0.10), 0.0, 0.45, 0.1),
+    "bloom_purple": ((0.45, 0.16, 0.62), 0.0, 0.5, 0.1), "bloom_orange": ((0.95, 0.48, 0.10), 0.0, 0.45, 0.1),
+    "bloom_violet": ((0.55, 0.42, 0.80), 0.0, 0.4, 0.1), "stem": ((0.18, 0.40, 0.14), 0.0, 0.4, 0.2),
+    "pot_clay": ((0.72, 0.38, 0.22), 0.0, 0.3, 0.5), "soil": ((0.20, 0.12, 0.08), 0.0, 0.1, 0.2),
+    "sun_brown": ((0.30, 0.17, 0.07), 0.0, 0.3, 0.1), "succulent": ((0.45, 0.62, 0.45), 0.0, 0.4, 0.2),
+    "tub_white": ((0.92, 0.92, 0.90), 0.0, 0.6, 0.2), "tub_blue": ((0.10, 0.28, 0.62), 0.0, 0.6, 0.2),
+    "lid_dark": ((0.07, 0.07, 0.08), 0.0, 0.65, 0.3), "shake_cream": ((0.90, 0.82, 0.66), 0.0, 0.65, 0.2),
+    "shake_choc": ((0.32, 0.18, 0.10), 0.0, 0.6, 0.2), "bar_wrap": ((0.62, 0.10, 0.10), 0.0, 0.6, 0.2),
+    "bar_gold": ((0.88, 0.66, 0.22), 0.3, 0.65, 0.2), "shaker_green": ((0.12, 0.55, 0.30), 0.0, 0.65, 0.2),
+    "carton": ((0.62, 0.47, 0.30), 0.0, 0.4, 0.5),
 }
 SWATCH_SIZE = (40, 80)     # a swatch is one finish and its grime, read 7 px in from its edges: smaller swatches leave the atlas room for more modules
 
