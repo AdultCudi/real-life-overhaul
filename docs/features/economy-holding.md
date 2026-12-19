@@ -7,7 +7,7 @@ The **Group** app: a player with four businesses with a month of books, an HQ an
 ## Where the code is
 
 - Folder: [`Scripts/Economy/Holding`](../../Assets/Mods/RealLifeOverhaul/Scripts/Economy/Holding/) (`HoldingRules.cs`, `HoldingFile.cs`, `HoldingStore.cs`, `HoldingDirector*.cs`, `HoldingGame.cs`, `HoldingApp*.cs`), the kit's pages in [`Scripts/Ui/Ventures`](../../Assets/Mods/RealLifeOverhaul/Scripts/Ui/Ventures/) (`HoldingLive.cs`, `HoldingPages.cs`) and the wiring in [`Scripts/Wiring/Wiring.HoldingLinks.cs`](../../Assets/Mods/RealLifeOverhaul/Scripts/Wiring/Wiring.HoldingLinks.cs).
-- The boards' talks: `BoardRules.cs`, `HoldingBoards.cs`, `BoardView.cs`, `BoardsGuide.cs` and `HoldingDirector.Talks.cs` in the same folder, the cap tables' side in [`Scripts/Tech/Venture/CapMerge.cs`](../../Assets/Mods/RealLifeOverhaul/Scripts/Tech/Venture/CapMerge.cs) and `Scripts/Tech/TechDirector.Boards.cs`, and the wiring in [`Scripts/Wiring/Wiring.HoldingBoardLinks.cs`](../../Assets/Mods/RealLifeOverhaul/Scripts/Wiring/Wiring.HoldingBoardLinks.cs).
+- The boards' talks: `BoardRules.cs`, `BoardTalks.cs`, `BoardView.cs`, `BoardsGuide.cs` and `HoldingDirector.Talks.cs` in the same folder, the cap tables' side in [`Scripts/Tech/Venture/CapMerge.cs`](../../Assets/Mods/RealLifeOverhaul/Scripts/Tech/Venture/CapMerge.cs) and `Scripts/Tech/TechDirector.Boards.cs`, and the wiring in [`Scripts/Wiring/Wiring.HoldingBoardLinks.cs`](../../Assets/Mods/RealLifeOverhaul/Scripts/Wiring/Wiring.HoldingBoardLinks.cs).
 - Read first: `HoldingCatalogue.cs` (every number, with its unit and reason), then `HoldingRules.cs`.
 
 ## How it talks to other features
@@ -98,7 +98,7 @@ Economy/Holding/        the first six are game-free and compiled by EconomyCheck
   HoldingGame           the only file that touches the game: the businesses and their statements, the HQs, the money, the notices
   HoldingDirector       the timer, the day, the draft and its signing, the board, the actions, the tests
   BoardRules            the boards' talks, game-free: who may talk, what each body of owners weighs, its chance, the sitting, the vote, the terms' steps, the fees
-  HoldingBoards         what the talks keep and read: the talks, the plan, a body of owners, its answer
+  BoardTalks            what the talks keep and read: the talks, the plan, a body of owners, its answer
   BoardView, BoardsGuide    what the Boards tab, the notices and the desk say, once for both interfaces; the Guide page's figures
   HoldingDirector.Talks     the talks opened, changed, sat, voted on, made, walked away from and run out; the opinion; the four tests
   HoldingDirector.Acquire   what is on offer, the purchases drafted and signed, the joining, the race, the held startups

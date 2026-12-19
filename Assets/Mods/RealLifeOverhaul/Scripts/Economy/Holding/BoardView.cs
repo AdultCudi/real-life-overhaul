@@ -4,6 +4,7 @@ using System.Globalization;
 
 namespace RealLifeOverhaul.Economy.Holding
 {
+    /// <summary>What a block of the Boards page is: a heading, a label with its value, or a sentence.</summary>
     public enum BoardBlockKind
     {
         Section = 0, Row = 1, Note = 2
