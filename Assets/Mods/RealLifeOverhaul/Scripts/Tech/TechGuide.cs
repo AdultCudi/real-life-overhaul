@@ -166,6 +166,7 @@ namespace RealLifeOverhaul.Tech
                     "market", FirmsCatalogue.Market[s].ToString("N0", Inv), "price", Guide.Money(Prices.At(FirmsCatalogue.Price[s]) / 100f),
                     "churn", Mille(FirmsCatalogue.Churn[s]))).Append('\n');
             }
+            text.Append(TechText.T(TechDirector.Instance != null && TechDirector.Instance.SectorOn ? "reallife_guide_tech_limit_soft" : "reallife_guide_tech_limit_hard")).Append('\n');
             return text.ToString();
         }
 

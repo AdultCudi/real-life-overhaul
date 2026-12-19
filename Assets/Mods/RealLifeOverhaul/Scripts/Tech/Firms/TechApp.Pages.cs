@@ -12,6 +12,7 @@ namespace RealLifeOverhaul.Tech
         private static readonly int[] Bids = { 800, 900, 1000, 1100, 1200 };
 
         private int _newKind = -1, _newSegment = 1, _newScope, _bid = 2, _bidFirm;
+        private bool _newWide;   // a new product made for the whole market, not the niche its firm was founded in
         private int _moveTo = -1, _moveFor;   // the segment an AI model's page offers to move it to (SegmentRules), for the product _moveFor
         private string _newName;   // the name typed for the product about to be started; none: the one the page offers
         private int _newTurn;      // which of the offered names the page shows: "suggest" moves to the next
@@ -390,11 +391,27 @@ namespace RealLifeOverhaul.Tech
             _newKind = kinds[at];
             var kind = (ProductKind)_newKind;
             int forced = _director.NicheSegment(place, kind, out int niche), shown = forced >= 0 ? forced : _newSegment;
+            bool wide = forced >= 0 && _newWide;   // the firm has a niche and the player chose the whole market over it: the segment is theirs to pick
+            if (wide)
+            {
+                forced = -1;
+                shown = _newSegment;
+            }
             if (box.HasSelector)
             {
                 if (kinds.Count > 1)
                 {
                     box.Selector(kinds.Count, at, i => TechText.ProductName((ProductKind)kinds[i]), i => Set(() => _newKind = kinds[i]));
+                }
+                if (niche >= 0)
+                {
+                    string made = TechText.T("reallife_tech_new_made_for");
+                    string[] madeWords = { TechText.Fill("reallife_tech_new_made_niche", "niche", TechText.T(NicheCatalogue.NameKey(niche))), TechText.T("reallife_tech_new_made_wide") };
+                    box.Selector(2, wide ? 1 : 0, i => made + ": " + madeWords[Mathf.Clamp(i, 0, 1)], i => Set(() => _newWide = i == 1));
+                    if (wide)
+                    {
+                        box.Note(TechText.T("reallife_tech_new_wide_note"));
+                    }
                 }
                 if (forced >= 0)
                 {
@@ -407,8 +424,9 @@ namespace RealLifeOverhaul.Tech
                     box.Selector((int)Segment.Count, _newSegment, i => TechText.SegmentName((Segment)i), i => Set(() => _newSegment = i));
                     for (int s = 0; s < (int)Segment.Count; s++)
                     {
-                        box.Line(TechText.SegmentMeans((Segment)s, TechText.Cents(Level(FirmsCatalogue.Price[s]))), s == _newSegment ? CellTone.Green : CellTone.Plain);
+                        box.Line(TechText.SegmentMeans((Segment)s, TechText.Cents(Level(FirmsCatalogue.Price[s])), _director.BuyersToday(kind, s)), s == _newSegment ? CellTone.Green : CellTone.Plain);
                     }
+                    box.Note(TechText.SegmentLimit((Segment)_newSegment, _director.BuyersToday(kind, _newSegment)));
                     if (kind == ProductKind.Model)
                     {
                         box.Note(TechText.T("reallife_tech_new_segment_model"));
@@ -432,7 +450,7 @@ namespace RealLifeOverhaul.Tech
             {
                 InfoBox.Button(buttons, InfoBox.Positive, "reallife_tech_button_start", () => Do(() =>
                 {
-                    Product made = _director.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek);
+                    Product made = _director.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek, wide);
                     if (made != null)
                     {
                         _tab = TechDirector.TabProducts;
@@ -461,6 +479,7 @@ namespace RealLifeOverhaul.Tech
             InfoBox.Button(buttons, InfoBox.Additional, "common_close", ClosePick);
             box.Line(Need(kind));
             box.Line(TechText.T(Mod + "_tech_new_about_" + kind.ToString().ToLowerInvariant()));
+            WritePlan(box, firm, kind, null);
             Meta.Guide.Point(box, SectorGuide);
         }
 
@@ -624,6 +643,10 @@ namespace RealLifeOverhaul.Tech
             {
                 box.Line(TechText.Fill("reallife_tech_product_quality", "quality", TechText.Mille(FirmsRules.Quality(p)), "bugs", p.Bugs.ToString(),
                     "appeal", firm != null ? TechText.Mille(FirmsRules.Appeal(p, firm.File, firm.Crew)) : "-"));
+            }
+            if (p.Stage < 2 && p.K != ProductKind.Game)
+            {
+                WritePlan(box, firm, p.K, p);
             }
             if (box.HasSelector && p.Stage < 2)
             {

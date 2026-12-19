@@ -10,6 +10,7 @@ namespace RealLifeOverhaul.Ui
     {
         // What a new product has chosen and not yet started: the kind, the segment and the size, kept over the page's writing.
         private static int _newKind = -1, _newSegment = 1, _newScope;
+        private static bool _newWide;   // a new product made for the whole market, not the niche its firm was founded in
         private static int _moveTo = -1, _moveFor;   // the segment an AI model's page offers to move it to (SegmentRules), for the product _moveFor
         private static string _newName;   // the name typed for it; none: the one the page offers
         private static int _newTurn;      // which of the offered names the page shows: "suggest" moves to the next
@@ -241,6 +242,11 @@ namespace RealLifeOverhaul.Ui
                 {
                     right.Add(partner);
                 }
+                UiFactCardModel plan = p.Stage < 2 && p.K != ProductKind.Game ? PlanCard(firm, p.K, p) : null;
+                if (plan != null)
+                {
+                    right.Add(plan);
+                }
                 _m.Right = right.ToArray();
             }
 
@@ -457,6 +463,22 @@ namespace RealLifeOverhaul.Ui
                         Go(v => _newKind = kinds[(at + 1) % kinds.Count]));
                 }
                 int forced = _d.NicheSegment(place, kind, out int niche), shown = forced >= 0 ? forced : _newSegment;
+                bool wide = forced >= 0 && _newWide;   // the firm has a niche and the player chose the whole market over it: the segment is theirs to pick
+                if (wide)
+                {
+                    forced = -1;
+                    shown = _newSegment;
+                }
+                if (niche >= 0)
+                {
+                    card.Step(TechText.T("reallife_tech_new_made_for"),
+                        wide ? TechText.T("reallife_tech_new_made_wide") : TechText.Fill("reallife_tech_new_made_niche", "niche", TechText.T(NicheCatalogue.NameKey(niche))), null, true, true,
+                        Go(v => _newWide = !wide), Go(v => _newWide = !wide));
+                    if (wide)
+                    {
+                        card.Say(TechText.T("reallife_tech_new_wide_note"), UiRole.Text2);
+                    }
+                }
                 if (forced >= 0)
                 {
                     card.Row(TechText.T("reallife_ui_tech_segment"), TechText.SegmentName((Segment)forced));
@@ -470,8 +492,9 @@ namespace RealLifeOverhaul.Ui
                     // who it is sold to fixes its list price, its churn and its support: the three are written out before the choice is made, the chosen one first in ink
                     for (int k = 0; k < n; k++)
                     {
-                        card.Say(TechText.SegmentMeans((Segment)k, Cents(_d.Level(FirmsCatalogue.Price[k]))), k == s ? UiRole.None : UiRole.Text2);
+                        card.Say(TechText.SegmentMeans((Segment)k, Cents(_d.Level(FirmsCatalogue.Price[k])), _d.BuyersToday(kind, k)), k == s ? UiRole.None : UiRole.Text2);
                     }
+                    card.Say(TechText.SegmentLimit((Segment)s, _d.BuyersToday(kind, s)), UiRole.Text2);
                     if (kind == ProductKind.Model)
                     {
                         card.Say(TechText.T("reallife_tech_new_segment_model"), UiRole.Text2);
@@ -518,7 +541,7 @@ namespace RealLifeOverhaul.Ui
                         {
                             UiClone.Safe(() =>
                             {
-                                Product made = _d.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek);
+                                Product made = _d.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek, wide);
                                 if (made != null)
                                 {
                                     _newName = null;
@@ -537,7 +560,8 @@ namespace RealLifeOverhaul.Ui
                         })
                     };
                 }
-                _m.Left = new[] { card.Build() };
+                UiFactCardModel plan = PlanCard(firm, kind, null);
+                _m.Left = plan != null ? new[] { card.Build(), plan } : new[] { card.Build() };
             }
 
             private static string Need(ProductKind kind)

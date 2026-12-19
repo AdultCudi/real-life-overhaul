@@ -163,7 +163,7 @@ namespace RealLifeOverhaul.Tech
                 }
                 building |= p.Stage == 0;
                 int market = SectorRules.MarketOf(p);
-                if (!p.Live || (niche >= 0 && !NicheRules.Serves(NicheCatalogue.Def(niche), market)))
+                if (!p.Live || (niche >= 0 && (p.Wide || !NicheRules.Serves(NicheCatalogue.Def(niche), market))))
                 {
                     continue;
                 }
@@ -303,7 +303,7 @@ namespace RealLifeOverhaul.Tech
             return NicheCatalogue.Def(f.Niche).Buyers == (int)SectorBuyers.Enterprises ? (int)Segment.Enterprise : (int)Segment.Business;
         }
 
-        private static bool NicheServes(FoundedFirm f, Product p) => NicheServes(f, SectorRules.MarketOf(p));
+        private static bool NicheServes(FoundedFirm f, Product p) => !p.Wide && NicheServes(f, SectorRules.MarketOf(p));
 
         private static bool NicheServes(FoundedFirm f, int market)
         {

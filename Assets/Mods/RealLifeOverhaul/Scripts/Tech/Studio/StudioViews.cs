@@ -91,7 +91,7 @@ namespace RealLifeOverhaul.Tech
     {
         public const int Genre = 1, Setting = 2, Platform = 3, Model = 4, Engine = 5, Sequel = 6, Budget = 7, Price = 8, Desk = 9, Beat = 10, BeatPick = 11, Campaign = 12,
             Release = 13, Bonus = 14, Leads = 15, Share = 16, LaunchNow = 17, OpenEarly = 18, Project = 19, ProjectPick = 20, Withdraw = 21, BuildEngine = 22, Concept = 23, Close = 24,
-            Pitch = 25, Greenlight = 26;
+            Pitch = 25, Greenlight = 26, Want = 30;
 
         /// <summary>
         /// A name to be typed (the concept's, or a game's on its page), which the page that shows it asks for in the game's
@@ -115,6 +115,8 @@ namespace RealLifeOverhaul.Tech
         public long Tickets, Answered;   // support tickets a day from its games' players, and those its support people answer
         public int Support;              // its support people at work: the figure Answered is made of
         public readonly int[] FeedPeople = new int[(int)Feed.Count];   // its people by the kind of work they do for a game (StudioFeeds), those not working a notice
+        public Crew Crew;                // what its people make a day, by craft (the plan page sets it beside what a game needs)
+        public int Want;                 // the points a day its plan is worked out for; 0: as the team is
         public string Title = string.Empty;   // what the concept's game will be called; empty where no page asks (the firm's page)
         public int TitleFrom;            // how that name came: StudioViews.TitleSuggested, TitleTyped or TitleSequel
         public Func<int, string> GameName;   // a game's name by its product's id (the firms' list keeps it); null: its genre and score stand for it
@@ -251,6 +253,7 @@ namespace RealLifeOverhaul.Tech
                 ? Words(P + "price_trade_free", ViewTone.Plain, "spend", fmt.Money(StudioRules.UsualPrice(scope, platform) * StudioCatalogue.F2PSpend / 1000))
                 : Words(d.Model == (int)GameModel.Subscription ? P + "price_trade_month" : P + "price_trade", ViewTone.Plain,
                     "usual", fmt.Money(StudioRules.PriceShown(d.Model, 2, scope, platform)));
+            Plan(v, s, mine, fmt);
             ViewSection outlook = v.Section(P + "sec_outlook");
             Line(outlook, P + "outlook_seen", ViewTone.Plain, "share", fmt.Mille(StudioRules.Visibility(budget)), "people", fmt.Whole(people * StudioRules.Visibility(budget) / 1000));
             Line(outlook, P + "outlook_bar", ViewTone.Plain, "genre", fmt.Text(GenreKey(genre)), "expect", fmt.Whole(StudioRules.Expect(genre, day, d.Sequel > 0, year)));
@@ -489,7 +492,8 @@ namespace RealLifeOverhaul.Tech
             {
                 Line(b, P + "build_out", ViewTone.Plain, "share", fmt.Mille(g.Outsourced), "paid", fmt.Money(g.OutsourcedPaid));
             }
-            Makers(v.Section(P + "sec_makers"), g, s, fmt);   // which roles make each part, and what the team lacks, in a section of its own
+            Makers(v.Section(P + "sec_makers"), g, s, points, fmt);   // which roles make each part, and what the team lacks, in a section of its own
+            Plan(v, s, Math.Max(0L, g.Work - g.Done), fmt);
             if (days > 0)
             {
                 // the pace chosen, in game years of the save's own length, and what a faster one costs a day (StudioPace)
@@ -512,10 +516,25 @@ namespace RealLifeOverhaul.Tech
             Line(b, P + "build_spent", ViewTone.Plain, "spent", fmt.Money(g.Spent), "budget", fmt.Money(g.Budget));
         }
 
+        private static string PlanViewsKey(int feed) => "reallife_plan_who_" + Math.Max(0, Math.Min(PlanCraft.Count - 1, feed - 1));
+
         private static readonly List<string> GapKeys = new List<string>(5);
 
         // Under the parts: who builds each of them, taken from the studio's rules (StudioFeeds), and a line for each thing the team lacks that leaves a part at nothing.
-        private static void Makers(ViewSection b, GameDev g, StudioPlace s, IStudioFormat fmt)
+        private static readonly PartBehind[] BehindParts = new PartBehind[(int)Part.Count];
+
+        // The plan for a game at the pace the player set: every 100 points by craft against what the studio makes, who is short and what the days to the end are.
+        private static void Plan(StudioScreen v, StudioPlace s, long left, IStudioFormat fmt)
+        {
+            var input = new PlanInput
+            {
+                Kind = ProductKind.Game, Crew = s.Crew, Wanted = s.Want, Left = left,
+                People = new[] { s.FeedPeople[(int)Feed.Engineering], s.FeedPeople[(int)Feed.Design], s.FeedPeople[(int)Feed.Product], s.FeedPeople[(int)Feed.Testing] }
+            };
+            v.Sections.Add(PlanViews.Section(PlanRules.Build(input), string.Empty, string.Empty, fmt, 0, true));
+        }
+
+        private static void Makers(ViewSection b, GameDev g, StudioPlace s, long points, IStudioFormat fmt)
         {
             Line(b, P + "build_makers", ViewTone.Plain, "design", fmt.Text(StudioFeeds.MakersKey((int)Part.Design)), "tech", fmt.Text(StudioFeeds.MakersKey((int)Part.Tech)),
                 "art", fmt.Text(StudioFeeds.MakersKey((int)Part.Art)), "content", fmt.Text(StudioFeeds.MakersKey((int)Part.Content)), "polish", fmt.Text(StudioFeeds.MakersKey((int)Part.Polish)));
@@ -525,6 +544,14 @@ namespace RealLifeOverhaul.Tech
             {
                 bool wait = GapKeys[i] == "reallife_studio_gap_polish_wait";
                 Line(b, GapKeys[i], wait ? ViewTone.Plain : ViewTone.Warn, "studio", s.Name, "share", fmt.Mille(StudioCatalogue.PhaseShare[(int)GamePhase.Polish]));
+            }
+            // a part built slower than the game: said early, with the roles that build it and how many would catch it up (StudioBehind)
+            int behind = StudioBehind.Find(g, s.FeedPeople, points, BehindParts);
+            for (int i = 0; i < behind; i++)
+            {
+                PartBehind pb = BehindParts[i];
+                Line(b, pb.More > 0 ? P + "behind_more" : P + "behind", ViewTone.Warn, "part", fmt.Text(PartKey(pb.Part)), "built", fmt.Mille(pb.Built), "expected", fmt.Mille(pb.Expected),
+                    "makers", fmt.Text(StudioFeeds.MakersKey(pb.Part)), "more", fmt.Whole(pb.More), "who", fmt.Text(PlanViewsKey(pb.Feeder)));
             }
         }
 

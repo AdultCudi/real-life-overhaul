@@ -28,7 +28,7 @@ namespace RealLifeOverhaul.Tech
                 return false;
             }
             niche = f.Niche;
-            return !NicheServes(f, SectorRules.MarketOf(p.K, to));
+            return !p.Wide && !NicheServes(f, SectorRules.MarketOf(p.K, to));   // a product made for the whole market is in no niche to leave
         }
 
         /// <summary>The segments a model can be moved to, its own left out, in the order the pages list them.</summary>
