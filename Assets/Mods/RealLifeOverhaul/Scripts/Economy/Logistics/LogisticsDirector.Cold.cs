@@ -539,8 +539,7 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>The days orders come to a place on now, a mask: those in force today.</summary>
-        public int DaysNow(BuildingRegistration reg) =>
-            DaysOn && reg != null && reg.Address != null ? DeliveryDayRules.InForce(_cold.Plan(LogisticsGame.Key(reg.Address)), LogisticsGame.Day) : DeliveryDayRules.Weekly;
+        public int DaysNow(BuildingRegistration reg) => DaysInForce(reg, LogisticsGame.Day);
 
         /// <summary>The Monday a place's chosen days count from, while they still wait for it; 0 when the days chosen are the days in force.</summary>
         public int DaysFrom(BuildingRegistration reg)
@@ -593,22 +592,38 @@ namespace RealLifeOverhaul.Economy
             {
                 DaysResume(day, hour);
             }
+            else
+            {
+                BusinessMoves.Settle();   // a move made since the last hour is followed before its orders are read at the new place (hours skipped leave the watch no second)
+            }
             int clock = before && hour == DeliveryDayRules.DeliveryHour ? DeliveryDayRules.DeliveryHour - 1 : hour;   // inside the game's hour its deliveries are still to come
             _cold.TidyLate(day, clock);
             if (_cold.Days.Count == 0)
             {
                 return;
             }
+            LogisticsGame.Retarget(_maskAt, day, clock, _cold.Late);
             if (day != _daysLooked)
             {
                 _daysLooked = day;
-                DaysTidy(day);
+                DaysTidy(day);   // after the writing: a place's record goes only with its orders back on the game's own Monday
             }
-            LogisticsGame.Retarget(_maskAt, day, clock, _cold.Late);
             if (before && hour == DeliveryDayRules.DeliveryHour)
             {
                 _heldOrders = LogisticsGame.HoldOrders(_maskAt, day, hour, LogisticsGame.HoldDue, _cold.Late);
             }
+        }
+
+        /// <summary>
+        /// The game's moving company moved a business of the player's (BusinessMoves): its delivery days and its late deliveries go with its orders
+        /// (<see cref="ColdState.Moved"/>), over those of a business it replaced. The next hour's look writes the days: this may be told inside the game's 08:00
+        /// hour with its deliveries still to come, where a day written now would pass today's over. Its cold room stays with the building.
+        /// </summary>
+        public int BusinessMoved(string from, string to, bool replaced)
+        {
+            int n = _running && !_broken && _cold != null ? _cold.Moved(from, to, LogisticsGame.Day) : 0;
+            _coldChanges += n > 0 ? 1 : 0;
+            return n;
         }
 
         // The days go on the orders again after they stood off them: each choice as it stood, or counting from the next Monday where the game has brought a week's
@@ -646,11 +661,11 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// Deliveries a week the game's orders come to a place in on a day, by the days in force there: 1 for a place with none chosen (the game's own Monday) and
-        /// while delivery days are off. For the mod's managers, who set the week's amount of a place's orders.
+        /// The days of the week the game's orders come to a place on, in force on a day, a mask: Monday alone for a place with none chosen (the game's own) and while
+        /// delivery days are off. For the mod's managers, who set the week's amount of a place's orders, and the rota planner, which counts what comes on each day.
         /// </summary>
-        public int DeliveriesAt(BuildingRegistration reg, int day) =>
-            DaysOn && reg != null && reg.Address != null ? DeliveryDayRules.Count(DeliveryDayRules.InForce(_cold.Plan(LogisticsGame.Key(reg.Address)), day)) : 1;
+        public int DaysInForce(BuildingRegistration reg, int day) =>
+            DaysOn && reg != null && reg.Address != null ? DeliveryDayRules.InForce(_cold.Plan(LogisticsGame.Key(reg.Address)), day) : DeliveryDayRules.Weekly;
 
         /// <summary>
         /// The hour watch is about to bring deliveries the game's own hour did not reach (true), and has brought them (false). The orders of the places with chosen

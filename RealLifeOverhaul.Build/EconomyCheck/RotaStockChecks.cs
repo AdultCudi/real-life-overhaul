@@ -14,6 +14,7 @@ internal static partial class Program
             RotaGoodsExample();
         }
         RotaStockRuns();
+        RotaStockDays();
         RotaStockLifts();
         RotaStockBags();
         RotaStockSplit();
@@ -103,6 +104,41 @@ internal static partial class Program
         RotaGoodsWeek(RotaGoods(500), RotaNoon(100), w);
         RotaGoodsWeek(RotaGoods(500), RotaNoon(100), again);
         Check(w.Out[0] == again.Out[0] && w.Sold[0] == again.Sold[0] && w.Lost[0] == again.Lost[0], "rota goods: the same goods and customers give the same week every time");
+    }
+
+    // Delivery days chosen for the place (Economy/Logistics, DeliveryDayRules): the week's order comes in parts on them, 21 being Monday, Wednesday and Friday.
+    private static void RotaStockDays()
+    {
+        var w = new RotaStockWeek();
+        RotaStock s = RotaGoods(700);
+        s.OrderDays = 21;
+        long value = RotaGoodsWeek(s, RotaNoon(100), w);
+        Check(w.Delivered[0] == 700 && w.Refused[0] == 0 && w.Out[0] < 0 && value == 700L * 500,
+            "rota goods: 700 a week in parts on a Monday, a Wednesday and a Friday are the week's 700, and at 100 a day nothing runs out");
+
+        // Room for 400: all at once 600 of 1,000 go back; in five parts of 200 on the days of work, at 200 sold a day, all of it fits.
+        RotaStock whole = RotaGoods(1000, boxes: 6), parts = RotaGoods(1000, boxes: 6);
+        parts.OrderDays = 31;
+        var once = new RotaStockWeek();
+        RotaGoodsWeek(whole, RotaNoon(200), once);
+        RotaGoodsWeek(parts, RotaNoon(200), w);
+        Check(once.Refused[0] == 600 && RotaLift.Of(whole, once, 0) == RotaLift.Room && w.Refused[0] == 0 && w.Delivered[0] == 1000 && w.Sold[0] == 1000000 && RotaLift.Of(parts, w, 0) == RotaLift.Order,
+            "rota goods: where the Monday's whole delivery finds no room for 600 of 1,000 and asks for storage, the same order in five parts all fits, and only a larger one would sell more ("
+            + once.Refused[0] + ", " + w.Refused[0] + ", " + w.Sold[0] / 1000 + " sold)");
+        var run = new RotaStockRun();
+        run.Start(s);
+        int before = run.Left(0);
+        for (int cell = 0; cell < RotaCatalogue.Cells; cell++)
+        {
+            run.Arrive(cell, null);
+        }
+        s.Clear();
+        Check(before == 0 && run.Left(0) == 700 && s.OrderDays == DeliveryDayRules.Weekly, "rota goods: nothing of a week's order is lost between its parts, and a shop read afresh is on the game's Monday till its days are read");
+        string read = CompanySource("RotaGame.Stock.cs"), page = CompanySource("CompanyApp.RotaPlans.cs");
+        Check(CompanyMethod(read, "private static void ReadDeliveries(").Contains("stock.OrderDays = OrderDays(reg);") && CompanyMethod(read, "private static long StockStamp(").Contains("OrderDays(reg)")
+              && read.Contains("CompanyBridges.OrderMaskAt(reg, DeliveryDayRules.NextMonday(Save.Day))")
+              && page.Contains("parts ? \"reallife_rota_lift_order_days\" : \"reallife_rota_lift_order\"") && page.Contains("parts ? \"reallife_rota_lift_second_days\" : \"reallife_rota_lift_second\""),
+            "rota goods: the plans read the days chosen for the place, are worked out again when others are, and the page then speaks of the chosen days and not of the Monday");
     }
 
     private static void RotaStockLifts()

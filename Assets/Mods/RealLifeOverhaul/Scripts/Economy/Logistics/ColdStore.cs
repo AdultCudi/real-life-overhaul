@@ -92,6 +92,39 @@ namespace RealLifeOverhaul.Economy
             Rests = 0;
             return anew;
         }
+
+        /// <summary>
+        /// The game's moving company moved a business to another building (BusinessMoves), and its orders with it (BizManTransfer). Its delivery days go with them, the
+        /// game's own Monday where it chose none, over any choice at the new place, as the game puts its other settings over those of a business it replaces: left
+        /// behind, an order on a chosen day would bring its whole week there. The notes of its deliveries put off go too. A cold room is its building's and stays.
+        /// The same move told again on its day changes nothing. Returns the records moved.
+        /// </summary>
+        public int Moved(string from, string to, int day)
+        {
+            if (string.IsNullOrEmpty(from) || string.IsNullOrEmpty(to) || from == to)
+            {
+                return 0;
+            }
+            int n = 0;
+            DayPlan own = Plan(from), there = Plan(to);
+            if (own != null || (there != null && there.Came != day))
+            {
+                own = own ?? new DayPlan();   // Monday alone, kept till the orders at the new place are back on it (Done lets it go)
+                own.Came = day;
+                Days.Remove(from);
+                Days[to] = own;
+                n++;
+            }
+            for (int i = 0; i < Late.Count; i++)
+            {
+                if (Late[i].Place == from)
+                {
+                    Late[i].Place = to;
+                    n++;
+                }
+            }
+            return n;
+        }
     }
 
     /// <summary>

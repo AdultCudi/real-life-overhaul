@@ -40,11 +40,11 @@ namespace RealLifeOverhaul
                 LogisticsBridges.Neighbourhood = (district, points) =>
                     RealLifeOverhaul.Fame.FameDirector.Instance != null ? RealLifeOverhaul.Fame.FameDirector.Instance.Upkept(district, points, 0, 0) : 0;
                 LogisticsBridges.StaffLift = StaffLift;
-                // Delivery days and the features that touch the same orders: a late supplier's delivery, the hour watch's bringing, the managers' weekly amount.
+                // Delivery days and the features that touch the same orders: a late supplier's delivery, the hour watch's bringing, the managers' weekly amount and the rota planner's goods.
                 BusinessGame.Delayed = Delayed;
                 HourWatch.Bringing = Bringing;
                 HourWatch.Standing = LogisticsGame.StandingOf;
-                CompanyBridges.OrderDays = (reg, day) => LogisticsDirector.Instance != null ? LogisticsDirector.Instance.DeliveriesAt(reg, day) : 1;
+                CompanyBridges.OrderDays = (reg, day) => LogisticsDirector.Instance != null ? LogisticsDirector.Instance.DaysInForce(reg, day) : DeliveryDayRules.Weekly;
                 _made = _search = null;
                 _begun = false;
                 _slices = _waits = 0;

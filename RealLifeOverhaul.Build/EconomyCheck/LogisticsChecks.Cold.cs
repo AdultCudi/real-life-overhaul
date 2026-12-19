@@ -12,7 +12,8 @@ internal static partial class Program
 {
     // The cold store (Economy/Logistics: ColdRoomRules, DeliveryDayRules, SpoilPlanRules, ColdStore): a cold room's sizes, costs, service and failures, the room a raw
     // ingredient takes against every recipe of the game, the shares of a place's cold room, the delivery days (masks, the day written on an order, a week's amount in
-    // parts, a choice counting from its Monday) run against the game's own 08:00 deliveries for weeks, a delivery put off by a late supplier, the days standing off the
+    // parts, a choice counting from its Monday) run against the game's own 08:00 deliveries for weeks, a business moved to another building with its days, a delivery
+    // put off by a late supplier, the days standing off the
     // orders for a while, the hour watch's hold and its bringing of a delivery the game's hour did not reach, what the mod's managers read of it, the routes' days,
     // the planner, the rivals' cost, the save's lines, the texts and the places the feature is wired in.
     private static void ColdStoreChecks()
@@ -26,6 +27,7 @@ internal static partial class Program
         DeliveryChoices();
         DeliveryWritten();
         DeliveryWeeks();
+        DeliveryMoved();
         DeliveryLateRules();
         DeliveryHistory();
         DeliveryPauses();
@@ -500,6 +502,7 @@ internal static partial class Program
     {
         public int Next, Amount, ThisWeek, LastWeek, Most = 5000;
         public bool Limits = true, Negative;
+        public string From = Seller;
 
         public int Deliver(int day)
         {
@@ -532,7 +535,7 @@ internal static partial class Program
         }
     }
 
-    private const string Seller = "Wholesale~9";   // the one wholesaler of the model's order
+    private const string Seller = "Wholesale~9";   // the wholesaler of the model's order
 
     // What stands around one game hour of the model: the hour watch's own hold of an order that comes on another day than a Monday (Core/HourWatchGame.HoldOtherDay and
     // LetGo), which of the two features' handlers of the hour runs first and which of the hour's end, and whether the game's own pass stops before its deliveries, so that
@@ -605,7 +608,7 @@ internal static partial class Program
         {
             return;
         }
-        LateOrder note = DeliveryDayRules.LateOf(s.Late, key, Seller);
+        LateOrder note = DeliveryDayRules.LateOf(s.Late, key, o.From);
         if (DeliveryDayRules.Stands(note, o.Next, day, hour))
         {
             return;
@@ -620,7 +623,7 @@ internal static partial class Program
     // LogisticsGame.HoldOrders for the one order: the part of the day it comes on, with every part it was due since where it was put off, within the game's weekly limit.
     private static int DaysPart(GameOrder o, ColdState s, string key, int on, int day)
     {
-        int from = DeliveryDayRules.OwedFrom(DeliveryDayRules.LateOf(s.Late, key, Seller), o.Next, on);
+        int from = DeliveryDayRules.OwedFrom(DeliveryDayRules.LateOf(s.Late, key, o.From), o.Next, on);
         return DeliveryDayRules.Within(DeliveryDayRules.Parts(o.Amount, s.MaskAt, key, from, on), o.Limits ? o.Most : 0, o.ThisWeek, DeliveryDayRules.Weekday(day) == 0);
     }
 
@@ -634,14 +637,15 @@ internal static partial class Program
         }
         int was = o.Next;
         o.Next += 1;
-        return DeliveryDayRules.PutOff(s.Late, key, Seller, was, o.Next) != null;
+        return DeliveryDayRules.PutOff(s.Late, key, o.From, was, o.Next) != null;
     }
 
     // One game hour of one contract as the mod and the game run it: LogisticsDirector.DaysHour before the game's own deliveries (nothing at midnight; the notes done with
-    // gone, the day's tidy at 01:00, the day written, and at 08:00 the amount held to the day's part, LogisticsGame.HoldOrders), the game's 08:00, then
+    // gone, the day written, the day's tidy at 01:00, and at 08:00 the amount held to the day's part, LogisticsGame.HoldOrders), the game's 08:00, then
     // LogisticsDirector.OrdersHourEnd (the amount back, the next day written). With a mode, the hour watch's own hold stands around the same delivery in either order, or the game's pass stops and the
-    // watch brings the order instead, between LogisticsDirector.WatchBrings(true) and (false).
-    private static int DaysGameHour(GameOrder o, ColdState s, string key, int day, int hour, ref bool whole, HourMode mode = default)
+    // watch brings the order instead, between LogisticsDirector.WatchBrings(true) and (false). With a place in movedTo the game's moving company takes the order there in this hour, after its
+    // deliveries and before its end of the hour (BusinessHelper.RunHourly).
+    private static int DaysGameHour(GameOrder o, ColdState s, string key, int day, int hour, ref bool whole, HourMode mode = default, string movedTo = null)
     {
         int standing = o.Amount, part = -1, got = 0, keptWeek = 0;
         bool delivery = hour == DeliveryDayRules.DeliveryHour, monday = DeliveryDayRules.Weekday(day) == 0, watching = false;
@@ -656,13 +660,13 @@ internal static partial class Program
             watching = true;   // HourWatchGame.HoldOtherDay, when the watch's handler of the hour runs before the mod's hold
             keptWeek = o.ThisWeek;
         }
-        if (s.Days.Count > 0 && hour == 1 && s.Done(key, s.Plan(key), day))
-        {
-            s.Days.Remove(key);   // LogisticsDirector.DaysTidy, once a day, in the first hour after midnight
-        }
         if (s.Days.Count > 0)
         {
             DaysRetarget(o, s, key, day, clock);
+            if (hour == 1 && s.Done(key, s.Plan(key), day))
+            {
+                s.Days.Remove(key);   // LogisticsDirector.DaysTidy, once a day, in the first hour after midnight, with the orders back on the game's Monday
+            }
             if (delivery && o.Next == day && s.MaskAt(key, day) != 0 && o.Amount > 0)
             {
                 part = DaysPart(o, s, key, day, day);
@@ -696,7 +700,7 @@ internal static partial class Program
             }
             if (s.Days.Count > 0)
             {
-                DaysRetarget(o, s, key, day, hour);   // LogisticsDirector.OrdersHourEnd
+                DaysRetarget(o, s, movedTo ?? key, day, hour);   // LogisticsDirector.OrdersHourEnd
             }
         }
         else if (delivery)
@@ -843,6 +847,130 @@ internal static partial class Program
         Check(first == 4000 && alone.Negative && alone.Amount == -143 && second == 3857 && !urgent.Negative && urgent.Amount == 0 && urgent.ThisWeek == 5000,
             "delivery days: an urgent order that comes whole on top of the week's parts would leave the game's standing amount below nothing; held to what the weekly limit has left "
             + "it brings that much and the amount is put back after");
+    }
+
+    // A business the game's moving company moves to another building (Core/BusinessMoves, ColdState.Moved): the game takes its orders there, so its days go too.
+    private static void DeliveryMoved()
+    {
+        const string old = "Main%20St~3", there = "Side%20St~8", other = "Third%20St~1";
+        var s = new ColdState();
+        s.Rooms[old] = new ColdRoom { Size = 2, Built = 5, Serviced = 5, Paid = 9 };
+        s.Choose(old, 21, 3);
+        s.Choose(other, 31, 3);
+        s.Late.Add(new LateOrder { Place = old, Seller = Seller, Due = 10, Day = 11 });
+        s.Late.Add(new LateOrder { Place = other, Seller = Seller, Due = 10, Day = 11 });
+        int moved = s.Moved(old, there, 10), again = s.Moved(old, there, 10);
+        Check(moved == 2 && again == 0 && s.Plan(old) == null && s.Plan(there) != null && s.Plan(there).Mask == 21 && s.Plan(there).From == 8 && s.Plan(other).Mask == 31 && s.Late[0].Place == there
+              && s.Late[0].Due == 10 && s.Late[1].Place == other && s.Room(old) != null && s.Room(there) == null && ColdStore.Write(ColdStore.Read(ColdStore.Write(s))) == ColdStore.Write(s),
+            "delivery days, a moved business: its choice of days and the note of its late delivery go with it to the new building and are saved there; another place's stay, its cold "
+            + "room stays with the old building, and the same move told again changes nothing");
+        var over = new ColdState();
+        over.Choose(old, 21, 3);
+        over.Choose(there, 127, 3);
+        over.Moved(old, there, 10);
+        var monday = new ColdState();
+        monday.Choose(there, 127, 3);
+        bool gone = monday.Moved(old, there, 10) == 1 && monday.Moved(old, there, 10) == 0 && monday.MaskAt(there, 10) == DeliveryDayRules.Weekly && monday.Done(there, monday.Plan(there), 10);
+        Check(over.Days.Count == 1 && over.Plan(there).Mask == 21 && gone && new ColdState().Moved(old, there, 10) == 0 && over.Moved(there, there, 10) == 0 && over.Moved(string.Empty, there, 10) == 0
+              && over.Moved(there, null, 10) == 0,
+            "delivery days, a moved business: over another business of the player's its own days stand there, the game's Monday alone where it had chosen none (a record the day's "
+            + "tidy then lets go); no place, or the same one, moves nothing");
+
+        // Weeks of the game's own deliveries with moves at any hour, to empty buildings and over a business with days and an order of its own, late suppliers among them.
+        uint kept = _coldRandom;
+        _coldRandom = 20261220u;
+        bool exact = MovedWeeks(true, out string wrong, out int moves, out int lates, out bool stands, out bool once);
+        _coldRandom = 20261220u;
+        bool left = MovedWeeks(false, out string _, out int same, out int _, out bool _, out bool _);
+        _coldRandom = kept;
+        Check(exact && stands && moves > 600 && lates > 100,
+            "delivery days, a moved business: over " + moves + " moves in 300 runs of 14 weeks, with " + lates + " late deliveries, the order it takes along brings what each week asks for, no part "
+            + "lost and none twice, and its own amount stands (wrong: " + wrong + ")");
+        Check(!left && same > 600, "delivery days, a moved business: with the days left behind at the old building such moves bring too much, so the runs above would show it");
+        Check(once, "delivery days, a moved business: the order of a business it replaced is out only in the week of that move, by less than two weeks' amounts, and exact in every other, "
+                    + "moves on from there with it included");
+    }
+
+    // The runs of DeliveryMoved: one business that moves, with its order, and the order of another at the second building, which goes along once its business was
+    // replaced (the game moves every order at the old address). follow: whether the days go too (BusinessMoves), at once by the watch of each second or, where hours
+    // are skipped, at the next hour's look.
+    private static bool MovedWeeks(bool follow, out string wrong, out int moves, out int lates, out bool stands, out bool once)
+    {
+        const int weeks = 14;
+        string[] places = { "Main%20St~3", "Side%20St~8", "Third%20St~1" };
+        bool exact = true;
+        wrong = "none";
+        moves = lates = 0;
+        stands = once = true;
+        for (int run = 0; run < 300; run++)
+        {
+            var s = new ColdState();
+            var order = new GameOrder { Next = 1, Amount = 1 + ColdNext(2400), Limits = run % 3 != 0 };
+            var theirs = new GameOrder { Next = 1, Amount = 1 + ColdNext(2400), Limits = false, From = "Wholesale~7" };
+            int amount = order.Amount, other = theirs.Amount, at = 0, beside = 1, left = -1, late = 0, joined = -1;
+            long total = 0;
+            var got = new int[weeks];
+            for (int day = 1; day <= 7 * weeks; day++)
+            {
+                bool quiet = day > 7 * (weeks - 2);   // the last two weeks: no move and no delay, so what was due has come by their end
+                for (int hour = 0; hour < 24; hour++)
+                {
+                    if (left >= 0 && hour != 0)
+                    {
+                        if (follow)
+                        {
+                            s.Moved(places[left], places[at], day);   // LogisticsDirector.DaysHour: BusinessMoves.Settle, before the orders are read
+                        }
+                        left = -1;
+                    }
+                    int to = !quiet && ColdNext(700) == 0 ? (at + 1 + ColdNext(2)) % 3 : -1;
+                    bool along = beside == at;
+                    string toKey = to >= 0 ? places[to] : null;
+                    total += DaysGameHour(order, s, places[at], day, hour, ref stands, default, toKey);
+                    got[(day - 1) / 7] += DaysGameHour(theirs, s, places[beside], day, hour, ref stands, default, along ? toKey : null);
+                    if (to >= 0)
+                    {
+                        joined = !along && to == beside ? (day - 1) / 7 : joined;
+                        beside = along ? to : beside;
+                        left = at;
+                        at = to;
+                        moves++;
+                        if (ColdNext(2) == 0)
+                        {
+                            if (follow)
+                            {
+                                s.Moved(places[left], places[at], day);   // FoundingWatch, within the second
+                            }
+                            left = -1;
+                        }
+                    }
+                    if (left < 0 && ColdNext(400) == 0 && DaysChoose(order, s, places[at], DeliveryDayRules.Presets[ColdNext(5)], day, hour) && beside == at)
+                    {
+                        DaysRetarget(theirs, s, places[beside], day, hour);
+                    }
+                    if (beside != at && left < 0 && ColdNext(600) == 0)
+                    {
+                        DaysChoose(theirs, s, places[beside], DeliveryDayRules.Presets[ColdNext(5)], day, hour);
+                    }
+                    if (run % 2 == 1 && !quiet && left < 0 && day > late + 1 && ColdNext(300) == 0 && DaysDelay(order, s, places[at], day, hour))
+                    {
+                        late = order.Next;   // one at a time
+                        lates++;
+                    }
+                }
+            }
+            if (total != (long)amount * weeks || order.Amount != amount || order.Negative)
+            {
+                exact = false;
+                wrong = "run " + run + ": " + total + " of " + (long)amount * weeks;
+            }
+            stands &= theirs.Amount == other;
+            for (int w = 0; w < weeks; w++)
+            {
+                once &= w == joined ? got[w] < 2 * other + 2 : got[w] == other;
+            }
+        }
+        return exact;
     }
 
     // The rules of a delivery put off (DeliveryDayRules.PutOff, Stands, Over, OwedFrom, Parts): the note, the order left on its late day, and what it brings then.
@@ -1250,7 +1378,9 @@ internal static partial class Program
         Check(stock.Contains("int partsNow = CompanyBridges.OrderDaysAt(reg, day), partsNext = CompanyBridges.OrderDaysAt(reg, day + 1);")
               && stock.Contains("if (snap != null && m.SnapDay > 0 && ManagerRules.Counted(turns, partsNow))") && stock.Contains("int cap = SpoilRules.OrderCap(use, keeps, partsNext);")
               && bridges.Contains("public static Func<BuildingRegistration, int, int> OrderDays;")
-              && MemberText(bridges, "internal static int OrderDaysAt(BuildingRegistration reg, int day)").Contains("OrderDays != null && reg != null ? Math.Max(1, OrderDays(reg, day)) : 1"),
+              && MemberText(bridges, "internal static int OrderMaskAt(BuildingRegistration reg, int day)").Contains("DeliveryDayRules.MaskFor(OrderDays != null && reg != null ? OrderDays(reg, day) : 0)")
+              && bridges.Contains("internal static int OrderDaysAt(BuildingRegistration reg, int day) => DeliveryDayRules.Count(OrderMaskAt(reg, day));")
+              && DeliveryDayRules.Count(DeliveryDayRules.MaskFor(0)) == 1 && DeliveryDayRules.Count(DeliveryDayRules.Weekly) == 1,
             "delivery days and the mod's managers, wiring: the manager's stock decision asks the days in force this week (what it can read) and next week (what it may "
             + "order), and with delivery days off or not wired it is one delivery a week, as before");
     }
@@ -1579,7 +1709,8 @@ internal static partial class Program
         "reallife_cold_test", "reallife_cold_test_done", "reallife_cold_test_off", "reallife_opt_tip_living_cold_rooms", "reallife_opt_tip_living_cold_fridges",
         "reallife_opt_tip_living_delivery_days", "reallife_transaction_cold_power", "reallife_transaction_cold_power_label", "reallife_transaction_cold_service",
         "reallife_transaction_cold_service_label", "reallife_transaction_cold_fit", "reallife_transaction_cold_fit_label", "reallife_meta_title_coldstore",
-        "reallife_guide_coldstore_about", "reallife_guide_coldstore", "reallife_cold_days_guest", "reallife_gp_aside_orders", "reallife_contract_part_cold_tab"
+        "reallife_guide_coldstore_about", "reallife_guide_coldstore", "reallife_cold_days_guest", "reallife_gp_aside_orders", "reallife_contract_part_cold_tab",
+        "reallife_rota_lift_order_days", "reallife_rota_lift_second_days"
     };
 
     // The texts shown as a notice (a toast holds about 240 characters, before its names are filled in).
@@ -1605,7 +1736,7 @@ internal static partial class Program
 
     private static void ColdStoreTexts()
     {
-        Check(AllIn(ColdKeys, out string missing) && ColdKeys.Length == 101, "cold store texts: every one of the 101 keys in English, Portuguese and Chinese (" + missing + ")");
+        Check(AllIn(ColdKeys, out string missing) && ColdKeys.Length == 103, "cold store texts: every one of the 103 keys in English, Portuguese and Chinese (" + missing + ")");
         Dictionary<string, string> en = LocaleFile("en"), pt = LocaleFile("pt"), zh = LocaleFile("zh-cn");
         string differs = "none", tooLong = "none", dashed = "none";
         foreach (string key in ColdKeys)
@@ -1723,6 +1854,12 @@ internal static partial class Program
         string daysHour = MemberText(cold, "private void DaysHour(int day, int hour, bool before)"), hold = MemberText(game, "public static int HoldOrders(");
         Check(daysHour.Contains("if (_cold == null || (before && hour == 0))") && Occurs(cold, "DaysHour(") == 2 && Occurs(director, "DaysHour(") == 2,
             "delivery days, wiring: nothing of them is done in the midnight frame, the game's heaviest; the hour after it does the day's tidy");
+        string moves = ModSource(@"Core\BusinessMoves.cs"), followed = MemberText(cold, "public int BusinessMoved(string from, string to, bool replaced)");
+        Check(moves.Contains("Follow(\"delivery days\", () => LogisticsDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)")
+              && followed.Contains("_cold.Moved(from, to, LogisticsGame.Day)") && !followed.Contains("Retarget")
+              && InOrder(daysHour, "BusinessMoves.Settle();", "_cold.TidyLate(day, clock);", "LogisticsGame.Retarget(_maskAt, day, clock, _cold.Late);", "DaysTidy(day);", "LogisticsGame.HoldOrders("),
+            "delivery days, wiring: a business the moving company moved has its days follow it before its orders are read at the new place, written by the hour's own look and never in "
+            + "the telling (which may come inside the 08:00 hour, before its deliveries), and a place's record goes only after the writing");
         Check(daysHour.Contains("if (_cold.Days.Count == 0)") && daysHour.Contains("before && hour == DeliveryDayRules.DeliveryHour ? DeliveryDayRules.DeliveryHour - 1 : hour")
               && daysHour.Contains("LogisticsGame.HoldOrders(_maskAt, day, hour, LogisticsGame.HoldDue, _cold.Late)") && hold.Contains("ReleaseOrders();")
               && hold.Contains("DeliveryDayRules.Part(product.amount, mask, on)") && hold.Contains("if (maskAt(place, on) == 0)")
@@ -1775,9 +1912,9 @@ internal static partial class Program
               && ModSource(@"Core\GoingPublic.cs").Contains("return IsGuest ? \"reallife_gp_aside_orders\".GetLocalization() : null;")
               && ModSource(@"Economy\Logistics\ColdGuide.cs").Contains(".StandsAside(GoingPublic.OrdersSentence, Settings.LivingDeliveryDaysId)")
               && ModSource(@"Economy\Logistics\ColdPage.cs").Contains("(GoingPublic.IsGuest ? \"reallife_cold_days_guest\" : \"reallife_cold_days_off\").GetLocalization()")
-              && links.Contains("CompanyBridges.OrderDays = (reg, day) => LogisticsDirector.Instance != null ? LogisticsDirector.Instance.DeliveriesAt(reg, day) : 1;")
+              && links.Contains("CompanyBridges.OrderDays = (reg, day) => LogisticsDirector.Instance != null ? LogisticsDirector.Instance.DaysInForce(reg, day) : DeliveryDayRules.Weekly;")
               && links.Contains("CompanyBridges.OrderDays = null;")
-              && cold.Contains("DaysOn && reg != null && reg.Address != null ? DeliveryDayRules.Count(DeliveryDayRules.InForce(_cold.Plan(LogisticsGame.Key(reg.Address)), day)) : 1;"),
+              && cold.Contains("DaysOn && reg != null && reg.Address != null ? DeliveryDayRules.InForce(_cold.Plan(LogisticsGame.Key(reg.Address)), day) : DeliveryDayRules.Weekly;"),
             "delivery days, wiring: a guest of a Going Public session has delivery days off (the host's game delivers its orders, and a guest's writing of days and amounts is "
             + "never made), its option's row and the Cold store tab say so, and the managers are told the days in force at a place");
         Check(MemberText(cold, "public ColdRefusal SetDays(BuildingRegistration reg, int mask)")

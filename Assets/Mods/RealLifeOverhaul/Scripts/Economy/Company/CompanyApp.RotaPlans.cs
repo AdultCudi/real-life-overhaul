@@ -425,6 +425,7 @@ namespace RealLifeOverhaul.Economy
             RotaStock s = sheet.Shop.Stock;
             RotaStockWeek w = r.Stock;
             string want = w.WantUnits(p).ToString(), delivered = s.Weekly[p].ToString();
+            bool parts = DeliveryDayRules.Count(s.OrderDays) > 1;   // the week's order comes in parts on the days chosen for the place, not all on the Monday
             switch (RotaLift.Of(s, w, p))
             {
                 case RotaLift.Room:
@@ -433,9 +434,10 @@ namespace RealLifeOverhaul.Economy
                     string target = CompanyText.T("reallife_rota_lift_target", "target", s.Target[p].ToString(), "day", w.DayUnits(p).ToString());
                     return s.Warehouse[p] < w.WantUnits(p) ? target + " " + CompanyText.T("reallife_rota_lift_warehouse", "warehouse", s.Warehouse[p].ToString()) : target;
                 case RotaLift.Second:
-                    return CompanyText.T("reallife_rota_lift_second", "delivered", delivered, "want", want);
+                    return CompanyText.T(parts ? "reallife_rota_lift_second_days" : "reallife_rota_lift_second", "delivered", delivered, "want", want);
                 default:
-                    return CompanyText.T("reallife_rota_lift_order", "delivered", delivered, "want", want, "percentage", sheet.UrgentPercent.ToString());
+                    return CompanyText.T(parts ? "reallife_rota_lift_order_days" : "reallife_rota_lift_order", "delivered", delivered, "want", want, "percentage",
+                        sheet.UrgentPercent.ToString());
             }
         }
     }

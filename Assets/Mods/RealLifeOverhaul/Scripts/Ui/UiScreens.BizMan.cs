@@ -77,6 +77,10 @@ namespace RealLifeOverhaul.Ui
                     "reallife_loyalty_tab", "reallife_loyalty_head_week", "reallife_loyalty_head_today", "reallife_loyalty_head_scheme", "reallife_loyalty_head_terms",
                     "reallife_loyalty_btn_start", "reallife_loyalty_btn_keep", "reallife_loyalty_btn_end", "reallife_loyalty_btn_rate", "reallife_loyalty_btn_push",
                     "reallife_loyalty_btn_day",
+                    "reallife_cold_tab", "reallife_cold_head_plan", "reallife_cold_head_room", "reallife_cold_head_days", "reallife_cold_btn_send", "reallife_cold_btn_order",
+                    "reallife_cold_btn_room", "reallife_cold_btn_fit", "reallife_cold_btn_bigger", "reallife_cold_btn_smaller", "reallife_cold_btn_frozen", "reallife_cold_btn_chilled",
+                    "reallife_cold_btn_service", "reallife_cold_btn_remove", "reallife_cold_days_p0", "reallife_cold_days_p1", "reallife_cold_days_p2", "reallife_cold_days_p3",
+                    "reallife_cold_days_p4",
                     "reallife_ui_bizman_logo_shapes", "reallife_ui_bizman_logo_shapes_none", "reallife_ui_bizman_logo_note", "reallife_ui_bizman_logo_own", "reallife_ui_bizman_logo_done",
                     "reallife_ui_bizman_logo_colour_shape", "reallife_ui_bizman_logo_colour_text", "reallife_ui_bizman_logo_colour_back", "reallife_ui_bizman_logo_colours",
                     // What the page's foot says of a press that came to nothing: the kit's own sentences, and the utilities' when they close again a business just opened.

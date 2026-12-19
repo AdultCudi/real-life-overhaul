@@ -14,6 +14,7 @@ namespace RealLifeOverhaul.Economy
         public int From;                             // the first day the chosen days are in force, a Monday; 0 when nothing waits
         public int Past = DeliveryDayRules.Weekly;   // the days in force before Since
         public int Since;                            // the Monday the days before the last choice counted from; 0 when none is kept
+        public int Came;                             // the day it came to its place with a business that moved there; 0 for none (not saved)
     }
 
     /// <summary>
