@@ -34,7 +34,7 @@ namespace RealLifeOverhaul.Tech
                 long put;
                 long mine = VentureRules.PlayerValue(s, out share, out put);
                 bool known = s.Diligence || (s.Revealed & 1) != 0;
-                long revenue = known ? s.Mrr : VentureRules.Claimed(s);
+                long revenue = VentureRules.Shown(s, known);
                 TableRow row = Row(StartupRow + s.Id);
                 row.Set(0, s.Name);
                 row.Set(1, TechText.VentureName((Venture)s.Sector));
@@ -151,12 +151,13 @@ namespace RealLifeOverhaul.Tech
                 box.Line(TechText.Fill("reallife_vc_startup_yours", "share", TechText.Mille(share), "value", TechText.Cents(_director.Level(mine)), "invested", TechText.Cents(_director.Level(put))));
             }
             box.Line(TechText.Fill("reallife_vc_startup_line", "founder", s.Founder, "stage", TechText.RoundName((RoundStage)s.Stage), "founded", s.Founded.ToString(),
-                "revenue", TechText.Cents(_director.Level(known ? s.Mrr : VentureRules.Claimed(s))), "said", TechText.T(known ? "reallife_vc_startup_true" : "reallife_vc_startup_claimed"),
+                "revenue", TechText.Cents(_director.Level(VentureRules.Shown(s, known))), "said", TechText.T(known ? "reallife_vc_startup_true" : "reallife_vc_startup_claimed"),
                 "value", TechText.Cents(_director.Level(s.Post))));
+            int runway = VentureRules.Runway(s.Cash, s.Burn, VentureRules.Takes(s));   // the cash moves by what the startup takes in, at the profit option
             box.Line(s.Diligence
                 ? TechText.Fill("reallife_vc_startup_diligence", "quality",
                     TechText.T(s.Quality >= 700 ? "reallife_vc_quality_strong" : s.Quality >= 400 ? "reallife_vc_quality_fair" : "reallife_vc_quality_weak"),
-                    "claim", TechText.Bp(s.ClaimBp), "runway", VentureRules.Runway(s.Cash, s.Burn, s.Mrr) == int.MaxValue ? "-" : VentureRules.Runway(s.Cash, s.Burn, s.Mrr).ToString())
+                    "claim", TechText.Bp(s.ClaimBp), "runway", runway == int.MaxValue ? "-" : runway.ToString())
                 : TechText.T("reallife_vc_startup_no_diligence", "fee", TechText.Cents(_director.Level(VentureCatalogue.DiligenceFee))));
             WriteStartupTerms(box, s);
             bool followOn = put > 0 && VentureRules.FollowOnOpen(s, day);   // once a round: gone when taken

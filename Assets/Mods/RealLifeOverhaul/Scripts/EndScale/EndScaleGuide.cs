@@ -30,7 +30,7 @@ namespace RealLifeOverhaul
                 .Fact("es_years_most", () => Whole(EndScaleRules.PaybackYearsMost))
                 .Fact("es_tech_days_least", () => Whole(EndScaleRules.PaybackDaysLeast))
                 .Fact("es_tech_days_most", () => Whole(EndScaleRules.PaybackDaysMost))
-                .Fact("es_colo", () => Cents(InfraCatalogue.ColoMonthScale))
+                .Fact("es_colo", () => Cents(Tech.TechProfitRules.OfOther(InfraCatalogue.ColoMonthScale)))
                 .Fact("es_working", () => Whole(EndScaleRules.WorkingLeast / 10) + "%")
                 .Fact("es_outages", () => Whole(EndScaleRules.OutageMost / 1000))
                 .Fact("es_pace", () => Whole(InfraCatalogue.CrewPace / 10) + "%")

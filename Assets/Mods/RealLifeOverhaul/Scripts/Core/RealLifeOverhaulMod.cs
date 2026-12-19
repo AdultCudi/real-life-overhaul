@@ -1390,6 +1390,10 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_studio_test_year", () => Tech.TechDirector.Instance?.TestStudioYear())
                 .AddDropdown(Settings.TechGamePaceId, "reallife_game_pace", new[] { "reallife_game_pace_0", "reallife_game_pace_1", "reallife_game_pace_2" }, Settings.TechGamePace,
                     v => Settings.TechGamePace = v)
+                .AddSlider(Settings.TechProfitAiId, "reallife_tech_profit_ai", Tech.TechProfitRules.Least, Tech.TechProfitRules.Most, Settings.TechProfitAi,
+                    v => Settings.TechProfitAi = v, Meta.SettingsTable.SliderPercent)
+                .AddSlider(Settings.TechProfitOtherId, "reallife_tech_profit_other", Tech.TechProfitRules.Least, Tech.TechProfitRules.Most, Settings.TechProfitOther,
+                    v => Settings.TechProfitOther = v, Meta.SettingsTable.SliderPercent)
                 .AddToggle(Settings.LivingFirmsId, "reallife_tech_mkt_enabled", Settings.LivingFirms,
                     v => Settings.LivingFirms = v)
                 .AddToggle(Settings.TechPartnersId, "reallife_tech_partners_enabled", Settings.TechPartners,

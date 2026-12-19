@@ -36,7 +36,9 @@ namespace RealLifeOverhaul.Tech
             var b = new BakeOff
             {
                 Id = id, Niche = niche, Customer = customer ?? string.Empty, Opened = day, Closes = day + RivalryCatalogue.BakeDays, Seats = seats,
-                Value = (long)seats * FirmsCatalogue.Price[seg] * Math.Max(1, going) / 1000 * RivalryCatalogue.BakeMonths
+                // at the profit option of the market's kind (an agreed deal keeps the value it opened with)
+                Value = TechProfitRules.Scale((long)seats * FirmsCatalogue.Price[seg] * Math.Max(1, going) / 1000 * RivalryCatalogue.BakeMonths,
+                    NicheRules.IsAi(market) ? TechProfitRules.Ai : TechProfitRules.Other)
             };
             w.Rec.Bakes.Add(b);
             w.Rec.BakeLast[niche] = day;

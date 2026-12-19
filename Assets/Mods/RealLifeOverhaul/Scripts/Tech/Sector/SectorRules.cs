@@ -402,7 +402,7 @@ namespace RealLifeOverhaul.Tech
                 long deals = Math.Min(open, p.Carry / 1000000);
                 p.Carry -= deals * 1000000;
                 r.Won = deals;
-                r.Takings += deals * FirmsCatalogue.LicenceDeal * FirmsCatalogue.PriceTiers[Clamp(p.Tier, 0, 2)] / 1000;
+                r.Takings += TechProfitRules.Of(p.K, deals * FirmsCatalogue.LicenceDeal * FirmsCatalogue.PriceTiers[Clamp(p.Tier, 0, 2)] / 1000);
             }
             else if (target > have)
             {

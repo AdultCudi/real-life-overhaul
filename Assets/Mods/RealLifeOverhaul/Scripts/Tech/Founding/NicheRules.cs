@@ -294,9 +294,9 @@ namespace RealLifeOverhaul.Tech
             // null with competition off; pulled: its pull in the whole market; founder: the selling points a sales channel adds; served: one bit for each niche it sells into;
             // partner: the awareness a partnership's sales add (PartnerRules.Boost), counted with the launch channel's and no more than PartnerCatalogue.BoostMost together
             served = 0;
-            if (f == null || !f.Counts || f.Niche < 0)
+            if (f == null || !f.Counts || f.Niche < 0 || p.Wide)
             {
-                return md;
+                return md;   // no niche, or a product its player made for the whole market
             }
             int market = SectorRules.MarketOf(p);
             long total = 0;
