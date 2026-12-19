@@ -170,7 +170,9 @@ internal static partial class Program
             }
             else
             {
-                Check(n >= 1 && n <= 4, "hold meeting: a " + HmTypeNames[t] + " holds " + n + " kinds when every part is on (its own few: the academy's three, the headquarters', an office's)");
+                int most = 1 << t == HmHq ? 5 : 4;   // the headquarters: the family's day, a line tender, the group's paper, its board, and the boards' talks of two companies
+                Check(n >= 1 && n <= most, "hold meeting: a " + HmTypeNames[t] + " holds " + n + " kinds when every part is on (its own few, at most " + most
+                                           + ": the academy's three, the headquarters' five with the boards' talks, an office's)");
             }
         }
         if (print)
