@@ -393,6 +393,7 @@ namespace RealLifeOverhaul.Tech
                         gross = ShareOf(units, before, upTo, audience) * PriceOn(g, p) * (sale ? StudioCatalogue.SalePrice : 1000) / 1000 * (g.Early ? StudioCatalogue.EarlyPrice : 1000) / 1000;
                         break;
                 }
+                gross = TechProfitRules.OfOther(gross);   // what buyers paid, at the income option: the store's cut, the refunds, a royalty and the net all follow it
                 r.Gross += gross;
                 r.Net += ScaleRules.Net(gross, (Platform)p, false);
             }
@@ -406,7 +407,7 @@ namespace RealLifeOverhaul.Tech
                 g.RoyaltyGross += r.Gross;
                 r.Net -= r.Royalty;
             }
-            r.Net = TechProfitRules.OfOther(Math.Max(0L, r.Net));
+            r.Net = Math.Max(0L, r.Net);
             if (g.Published)
             {
                 long before = Math.Max(0L, g.Royalties - g.Advance);
@@ -442,7 +443,7 @@ namespace RealLifeOverhaul.Tech
             g.AddOnSold += units;
             r.AddOnUnits = units;
             int first = FirstPlatform(g);
-            long gross = units * PriceOn(g, first) * StudioCatalogue.AddOnPrice / 1000;
+            long gross = TechProfitRules.OfOther(units * PriceOn(g, first) * StudioCatalogue.AddOnPrice / 1000);
             r.Gross += gross;
             r.Net += ScaleRules.Net(gross, (Platform)first, false);
         }

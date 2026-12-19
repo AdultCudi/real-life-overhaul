@@ -87,7 +87,68 @@ internal static partial class Program
         Check(r0 > 0 && s0 > 0 && SectorRules.RivalMonthly(rival) == r0 * 2 && SectorRules.RivalMonthly(rivalSoft) == s0, "income options: a rival's month in the league follows its market's figure");
         Check(TechProfitRules.Scale(1000, 150) == 1500 && TechProfitRules.Scale(-5, 300) == -5 && TechProfitRules.Scale(7, 100) == 7 && TechProfitRules.Scale(1000, 150) != 1000,
             "income options twin: a figure other than 100 changes a sum; 100 and a sum below nothing are left");
+        // a studio's game: what buyers paid follows the figure, and the net follows that, so the page's net is never above its gross
+        const int saleDays = 60;
+        TechProfitRules.Set(100, 100);
+        GameDev sold1 = Profit52Sold(GameEngine.Own, out long units1), let1 = Profit52Sold(GameEngine.Licensed, out _);
+        TechProfitRules.Set(400, 300);
+        GameDev sold3 = Profit52Sold(GameEngine.Own, out long units3), let3 = Profit52Sold(GameEngine.Licensed, out _);
+        Check(units1 > 0 && units3 == units1 && sold1.Gross > 0 && sold1.Net > 0 && sold3.Gross == sold1.Gross * 3 && Math.Abs(sold3.Net - sold1.Net * 3) <= Profit52Days * 6
+              && sold3.Net <= sold3.Gross && sold1.Net <= sold1.Gross,
+            "income options: a studio game sells the same copies, its buyers pay by the other companies' figure and its net follows, never above its gross (gross " + sold1.Gross + " then "
+            + sold3.Gross + ", net " + sold1.Net + " then " + sold3.Net + ")");
+        Check(sold3.Gross != sold1.Gross && sold1.Net * 3 > sold1.Gross, "income options twin: a gross left as it was would stand under three times the net");
+        // a licensed engine's royalty is taken on what buyers paid past its free first million, a fixed sum: three times the takings pass it sooner
+        long freed = ScaleCatalogue.EngineRoyaltyFree * 2 * ScaleCatalogue.EngineRoyalty / 1000;
+        Check(let1.Gross > ScaleCatalogue.EngineRoyaltyFree && let3.Gross == let1.Gross * 3 && Math.Abs(let1.Net * 3 - freed - let3.Net) <= Profit52Days * 6 && let3.Net <= let3.Gross,
+            "income options: a licensed engine's royalty follows what buyers paid, its free first million a fixed sum (net " + let1.Net + " then " + let3.Net + ")");
+        // the prices a page names are what the firm is paid for one customer
+        TechProfitRules.Set(100, 100);
+        long tier0 = FirmsRules.TierPrice(saas, 1), tierModel0 = FirmsRules.TierPrice(model, 2), tierLic0 = FirmsRules.TierPrice(lic, 1);
+        Check(tier0 == FirmsRules.MonthPrice(saas) && tier0 == FirmsCatalogue.Price[(int)Segment.Business] && tierLic0 == FirmsCatalogue.LicenceDeal
+              && FirmsRules.SegmentPrice(ProductKind.Saas, (int)Segment.Consumer) == FirmsCatalogue.Price[(int)Segment.Consumer],
+            "income options: at 100 the price a page names is the list price (a licence's its deal)");
+        TechProfitRules.Set(250, 300);
+        Check(FirmsRules.TierPrice(saas, 1) == tier0 * 3 && FirmsRules.TierPrice(lic, 1) == tierLic0 * 3 && FirmsRules.TierPrice(model, 2) == tierModel0 * 5 / 2
+              && FirmsRules.SegmentPrice(ProductKind.Saas, (int)Segment.Consumer) == FirmsCatalogue.Price[(int)Segment.Consumer] * 3
+              && FirmsRules.SegmentPrice(ProductKind.Model, (int)Segment.Enterprise) == (long)FirmsCatalogue.Price[(int)Segment.Enterprise] * 5 / 2
+              && FirmsRules.MonthlyRevenue(saas) == saas.Users * FirmsRules.TierPrice(saas, saas.Tier),
+            "income options: the price a page names for a tier or a segment follows its kind's figure, so customers times the price is the month the firm is paid");
+        Check(FirmsRules.TierPrice(saas, 1) != tier0 && FirmsRules.MonthlyRevenue(saas) != saas.Users * tier0, "income options twin: the list price times the customers is not the month at 300");
+        // the data centres: the racks' rent and the compute the cloud sells
+        TechProfitRules.Set(100, 100);
+        var hall = new DataCentre { Sqm = 600 };
+        InfraRules.Buy(hall, 10, false, 0);
+        hall.Colo = 4;
+        var cloud = new Cloud();
+        long rent0 = InfraRules.ColoDay(hall, 0), sell0 = InfraRules.Takings(cloud, 100, 10);
+        TechProfitRules.Set(400, 100);
+        bool aiLeaves = InfraRules.ColoDay(hall, 0) == rent0 && InfraRules.Takings(cloud, 100, 10) == sell0;
+        TechProfitRules.Set(100, 200);
+        Check(rent0 == 4L * InfraCatalogue.ColoMonth / FirmsCatalogue.MonthDays && sell0 == 100L * InfraCatalogue.UnitDay + 10L * InfraCatalogue.GpuUnitDay && aiLeaves
+              && InfraRules.ColoDay(hall, 0) == 8L * InfraCatalogue.ColoMonth / FirmsCatalogue.MonthDays && InfraRules.Takings(cloud, 100, 10) == sell0 * 2,
+            "income options: a data centre's rent for its racks and the compute its cloud sells follow the other companies' figure, and the AI labs' figure leaves them");
+        Check(InfraRules.ColoDay(hall, 0) != rent0 && InfraRules.Takings(cloud, 100, 10) != sell0, "income options twin: a data centre at 200 does not take what it takes at 100");
+        TechProfitRules.Set(100, 100);
         string settings = ModSource("Core/Settings.cs"), mod = ModSource("Core/RealLifeOverhaulMod.cs"), list = ModSource("Meta/FeatureList.Economy.cs"), tree = ModSource("Meta/OptionsTree.cs");
+        string classicNew = ModSource("Tech/Firms/TechApp.Pages.cs"), liveNew = ModSource("Ui/Tech/TechLive.Products.cs"), guide = ModSource("Tech/TechGuide.cs");
+        string liveInfra = ModSource("Ui/Tech/TechLive.Infra.cs"), sales = ModSource("Tech/Studio/StudioRules.Sales.cs");
+        Check(classicNew.Contains("FirmsRules.SegmentPrice(kind, s)") && liveNew.Contains("FirmsRules.SegmentPrice(kind, k)") && !classicNew.Contains("Level(FirmsCatalogue.Price[")
+              && !liveNew.Contains("Level(FirmsCatalogue.Price[") && classicNew.Contains("TechProfitRules.Of(ProductKind.Licence, FirmsCatalogue.LicenceDeal)")
+              && liveNew.Contains("TechProfitRules.Of(ProductKind.Licence, FirmsCatalogue.LicenceDeal)"),
+            "income options: the new product's page names each segment's price and a licence's at the figure, on both interfaces");
+        Check(ModSource("Tech/Infra/TechApp.Infra.cs").Contains("TechProfitRules.OfOther(InfraCatalogue.UnitDay * (long)CloudPrices[i] / 1000)")
+              && liveInfra.Contains("TechProfitRules.OfOther(InfraCatalogue.UnitDay * (long)CloudPrices[i] / 1000)") && liveInfra.Contains("TechProfitRules.OfOther(c.Fee)")
+              && liveInfra.Contains("TechProfitRules.OfOther((long)small * InfraCatalogue.ColoMonth)"),
+            "income options: the cloud's price for a unit and the rent of the racks let are named at the figure, on both interfaces");
+        Check(guide.Contains("private static int Paid(int cents) => (int)TechProfitRules.OfOther(cents);") && guide.Contains("Paid(FirmsCatalogue.LicenceDeal)")
+              && guide.Contains("Paid(FirmsCatalogue.PointRate)") && guide.Contains("Paid(FirmsCatalogue.SecurityRate)") && guide.Contains("Paid(FirmsCatalogue.ManagedMonth)")
+              && guide.Contains("Paid(InfraCatalogue.ColoMonth)") && guide.Contains("Paid(InfraCatalogue.UnitDay)") && guide.Contains("Paid(InfraCatalogue.GpuUnitDay)")
+              && guide.Contains("Paid(FirmsCatalogue.GamePrice[s])") && guide.Contains("FirmsRules.SegmentPrice(ProductKind.Saas, s)")
+              && ModSource("EndScale/EndScaleGuide.cs").Contains("TechProfitRules.OfOther(InfraCatalogue.ColoMonthScale)"),
+            "income options: the Guide's figures of what a tech firm is paid (a customer, a licence, a point of work, a rack, a unit of compute, a game) are at the figure");
+        Check(sales.Contains("gross = TechProfitRules.OfOther(gross);") && !sales.Contains("TechProfitRules.OfOther(Math.Max(0L, r.Net))"),
+            "income options: a studio game's day scales what buyers paid, not the net alone");
         Check(settings.Contains("TechProfitAiId = \"tech_profit_ai\"") && settings.Contains("TechProfitOtherId = \"tech_profit_other\"") && settings.Contains("public static int TechProfitAi = 100;")
               && settings.Contains("public static int TechProfitOther = 100;") && settings.Contains("Int(modId, TechProfitAiId, TechProfitAi)") && settings.Contains("Int(modId, TechProfitOtherId, TechProfitOther)"),
             "income options: two whole-number options, 100 by default, read back held to 50 to 400");
@@ -97,6 +158,17 @@ internal static partial class Program
               && tree.Contains("\"tech_profit_ai\"") && tree.Contains("\"tech_profit_other\""),
             "income options: both are sliders of the tech firms' options, with a value in each preset (the realistic one the rules' own)");
         Check(ModSource("Tech/TechDirector.cs").Contains("TechProfitRules.Set(Settings.TechProfitAi, Settings.TechProfitOther);"), "income options: the director hands the two figures to the rules");
+    }
+
+    private const int Profit52Days = 60;
+
+    // A game of the usual budget on sale for sixty days at the income figures in force, its engine as given: the same game each time, so two calls differ by the figures alone.
+    private static GameDev Profit52Sold(GameEngine engine, out long units)
+    {
+        GameDev g = MadeGame(52, Genre.Adventure, Platform.Pc, ScaleCatalogue.BudgetTypical[1], 75, 400, StudioDay);
+        g.Engine = (int)engine;
+        GameLife(g, StudioFileFor(52), StudioDay, Profit52Days, out units);
+        return g;
     }
 
     // ---------------------------------------------------------------- the mix of a product built by the firms' rule

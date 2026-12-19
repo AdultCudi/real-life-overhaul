@@ -88,11 +88,11 @@ namespace RealLifeOverhaul.Tech
                 .Fact("tech_game_sizes", Games)
                 .Fact("tech_store_cut", () => Mille(FirmsCatalogue.AppStoreCut))
                 .Fact("tech_half_life", () => Whole(FirmsCatalogue.GameHalfLife))
-                .Fact("tech_licence", () => Guide.Money(Prices.At(FirmsCatalogue.LicenceDeal / 100)))
+                .Fact("tech_licence", () => Guide.Money(Prices.At(Paid(FirmsCatalogue.LicenceDeal) / 100)))
                 .Fact("tech_upkeep", () => Mille(FirmsCatalogue.LicenceMaintenance))
-                .Fact("tech_point_rate", () => Guide.Money(Prices.At(FirmsCatalogue.PointRate / 100)))
-                .Fact("tech_security_rate", () => Guide.Money(Prices.At(FirmsCatalogue.SecurityRate / 100)))
-                .Fact("tech_managed", () => Guide.Money(Prices.At(FirmsCatalogue.ManagedMonth / 100)))
+                .Fact("tech_point_rate", () => Guide.Money(Prices.At(Paid(FirmsCatalogue.PointRate) / 100)))
+                .Fact("tech_security_rate", () => Guide.Money(Prices.At(Paid(FirmsCatalogue.SecurityRate) / 100)))
+                .Fact("tech_managed", () => Guide.Money(Prices.At(Paid(FirmsCatalogue.ManagedMonth) / 100)))
                 .Fact("tech_upfront", () => Mille(FirmsCatalogue.UpfrontShare))
                 .Fact("tech_late", () => Mille(FirmsCatalogue.LatePenalty))
                 .Fact("tech_tender_every", () => Whole(FirmsCatalogue.TenderEvery))
@@ -133,10 +133,10 @@ namespace RealLifeOverhaul.Tech
                 .Fact("tech_move_work", () => Mille(SegmentRules.Work))
                 .Fact("tech_move_days", () => Whole(SegmentRules.Days))
                 .Fact("tech_move_lost", () => Mille(SegmentRules.Lost))
-                .Fact("infra_colo", () => Guide.Money(Prices.At(InfraCatalogue.ColoMonth / 100)))
-                .Fact("infra_unit", () => Guide.Money(Prices.At(InfraCatalogue.UnitDay) / 100f))
-                .Fact("infra_gpu_unit", () => Guide.Money(Prices.At(InfraCatalogue.GpuUnitDay) / 100f))
-                .Fact("infra_own", () => Mille(InfraCatalogue.OwnHostingShare))
+                .Fact("infra_colo", () => Guide.Money(Prices.At(Paid(InfraCatalogue.ColoMonth) / 100)))
+                .Fact("infra_unit", () => Guide.Money(Prices.At(Paid(InfraCatalogue.UnitDay)) / 100f))
+                .Fact("infra_gpu_unit", () => Guide.Money(Prices.At(Paid(InfraCatalogue.GpuUnitDay)) / 100f))
+                .Fact("infra_own", () => Mille(InfraCatalogue.OwnHostingShare * TechProfitRules.Normal / TechProfitRules.Other))   // of the price named beside it, which is at the option
                 .Fact("infra_licence", () => Guide.Money(Prices.At((int)(InfraRules.Licence(Scale) / 100))))
                 .Fact("infra_cloud_racks", () => Whole(InfraRules.CloudRacksLeast(Scale)))
                 .Fact("infra_cloud_engineers", () => Whole(InfraCatalogue.CloudEngineersLeast))
@@ -168,7 +168,7 @@ namespace RealLifeOverhaul.Tech
             for (int s = 0; s < (int)Segment.Count; s++)
             {
                 long now = live ? d.BuyersToday(ProductKind.Saas, s) : -1;
-                string price = Guide.Money(Prices.At(FirmsCatalogue.Price[s]) / 100f), churn = Mille(FirmsCatalogue.Churn[s]);
+                string price = Guide.Money(Prices.At((int)FirmsRules.SegmentPrice(ProductKind.Saas, s)) / 100f), churn = Mille(FirmsCatalogue.Churn[s]);
                 text.Append("- ").Append(now >= 0
                     ? TechText.Fill("reallife_guide_tech_segment_live", "segment", TechText.SegmentName((Segment)s), "now", now.ToString("N0", Inv), "price", price, "churn", churn)
                     : TechText.Fill("reallife_guide_tech_segment", "segment", TechText.SegmentName((Segment)s), "market", FirmsCatalogue.Market[s].ToString("N0", Inv), "price", price,
@@ -185,7 +185,7 @@ namespace RealLifeOverhaul.Tech
             for (int s = 0; s < 3; s++)
             {
                 text.Append("- ").Append(TechText.Fill("reallife_guide_tech_game", "size", TechText.Scope(s), "points", Whole(FirmsCatalogue.GameScope[s]),
-                    "price", Guide.Money(Prices.At(FirmsCatalogue.GamePrice[s]) / 100f))).Append('\n');
+                    "price", Guide.Money(Prices.At(Paid(FirmsCatalogue.GamePrice[s])) / 100f))).Append('\n');
             }
             return text.ToString();
         }
@@ -317,6 +317,9 @@ namespace RealLifeOverhaul.Tech
             return TechText.Fill("reallife_guide_tech_unemployment", "boom", Mille(HiringCatalogue.Unemployment[0]), "steady", Mille(HiringCatalogue.Unemployment[1]),
                 "slowdown", Mille(HiringCatalogue.Unemployment[2]), "recession", Mille(HiringCatalogue.Unemployment[3]));
         }
+
+        // A figure of what a tech company that is no AI lab is paid, cents, at the income option: the Guide names what the firm takes, as the pages do.
+        private static int Paid(int cents) => (int)TechProfitRules.OfOther(cents);
 
         internal static string Mille(int thousandths) => (thousandths / 10f).ToString("0.#", Inv) + "%";
 

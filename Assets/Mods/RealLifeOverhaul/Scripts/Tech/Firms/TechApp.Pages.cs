@@ -335,7 +335,8 @@ namespace RealLifeOverhaul.Tech
             {
                 case ProductKind.Saas: return TechText.T("reallife_tech_needs_saas", "features", features);
                 case ProductKind.App: return TechText.T("reallife_tech_needs_app", "features", features);
-                case ProductKind.Licence: return TechText.T("reallife_tech_needs_licence", "features", features, "price", TechText.Money(Prices.At(FirmsCatalogue.LicenceDeal / 100)));
+                case ProductKind.Licence: return TechText.T("reallife_tech_needs_licence", "features", features, "price",
+                    TechText.Money(Prices.At((int)(TechProfitRules.Of(ProductKind.Licence, FirmsCatalogue.LicenceDeal) / 100))));
                 case ProductKind.Game: return TechText.T("reallife_tech_needs_game", "points", FirmsCatalogue.GameScope[0].ToString());
                 default: return TechText.T("reallife_tech_needs_model");
             }
@@ -424,7 +425,8 @@ namespace RealLifeOverhaul.Tech
                     box.Selector((int)Segment.Count, _newSegment, i => TechText.SegmentName((Segment)i), i => Set(() => _newSegment = i));
                     for (int s = 0; s < (int)Segment.Count; s++)
                     {
-                        box.Line(TechText.SegmentMeans((Segment)s, TechText.Cents(Level(FirmsCatalogue.Price[s])), _director.BuyersToday(kind, s)), s == _newSegment ? CellTone.Green : CellTone.Plain);
+                        string means = TechText.SegmentMeans((Segment)s, TechText.Cents(Level(FirmsRules.SegmentPrice(kind, s))), _director.BuyersToday(kind, s));
+                        box.Line(means, s == _newSegment ? CellTone.Green : CellTone.Plain);
                     }
                     box.Note(TechText.SegmentLimit((Segment)_newSegment, _director.BuyersToday(kind, _newSegment)));
                     if (kind == ProductKind.Model)

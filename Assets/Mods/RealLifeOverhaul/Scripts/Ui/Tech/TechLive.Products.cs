@@ -497,7 +497,7 @@ namespace RealLifeOverhaul.Ui
                     // who it is sold to fixes its list price, its churn and its support: the three are written out before the choice is made, the chosen one first in ink
                     for (int k = 0; k < n; k++)
                     {
-                        card.Say(TechText.SegmentMeans((Segment)k, Cents(_d.Level(FirmsCatalogue.Price[k])), _d.BuyersToday(kind, k)), k == s ? UiRole.None : UiRole.Text2);
+                        card.Say(TechText.SegmentMeans((Segment)k, Cents(_d.Level(FirmsRules.SegmentPrice(kind, k))), _d.BuyersToday(kind, k)), k == s ? UiRole.None : UiRole.Text2);
                     }
                     card.Say(TechText.SegmentLimit((Segment)s, _d.BuyersToday(kind, s)), UiRole.Text2);
                     if (kind == ProductKind.Model)
@@ -577,7 +577,8 @@ namespace RealLifeOverhaul.Ui
                 {
                     case ProductKind.Saas: return TechText.T("reallife_tech_needs_saas", "features", features);
                     case ProductKind.App: return TechText.T("reallife_tech_needs_app", "features", features);
-                    case ProductKind.Licence: return TechText.T("reallife_tech_needs_licence", "features", features, "price", TechText.Money(Prices.At(FirmsCatalogue.LicenceDeal / 100)));
+                    case ProductKind.Licence: return TechText.T("reallife_tech_needs_licence", "features", features, "price",
+                        TechText.Money(Prices.At((int)(TechProfitRules.Of(ProductKind.Licence, FirmsCatalogue.LicenceDeal) / 100))));
                     case ProductKind.Game: return TechText.T("reallife_tech_needs_game", "points", FirmsCatalogue.GameScope[0].ToString());
                     default: return TechText.T("reallife_tech_needs_model");
                 }

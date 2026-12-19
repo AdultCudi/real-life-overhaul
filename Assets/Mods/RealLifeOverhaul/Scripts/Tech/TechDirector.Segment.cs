@@ -72,7 +72,8 @@ namespace RealLifeOverhaul.Tech
             }
             SegmentMove m = SegmentRules.Preview(p, to, Save.Day);
             string from = TechText.SegmentName((Segment)m.From), into = TechText.SegmentName((Segment)m.To);
-            long price = FirmsRules.MonthPrice(p) * FirmsCatalogue.Price[m.To] / FirmsCatalogue.Price[m.From];   // the new segment's list price at the tier the model is sold at
+            // the new segment's price at the tier the model is sold at, at the income option as the two months beside it are
+            long price = TechProfitRules.Of(p.K, FirmsRules.MonthPrice(p) * FirmsCatalogue.Price[m.To] / FirmsCatalogue.Price[m.From]);
             lines.Add(new ViewLine
             {
                 Key = "reallife_tech_move_work", Tone = ViewTone.Plain,

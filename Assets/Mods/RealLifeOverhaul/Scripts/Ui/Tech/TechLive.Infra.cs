@@ -332,7 +332,7 @@ namespace RealLifeOverhaul.Ui
                     rows.Add(new UiAppRow
                     {
                         Icon = UiIcon.Building, Tint = UiRole.None, Grade = -1, Status = chip, StatusTone = state == 0 ? UiRole.Ok : state == 1 ? UiRole.Accent : UiRole.Warn,
-                        Cells = new[] { ColoRules.NameOf(c.Client), c.Racks.ToString(Inv), Cents(_d.Level(c.Fee)), TechText.Day(c.End), chip }
+                        Cells = new[] { ColoRules.NameOf(c.Client), c.Racks.ToString(Inv), Cents(_d.Level(TechProfitRules.OfOther(c.Fee))), TechText.Day(c.End), chip }
                     });
                 }
                 int small = d.Colo - ColoRules.Held(f ?? new InfraFile(), d.Place);
@@ -341,7 +341,8 @@ namespace RealLifeOverhaul.Ui
                     rows.Add(new UiAppRow
                     {
                         Icon = UiIcon.Building, Tint = UiRole.None, Grade = -1, Status = TechText.T("reallife_ui_tech_colo_state_0"), StatusTone = UiRole.Ok,
-                        Cells = new[] { TechText.T("reallife_ui_tech_colo_small"), small.ToString(Inv), Cents(_d.Level((long)small * InfraCatalogue.ColoMonth)),
+                        Cells = new[] { TechText.T("reallife_ui_tech_colo_small"), small.ToString(Inv),
+                            Cents(_d.Level(TechProfitRules.OfOther((long)small * InfraCatalogue.ColoMonth))),
                             "-", TechText.T("reallife_ui_tech_colo_state_0") }
                     });
                 }
@@ -505,7 +506,7 @@ namespace RealLifeOverhaul.Ui
                     at = CloudPrices[i] <= c.Price ? i : at;
                 }
                 string PriceWords(int i) => TechText.Fill("reallife_infra_cloud_price", "share", TechText.Mille(CloudPrices[i]), "unit",
-                    TechText.Rate((int)_d.Level(InfraCatalogue.UnitDay * (long)CloudPrices[i] / 1000)));
+                    TechText.Rate((int)_d.Level(TechProfitRules.OfOther(InfraCatalogue.UnitDay * (long)CloudPrices[i] / 1000))));
                 int last = CloudPrices.Length - 1;
                 card.Step(TechText.T("reallife_ui_tech_price"), PriceWords(at), null, at > 0, at < last, Do(() => _d.SetCloudPrice(CloudPrices[at - 1])),
                     Do(() => _d.SetCloudPrice(CloudPrices[at + 1])));
