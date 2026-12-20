@@ -465,7 +465,7 @@ internal static partial class Program
         Check(InOrder(demo, "c = c ?? SiteCap(f.Place);", "f.DemoHeld = true;", "+ SitesValue(c.Place, false);", "HasStock(c.Place) ? 0 : FoundCatalogue.DemoSheets", "TechApp.CapRow + c.Place"),
             "board owners: a demo day prices every firm of the cap table, and a firm that joined another since has its day for the joint firm");
         string sale = ModSource(@"Economy\Services\ServicesDirector.Sale.cs");
-        Check(InOrder(MemberText(sale, "private void SaleDay(int day)"), "if (HeldWhy(reg) != null)", "_state.Unlist(l.Place);", "if (SaleRules.OfferDue(l, day))"),
+        Check(InOrder(MemberText(sale, "private void SaleDay(int day)"), "if (HeldWhy(reg) != null)", "_state.Unlist(l.Place);", "if (SaleRules.OfferDue(l, day) && AllHere(l.Place))"),
             "board owners: a firm that merged, or whose sale a contract holds, leaves the market in the morning, before a buyer makes an offer nobody could take");
         Check(InOrder(MemberText(sale, "public void List(string place, int step)"), "string why = HeldWhy(reg);", "Notifications.ShowError(why);", "SaleRules.List("), "board owners: ...and is not put on it, with the reason told");
         Check(InOrder(MemberText(ModSource(@"Tech\TechDirector.Money.cs"), "internal void Siblings("), "Cap c = JointCap(place);", "!OfCap(c, at)"),

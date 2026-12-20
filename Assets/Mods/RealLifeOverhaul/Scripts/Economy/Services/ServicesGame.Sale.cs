@@ -185,6 +185,7 @@ namespace RealLifeOverhaul.Economy
             // Staff is a copy: somebody leaving changes the game's own list.
             EmployeeHelper.GetEmployeeInstances(new EmployeeInstancesQueryInfo { withAssignedAddress = address }, Staff);
             int staff = Staff.Count;
+            Kept.Clear();   // nobody of a business whose sale broke off before this one
             for (int i = 0; keepsStaff && i < Staff.Count; i++)
             {
                 EmployeeInstance e = Staff[i];

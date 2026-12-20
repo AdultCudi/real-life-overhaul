@@ -44,7 +44,7 @@ namespace RealLifeOverhaul.Economy
     /// <summary>What the other holders of a tech firm's cap table get of a price, as that firm's own exits work it out (Tech/Venture/PrivateSaleRules); all nothing for any other business.</summary>
     public struct SaleShares
     {
-        public bool Shared;              // others hold shares of it: the gain below is the player's own, and is noted with the firm's exits
+        public bool Shared;              // others hold shares of it, or it is a joint firm: the gain below is the player's own and is noted with the firm's exits, and its cap table ends with the sale
         public bool Listed;              // its shares trade by themselves, so it is none of the player's listed company's
         public int Investors, Partners;  // the venture firms, friends and the public; the co-founders and the staff with options
         public int Gain;
@@ -129,8 +129,9 @@ namespace RealLifeOverhaul.Economy
 
         public static int Quick(int value) => ServicesCatalogue.Round10(ServicesCatalogue.Pct(Math.Max(0, value), ServicesCatalogue.QuickPct));
 
-        /// <summary>Puts a business on the market at a step of the asking price, or changes its step. The first offer can come the next day.</summary>
-        public static SaleListing List(ServicesState s, string place, string name, int value, int step, int day, int lift = 0)
+        /// <summary>Puts a business on the market at a step of the asking price, or changes its step. The first offer can come the next day. <paramref name="firms"/> says which firms are sold with
+        /// it (<see cref="Firms"/>).</summary>
+        public static SaleListing List(ServicesState s, string place, string name, int value, int step, int day, int lift = 0, int firms = 0)
         {
             SaleListing l = s.Listing(place);
             if (l == null)
@@ -146,6 +147,7 @@ namespace RealLifeOverhaul.Economy
             l.Step = ServicesCatalogue.Clamp(step, 0, ServicesCatalogue.AskingPct.Length - 1);
             l.Value = Math.Max(0, value);
             l.Lift = Math.Max(0, lift);
+            l.Firms = Math.Max(0, firms);
             l.Asking = Asking(value, l.Step);
             return l;
         }

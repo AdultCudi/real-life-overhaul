@@ -100,6 +100,7 @@ namespace RealLifeOverhaul.Economy
         public int Lift;                         // thousandths the business's books showed over the truth when it was last valued (the schemes' dressed books); an offer carries it
         public int NextOfferDay;
         public int OffersMade;
+        public int Firms;                        // the firms its price was made for (SaleRules.Firms); 0: the business alone
     }
 
     /// <summary>An offer for a business on the market.</summary>

@@ -50,7 +50,7 @@ internal static partial class Program
         ServicesState back = ServicesStore.Read(line, out _);
         sv.Listings[0].Lift = 100;
         ServicesState listed = ServicesStore.Read(ServicesStore.Write(sv), out _);
-        ServicesState old = ServicesStore.Read(SchemeWithoutLastColumn(SchemeWithoutLastColumn(ServicesStore.Write(sv), "l"), "f"), out _);
+        ServicesState old = ServicesStore.Read(SchemeWithoutLastColumn(SchemeWithoutLastColumn(SchemeWithoutLastColumn(ServicesStore.Write(sv), "l"), "l"), "f"), out _);   // the listing's stamp is its last column but one
         Check(back != null && back.SaleOffers.Count == 1 && back.SaleOffers[0].Lift == SchemeCatalogue.LiftMost && listed.Listings[0].Lift == 100
               && old != null && old.SaleOffers.Count == 1 && old.SaleOffers[0].Lift == 0 && old.Listings[0].Lift == 0 && old.SaleOffers[0].Price == offer.Price,
             "schemes books: the stamp is saved with the listing and the offer, and a save from before it loads with plain books on both");

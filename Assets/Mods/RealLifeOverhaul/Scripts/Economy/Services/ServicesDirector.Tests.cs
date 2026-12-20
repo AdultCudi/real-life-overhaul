@@ -188,7 +188,7 @@ namespace RealLifeOverhaul.Economy
             });
         }
 
-        // The player's business that is worth most; null if they run none that takes money.
+        // The player's business whose sale is worth most, of those that are theirs to sell; null if there is none that takes money.
         private BuildingRegistration BestBusiness(out SaleBreakdown best)
         {
             best = default(SaleBreakdown);
@@ -196,7 +196,11 @@ namespace RealLifeOverhaul.Economy
             ServicesGame.Sellable(_regs);
             for (int i = 0; i < _regs.Count; i++)
             {
-                SaleBreakdown b = Value(_regs[i]);
+                if (HeldWhy(_regs[i]) != null)
+                {
+                    continue;
+                }
+                SaleBreakdown b = SaleValue(_regs[i]);
                 if (chosen == null || b.Value > best.Value)
                 {
                     chosen = _regs[i];
@@ -205,6 +209,19 @@ namespace RealLifeOverhaul.Economy
             }
             _regs.Clear();
             return chosen;
+        }
+
+        // The listing a test makes its offer on: the business's own, for the firms that go with it now, or a new one at its value.
+        private SaleListing TestListing(BuildingRegistration reg, int value)
+        {
+            string place = ServicesGame.Place(reg);
+            SaleListing l = _state.Listing(place);
+            if (l != null)
+            {
+                OtherFirms(l);
+                return l;
+            }
+            return SaleRules.List(_state, place, ServicesStore.Clean(ServicesGame.Name(reg)), value, ServicesCatalogue.AskingDefault, Save.Day, SaleLift(place), SaleRules.Firms(SalePlaces(place)));
         }
 
         /// <summary>"Test: an offer for my best business": the business worth most goes on the market if it is not, and an offer comes now.</summary>
@@ -227,9 +244,7 @@ namespace RealLifeOverhaul.Economy
                     TestRefusals.TellKey(Logger, "Sale offer", "reallife_svc_refuse_worthless");
                     return;
                 }
-                string place = ServicesGame.Place(reg);
-                SaleListing l = _state.Listing(place)
-                                ?? SaleRules.List(_state, place, ServicesStore.Clean(ServicesGame.Name(reg)), b.Value, ServicesCatalogue.AskingDefault, Save.Day, BooksLift(place));
+                SaleListing l = TestListing(reg, b.Value);
                 if (l == null || _state.SaleOffers.Count >= ServicesCatalogue.OffersKept)
                 {
                     TestRefusals.TellKey(Logger, "Sale offer", "reallife_svc_refuse_listings_full");
@@ -269,12 +284,20 @@ namespace RealLifeOverhaul.Economy
                     return;
                 }
                 string place = ServicesGame.Place(reg), name = ServicesGame.Name(reg);
-                int price = SaleRules.Quick(b.Value), cash = ServicesGame.Cash, staff = ServicesGame.StaffAt(reg), items = reg.itemInstances != null ? reg.itemInstances.Count : 0;
+                int price = SaleRules.Quick(b.Value), cash = ServicesGame.Cash, staff = 0, items = 0;
+                List<string> places = SalePlaces(reg);
+                for (int i = 0; i < places.Count; i++)
+                {
+                    BuildingRegistration one = ServicesGame.Find(places[i]);
+                    staff += ServicesGame.StaffAt(one);
+                    items += one != null && one.itemInstances != null ? one.itemInstances.Count : 0;
+                }
                 SaleMoney m = Money(reg, price, 0, b);
-                SaleBlock block = ServicesGame.Blocked(reg);
+                string way = InTheWay(places, out string at), all = SaleNames(reg);
                 string buyer = ServicesGame.BuyerFor(reg);
                 bool sums = b.Value == b.Goodwill + b.Fixtures && b.Net == b.Value - b.Investors - b.Loans && m.Left == m.Now - m.Investors - m.Loans - m.Shares.Owed && m.Now == price;
-                Logger?.Warn("Services test: a sale on paper of '" + name + "' (" + place + "). NOTHING IS CHANGED. Value: " + Ventures.VenturesCatalogue.OfferValueDays
+                Logger?.Warn("Services test: a sale on paper of '" + name + "' (" + place + (all != null ? ", with all its firms: " + all : string.Empty) + "). NOTHING IS CHANGED. Value: "
+                             + Ventures.VenturesCatalogue.OfferValueDays
                              + " days of a recent daily profit give " + b.Base + ", by type " + b.TypePct + "%, district " + b.DistrictPct + "%, the economy " + b.ClimatePct
                              + "%, days of books " + b.HistoryPct + "% = goodwill " + b.Goodwill + "; stock and furniture " + b.Fixtures + " (" + items
                              + " item(s) at the game's resale price); worth " + b.Value + ". A quick sale pays " + price + " at once. Out of it first: investors " + b.Investors
@@ -286,7 +309,7 @@ namespace RealLifeOverhaul.Economy
                              + " item(s) leave the building, the lease ends; 5 the building "
                              + (reg.BuildingOwnedByPlayer ? "stays your property"
                                  : buyer != null ? "becomes '" + buyer + "', a business of the game's own" : "is free to rent (the game has no business of this kind for a building of this size)")
-                             + "; 6 the capital gain of " + m.Gain + " is noted. In the way right now: " + (block == SaleBlock.None ? "nothing" : block.ToString()) + ".");
+                             + "; 6 the capital gain of " + m.Gain + " is noted. In the way right now: " + (way == null ? "nothing" : way + " at " + at) + ".");
                 Logger?.Info("Services check (a sale on paper, " + name + "): the value is its goodwill and its things, what is left is the price less investors and loans, "
                              + "and nothing of the game's was written: " + (sums ? "PASS" : "FAIL: the sums do not add up"));
                 Changed();

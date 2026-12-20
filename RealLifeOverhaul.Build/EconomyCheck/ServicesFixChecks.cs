@@ -140,7 +140,7 @@ internal static partial class Program
               && startUp.Contains("ServicesState.ClearDays(state.VanCost, state.LastDay, today - 1);") && startUp.Contains("ServicesState.ClearDays(state.FeeIncome, state.LastDay + 1, today);"),
             "services fix: every morning, and a start after days off, empties the days no figure was written for");
         Check(MemberText(text, "public static string Clock(").Contains("ServicesCatalogue.Clock(minute,"), "services fix: times are written through the clock that keeps within the day");
-        Check(sale.Contains("SaleRules.Clause(_state, type, district, name, price, clauseDays, day, takenToday)") && Occurs(sale, "SaleRules.Parts(_state, parts)") == 2 && salePage.Contains("SaleRules.Parts("),
+        Check(sale.Contains("SaleRules.Clause(_state, p.Type, p.District, p.Name, p.Worth, clauseDays, day, TakenToday(p.Type, p.District, day))") && Occurs(sale, "SaleRules.Parts(_state, parts)") == 2 && salePage.Contains("SaleRules.Parts("),
             "services fix: the sale reads whether one of the kind was taken on today, and pays at once when no place for parts is free");
     }
 }

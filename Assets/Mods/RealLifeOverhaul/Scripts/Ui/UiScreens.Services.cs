@@ -17,7 +17,8 @@ namespace RealLifeOverhaul.Ui
             return new[]
             {
                 "reallife_co_back", "reallife_co_col_business", "reallife_co_col_name", "reallife_co_col_state", "reallife_co_off_title",
-                "reallife_co_part_off", "reallife_econ_day", "reallife_ibox_sec_how_often", "reallife_ibox_skill", "reallife_svc_add_do",
+                "reallife_co_part_off", "reallife_econ_day", "reallife_exit_all_go", "reallife_exit_refuse_site", "reallife_board_why_site_desk",
+                "reallife_ibox_sec_how_often", "reallife_ibox_skill", "reallife_svc_add_do",
                 "reallife_svc_add_no_hours", "reallife_svc_add_own_hours", "reallife_svc_add_says", "reallife_svc_app", "reallife_svc_asking_says",
                 "reallife_svc_bid_accept", "reallife_svc_bid_clause", "reallife_svc_bid_counter", "reallife_svc_bid_no_clause",
                 "reallife_svc_bid_price", "reallife_svc_bid_refuse", "reallife_svc_bid_staff_keep", "reallife_svc_bid_staff_hold", "reallife_svc_bid_staff_not",
@@ -25,7 +26,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_svc_buyer_chain_0", "reallife_svc_buyer_chain_1", "reallife_svc_buyer_chain_2", "reallife_svc_buyer_investor",
                 "reallife_svc_buyer_investor_0", "reallife_svc_buyer_investor_1", "reallife_svc_buyer_investor_2", "reallife_svc_buyer_rival",
                 "reallife_svc_buyer_rival_0", "reallife_svc_buyer_rival_1", "reallife_svc_buyer_rival_2", "reallife_svc_buyer_staff",
-                "reallife_svc_buyer_staff_0", "reallife_svc_buyer_staff_1", "reallife_svc_buyer_staff_2", "reallife_svc_client_clean",
+                "reallife_svc_buyer_staff_0", "reallife_svc_buyer_staff_1", "reallife_svc_buyer_staff_2", "reallife_svc_clause_firms", "reallife_svc_client_clean",
                 "reallife_svc_client_closed", "reallife_svc_client_contract", "reallife_svc_client_last", "reallife_svc_client_last_today",
                 "reallife_svc_client_needs", "reallife_svc_client_needs_unknown", "reallife_svc_client_next", "reallife_svc_client_remove",
                 "reallife_svc_col_cleanliness", "reallife_svc_col_crew", "reallife_svc_col_floor", "reallife_svc_col_got", "reallife_svc_col_hours",
@@ -44,7 +45,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_svc_mode_2", "reallife_svc_mode_3", "reallife_svc_mode_needed", "reallife_svc_off_body", "reallife_svc_raise_books",
                 "reallife_svc_raise_days", "reallife_svc_raise_interior", "reallife_svc_raise_met", "reallife_svc_raise_none",
                 "reallife_svc_raise_rating", "reallife_svc_raise_skill", "reallife_svc_raise_to", "reallife_svc_raise_to_skill",
-                "reallife_svc_refuse_busy", "reallife_svc_refuse_gift", "reallife_svc_refuse_inside", "reallife_svc_refuse_lot",
+                "reallife_svc_refuse_busy", "reallife_svc_refuse_contract", "reallife_svc_refuse_gift", "reallife_svc_refuse_inside", "reallife_svc_refuse_lot",
                 "reallife_svc_refuse_not_business", "reallife_svc_refuse_stock", "reallife_svc_refuse_vehicle", "reallife_svc_row_a_week",
                 "reallife_svc_row_clause", "reallife_svc_row_closed", "reallife_svc_row_contract", "reallife_svc_row_done", "reallife_svc_row_due",
                 "reallife_svc_row_in_now", "reallife_svc_row_next", "reallife_svc_row_no_cleaner", "reallife_svc_row_no_offer",

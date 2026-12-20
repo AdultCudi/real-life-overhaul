@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using RealLifeOverhaul.Economy;
 
 namespace RealLifeOverhaul.Tech
@@ -29,7 +30,7 @@ namespace RealLifeOverhaul.Tech
         internal void PrivateHold(string place, bool on)
         {
             Cap c = _ventureOn && _venture != null ? _venture.CapOf(place) : null;
-            if (c != null && c.Acc.Open && ExitRules.Shared(c))
+            if (c != null && c.Acc.Open && PrivateSaleRules.Settled(c))
             {
                 c.Acc.Wound = on;
             }
@@ -37,7 +38,8 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>
         /// The business has passed to its buyer and the price is in the wallet: the other holders are paid the sums the player said yes to, the player's gain is noted, the firm's stock
-        /// leaves the market and the cap table ends, all as an accepted offer does it. Nothing for a firm that is the player's whole.
+        /// leaves the market and the cap table ends, all as an accepted offer does it. A joint firm has passed with all its firms, and is settled once, over its one cap table. Nothing for a
+        /// firm alone that is the player's whole.
         /// </summary>
         internal void PrivateSettle(string place, string name, string buyer, int price, int fixtures, SaleShares s)
         {
@@ -69,6 +71,16 @@ namespace RealLifeOverhaul.Tech
                          + ", a director's loan " + TechText.Cents(Level(r.Loan)) + ", the bridge " + TechText.Cents(Level(r.Bridge)) + "; the investors were paid " + s.Investors
                          + ", the co-founders and the staff with options " + s.Partners + GainLog(gain) + ".");
             ChangedTech();
+        }
+
+        /// <summary>Firms of a joint sale the game would not end with the first: sold and paid for, so they are held for the buyer and passed as soon as they can (<see cref="KeepLeft"/>).
+        /// <paramref name="price"/> is the whole sale's, in today's dollars.</summary>
+        internal void PrivateLeft(List<string> left, string name, string buyer, int price)
+        {
+            if (Save != null)
+            {
+                KeepLeft(left, name, buyer, 0, 1, Base(Math.Max(0, price) * 100L), Save.Day);
+            }
         }
     }
 }

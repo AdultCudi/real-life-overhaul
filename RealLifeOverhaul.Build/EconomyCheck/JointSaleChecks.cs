@@ -20,6 +20,7 @@ internal static partial class Program
         JointSaleMoves();
         JointSaleSources();
         JointSaleTexts();
+        JointSaleServices();   // ...and the Services app's way to sell it (JointSaleServicesChecks.cs)
     }
 
     private static readonly string[] JointPlaces = { "Elm~1", "Oak~2", "Pine~14" };

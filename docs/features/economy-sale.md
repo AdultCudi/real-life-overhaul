@@ -6,7 +6,7 @@ The **Sell** tab of the Services app: a business of the player's is valued, put 
 
 ## Where the code is
 
-- Folder: [`Scripts/Economy/Services`](../../Assets/Mods/RealLifeOverhaul/Scripts/Economy/Services/) (`SaleRules*.cs`, `ServicesGame.Sale.cs`, `ServicesGame.Rivals.cs`, `ServicesDirector.Sale.cs`, `ServicesDirector.Rivals.cs`, `ServicesApp.Sale.cs`). The files are listed in the code block below.
+- Folder: [`Scripts/Economy/Services`](../../Assets/Mods/RealLifeOverhaul/Scripts/Economy/Services/) (`SaleRules*.cs`, `ServicesGame.Sale.cs`, `ServicesGame.Rivals.cs`, `ServicesDirector.Sale.cs`, `ServicesDirector.Joint.cs`, `ServicesDirector.Rivals.cs`, `ServicesApp.Sale.cs`). The files are listed in the code block below.
 - Read first: `SaleRules.cs`, then `SaleRules.Buyers.cs` and `SaleRules.Quality.cs`.
 
 ## How it talks to other features
@@ -16,18 +16,21 @@ The **Sell** tab of the Services app: a business of the player's is valued, put 
 - A buyer that is a chain is one of the stock market's listed companies of that trade (`Markets/MarketCatalogue`).
 - The recent profit a buyer values a business by is read through `ServicesBridges.BooksShown`, a buyer about to pay may see through dressed books and withdraw the offer (`ServicesBridges.SeesThrough`), and a sale tells its price on (`ServicesBridges.Sold`): [Schemes and inquiries](schemes.md).
 - A tech firm others hold shares of is shared with them by the exits' own sums ([Startup exits](startup-exits.md#a-private-sale-in-the-services-app)): `ServicesDirector.Money` is the one place the page, the question and the sale ask what a price comes to (`SaleMoney.Shares`, `Keep`). They are paid whole on the day, also when the price comes in parts, so the parts still to come are all the player's and the save has nothing new. The player's gain is noted with the firm's exits and not in the sale's own record (`GainHere`), and their listed company hears only of their own part (`CompanyPart`). A firm the player owns whole sells as any business does.
+- A tech firm that other firms merged into is sold with all of them (`ServicesBridges.Sites`), and one that merged into another is not sold by itself (`ServicesBridges.Merged`): [Firms sold together](#firms-sold-together).
 - It stands down in a Going Public session: who rents what is the host's record there.
 
 Option "Selling a business", id `economy_sale`, under the credit core, on by default.
 
 ```
-Economy/Services/       the first three are game-free and compiled by EconomyCheck
+Economy/Services/       the first four are game-free and compiled by EconomyCheck
   SaleRules               the value line by line, asking prices, offers, counters, parts and the clause
   SaleRules.Buyers        named buyers: rivals within their purse, the staff, chains, investors; a rival's own sale
   SaleRules.Quality       the quality share of the goodwill, and what would raise the price, line by line
+  SaleRules.Joint         firms sold together: their worth added up, the price shared over them, which firms a price is for
   ServicesGame.Sale       one business into plain numbers, what blocks a sale, the sale itself on the game's own calls
   ServicesGame.Rivals     the game's rivals as buyers and sellers, quality as the game scores it, the takeover
   ServicesDirector.Sale   listings, offers on the day, accept, refuse, counter, the quick sale, parts and clauses
+  ServicesDirector.Joint  the firms that go with a business: their names, worth, what is in the way of one, the end of each
   ServicesDirector.Rivals the rivals' sales on the day, the player's purchase, the two rival tests
   ServicesApp.Sale        the Sell tab: the businesses, the offers, the rivals' sales and each one's page
 ```
@@ -61,6 +64,16 @@ The pick among a kind is drawn from the save's seed and taken in the order of th
 
 An offer made before named buyers keeps its kind and one of the three old names.
 
+## Firms sold together
+
+A joint firm ([The boards' talks](economy-holding.md#the-boards-talks)) goes with every firm of its cap table, for one price. Its page, every offer, the game's question and the notice after it say so, and all but the notice name them. `SaleRules.Together` adds up what each firm is worth by its own books; the percentages shown are their means, each firm counted by its recent profit. The price pays every firm's investors, the loans secured on every firm and the holders of the one cap table, and what it leaves is noted and told once.
+
+- **What is in the way** is asked of every firm before anything moves (`InTheWay`), and the refusal names the firm it is about.
+- **The firms a price is for.** A listing keeps a mark of the firms it was priced for (`SaleListing.Firms`, from `SaleRules.Firms`). Once a firm has joined or left the table, closed or moved, the offers made for the others go, each with a notice, and the listing is priced anew. This is looked at in the morning, at every press on the listing or an offer, and between the question and its answer. Nobody bids on a day when one of the firms is not found.
+- **The sale** (`ServicesDirector.Sell`). An investor who cannot be bought out calls it off before any firm has changed. Then each firm is ended as a business alone is (`ServicesGame.Complete`); a rival who bought them opens its own business where it can run one. A firm the game would not end once the first had gone is sold all the same: the tech sector holds it for the buyer and hands it over as soon as it can (`ServicesBridges.SitesLeft`).
+- **The promise** to stay out of a trade is made for each kind and district among the firms, each for its part of the price (`SaleRules.Promises`), so all of them broken cost what the promise of a single sale costs.
+- **Dressed books.** One lift stands for those of all the firms (`SaleRules.Lift`) and makes the same part of the price as theirs do. A buyer who sees through it, or who pays, leaves the books of every firm plain.
+
 ## Rivals selling their own
 
 On the day event, at least 10 days after the last, with a chance of 40% a day, one of the city's three weakest rival businesses (by the mean of the game's last seven daily takings) goes up for sale, if its rival runs at least two. Only businesses under one of the game's unbranded names are sold, so a special rival's brand stays with it; never one at an address the game sets aside or a DLC keeps. The price is 95% of the game's own takeover price (`CalculateAiOwnedValuation` by the rival's accept rate). Two at most are open at once.
@@ -71,8 +84,8 @@ The takeover is `ServicesGame.Overtake`: the game's method ends in `BizManSchedu
 
 ## The save
 
-Version 1 still. The offer record gains three fields at its end; the header gains the day of the last rival's sale; a new part `v` holds the rivals' sales. A line written before has none of them and loads with no names and no sales.
+Version 1 still. The offer record gains three fields at its end; the header gains the day of the last rival's sale; a new part `v` holds the rivals' sales. A line written before has none of them and loads with no names and no sales. A listing ends with the lift of the books it was priced from and the mark of the firms it was priced for; a line without them loads as one business with plain books.
 
 ## Tests
 
-Options > Tests: "An offer from a rival for my best business" and "A rival puts a business up for sale", beside the earlier offer, paper and part tests.
+Options > Tests: "An offer from a rival for my best business" and "A rival puts a business up for sale", beside the earlier offer, paper and part tests. `EconomyCheck --services`, `--sale-buyers`, `--sale-holders` (a firm others hold shares of) and `--joint-sale` (firms sold together, with the Exits page's and the desk's ways to sell them).
