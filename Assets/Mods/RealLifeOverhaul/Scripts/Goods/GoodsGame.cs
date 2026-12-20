@@ -17,7 +17,7 @@ namespace RealLifeOverhaul.Goods
     /// The goods' side that touches the game (docs/features/goods.md), in parts. This one makes the items and gives a city its
     /// trade; Looks hands the game their prefabs and pictures; Lists puts them in the wholesale stores' and the rivals' ranges;
     /// Stands gives them a shelf in the rooms the player buys in; Save keeps their names out of the places of a save's file
-    /// where the game without the mod would trip over them.
+    /// where the game without the mod would trip over them, and Blueprints out of a blueprint's.
     ///
     /// At the game's start, whatever the option says (a save that holds one must find its item), every good is made an item of
     /// the game's own kind and handed to its item list, where the game's market gives it a price and a demand in every district
@@ -117,6 +117,7 @@ namespace RealLifeOverhaul.Goods
             }
             Guard.Step("the goods' pictures", Pictures);
             Guard.Step("the goods' place in a save", SaveStart);
+            Guard.Step("the goods in a blueprint that is saved", BlueprintsStart);
             return Registered;
         }
 
@@ -187,8 +188,7 @@ namespace RealLifeOverhaul.Goods
                 it.saturation = good.Saturation;
                 it.energy = good.Energy;
             }
-            // No good carries the game's food delivery tag: a delivery's bag is cargo inside cargo, which the game's own check of a
-            // save's item names does not look into, so a save taken without the mod would keep a name it does not know.
+            // No good carries the game's food delivery tag: what the delivery firm brings, and what the courier's job carries, stay the game's own meals.
             if (stands)
             {
                 try
@@ -273,8 +273,10 @@ namespace RealLifeOverhaul.Goods
                 // The game could not make a good that is put down, and would stop building the room it stands in: each becomes the
                 // game's own flower or gift, here and in the save. Stock on the shelves and in the stores stays what it is.
                 Guard.Step("the goods put down made the game's own", () => PutDownGone += Strip(save, true));
+                Shown(false);
                 return;
             }
+            Shown(Settings.Goods);   // before a new city's market is made, and before a save's is made again
             if (Settings.Goods)
             {
                 Guard.Step("the goods among what the shops sell", Types);
@@ -287,18 +289,26 @@ namespace RealLifeOverhaul.Goods
 
         /// <summary>
         /// A city stands (or the option was switched in it): with <paramref name="on"/> the shops' kinds, the shelves and the
-        /// importers have the goods and the market has an entry for each; without it everything is as the game has it. The
+        /// importers have the goods and the market has an entry for each; without it everything is as the game has it, the
+        /// market and the designer's list of furniture too (<see cref="Shown"/>). The
         /// wholesale stores' and rivals' ranges follow in steps of the director's (<see cref="ListsPlan"/>).
         /// </summary>
         public static void Apply(bool on)
         {
             GameInstance save = SaveGameManager.Current;
+            bool was = _shown;
             Ready(save);
             Guard.Step("the goods a save kept aside for a place that came back with the city", () => RestoreLater(save));
             Guard.Step("the goods' market tidied to the city's districts", () => Tidy(save));
+            Shown(on);
+            if (was != on)
+            {
+                Guard.Step("the goods in the designer's list of furniture", () => DesignerList(on));
+            }
             if (!on)
             {
                 Withdraw();
+                Guard.Step("the market without the goods", () => LeaveMarket(save));
                 Guard.Step("the rivals' ranges without the goods", () => ListsSweep(save));
                 return;
             }
@@ -307,10 +317,13 @@ namespace RealLifeOverhaul.Goods
             Importers();
             Entries(save);
             Trading = true;
+            FlowersMainEnd();   // the city's layouts are new ones at each load
+            Guard.Step("the flowers among the florist's main goods", () => FlowersMain(save));
+            Guard.Step("the goods a blueprint brought to a shop while they were away", () => UnwrapAll(save));
         }
 
-        // The shops that sell the goods list them among their products, after the game's own. None is a main good of a kind of shop
-        // (an impact of 1), which the game reads in too many places (a new city's rivals, a logistics plan, what opens a shop).
+        // The shops that sell the goods list them among their products, after the game's own. None has the impact of a main good (1),
+        // which the game reads in too many places (a new city's rivals, the kinds of shop on offer); see FlowersMain for the florist.
         private static void Types()
         {
             for (int i = 0; i < GoodsCatalogue.All.Length; i++)
@@ -488,6 +501,7 @@ namespace RealLifeOverhaul.Goods
             {
                 return;
             }
+            int newest = Newest(save);
             for (int i = 0; i < Made.Length; i++)
             {
                 if (Made[i] == null)
@@ -497,7 +511,7 @@ namespace RealLifeOverhaul.Goods
                 ProductMarketEntry entry = EntryOf(save, Made[i].itemName);
                 if (entry != null && Whole(entry, districts))
                 {
-                    Known(entry, save.Day);
+                    Known(entry, newest, save.Day);
                     continue;
                 }
                 float index = entry != null ? entry.importPriceIndex : 0f;
@@ -506,22 +520,38 @@ namespace RealLifeOverhaul.Goods
                 {
                     entry.importPriceIndex = index;
                 }
-                Known(entry ?? EntryOf(save, Made[i].itemName), save.Day);
+                Known(entry ?? EntryOf(save, Made[i].itemName), newest, save.Day);
                 EntriesMade++;
             }
         }
 
-        // A good new to a save counts as on sale until today: the game makes a hype event for a product that was sold nowhere in a district for three weeks and then is,
-        // and would make one for every good in every district in the first night. It guards its own older saves the same way (InitLastDaySold).
-        private static void Known(ProductMarketEntry entry, int day)
+        // A good new to a save, or back in one after days without it, counts as on sale until today (GoodsRules.LastSold): the game makes a hype event for a product
+        // that was sold nowhere in a district for three weeks and then is, and would make one for every good in every district in one night. It guards its own older
+        // saves the same way (InitLastDaySold).
+        private static void Known(ProductMarketEntry entry, int newest, int today)
         {
             for (int v = 0; entry != null && entry.demandValues != null && v < entry.demandValues.Count; v++)
             {
-                if (entry.demandValues[v] != null && entry.demandValues[v].lastDaySold <= 0)
+                if (entry.demandValues[v] != null)
                 {
-                    entry.demandValues[v].lastDaySold = day;
+                    entry.demandValues[v].lastDaySold = GoodsRules.LastSold(entry.demandValues[v].lastDaySold, newest, today);
                 }
             }
+        }
+
+        // The last day any of the goods was sold in any district, as the save has it: today while they trade, the day they went while they do not.
+        private static int Newest(GameInstance save)
+        {
+            int newest = 0;
+            for (int i = 0; i < Made.Length; i++)
+            {
+                ProductMarketEntry entry = Made[i] != null ? EntryOf(save, Made[i].itemName) : null;
+                for (int v = 0; entry != null && entry.demandValues != null && v < entry.demandValues.Count; v++)
+                {
+                    newest = entry.demandValues[v] != null ? Math.Max(newest, entry.demandValues[v].lastDaySold) : newest;
+                }
+            }
+            return newest;
         }
 
         /// <summary>Entries of the market made or filled for the goods at the last city load.</summary>
@@ -647,6 +677,7 @@ namespace RealLifeOverhaul.Goods
             ListsEnd();
             StandsEnd();
             WriteRatios(false, 1);
+            FlowersMainEnd();
             TypesGiven = ShelvesGiven = ImportersGiven = 0;
             EntriesMade = 0;
             Trading = false;

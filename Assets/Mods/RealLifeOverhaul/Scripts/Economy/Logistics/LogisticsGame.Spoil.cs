@@ -343,8 +343,8 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        /// <summary>Whether the game is still valuing the city's shops for the day (its queues), so their day is not read half made.</summary>
-        public static bool Valuing => CompetitionHelper.AreRecalculationsPending();
+        /// <summary>Whether the rival shops' day is still being written (the game values it, the goods add their part), so it is not read half made.</summary>
+        public static bool Valuing => RivalBooks.Open;
 
         /// <summary>A rival shop's last day as the game valued it, cents; 0 when it has none.</summary>
         public static int LastDay(BuildingRegistration r) =>

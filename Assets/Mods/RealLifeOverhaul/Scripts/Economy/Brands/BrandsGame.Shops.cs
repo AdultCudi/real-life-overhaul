@@ -190,23 +190,24 @@ namespace RealLifeOverhaul.Economy.Brands
             }
         }
 
-        // The share of the type's main goods the shop has to sell, per cent; 100 for a type with none (a service).
+        // The share of the type's main goods the shop has to sell, per cent (BrandRules.Stock); 100 for a type with none (a service).
         private static int Stock(BuildingRegistration reg)
         {
             try
             {
-                HashSet<string> main = BusinessTypeHelper.GetPrimaryProducts(reg.businessTypeName);
+                BusinessType type = BusinessTypeHelper.GetData(reg.businessTypeName);
                 List<string> shelves = reg.cachedAvailableProducts;
-                if (main == null || main.Count == 0 || shelves == null)
+                if (type == null || shelves == null)
                 {
                     return 100;
                 }
-                int have = 0;
-                foreach (string item in main)
+                int have = 0, own = 0;
+                foreach (string item in type.GetPrimaryProducts())
                 {
                     have += shelves.Contains(item) ? 1 : 0;
+                    own += type.GetProductImpact(item) >= 1f ? 1 : 0;   // the game's own main goods; the mod's flowers are some at a florist with less
                 }
-                return have * 100 / main.Count;
+                return BrandRules.Stock(have, own);
             }
             catch (Exception)
             {

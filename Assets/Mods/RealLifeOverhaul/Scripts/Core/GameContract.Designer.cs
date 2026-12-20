@@ -25,6 +25,7 @@ namespace RealLifeOverhaul
 
         // The furniture panel's own list of what it offers, and the tags it shows; the time of day's slider and its two ends; the blueprint's name field.
         public static readonly GameMember DesignerAvailable = Field(UiDesigner, Game, "UI.InteriorDesigner.FurnitureActionPanelUi", "_availableItemNames", "List<String>");
+        public static readonly GameMember DesignerFirstOpen = Optional(Field(UiDesigner, Game, "UI.InteriorDesigner.FurnitureActionPanelUi", "_isFirstOpen", "Boolean"));
         public static readonly GameMember DesignerVisibleTags = Field(UiDesigner, Game, "UI.InteriorDesigner.FurnitureActionPanelUi", "visibleTagsInFurnitureTool", "List<String>");
         public static readonly GameMember DesignerSlider = Field(UiDesigner, Game, "UI.InteriorDesigner.TimeOfDayActionPanelUI", "timeOfDaySlider", "Slider");
         public static readonly GameMember DesignerSliderLeast = Field(UiDesigner, Game, "UI.InteriorDesigner.TimeOfDayActionPanelUI", "minMinute", "Int32");

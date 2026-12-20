@@ -195,6 +195,37 @@ namespace RealLifeOverhaul.Goods
             return false;
         }
 
+        /// <summary>
+        /// The day a good counts as last sold in a district once the goods trade in a city, from the day the save has for it
+        /// (<paramref name="was"/>, 0 for never) and the newest such day of all the goods and districts: today for one never sold
+        /// there. While the goods are away from a save (it was played without the mod, or with an older version) the game marks no
+        /// sale, so every day is moved on by as many as the newest lies behind today: what was sold to the end counts as sold until
+        /// today, what had not been sold for ten days still has not been for ten. Left as they are, three weeks away would make
+        /// every good in every district a new one in the same night, each with a hype event of its own.
+        /// </summary>
+        public static int LastSold(int was, int newest, int today)
+        {
+            return was <= 0 ? today : was + Math.Max(0, today - Math.Max(newest, was));
+        }
+
+        /// <summary>True for a shop with a main good to sell (<paramref name="main"/>: its kind's, the goods among them) that is one of the goods, and none of the game's own.</summary>
+        public static bool ByGoodsAlone(List<string> sells, HashSet<string> main)
+        {
+            bool goods = false;
+            for (int i = 0; sells != null && i < sells.Count; i++)
+            {
+                if (sells[i] != null && main.Contains(sells[i]))
+                {
+                    if (!GoodsCatalogue.Is(sells[i]))
+                    {
+                        return false;
+                    }
+                    goods = true;
+                }
+            }
+            return goods;
+        }
+
         /// <summary>A shop's address as the rules name it: the street, a tilde and the number.</summary>
         public static string Key(string street, int number)
         {
@@ -218,6 +249,74 @@ namespace RealLifeOverhaul.Goods
                 h = (h ^ b[i]) * 16777619u;
             }
             return h;
+        }
+    }
+
+    /// <summary>
+    /// When the rivals' shops are given what they earned with the goods (GoodsGame.Earn), game-free. Once a day, on the entry the
+    /// game has just written for the day: so after it has valued every shop, and before the mod's own passes take the day's costs
+    /// off the entry, which wait while it is owed (Core/RivalBooks). In play that is a moment after midnight; in the game's skip of
+    /// time (a night's sleep) the game's own valuing, some eighty frames, lasts well into the day. What is not given by
+    /// <see cref="ToHour"/> is given up for the day, so that nothing keeps those passes waiting for good; and a pass that the next
+    /// day finds under way goes no further, as its shops' last entry is another day's.
+    /// </summary>
+    public sealed class EarnDay
+    {
+        // Game hours after midnight. A skip of time runs ten game minutes a frame at the most, so the game has a hundred frames
+        // until then, and the costs have two of their looks, a second apart, before midnight.
+        public const int ToHour = 18;
+
+        private const int None = int.MinValue;
+
+        private int _done = None, _doing = None, _ready = None;
+
+        /// <summary>The goods came to a city, by a load or by the option: the day under way stays as the game valued it.</summary>
+        public void Begin(int today)
+        {
+            _done = today;
+            _doing = _ready = None;
+        }
+
+        /// <summary>The day's ratios and ranges are made: from here on only the game's own valuing is waited for.</summary>
+        public void Ready(int today)
+        {
+            _ready = today;
+        }
+
+        /// <summary>True while the day of the rivals' shops lacks the goods' part.</summary>
+        public bool Owed(int today, int hour)
+        {
+            return _done != today && hour < ToHour;
+        }
+
+        /// <summary>True while nothing but the game's own valuing keeps the pass from beginning.</summary>
+        public bool Waits(int today, int hour)
+        {
+            return Owed(today, hour) && _ready == today && _doing != today;
+        }
+
+        /// <summary>True once a day: the pass begins now.</summary>
+        public bool Start(int today, int hour, bool valuing)
+        {
+            if (valuing || !Waits(today, hour))
+            {
+                return false;
+            }
+            _doing = today;
+            return true;
+        }
+
+        /// <summary>Asked before each shop: false once the day or its hours are over, and the rest of the shops are let be.</summary>
+        public bool Goes(int today, int hour)
+        {
+            return _doing == today && hour < ToHour;
+        }
+
+        /// <summary>The pass ended, whole or let be.</summary>
+        public void Done()
+        {
+            _done = Math.Max(_done, _doing);
+            _doing = None;
         }
     }
 }

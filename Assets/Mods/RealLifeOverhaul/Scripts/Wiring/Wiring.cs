@@ -121,6 +121,7 @@ namespace RealLifeOverhaul
             Step("the smaller business asks", BizAsksLinks.Connect);   // parking spaces and the showroom's suppliers: wraps nothing
             Step("taxi and delivery shifts", SideJobLinks.Connect);   // wraps nothing: it asks the jobs' director and the pump's price
             Step("suppliers", SupplierLinks.Connect);   // after giving's: its piece of the paper goes on top of it
+            Step("the goods and the rivals' books", GoodsLinks.Connect);   // wraps nothing
             Step("the stock market's extras", StockExtrasLinks.Connect);   // after the listing's and the rivals': it wraps the company's books and adds to the rivals' page
             Step("rivals seen", SeenLinks.Connect);   // after giving's: its society lines go on top of its piece of the paper
             Step("the dynasty", DynastyLinks.Connect);   // after giving's: its piece of the paper and its debt go on top of theirs
@@ -162,6 +163,7 @@ namespace RealLifeOverhaul
             Step("the smaller business asks", BizAsksLinks.Disconnect);
             Step("taxi and delivery shifts", SideJobLinks.Disconnect);
             Step("suppliers", SupplierLinks.Disconnect);   // before giving's: what it wrapped of the paper goes back first
+            Step("the goods and the rivals' books", GoodsLinks.Disconnect);
             Step("rivals seen", SeenLinks.Disconnect);   // before giving's: what it wrapped of the paper goes back first
             Step("the dynasty", DynastyLinks.Disconnect);   // before giving's: what it wrapped of the paper and the debts goes back first
             Step("the Flare giveaway", WealthFlareLinks.Disconnect);   // before giving's: what it read of giving's goes back first

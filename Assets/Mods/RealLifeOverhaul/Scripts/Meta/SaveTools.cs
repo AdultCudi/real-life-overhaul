@@ -251,6 +251,7 @@ namespace RealLifeOverhaul.Meta
             {
                 DistrictSave.DistrictSaveDirector.KeepOutForGood();   // what names the mod's places, out of the save in memory for good and kept in its section
                 Purge(removed);
+                Guard.Step("the goods in the player's blueprints", CleanBlueprints);
                 RefreshGame();
                 GlobalEvents.onSaveGame -= PurgeCall;   // last in line, after anything attached since
                 GlobalEvents.onSaveGame += PurgeCall;
@@ -313,6 +314,16 @@ namespace RealLifeOverhaul.Meta
                          + " transactionsKept=" + removed.Transactions + " leftAtSave=" + _leftAtSave);
             _busy = false;
             MetaUi.Message(title, text);
+        }
+
+        // A blueprint is a file beside the saves: one that still names the mod's flowers or gym goods on a shelf names the game's own instead, or a firm could not furnish a shop with it.
+        private static void CleanBlueprints()
+        {
+            int cleaned = Goods.GoodsGame.CleanBlueprints();
+            if (cleaned > 0)
+            {
+                MetaLog.Info("prepare for removal: " + cleaned.ToString(CultureInfo.InvariantCulture) + " blueprints had the mod's goods on their shelves and name the game's own now.");
+            }
         }
 
         // The player's businesses in shops the mod made offices (offices in a shop without the mod): a paragraph naming them, or nothing.

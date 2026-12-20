@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using RealLifeOverhaul;
 using RealLifeOverhaul.Goods;
 
@@ -26,10 +27,13 @@ internal static partial class Program
         GoodsGameData();
         GoodsYear();
         GoodsRivals();
+        GoodsLastSold();
+        GoodsEarnDays();
         GoodsShelves();
         GoodsRooms();
         GoodsSaveLine();
         GoodsJournalChecks();
+        GoodsBlueprintFiles();
         GoodsFiles();
         GoodsTexts();
         GoodsWiring();
@@ -63,8 +67,9 @@ internal static partial class Program
             {
                 sold &= types.Add(sale.Type) && sale.Impact > 0 && sale.Impact <= GoodsCatalogue.ImpactMost && GoodsCatalogue.Sells(sale.Type) && GoodsCatalogue.ImpactIn(g, sale.Type) == sale.Impact;
             }
-            Check(sold && GoodsCatalogue.ImpactMost < GoodsRules.Thousand, "goods: " + g.Id + " is sold in " + g.Sold.Length + " kinds of shop, and is a main good of none");
+            Check(sold && GoodsCatalogue.ImpactMost < GoodsRules.Thousand, "goods: " + g.Id + " is sold in " + g.Sold.Length + " kinds of shop, and draws less than a main good in each");
             bool flower = g.Kind == GoodKind.Flower;
+            Check(g.Sold.All(s => GoodsCatalogue.MainIn(g, s.Type) == (flower && s.Type == GoodsCatalogue.Florist)), "goods: " + g.Id + (flower ? " counts as a main good at the florist alone" : " counts as a main good nowhere"));
             Check(flower == types.Contains(GoodsCatalogue.Florist) && flower != types.Contains(GoodsCatalogue.Gym) && flower != types.Contains(GoodsCatalogue.Supermarket)
                   && (flower || !types.Contains(GoodsCatalogue.GiftShop)),
                 "goods: " + g.Id + (flower ? " is sold at the florist, and at no gym or supermarket" : " is sold at the gym and the supermarket, and at no florist or gift shop"));
@@ -134,6 +139,7 @@ internal static partial class Program
             Check(GoodsCatalogue.Shelves.Any(plan => plan.Rows.Any(r => r.Kind == g.Kind)), "goods: a shelf of the game's shows " + g.Id);
         }
         Check(types.GetProperty(GoodsCatalogue.Gym).GetProperty("products").GetProperty("ba:itemname_energydrink").GetDouble() >= 1.0, "goods: the gym's energy drink is the game's own, one of its main goods");
+        GoodsMain(types);
         foreach (ShelfPlan plan in GoodsCatalogue.Shelves)
         {
             string name = "ba:itemname_" + plan.Item;
@@ -177,6 +183,35 @@ internal static partial class Program
             }
         }
         return sum;
+    }
+
+    // The game sends a shop customers only while it has one of its kind's main goods to sell (BusinessHelper.IsThereAtLeastOnePrimaryProduct). Each kind's set from the game's own
+    // data, with the goods that count in it, and taken out again.
+    private static void GoodsMain(JsonElement types)
+    {
+        foreach (string kind in new[] { GoodsCatalogue.Florist, GoodsCatalogue.GiftShop, GoodsCatalogue.Gym, GoodsCatalogue.Supermarket })
+        {
+            List<string> own = types.GetProperty(kind).GetProperty("products").EnumerateObject().Where(p => p.Value.GetDouble() >= 1.0).Select(p => p.Name).ToList();
+            List<string> goods = GoodsCatalogue.All.Where(g => GoodsCatalogue.MainIn(g, kind)).Select(g => g.Item).ToList();
+            var main = new HashSet<string>(own);
+            main.UnionWith(goods);
+            if (kind == GoodsCatalogue.Florist)
+            {
+                Check(goods.Count == 14 && GoodsCatalogue.All.Where(g => g.Kind == GoodKind.Flower).All(g => new[] { g.Item }.Any(main.Contains)), "goods: a florist that shows any one of the fourteen flowers and nothing else has customers");
+                Check(goods.All(f => GoodsRules.ByGoodsAlone(new List<string> { "ba:itemname_paperbag", f }, main) && !GoodsRules.ByGoodsAlone(new List<string> { f, own[0] }, main))
+                      && !GoodsRules.ByGoodsAlone(null, main) && !GoodsRules.ByGoodsAlone(new List<string>(), main) && !GoodsRules.ByGoodsAlone(new List<string> { "ba:itemname_paperbag", null }, main)
+                      && !GoodsRules.ByGoodsAlone(new List<string>(own), main), "goods: the customers of the day are drawn again for a florist open by the new flowers alone, and for no other");
+                Check(RealLifeOverhaul.Economy.Brands.BrandRules.Stock(own.Count, own.Count) == 100 && RealLifeOverhaul.Economy.Brands.BrandRules.Stock(main.Count, own.Count) == 100
+                      && RealLifeOverhaul.Economy.Brands.BrandRules.Stock(1, own.Count) == 100 / own.Count && RealLifeOverhaul.Economy.Brands.BrandRules.Stock(0, own.Count) == 0 && RealLifeOverhaul.Economy.Brands.BrandRules.Stock(0, 0) == 100,
+                    "goods: a florist with the game's flowers counts as well stocked as it did, and so does one with as many of the new ones");
+            }
+            else
+            {
+                Check(goods.Count == 0 && own.Count > 0, "goods: " + kind + " is opened by the game's own main goods");
+            }
+            main.RemoveWhere(GoodsCatalogue.Is);
+            Check(main.SetEquals(own), "goods: without the goods " + kind + "'s main goods are the game's own again (" + own.Count + ")");
+        }
     }
 
     // Years of every length a save can have: the two holidays, their run-up, and no day's sales out of bounds.
@@ -291,6 +326,135 @@ internal static partial class Program
         Check(GoodsRules.Hash("a", "b") == GoodsRules.Hash("a", "b") && GoodsRules.Hash("a", "b") != GoodsRules.Hash("b", "a") && GoodsRules.Hash("ab", "c") != GoodsRules.Hash("a", "bc")
               && GoodsRules.Hash(null, null) == GoodsRules.Hash(string.Empty, string.Empty) && GoodsRules.Key("Fifth Avenue", 12) == "Fifth Avenue~12" && GoodsRules.Key(null, 3) == "~3",
             "goods: a shop and a good give one number, the same on every machine");
+    }
+
+    // The day a good was last sold, by the game's own rule for a hype (three weeks without a seller in a district, then one): a save new to the goods, one that
+    // trades on, and one that was played without them for a while and comes back.
+    private static void GoodsLastSold()
+    {
+        const int weeks = 21;   // the game's own: NeighborhoodDemand, the days without a sale after which a good is new to a district
+        Check(GoodsRules.LastSold(0, 0, 60) == 60 && GoodsRules.LastSold(-1, 55, 60) == 60, "goods: a good never sold in a district counts as sold until today");
+        Check(GoodsRules.LastSold(60, 60, 60) == 60 && GoodsRules.LastSold(38, 60, 60) == 38, "goods: while the goods trade no day is moved, so a district that has had none for three weeks is new to them");
+        bool quiet = true, kept = true;
+        for (int away = 0; away <= 400; away += 7)
+        {
+            int left = 47, today = left + away;
+            int[] sold = { left, left, left - 1, left - 10, left - 20, 0 };   // the last day each district had a seller, as the save has it; the last never had one
+            for (int d = 0; d < sold.Length; d++)
+            {
+                int now = GoodsRules.LastSold(sold[d], sold.Max(), today);
+                quiet &= now + weeks > today && now <= today;
+                kept &= sold[d] <= 0 ? now == today : today - now == left - sold[d];
+            }
+            kept &= GoodsRules.LastSold(left - 25, left, today) + weeks <= today;   // one that had had no seller for 25 days is still new to its district
+        }
+        Check(quiet, "goods: a save that was played without them, for a week or a year, makes no hype of every good in every district in the night after");
+        Check(kept, "goods: and each district keeps the days it had gone without a good");
+    }
+
+    // What the rivals' shops earn with the goods, over days at every speed of the game and on slow and fast PCs. After midnight the game prices the city's shops and then values
+    // the rivals', ten of each a frame; its skip of time runs 150 game minutes a second at the most and counts a frame as a fifteenth of a second at the most. The goods' part
+    // goes on the day just written, once, and the pass that takes the day's costs off it (from one o'clock, looked at once a second, as the suppliers' is) finds it whole.
+    private static void GoodsEarnDays()
+    {
+        const int priced = 560, valued = 260, withGoods = 70, aFrame = 10, aSlice = 6, ranges = 30, first = 5, last = 12;
+        bool once = true, before = true, own = true, all = true, held = true, late = false;
+        int given = 0;
+        foreach (double speed in new[] { 1.0, 12.0, 150.0, 10080.0 })   // game minutes a second: play, play at a faster pace, the player's skip of time, and the console's week in a second
+        {
+            foreach (double pace in new[] { 120.0, 60.0, 30.0, 15.0, 8.0 })   // frames a second
+            {
+                var earn = new EarnDay();
+                var entryOf = new int[withGoods];   // the day each shop's last entry is of
+                var partOf = new int[withGoods];    // the day whose goods' part it got last
+                int today = first, looked = first, costs = first, prices = 0, values = 0, rangesLeft = 0, at = 0, charged = 0;
+                double minute = 600.0, look = 0.0, costsLook = 0.4, frame = 1.0 / pace;
+                bool step = false;
+                earn.Begin(today);
+                while (today < last)
+                {
+                    minute += speed * Math.Min(frame, 1.0 / 15.0);
+                    for (; minute >= 1440.0; minute -= 1440.0)
+                    {
+                        today++;
+                        prices += priced;
+                        values += valued;
+                    }
+                    int hour = (int)(minute / 60.0);
+                    prices = Math.Max(0, prices - aFrame);
+                    for (int n = 0; prices == 0 && values > 0 && n < aFrame; n++, values--)
+                    {
+                        int shop = (valued - values % valued) % valued;
+                        if (shop % 3 == 0 && shop / 3 < withGoods)
+                        {
+                            entryOf[shop / 3] = today;
+                        }
+                    }
+                    bool valuing = prices > 0 || values > 0;
+                    if (rangesLeft > 0 && --rangesLeft == 0)
+                    {
+                        earn.Ready(today);
+                    }
+                    look += frame;
+                    if (look >= 1.0 || earn.Waits(today, hour))
+                    {
+                        look = 0.0;
+                        if (looked != today)
+                        {
+                            looked = today;
+                            rangesLeft = ranges;
+                        }
+                        if (earn.Start(today, hour, valuing))
+                        {
+                            step = true;
+                            at = 0;
+                        }
+                    }
+                    for (int n = 0; step && n < aSlice; n++)
+                    {
+                        if (at >= withGoods || !earn.Goes(today, hour))
+                        {
+                            earn.Done();
+                            step = false;
+                            break;
+                        }
+                        once &= partOf[at] != today;
+                        own &= entryOf[at] == today;
+                        before &= costs < today;
+                        partOf[at++] = today;
+                        given++;
+                    }
+                    costsLook += frame;
+                    if (costsLook >= 1.0)
+                    {
+                        costsLook = 0.0;
+                        if (hour >= 1 && !valuing && !earn.Owed(today, hour) && costs < today)
+                        {
+                            costs = today;
+                            charged++;
+                            for (int s = 0; s < withGoods; s++)
+                            {
+                                all &= partOf[s] == today || speed > 150.0;
+                            }
+                        }
+                        late |= hour >= EarnDay.ToHour && !valuing && costs < today;
+                    }
+                }
+                held &= charged == last - first - 1 || speed > 150.0;
+            }
+        }
+        Check(given >= withGoods * (last - first - 1) * 15 && once && own, "goods: a rival's shop gets what it earned with them once a day, on the day the game has just written (" + given + " shop days)");
+        Check(before, "goods: never after the suppliers and the deliveries have taken their costs off that day");
+        Check(all, "goods: in play and in the game's skip of time, on a slow PC as on a fast one, every shop has it every day");
+        Check(held && !late, "goods: the costs are still taken every day, and nothing keeps them waiting past the evening");
+        var loaded = new EarnDay();
+        loaded.Begin(30);
+        loaded.Ready(30);
+        Check(!loaded.Owed(30, 0) && !loaded.Start(30, 0, false) && loaded.Owed(31, 0) && !loaded.Start(31, 2, false), "goods: a load gives nothing for the day it is in, which the game does not value again either");
+        loaded.Ready(31);
+        Check(!loaded.Start(31, 2, true) && loaded.Start(31, 2, false) && !loaded.Start(31, 2, false) && loaded.Goes(31, 2) && !loaded.Goes(32, 0) && !loaded.Goes(31, EarnDay.ToHour), "goods: the pass begins once a day, when the game is done, and stops with its day");
+        loaded.Done();
+        Check(!loaded.Owed(31, 2) && loaded.Owed(32, 0) && !loaded.Owed(32, EarnDay.ToHour), "goods: and the next day is owed again, up to its morning");
     }
 
     // The shelves the player buys from by hand, on made-up rooms: every good a shelf of its own, nothing the place sold gone from it.
@@ -451,7 +615,7 @@ internal static partial class Program
                     row.Street = n == 0 ? "Fifth Avenue" : n == 1 ? "50% | of\na \"street\", 7:3" : n == 2 ? string.Empty : "Rua S\u00E3o Jo\u00E3o ~ \u82CF\u5DDE\u8857";
                     row.Number = kind == GoodsRowKind.Manual || kind == GoodsRowKind.Originals ? 0 : 1 + n * 111;
                     row.Day = GoodsLine.Dated(kind) ? 40 + n : 0;
-                    row.Extra = kind == GoodsRowKind.Targets ? (n == 1 ? "A|B%7C" : "Main Street") : string.Empty;
+                    row.Extra = !GoodsLine.Named(kind) ? string.Empty : n == 1 ? "A|B%7C" : kind == GoodsRowKind.Bags ? "0+fq3ue0OWJHKUuoBWKQ==" : "Main Street";
                 }
                 for (int c = 0; c < (kind == GoodsRowKind.Hands ? 1 : 1 + n * 3); c++)
                 {
@@ -483,7 +647,8 @@ internal static partial class Program
         Check(line.StartsWith(GoodsLine.Version + "|417\n", StringComparison.Ordinal) && GoodsLine.Key == "reallife:goods" && GoodsLine.MarketKey == "reallife:goods_market",
             "goods: the line carries its version, under the mod's own keys");
         string letters = string.Concat(rows.Where((r, i) => i % 4 == 0).Select(r => GoodsLine.Write(1, new[] { r }).Split('\n')[1][0]));
-        Check(letters == "APKSUHXFRLMO", "goods: each kind of row keeps its letter for good (" + letters + ")");
+        Check(letters == "APKSUHXFRLMOB", "goods: each kind of row keeps its letter for good (" + letters + ")");
+        Check(GoodsLine.InVehicle == 1 && GoodsLine.InDriversVehicle == 2 && GoodsLine.InHands == 3, "goods: and so does what a bag without a place lies in");
         foreach (string broken in new[] { null, string.Empty, "x", "1", "|", "0|5", "-1|5", "x|5", "1|x", "{}" })
         {
             Check(!GoodsLine.Read(broken, out int none, back) && none == 0 && back.Count == 0, "goods: a line that is none (" + (broken ?? "nothing") + ") gives nothing");
@@ -494,6 +659,11 @@ internal static partial class Program
         Check(GoodsLine.Read(mixed, out day, back) && day == 88 && back.Count == 4 && back[0].Cells.Count == 2 && back[0].Cells[1].Index == 9 && back[1].Cells.Count == 1 && back[1].Cells[0].Price == 12.5f
               && back[2].Cells.Count == 1 && back[2].Day == 80 && back[3].Kind == GoodsRowKind.Hands && back[3].Cells[0].Id == "shaker",
             "goods: a broken cell, a broken row and a later version's row are passed over, the rest is read");
+        const string bags = "1|12\nB||1|0+fq3ue0OWJHKUuoBWKQ==|0:0:rosered,0:x:daisy,2:1:shaker\nB|Main|5|piece|0:-1:daisy\nB||1|0:0:rosered\nB||3||1:4:proteinbar";
+        Check(GoodsLine.Read(bags, out day, back) && back.Count == 2 && back[0].Kind == GoodsRowKind.Bags && back[0].Street.Length == 0 && back[0].Number == GoodsLine.InVehicle && back[0].Extra == "0+fq3ue0OWJHKUuoBWKQ=="
+              && back[0].Cells.Count == 2 && back[0].Cells[1].Index == 2 && back[0].Cells[1].Entry == 1 && back[0].Cells[1].Id == "shaker" && back[1].Number == GoodsLine.InHands && back[1].Extra.Length == 0
+              && back[1].Cells[0].Entry == 4,
+            "goods: the rows of bags say whose car or shelf each lies in, and a broken one is passed over");
         Check(GoodsLine.Write(3, new[] { null, new GoodsRow { Kind = GoodsRowKind.Offered }, new GoodsRow { Kind = (GoodsRowKind)40 } }) == "1|3", "goods: a row without goods is not written");
         Check(GoodsLine.Place(3, 10) == 3 && GoodsLine.Place(10, 4) == 4 && GoodsLine.Place(-1, 4) == 4 && GoodsLine.Place(0, 0) == 0, "goods: an entry goes back to its place, or to the end of a shorter list");
     }
@@ -565,6 +735,109 @@ internal static partial class Program
         third.Take(numbers, 0);
         Check(!third.Drop(null, "x") && !third.Drop(new HashSet<string>(), "x") && third.Count == 3 && third.PutBack() == 1 && numbers.Count == 3 && (int)numbers[0] == 1 && (int)numbers[1] == 2,
             "goods: a step that cannot be undone is counted and passed over, the others are undone");
+    }
+
+    private const string GoodsPiece = "{\"id\":\"a\",\"itemName\":\"ba:itemname_roundedshelf\",\"position\":{\"x\":948.25,\"y\":2.18556941e-08},\"playerItemPurchaserSettings\":{\"enabled\":true,\"itemName\":STOCK,"
+                                      + "\"itemQuantity\":1},\"worldSpaceTextValue\":TEXT,\"linkedItemName\":SHOWN}";
+
+    private static string GoodsLayout(string stock, string text, string shown)
+    {
+        string Quoted(string value) => value == null ? "null" : "\"" + value + "\"";
+        return "{\"Items\":[" + GoodsPiece.Replace("STOCK", Quoted(stock)).Replace("TEXT", Quoted(text)).Replace("SHOWN", Quoted(shown)) + "],\"LayoutName\":\"2026-12-20T10:00:00Z\"}";
+    }
+
+    // A blueprint's file as the game writes it: no shelf or sign of it names a good once it is saved, so a game without the mod can furnish a shop with it, and
+    // a shop furnished where the goods trade has each of them back. On made-up pieces and on the game's own layouts with goods on their shelves.
+    private static void GoodsBlueprintFiles()
+    {
+        bool shelf = true, sign = true, back = true, once = true;
+        foreach (GoodDef good in GoodsCatalogue.All)
+        {
+            string stand = GoodsCatalogue.StandIn(good);
+            string saved = GoodsBlueprint.Clean(GoodsLayout(good.Item, string.Empty, null));
+            shelf &= GoodsSameJson(saved, GoodsLayout(stand, good.Item, null));
+            sign &= GoodsSameJson(GoodsBlueprint.Clean(GoodsLayout(string.Empty, null, good.Item)), GoodsLayout(string.Empty, good.Item, stand));
+            once &= GoodsBlueprint.Clean(saved) == null;
+            back &= GoodsBlueprint.Back(good.Item, stand, 0) == good.Item && GoodsBlueprint.Back(good.Item, stand, 3) == null && GoodsBlueprint.Back(good.Item, "ba:itemname_book", 0) == null
+                    && GoodsBlueprint.Back(good.Item, null, 0) == null && GoodsBlueprint.Back(stand, stand, 0) == null && GoodsBlueprint.Back("Help wanted", stand, 0) == null;
+        }
+        Check(shelf, "goods: a blueprint's shelf names the game's good each good stands in for, with the good's own name beside it, and nothing else of the file changes");
+        Check(sign, "goods: and so does its sign");
+        Check(once, "goods: a blueprint cleaned once is not written again");
+        Check(back, "goods: a shop furnished from it has each good back, and a shelf that was set to something else or stocked since keeps what it has");
+        Check(GoodsBlueprint.Clean(null) == null && GoodsBlueprint.Clean(string.Empty) == null && GoodsBlueprint.Clean("{}{") == null && GoodsBlueprint.Clean(GoodsLayout("ba:itemname_cheapflower", "Help wanted", null)) == null
+              && GoodsBlueprint.Clean(GoodsLayout("ba:itemname_cheapflower", "reallife_unknown", null)) == null, "goods: a blueprint without goods is left as the game wrote it");
+        Check(GoodsSameJson(GoodsBlueprint.Clean(GoodsLayout("ba:itemname_book", "reallife_rosered", null)), GoodsLayout("ba:itemname_book", string.Empty, null))
+              && GoodsSameJson(GoodsBlueprint.Clean(GoodsLayout("reallife_daisy", "reallife_rosered", null)), GoodsLayout("ba:itemname_cheapflower", "reallife_daisy", null))
+              && GoodsSameJson(GoodsBlueprint.Clean(GoodsLayout("reallife_daisy", "Help wanted", null)), GoodsLayout("ba:itemname_cheapflower", "Help wanted", null)),
+            "goods: the name beside a shelf follows what the shelf is set to, and a text of the player's own stays");
+
+        string root = System.IO.Path.Combine(DesignGameFiles, "BusinessLayouts");
+        int files = 0, named = 0;
+        bool whole = true;
+        foreach (string folder in new[] { "Florist", "GiftShop", "Gym", "Supermarket" })
+        {
+            string path = System.IO.Path.Combine(root, folder), type = "ba:businesstype_" + folder.ToLowerInvariant();
+            GoodDef[] sold = GoodsCatalogue.All.Where(g => GoodsCatalogue.ImpactIn(g, type) > 0).ToArray();
+            foreach (string file in Directory.Exists(path) ? Directory.GetFiles(path, "*.json", SearchOption.AllDirectories) : new string[0])
+            {
+                Newtonsoft.Json.Linq.JObject with = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(file)), without = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(file));
+                int set = 0;
+                for (int i = 0; i < with["Items"].Count(); i++)
+                {
+                    if (with["Items"][i]["playerItemPurchaserSettings"] is Newtonsoft.Json.Linq.JObject stock && !string.IsNullOrEmpty((string)stock["itemName"]) && i % 3 != 0)
+                    {
+                        GoodDef good = sold[set++ % sold.Length];
+                        stock["itemName"] = good.Item;
+                        without["Items"][i]["playerItemPurchaserSettings"]["itemName"] = GoodsCatalogue.StandIn(good);
+                        without["Items"][i]["worldSpaceTextValue"] = good.Item;
+                    }
+                }
+                string clean = GoodsBlueprint.Clean(with.ToString());
+                whole &= set == 0 ? clean == null : GoodsSameJson(clean, without.ToString());
+                files++;
+                named += set;
+            }
+        }
+        if (files == 0)
+        {
+            Console.WriteLine("  (the game is not installed at " + DesignGameFiles + ": its layouts are not tried here)");
+            return;
+        }
+        Check(whole && named > 0, "goods: of the game's " + files + " layouts of the four shops, " + named + " shelves set to goods name the game's own once saved, and everything else is as it was");
+    }
+
+    // Two files that say the same to the game: the same fields in the same order, each number the same to the precision it keeps.
+    private static bool GoodsSameJson(string a, string b)
+    {
+        if (a == null || b == null)
+        {
+            return false;
+        }
+        using JsonDocument x = JsonDocument.Parse(a), y = JsonDocument.Parse(b);
+        return Same(x.RootElement, y.RootElement);
+
+        static bool Same(JsonElement p, JsonElement q)
+        {
+            if (p.ValueKind != q.ValueKind)
+            {
+                return false;
+            }
+            switch (p.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    JsonProperty[] m = p.EnumerateObject().ToArray(), n = q.EnumerateObject().ToArray();
+                    return m.Length == n.Length && m.Zip(n, (i, j) => i.Name == j.Name && Same(i.Value, j.Value)).All(s => s);
+                case JsonValueKind.Array:
+                    return p.GetArrayLength() == q.GetArrayLength() && p.EnumerateArray().Zip(q.EnumerateArray(), Same).All(s => s);
+                case JsonValueKind.Number:
+                    return (float)p.GetDouble() == (float)q.GetDouble();
+                case JsonValueKind.String:
+                    return p.GetString() == q.GetString();
+                default:
+                    return true;
+            }
+        }
     }
 
     private static void GoodsFiles()
@@ -657,6 +930,11 @@ internal static partial class Program
             Check(GoodsCatalogue.All.Select(g => language.Value.TryGetValue(g.Item, out string name) ? name : g.Item).Distinct().Count() == GoodsCatalogue.All.Length,
                 "goods: in " + language.Key + " no two goods share a name");
             string guide = language.Value.TryGetValue("reallife_guide_goods", out string page) ? page : string.Empty;
+            // The game pays back what the player paid, and only for what is stored or carried (CompatibilityItemValidator): no wholesale price, and nothing for a full shelf.
+            string last = guide.Substring(guide.LastIndexOf('\n') + 1);
+            string wholesale = language.Key == "en" ? "wholesale price" : language.Key == "pt" ? "atacado" : "\u6279\u53d1\u4ef7";
+            string shelf = language.Key == "en" ? "shelves" : language.Key == "pt" ? "prateleiras" : "\u8d27\u67b6";
+            Check(last.Contains("<b>") && !last.Contains(wholesale) && last.Contains(shelf), "goods: the Guide in " + language.Key + " says to prepare a save first, and that stock on a shelf is not paid back");
             foreach (GoodDef g in GoodsCatalogue.All.Where(g => g.Kind != GoodKind.Flower))
             {
                 Check(language.Value.TryGetValue(g.Item, out string name) && guide.Contains("<b>" + name + "</b>"), "goods: the Guide in " + language.Key + " calls " + g.Id + " what the game's lists call it");
@@ -681,7 +959,8 @@ internal static partial class Program
     {
         string[] parts =
         {
-            "GoodsGame", "GoodsGame.Lists", "GoodsGame.Looks", "GoodsGame.Stands", "GoodsGame.Save", "GoodsGame.Load", "GoodsGame.Strip", "GoodsDirector", "GoodsLook", "GoodsShelf", "GoodsGuide"
+            "GoodsGame", "GoodsGame.Lists", "GoodsGame.Looks", "GoodsGame.Stands", "GoodsGame.Save", "GoodsGame.Load", "GoodsGame.Strip", "GoodsGame.Blueprints", "GoodsDirector", "GoodsLook",
+            "GoodsShelf", "GoodsGuide", "GoodsGame.Earn", "GoodsGame.Main", "GoodsGame.Market"
         };
         var code = parts.ToDictionary(p => p, p => ModSource(@"Goods\" + p + ".cs").Replace("\r\n", "\n"));
         Check(code.Values.All(c => c.Length > 0) && code.Values.All(c => !c.Contains(" Update()") && !c.Contains(" LateUpdate()") && !c.Contains(" FixedUpdate()")), "goods: no part of them runs each frame");
@@ -690,7 +969,7 @@ internal static partial class Program
 
         Check(game.Contains("ItemsGetter.RegisterModItem(item)") && mod.Contains("Goods.GoodsGame.Start(context)") && !Block(game, "public static int Start(ModContext context)").Contains("Settings."),
             "goods: the items are made at the game's start whatever the option says, so a save that holds one finds it");
-        Check(director.Contains("new WaitForSecondsRealtime(1f)") && Occurs(director, "DaySpread.Shared.Add(this,") == 3 && Block(director, "private void Queue()").Contains("DaySpread.Shared.Flush(this);"),
+        Check(director.Contains("new WaitForSecondsRealtime(1f)") && Occurs(director, "DaySpread.Shared.Add(this,") == 4 && Block(director, "private void Queue()").Contains("DaySpread.Shared.Flush(this);"),
             "goods: a look once a second, and the day's work queued behind the turn of the day");
         Check(Occurs(director, "GoodsGame.WriteRatios(") == 2 && Occurs(director, "GoodsGame.ListsPlan(") == 1 && lists.Contains("private const int ListsAStep = 10;"), "goods: the shops' ranges are made ten places a step");
 
@@ -701,7 +980,27 @@ internal static partial class Program
         Check(importers.Contains("Import(settings.itemsAvailable, good.Item)") && importers.Contains("Import(every, good.Item)")
               && Block(game, "private static List<string> EveryImport(").Contains("GetItemsAvailable(SaveGameManager.Current, true)"),
             "goods: an importer that brings their like has them in both of its lists, the one for every product too");
-        Check(Block(game, "private static void Types()").Contains("Math.Min(good.Sold[s].Impact, GoodsCatalogue.ImpactMost)"), "goods: no good becomes a main good of a kind of shop");
+        Check(Block(game, "private static void Types()").Contains("Math.Min(good.Sold[s].Impact, GoodsCatalogue.ImpactMost)"), "goods: no good is given the impact of a main good");
+        string mains = code["GoodsGame.Main"];
+        Check(InOrder(Block(mains, "public static void FlowersMain(GameInstance save)"), "_mainGoods != null || florist == null || BusinessLayoutSetHelper.loadingLayouts",
+              "CompetitionHelper.GetItemNamesByLayoutSet(layout.Value);", "_mainGoods = florist.GetPrimaryProducts();", "_mainGoods.Add(Made[i].itemName);",
+              "GoodsRules.ByGoodsAlone(reg.cachedAvailableProducts, _mainGoods)", "CustomerDraw.Redraw(reg);"),
+            "goods: the flowers join the florist's main goods once the game has noted what its layouts sell, so no rival opens a shop for them, and a florist open by them alone gets the day's customers");
+        Check(InOrder(Block(game, "public static void Apply(bool on)"), "Types();", "FlowersMainEnd();", "FlowersMain(save)") && Block(game, "public static void Withdraw()").Contains("FlowersMainEnd();")
+              && Block(mains, "private static void FlowersMainEnd()").Contains("_mainGoods.RemoveWhere(IsGood);") && Block(director, "private bool DayStep()").Contains("GoodsGame.FlowersMain(save);")
+              && !Block(game, "public static void Ready(GameInstance save)").Contains("FlowersMain"),
+            "goods: they leave it with the option and with the city, so a new city is made from the game's own");
+        Check(ModSource(@"Ui\BizMan\BizManScreen.Start.cs").Contains("bt.GetProductImpact(item) >= 1f") && ModSource(@"Economy\Brands\BrandsGame.Shops.cs").Contains("BrandRules.Stock(have, own)"),
+            "goods: BizMan's start page and a brand's standards go by the game's own main goods");
+        string market = code["GoodsGame.Market"], apply = Block(game, "public static void Apply(bool on)"), ready = Block(game, "public static void Ready(GameInstance save)");
+        Check(InOrder(Block(market, "private static void Shown(bool on)"), "Made[i].isADemandedProduct = on;", "Made[i].BuildTagCache();", "Made[i].tagIndexes.Clear();")
+              && InOrder(ready, "Strip(save, true)", "Shown(false);", "return;", "Shown(Settings.Goods);", "Types") && InOrder(apply, "bool was = _shown;", "Ready(save);", "Shown(on);", "if (!on)", "Entries(save);"),
+            "goods: with the option off none of them is an item the market has a demand for or the interior designer offers, from before a city is built");
+        Check(InOrder(apply, "if (!on)", "Withdraw();", "LeaveMarket(save)", "return;") && InOrder(Block(market, "private static void LeaveMarket(GameInstance save)"), "save == null || GoingPublic.IsGuest", "return;",
+              "save.productMarketEntries.RemoveAt(e);", "save.marketEvents.RemoveAt(e);"), "goods: switched off, their entries and events leave the market, and a guest of a session leaves the host's market alone");
+        Check(InOrder(apply, "if (was != on)", "DesignerList(on)") && InOrder(Block(market, "private static void DesignerList(bool on)"), "FurniturePanel();", "names.RemoveAll(IsGood);",
+              "GameContract.DesignerFirstOpen.Field.SetValue(panel, true);") && !Regex.IsMatch(string.Concat(code.Values), @"FindObjects?(OfType|ByType)|FindAnyObject|GameObject\.Find\(|SceneFinds\."),
+            "goods: a switch in a city whose designer was open before is written into the designer's list, and nothing of the goods searches the scene");
         string allowed = Block(game, "public static bool Allowed()");
         Check(allowed.Contains("!GoingPublic.RefusesOtherMods") && allowed.Contains("GoingPublic.ModsAsHost") && Block(game, "private static void Entries(GameInstance save)").Contains("GoingPublic.IsGuest"),
             "goods: in a Going Public session they trade only where every machine has them, and a guest makes no market of its own");
@@ -711,6 +1010,20 @@ internal static partial class Program
               && InOrder(offer, "TryGetItemsForAddress(address, out List<string> was)", "if (!mine && listed)", "return;"),
             "goods: no list is made for a place the player rents, or over one something else made");
         Check(lists.Contains("new List<string>(own)") && Block(lists, "private static void Unlist(").Contains("SetItemsForAddress(address, null)"), "goods: a place's list is a copy of the game's own range, and goes when the place goes");
+
+        string earns = code["GoodsGame.Earn"], links = ModSource(@"Wiring\Wiring.GoodsLinks.cs"), wires = ModSource(@"Wiring\Wiring.cs");
+        Check(Block(earns, "private static void Earn(BuildingRegistration reg, int day)").Contains("(reg.GetEstimatedWeeklyIncome(GoodsShelves(), day) - reg.GetEstimatedWeeklyIncome(NoShelves, day)) / 7f;")
+              && Block(earns, "private static void Earn(BuildingRegistration reg, int day)").Contains("reg.dailyIncomes[reg.dailyIncomes.Count - 1] += a;")
+              && Block(earns, "private static bool Valued(BuildingRegistration reg)").Contains("!reg.RentedByPlayer && !string.IsNullOrEmpty(reg.businessOwnerRivalId)") && earns.Contains("skipdailyvaluation"),
+            "goods: a rival's shop earns with them by the game's own sum for its other products, and only where the game values the shop each day");
+        Check(director.Contains("_earn.Start(save.Day, save.Hour, RivalBooks.Valuing)") && Block(director, "private bool EarnStep()").Contains("_earn.Goes(save.Day, save.Hour)") && Block(director, "private bool EarnStep()").Contains("_earn.Done();")
+              && Block(director, "private bool ListsStep()").Contains("_earn.Ready(save.Day);") && Block(director, "private void Apply(GameInstance save, bool on)").Contains("_earn.Begin(save.Day);")
+              && director.Contains("private bool Keeps => _on && !FrameGuard.Off && !GoingPublic.IsGuest;"),
+            "goods: it is added behind the turn of the day, by the machine that keeps the rivals' books");
+        Check(links.Contains("RivalBooks.Owed = () => GoodsDirector.Owes;") && links.Contains("RivalBooks.Owed = null;") && wires.Contains("GoodsLinks.Connect);") && wires.Contains("GoodsLinks.Disconnect);")
+              && ModSource(@"Core\RivalBooks.cs").Contains("Valuing || (Owed != null && Owed())") && ModSource(@"Suppliers\SupplierGame.cs").Contains("public static bool Valuing => RivalBooks.Open;")
+              && ModSource(@"Economy\Logistics\LogisticsGame.Spoil.cs").Contains("public static bool Valuing => RivalBooks.Open;"),
+            "goods: the suppliers' and the deliveries' costs wait until it is in the day");
 
         string stand = Block(stands, "public static int Stand(BuildingManager manager)");
         Check(stand.Contains("reg.RentedByPlayer") && stand.Contains("shelf.playerItemPurchaserSettings = new PlayerItemPurchaserSettings {") && !stands.Contains("playerItemPurchaserSettings.itemName = "),
@@ -725,14 +1038,34 @@ internal static partial class Program
               && Occurs(director, "GoodsGame.SaveEnd") == 1 && director.Contains("if (GoodsGame.SaveOpen)"), "goods: each save keeps their names out of its file, and they are back in the game's lists after it");
         Check(Block(game, "public static void Ready(GameInstance save)").Contains("Restore(save)") && Block(game, "public static void Apply(bool on)").Contains("RestoreLater(save)")
               && loads.Contains("GoodsLine.Read(text, out int day, Rows)"), "goods: a load puts back what the save kept aside, before its city is built and again when it stands");
-        Check(Block(saves, "private static void TakePlace(BuildingRegistration reg)").Contains("TakeChildren(reg);")
-              && Block(saves, "private static void TakeChildren(BuildingRegistration reg)").Contains("Journal.Rename(child, NameChild, child.childItemName, GoodsCatalogue.StandIn(good));")
+        string pieces = Block(saves, "private static void TakePieces(BuildingRegistration reg)");
+        Check(Block(saves, "private static void TakePlace(BuildingRegistration reg)").Contains("TakePieces(reg);") && pieces.Contains("TakeChildren(piece);")
+              && Block(saves, "private static void TakeChildren(ItemInstance holder)").Contains("Journal.Rename(child, NameChild, child.childItemName, GoodsCatalogue.StandIn(good));")
               && InOrder(Block(loads, "private static void Restore(GameInstance save)"), "RestoreChildren(save);", "save.modData == null")
+              && InOrder(Block(loads, "private static void RestoreLater(GameInstance save)"), "RestoreChildren(save);", "Later.Count == 0")
               && Block(loads, "private static void RestoreChildren(GameInstance save)").Contains("child.childItemName = there.itemName;"),
             "goods: a counter or a desk with a good beside its till or computer names the game's good in the file, so the shop trades on without the mod, and has its own back at a load");
-        Check(Occurs(Block(game, "private static void Entries(GameInstance save)"), "Known(") == 2
-              && Block(game, "private static void Known(ProductMarketEntry entry, int day)").Contains("lastDaySold <= 0"),
-            "goods: a good new to a save counts as on sale until today, so the first night makes no hype event for each of them in each district");
+        string inBags = Block(saves, "private static void TakeBags(GameInstance save)");
+        Check(pieces.Contains("TakeBags(piece.cargoInstances, reg.StreetName, reg.StreetNumber, piece.id);") && Block(saves, "private static void OnSave()").Contains("TakeBags(save);")
+              && inBags.Contains("TakeBags(save.VehicleInstances, GoodsLine.InVehicle);") && inBags.Contains("TakeBags(save.privateDriverVehicleInstances, GoodsLine.InDriversVehicle);") && inBags.Contains("GoodsLine.InHands")
+              && Block(saves, "private static void TakeBags(List<CargoInstance> cargo, string street, int number, string holder)").Contains("Journal.Rename(held[k], NameNested, held[k].itemName, GoodsCatalogue.StandIn(good));"),
+            "goods: what a shopping bag holds on a shelf, in a vehicle or in the hands names the game's goods in the file");
+        Check(Block(saves, "private static void Carry(GameInstance save)").Contains("row.Kind == GoodsRowKind.Bags") && Block(loads, "private static bool Back(GameInstance save, GoodsRow row)").Contains("BackBags(CargoOf(save, row), row);")
+              && Block(loads, "private static void BackBags(List<CargoInstance> cargo, GoodsRow row)").Contains("_sameDay && cargo != null") && loads.Contains("thing.itemName == GoodsCatalogue.StandIn(good)"),
+            "goods: and has its goods back at the load, on the day it was written and where the bag still lies");
+        Check(InOrder(Block(game, "private static void Entries(GameInstance save)"), "int newest = Newest(save);", "Known(entry, newest, save.Day);", "Known(entry ?? EntryOf(save, Made[i].itemName), newest, save.Day);")
+              && Block(game, "private static void Known(ProductMarketEntry entry, int newest, int today)").Contains("GoodsRules.LastSold(entry.demandValues[v].lastDaySold, newest, today)"),
+            "goods: the days the market last sold each of them are read as the goods come to a city, so no night makes a hype event for every one in every district");
+        string prints = code["GoodsGame.Blueprints"], tools = ModSource(@"Meta\SaveTools.cs").Replace("\r\n", "\n");
+        Check(Block(game, "public static int Start(ModContext context)").Contains("BlueprintsStart);") && prints.Contains("Guard.Way<bool>(OnBlueprintSaved)")
+              && InOrder(Block(prints, "private static void BlueprintsStart()"), "SaveBlueprintUI.onClosed -= BlueprintSaved;", "SaveBlueprintUI.onClosed += BlueprintSaved;")
+              && Block(prints, "private static void OnBlueprintSaved(bool saved)").Contains("CleanBlueprint(BlueprintsFolderLoader.GetBlueprintFolder(name));"),
+            "goods: every blueprint is cleaned the moment it is saved, whatever the option says");
+        Check(InOrder(Block(tools, "private static IEnumerator Prepare()"), "Purge(removed);", "CleanBlueprints);", "RefreshGame();") && Block(tools, "private static void CleanBlueprints()").Contains("Goods.GoodsGame.CleanBlueprints()"),
+            "goods: a save prepared for removing the mod has the blueprints of before cleaned too");
+        Check(InOrder(Block(game, "public static void Apply(bool on)"), "Types();", "Showcase();", "UnwrapAll(save)") && Block(director, "private void Look()").Contains("GoodsGame.LookAtOrders(save, _on);")
+              && Block(prints, "private static void Unwrap(BuildingRegistration reg)").Contains("!GoingPublic.Mine(reg)"),
+            "goods: a shop of the player's furnished from a blueprint has its goods back while they trade, no other player's is touched");
         Check(ModSource(@"DistrictSave\DistrictSaveEntry.cs").Contains("Goods.GoodsGame.Ready(SaveGameManager.Current)") && mod.Contains("Goods.GoodsGame.Ready(SaveGameManager.Current)"),
             "goods: both ways into a city pass that step");
         Check(ModSource(@"Meta\SaveTools.Steps.cs").Contains("Goods.GoodsGame.Strip(save)") && ModSource(@"Meta\SaveTools.cs").Contains("\"reallife_meta_report_goods\""),
