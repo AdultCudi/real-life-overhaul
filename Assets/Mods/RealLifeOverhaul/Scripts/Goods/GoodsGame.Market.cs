@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Entities;
+using UI;
 using UI.InteriorDesigner;
 
 namespace RealLifeOverhaul.Goods
@@ -59,10 +60,10 @@ namespace RealLifeOverhaul.Goods
         }
 
         // The designer makes its list of furniture once in a city, when it first opens, so a switch after that is written into the list, and the panel lays it out again at
-        // the next opening. The goods have the tag of the game's flowers: they are shown where those are. Looked for in the scene at a switch alone.
+        // the next opening. The goods have the tag of the game's flowers: they are shown where those are.
         private static void DesignerList(bool on)
         {
-            FurnitureActionPanelUi panel = UnityEngine.Object.FindObjectOfType<FurnitureActionPanelUi>(true);
+            FurnitureActionPanelUi panel = FurniturePanel();
             var names = panel != null && GameContract.DesignerAvailable.Field != null ? GameContract.DesignerAvailable.Field.GetValue(panel) as List<string> : null;
             if (names == null || names.Count == 0)
             {
@@ -81,6 +82,23 @@ namespace RealLifeOverhaul.Goods
             {
                 GameContract.DesignerFirstOpen.Field.SetValue(panel, true);
             }
+        }
+
+        // The designer's panel of furniture, from the list the game keeps of its panels, never searched for in the scene; null where this build has none.
+        private static FurnitureActionPanelUi FurniturePanel()
+        {
+            UIs uis = InstanceBehavior<UIs>.IsInitialized ? InstanceBehavior<UIs>.Instance : null;
+            InteriorDesignerUI designer = uis != null ? uis.interiorDesignerUI : null;
+            object root = designer != null && GameContract.DesignerActionPanels.Field != null ? GameContract.DesignerActionPanels.Field.GetValue(designer) : null;
+            var panels = root != null && GameContract.DesignerPanelList.Field != null ? GameContract.DesignerPanelList.Field.GetValue(root) as List<ActionPanelUI> : null;
+            for (int p = 0; panels != null && p < panels.Count; p++)
+            {
+                if (panels[p] is FurnitureActionPanelUi furniture)
+                {
+                    return furniture;
+                }
+            }
+            return null;
         }
     }
 }

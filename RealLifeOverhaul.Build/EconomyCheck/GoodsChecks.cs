@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using RealLifeOverhaul;
 using RealLifeOverhaul.Goods;
 
@@ -998,9 +999,9 @@ internal static partial class Program
             "goods: with the option off none of them is an item the market has a demand for or the interior designer offers, from before a city is built");
         Check(InOrder(apply, "if (!on)", "Withdraw();", "LeaveMarket(save)", "return;") && InOrder(Block(market, "private static void LeaveMarket(GameInstance save)"), "save == null || GoingPublic.IsGuest", "return;",
               "save.productMarketEntries.RemoveAt(e);", "save.marketEvents.RemoveAt(e);"), "goods: switched off, their entries and events leave the market, and a guest of a session leaves the host's market alone");
-        Check(InOrder(apply, "if (was != on)", "DesignerList(on)") && InOrder(Block(market, "private static void DesignerList(bool on)"), "FindObjectOfType<FurnitureActionPanelUi>(true)", "names.RemoveAll(IsGood);",
-              "GameContract.DesignerFirstOpen.Field.SetValue(panel, true);") && Occurs(market, "FindObjectOfType") == 1,
-            "goods: a switch in a city whose designer was open before is written into the designer's list, and the scene is searched at a switch alone");
+        Check(InOrder(apply, "if (was != on)", "DesignerList(on)") && InOrder(Block(market, "private static void DesignerList(bool on)"), "FurniturePanel();", "names.RemoveAll(IsGood);",
+              "GameContract.DesignerFirstOpen.Field.SetValue(panel, true);") && !Regex.IsMatch(string.Concat(code.Values), @"FindObjects?(OfType|ByType)|FindAnyObject|GameObject\.Find\(|SceneFinds\."),
+            "goods: a switch in a city whose designer was open before is written into the designer's list, and nothing of the goods searches the scene");
         string allowed = Block(game, "public static bool Allowed()");
         Check(allowed.Contains("!GoingPublic.RefusesOtherMods") && allowed.Contains("GoingPublic.ModsAsHost") && Block(game, "private static void Entries(GameInstance save)").Contains("GoingPublic.IsGuest"),
             "goods: in a Going Public session they trade only where every machine has them, and a guest makes no market of its own");
