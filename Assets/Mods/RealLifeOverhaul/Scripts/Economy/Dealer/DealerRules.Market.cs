@@ -252,24 +252,31 @@ namespace RealLifeOverhaul.Economy.Dealership
             return true;
         }
 
-        /// <summary>An hour of the room: other dealers bid on running lots up to their ceiling. Returns the lots the player was outbid on.</summary>
+        /// <summary>
+        /// An hour of the room: other dealers bid on running lots up to their ceiling. A lot the player leads gets one pass more, in the
+        /// hour it is knocked down (<see cref="KnockedDown"/> comes after this), so a bid made in its last hour is answered as well. In
+        /// that pass a dealer is sure to bid on a lot that would cost the player less, with the fee, than the trade pays for the car at
+        /// once: the room leaves nobody a gain without a customer. Returns the lots the player was outbid on.
+        /// </summary>
         public static int RoomHour(DealerState s, int now, IList<MarketModel> models, int level)
         {
             int outbid = 0;
             for (int i = 0; i < s.Market.Count; i++)
             {
                 DealerListing l = s.Market[i];
-                if (l.Kind != ListingKind.Auction || l.Gone || now >= l.Ends)
-                {
-                    continue;
-                }
-                var dice = new DealerDice(s.Seed, l.Id, now, 31);
-                if (!dice.Chance(l.Leader == 0 ? DealerCatalogue.RivalChanceLeading : DealerCatalogue.RivalChanceBehind))
+                bool last = now >= l.Ends;
+                if (l.Kind != ListingKind.Auction || l.Gone || (last && l.Leader != 0))
                 {
                     continue;
                 }
                 int worth = WorthOf(l, models, level);
-                int step = Increment(worth) * dice.Range(1, 2);
+                bool sure = last && l.Asking + BuyersFee(l.Asking, 0) < TradePrice(worth);
+                var dice = new DealerDice(s.Seed, l.Id, now, 31);
+                if (!sure && !dice.Chance(l.Leader == 0 ? DealerCatalogue.RivalChanceLeading : DealerCatalogue.RivalChanceBehind))
+                {
+                    continue;
+                }
+                int step = Increment(worth) * (sure ? 1 : dice.Range(1, 2));
                 int bid = l.Leader < 0 ? l.Asking : l.Asking + step;
                 if (bid > l.Ceiling)
                 {

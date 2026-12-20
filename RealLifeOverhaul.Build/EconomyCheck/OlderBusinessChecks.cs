@@ -3,12 +3,14 @@ using System.Collections.Generic;
 using RealLifeOverhaul.Economy.Dealership;
 
 // Money and goods lost or had for nothing in the older businesses, each reproduced here:
-//   1. a Car Showroom with fixed prices: a buyer waiting, or out on a test drive, was held to any asking price set after their offer.
+//   1. a Car Showroom with fixed prices: a buyer waiting, or out on a test drive, was held to any asking price set after their offer;
+//   2. the trade auction: a bid in a lot's last hour was never answered, and the trade paid more for the car at once than the lot had cost.
 internal static partial class Program
 {
     private static void OlderBusiness()
     {
         OlderBizPrice();
+        OlderBizAuction();
     }
 
     // ------------------------------------------------------------------------------------------------- 1: the price a buyer agreed to
@@ -65,5 +67,73 @@ internal static partial class Program
               && MemberText(actions, "public bool Prepare(").Contains("Reprice(yard, c, DealerRules.Asking(Worth(c, Prices.Level)));")
               && reprice.Contains("DealerRules.Reprice(y, c, asking)") && reprice.Contains("\"reallife_dealer_note_walked\"") && Occurs(actions, ".Asking = ") == 1,
             "older business: the price set on the Stock tab and the price that follows a car prepared both go by that rule, and a notice says who went (only a car's arrival sets its price itself)");
+    }
+
+    // ------------------------------------------------------------------------------------------------- 2: the last bid at the trade auction
+
+    private const int OlderBizSales = 100;
+
+    private static void OlderBizAuction()
+    {
+        int lots = OlderBizSales * DealerCatalogue.AuctionLots;
+        OlderBizBids(0, out int bids, out int answered, out int won, out int gains);
+        Check(bids == lots && answered + won == bids && answered > 0, "older business: a bid made in a lot's last hour is answered before the hammer (" + answered + " of " + bids + ")");
+        Check(gains == 0, "older business: no lot is won for less, with the fee, than the trade pays for the car at once (" + gains + " of " + won + " won)");
+        OlderBizBids(800, out bids, out answered, out won, out gains);
+        Check(bids == lots && gains == 0 && answered * 5 > bids && won * 5 > bids,
+            "older business: a last bid that leaves no such gain is outbid in some sales and wins in others (" + answered + " and " + won + " of " + bids + ")");
+        OlderBizBids(1100, out bids, out answered, out won, out gains);
+        Check(bids == lots && won == bids, "older business: a last bid over what the room goes to always wins (" + won + " of " + bids + ")");
+
+        // A lot the player leads, as a save may hold it already: nothing is added to it, its hour stays, and it is answered once, at that hour or at the first hour looked at after a time away.
+        var s = new DealerState { Seed = 9 };
+        DealerRules.OpenSale(s, 30 * 24 + 9, BizModels, DealerColours, 1000);
+        DealerListing lot = s.Market[0];
+        int ends = lot.Ends;
+        bool led = DealerRules.Bid(lot, DealerRules.WorthOf(lot, BizModels, 1000), ends - 1);
+        DealerState back = DealerStore.Read(DealerStore.Write(s), out int _);
+        DealerListing kept = back.Listing(lot.Id);
+        int atEnd = DealerRules.RoomHour(s, ends, BizModels, 1000), hammer = lot.Asking, again = DealerRules.RoomHour(s, ends + 1, BizModels, 1000);
+        int late = DealerRules.RoomHour(back, ends + 40, BizModels, 1000);
+        Check(led && atEnd == 1 && again == 0 && lot.Leader > 0 && lot.Asking == hammer && lot.Ends == ends && late == 1 && kept != null && kept.Leader > 0 && kept.Ends == ends,
+            "older business: the room answers the player's last bid once, at the hour the lot was to end, in a sale that was already running in a save too");
+
+        string auction = MemberText(EconomySource(@"Dealer\DealerDirector.Actions.cs"), "private void Auction(");
+        Check(InOrder(auction, "DealerRules.RoomHour(_state, now, _models, level)", "DealerRules.KnockedDown(_state, now, _down);", "l.Gone = true;", "if (l.Leader != 0)"),
+            "older business: the showroom's hour asks the room before the lots of the hour are knocked down, and settles each of them in the same step");
+    }
+
+    // Sales played as DealerDirector.Auction plays them (the room's pass, then the lots of the hour settled), the player bidding on every lot in its last hour once the room has had that hour's pass:
+    // the least the lot allows, or this share of its worth where that is more. A gain is a lot won for less, with the fee, than the trade pays for the car.
+    private static void OlderBizBids(int share, out int bids, out int answered, out int won, out int gains)
+    {
+        bids = answered = won = gains = 0;
+        var down = new List<DealerListing>();
+        for (int seed = 1; seed <= OlderBizSales; seed++)
+        {
+            var s = new DealerState { Seed = seed };
+            int open = 30 * 24 + 9;
+            DealerRules.OpenSale(s, open, BizModels, DealerColours, 1000);
+            for (int now = open + 1; now <= open + 6; now++)
+            {
+                DealerRules.RoomHour(s, now, BizModels, 1000);
+                DealerRules.KnockedDown(s, now, down);
+                for (int i = 0; i < down.Count; i++)
+                {
+                    DealerListing l = down[i];
+                    l.Gone = true;
+                    int cost = l.Asking + DealerRules.BuyersFee(l.Asking, DealerCatalogue.BuyersFeeLeast);
+                    answered += l.Leader != 0 ? 1 : 0;
+                    won += l.Leader == 0 ? 1 : 0;
+                    gains += l.Leader == 0 && cost < DealerRules.TradePrice(DealerRules.WorthOf(l, BizModels, 1000)) ? 1 : 0;
+                }
+                for (int i = 0; i < s.Market.Count; i++)
+                {
+                    DealerListing l = s.Market[i];
+                    int worth = DealerRules.WorthOf(l, BizModels, 1000), least = DealerRules.NextBid(l, worth), amount = DealerCatalogue.Named(DealerCatalogue.Share(worth, share));
+                    bids += now == l.Ends - 1 && DealerRules.BidAt(l, worth, now, Math.Max(least, amount)) ? 1 : 0;
+                }
+            }
+        }
     }
 }
