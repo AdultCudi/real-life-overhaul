@@ -18,7 +18,8 @@ internal static partial class Program
 
     private static PetSave PetCopy(PetSave s) => PetStore.Read(PetStore.Write(s), out _);
 
-    // A save in the middle of everything: a dog with every date set, an old cat born before the first day, a hamster nothing was ever done for.
+    // A save in the middle of everything: a dog with every date set, an old cat born before the first day, a hamster nothing was done for since the day it came
+    // (which counts as its last check, as for every animal that arrives).
     private static PetSave PetMidway()
     {
         var s = new PetSave
@@ -34,7 +35,7 @@ internal static partial class Program
             LastWalk = 397, LastTouch = 400, Walks = 5, Metres = 900, Ate = 9600, Stroked = 9609
         });
         s.Pets.Add(new PetRecord { Id = 2, Kind = PetCatalogue.Tabby, Name = "Mochi", Born = -200, Adopted = 10, LifeDays = 900, TraitA = 3, TraitB = 6, LastCheck = 380, LastTouch = 399 });
-        s.Pets.Add(new PetRecord { Id = 3, Kind = PetCatalogue.Hamster, Name = "Pip", Born = 0, Adopted = 1, LifeDays = 1000, TraitA = 1, TraitB = 2 });
+        s.Pets.Add(new PetRecord { Id = 3, Kind = PetCatalogue.Hamster, Name = "Pip", Born = 0, Adopted = 1, LifeDays = 1000, TraitA = 1, TraitB = 2, LastCheck = 1 });
         return s;
     }
 

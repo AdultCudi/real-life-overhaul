@@ -444,18 +444,21 @@ internal static partial class Program
         Check(within, "pets cover: never less than nothing, never more than the bill");
         Check(PetRules.Premium(1, 3, 1) == 12 * 2 + 18 && PetRules.Premium(2, 1, 0) == 24 && PetRules.Premium(0, 3, 0) == 0 && PetRules.Premium(3, 3, 0) == 0,
             "pets cover: the premium is per animal, an old one half as much again");
-        // Over a life the full policy is no way to earn: with the illnesses of an ordinary life it pays back less than it takes and the bills cost.
+        // Over a life the full policy is no way to earn: with the illnesses of an ordinary life it pays back less than it takes and the bills cost. Each animal really ages, to
+        // the day its span is over (the last one is counted out before it starts, so no rule can make the life an endless one), and every illness is cured on its day.
         long paidIn = 0, paidOut = 0, bills = 0;
+        int whole = 0;
         for (int n = 0; n < 120; n++)
         {
             var save = new PetSave { Seed = 50 + n };
             PetRecord a = PetRules.Arrive(save, new PetOffer { Kind = n % 6, AgeDays = 70, Seed = n * 31 + 5, Price = 100 }, "Pip", 200, year);
-            int yearPaid = 0;
-            for (int d = 201; PetRules.AgeDays(a, d) < a.LifeDays; d++)
+            int yearPaid = 0, end = a.Born + a.LifeDays;
+            bool alive = true;
+            for (int d = 201; d < end && alive; d++)
             {
                 a.Food = 80;
                 a.LastTouch = d;
-                PetRules.Day(a, d, year, save.Seed, true);
+                alive = (PetRules.Day(a, d, year, save.Seed, false) & PetDay.Died) == 0;
                 yearPaid = d % year == 0 ? 0 : yearPaid;
                 paidIn += d % 5 == 0 ? PetRules.Premium(2, 1, PetRules.Senior(a, d) ? 1 : 0) : 0;   // a month of five days
                 if (a.Ill != 0 || PetRules.CheckDue(a, d, year))
@@ -468,7 +471,9 @@ internal static partial class Program
                     PetRules.Treat(a, d, year);
                 }
             }
+            whole += alive && PetRules.AgeDays(a, end) == a.LifeDays ? 1 : 0;
         }
+        Check(whole == 120, "pets cover: each of those lives is lived to its last day, its old age with it (" + whole + " of 120)");
         Check(paidOut < paidIn && paidOut > paidIn / 12 && paidOut < bills, "pets cover: over whole lives it pays back " + paidOut + " of " + paidIn + " taken, on bills of " + bills);
     }
 
