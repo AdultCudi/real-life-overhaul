@@ -66,7 +66,8 @@ namespace RealLifeOverhaul.Pets
             {
                 return;
             }
-            if (_s.Pets.Count >= PetCatalogue.MostPets || !PetGame.Home().Valid)
+            PetHome home = LookHome();
+            if (_s.Pets.Count >= PetCatalogue.MostPets || !home.Valid)
             {
                 PetText.Say(NotificationType.Info, _s.Pets.Count >= PetCatalogue.MostPets ? PetText.RefusalKey(PetRefusal.Full) : PetText.RefusalKey(PetRefusal.NoHome));
                 Logger?.Info("Pets check (test, an animal comes home): not taken, " + (_s.Pets.Count >= PetCatalogue.MostPets ? "the home is full" : "the player has no home") + ".");
@@ -76,6 +77,7 @@ namespace RealLifeOverhaul.Pets
             int kind = TestKinds[_s.Pets.Count % TestKinds.Length];
             var offer = new PetOffer { Kind = kind, AgeDays = 2 * Math.Max(8, dpy), Price = 0, Seed = _s.NextId * 7919, Male = (_s.NextId & 1) == 0 };
             PetRecord p = PetRules.Arrive(_s, offer, null, day, dpy);
+            _s.HomePlace = home.Place;
             _s.Meals = Math.Max(_s.Meals, PetCatalogue.MealsPerBag);
             HomeChanged();
             Touch();
@@ -84,7 +86,10 @@ namespace RealLifeOverhaul.Pets
                          + (_s.Find(p.Id) == p ? "PASS" : "FAIL") + ".");
         }
 
-        /// <summary>Options, Tests: a year goes by for every pet: it is a year older, its check and its jabs are due, and the day's rules run on it, old age and its end too.</summary>
+        /// <summary>
+        /// Options, Tests: a year goes by for every pet: it is a year older (but for one that never grows old), its check and its jabs are due, and the day's rules run on it, old
+        /// age and its end too.
+        /// </summary>
         public void TestYear()
         {
             if (!TestReady())
@@ -100,6 +105,10 @@ namespace RealLifeOverhaul.Pets
                 p.Adopted -= dpy;
                 p.LastCheck -= dpy;
                 p.JabsUntil -= p.JabsUntil > 0 ? dpy : 0;
+                if (Ageless || p.Ageless)
+                {
+                    PetRules.Keep(p, day, dpy - 1, dpy);   // (the last of the year's days is the one lived below)
+                }
                 i += Pet(p, day, dpy) ? 0 : 1;   // (one that died is out of the list)
             }
             HomeChanged();
@@ -141,7 +150,6 @@ namespace RealLifeOverhaul.Pets
                 return;
             }
             _s.Meals = PetCatalogue.MealsMost;
-            HomeChanged();
             Touch();
             PetText.Say(NotificationType.Info, "reallife_pet_note_bag_bought", "n", PetText.Whole(_s.Meals));
             Logger?.Info("Pets check (test, a full cupboard): " + _s.Meals + " meals: PASS.");
@@ -217,9 +225,9 @@ namespace RealLifeOverhaul.Pets
                 EndWalk(false, "the tests were put back");
                 HomeDown("the tests were put back");
                 CounterDown("the tests were put back");
-                before.LastDay = PetGame.Day;
-                before.LastStamp = PetGame.Stamp;
+                PetRules.Wait(before, PetGame.Day, PetGame.Stamp);   // the days of the tests were not theirs
                 _s = before;
+                LookHome();
             }
             _beforeTests = null;
             Touch();

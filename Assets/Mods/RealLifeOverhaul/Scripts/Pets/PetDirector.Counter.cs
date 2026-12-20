@@ -9,7 +9,7 @@ namespace RealLifeOverhaul.Pets
 {
     /// <summary>
     /// The business side: a pet counter in one of the player's own shops, set up and built on in the app (pet goods, then a grooming table, then animals: a pet shop). Each
-    /// day it sells by the rule (the shop's own trade, the district's love of pets, the rival tycoons who sell pet goods too), booked in the shop's own books. While the
+    /// day the shop trades it sells by the rule (the shop's usual day, the district's love of pets, the rival tycoons who sell pet goods too), booked in the shop's own books. While the
     /// player is in the shop the counter is there to see, and from the grooming table on a customer's dog waits to be groomed by the player's own hand, a few a day, each
     /// paid for at the till. Run from the director's second and from the day's round.
     /// </summary>
@@ -129,7 +129,7 @@ namespace RealLifeOverhaul.Pets
                 CounterDown("the shop is gone");
                 return;
             }
-            int shopDay = PetGame.ShopDay(reg);
+            int shopDay = PetRules.TradeDay(PetGame.ShopDay(reg), PetGame.Traded(reg, day - 1));   // the day that is over: a shop that was shut on it sold none
             int love = PetRules.DistrictLove(_s.Seed, PetGame.District(reg));
             PetRules.Counter(_s.CounterLevel, shopDay, love, RivalSellers(), _s.Seed, day, out int goods, out int stock, out int groom, out int animals);
             if (goods + animals > 0)

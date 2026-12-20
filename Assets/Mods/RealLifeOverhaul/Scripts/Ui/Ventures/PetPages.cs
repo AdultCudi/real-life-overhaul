@@ -264,11 +264,16 @@ namespace RealLifeOverhaul.Ui
             {
                 right.Add(VentBlock.Note(w.T("reallife_pet_state_walk", "Out on a walk with you now.")));
             }
-            else if (p.Stage == 2 && !p.Ageless)
+            else if (p.Stage == 2 && !p.Ageless && !f.AllAgeless)
             {
                 right.Add(VentBlock.Note(w.T("reallife_pet_state_old", "It is old now: it sleeps more, needs a rest sooner and falls ill more easily. It is glad of your company.")));
             }
-            right.Add(VentBlock.Switch(w.T("reallife_pet_switch_ageless", "Never grows old"), p.Ageless, runs.Add(() => { act.Ageless(id, !p.Ageless); return true; })));
+            right.Add(VentBlock.Switch(w.T("reallife_pet_switch_ageless", "Never grows old"), p.Ageless || f.AllAgeless,
+                runs.Add(() => { act.Ageless(id, !p.Ageless); return true; }), f.AllAgeless));
+            if (f.AllAgeless)
+            {
+                right.Add(VentBlock.Note(w.T("reallife_pet_ageless_enabled", "No animal grows old or dies")));   // the option goes before the animal's own switch, which keeps its setting
+            }
             right.Add(VentBlock.Buttons(
                 new UiActionModel { Label = w.T("reallife_pet_btn_rehome", "Find it a new home"), Kind = UiButtonKind.Secondary, Icon = UiIcon.SignOut,
                     Arg = runs.Add(() => { act.Rehome(id); return true; }) },
@@ -296,12 +301,18 @@ namespace RealLifeOverhaul.Ui
                 Disabled = !f.CanOrder || f.Cash < f.BagPrice, Arg = runs.Add(() => { act.OrderBag(); return true; })
             }));
             left.Add(VentBlock.Section(w.T("reallife_pet_sec_house", "Your home")));
-            if (!f.HasHome)
+            if (f.Boarded)
+            {
+                left.Add(VentBlock.Note(w.T("reallife_pet_note_boarded", "You have no home now, so your animals are staying at the animal shelter. They want for nothing there,"
+                    + " and they come home with you when you have one again."), UiRole.Warn));
+            }
+            else if (!f.HasHome)
             {
                 left.Add(VentBlock.Note(w.T("reallife_pet_no_home", "You have no home yet. An animal needs one to come to."), UiRole.Warn));
             }
             else
             {
+                left.Add(VentBlock.Row(w.T("reallife_bld_row_address", "Address"), f.Home));
                 left.Add(VentBlock.Row(w.T("reallife_pet_row_room", "Room at home"), w.F("reallife_pet_room_value", "{used} of {room} places taken", "used", f.Used.ToString(),
                     "room", f.Capacity.ToString())));
                 left.Add(VentBlock.Row(w.T("reallife_pet_row_landlord", "The landlord"), f.Owned ? w.T("reallife_pet_landlord_own", "The home is your own")

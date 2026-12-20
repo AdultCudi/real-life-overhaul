@@ -158,6 +158,8 @@ namespace RealLifeOverhaul.Pets
         public const int CleanBelow = 20;              // a clean-up is wanted from this mess up
         public const int WalkFun = 60;                 // a walk of a full distance gives this much fun
         public const int StrokeBond = 2;
+        public const int StrokeFun = 3;
+        public const int StrokeEvery = 3;              // hours before a stroke does its bond and its fun good again
         public const int MoodHappy = 70, MoodFine = 45, MoodSad = 25;
         public const int MessSick = 85;                // a mess this deep makes a pet ill
         public const int FoodStarving = 12;

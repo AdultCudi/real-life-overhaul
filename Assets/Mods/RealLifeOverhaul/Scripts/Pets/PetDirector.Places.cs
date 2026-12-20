@@ -368,7 +368,7 @@ namespace RealLifeOverhaul.Pets
         // Why an animal of a kind cannot come home now, with the home it would come to.
         private PetRefusal Refusal(int kind, out PetHome home)
         {
-            home = PetGame.Home();
+            home = LookHome();
             if (!home.Valid)
             {
                 return PetGame.Guest ? PetRefusal.Guest : PetRefusal.NoHome;
@@ -377,12 +377,23 @@ namespace RealLifeOverhaul.Pets
             return PetRules.CanTake(_s, kind, landlord, home.Sqm, !Settings.Pets, PetGame.Guest);
         }
 
+        // Whether an animal asked about is still there to be taken: the week may turn while the question or the name box is open. The player is told when it is not.
+        private bool StillOffered(bool shop, int week, int slot)
+        {
+            if (slot >= 0 && week == PetRules.Week(PetGame.Day) && !PetRules.OfferGone(_s, shop, week, slot))
+            {
+                return true;
+            }
+            PetText.Say(NotificationType.Info, PetText.RefusalKey(PetRefusal.NoKind));
+            return false;
+        }
+
         // The press on Adopt or Buy: the game's own question with what it costs in all, then the name, then the animal is theirs.
         private void TakeAsk(bool shop)
         {
             int slot = _deskSlot;
             int week = PetRules.Week(PetGame.Day);
-            if (slot < 0 || PetRules.OfferGone(_s, shop, week, slot))
+            if (!StillOffered(shop, week, slot))
             {
                 return;
             }
@@ -405,7 +416,7 @@ namespace RealLifeOverhaul.Pets
 
         private void NameAsk(bool shop, int week, int slot)
         {
-            if (!Mine)
+            if (!Running || !StillOffered(shop, week, slot))
             {
                 return;
             }
@@ -422,7 +433,7 @@ namespace RealLifeOverhaul.Pets
         private void Take(bool shop, int week, int slot, string name)
         {
             int day = PetGame.Day;
-            if (!Running || week != PetRules.Week(day) || PetRules.OfferGone(_s, shop, week, slot))
+            if (!Running || !StillOffered(shop, week, slot))
             {
                 return;
             }
@@ -447,6 +458,7 @@ namespace RealLifeOverhaul.Pets
             }
             bool first = _s.Pets.Count == 0 && _s.Lost == 0 && _s.Memories.Count == 0;
             PetRecord p = PetRules.Arrive(_s, o, name, day, PetGame.DaysPerYear);
+            _s.HomePlace = home.Place;   // the home the desk asked its landlord, its room and the deposit for
             PetRules.OfferTake(_s, shop, week, slot);
             if (_s.Meals == 0 && first)
             {
@@ -544,7 +556,6 @@ namespace RealLifeOverhaul.Pets
             }
             _s.Meals += PetCatalogue.MealsPerBag;
             PetText.Say(NotificationType.Info, "reallife_pet_note_bag_bought", "n", PetText.Whole(_s.Meals));
-            HomeChanged();
             Touch();
         }
 
@@ -578,7 +589,7 @@ namespace RealLifeOverhaul.Pets
             }
             int day = PetGame.Day, dpy = PetGame.DaysPerYear;
             PetRules.Bill(p, day, out int check, out int jab, out int cure);
-            int pays = PetRules.VetClaim(_s.Plan, check, jab, cure, _s.PlanPaid, _s.PlanSince, p.IllSince, day);
+            int pays = PetRules.VetClaim(_s.Plan, check, jab, cure, PetRules.PaidInYear(_s, day, dpy), _s.PlanSince, p.IllSince, day);
             string state = p.Ill != (int)PetIllness.None ? PetText.Fill("reallife_pet_vet_ill", "ill", PetText.IllName(p.Ill))
                 : PetRules.CheckDue(p, day, dpy) ? PetText.T("reallife_pet_vet_due")
                 : PetText.Fill("reallife_pet_vet_due_in", "when", PetText.When(PetRules.CheckIn(p, day, dpy)));
@@ -610,13 +621,13 @@ namespace RealLifeOverhaul.Pets
                 PetText.Say(NotificationType.Warning, "reallife_pet_note_no_money", "amount", PetText.Money(bill));
                 return;
             }
-            int pays = PetRules.VetClaim(_s.Plan, check, jab, cure, _s.PlanPaid, _s.PlanSince, p.IllSince, day);
+            int pays = PetRules.VetClaim(_s.Plan, check, jab, cure, PetRules.PaidInYear(_s, day, dpy), _s.PlanSince, p.IllSince, day);
             bool wasIll = p.Ill != (int)PetIllness.None;
             PetRules.Treat(p, day, dpy);
             PetText.Say(NotificationType.Success, wasIll ? "reallife_pet_vet_cured" : "reallife_pet_vet_checked", "name", p.Name, "amount", PetText.Money(bill));
             if (pays > 0)
             {
-                _s.PlanPaid += pays;
+                PetRules.PaidOut(_s, day, dpy, pays);
                 PetGame.Receive(pays, PetGame.ClaimKey);
                 _s.Claims.Add(new PetClaim { Name = p.Name, Day = day, Bill = Prices.At(bill), Paid = Prices.At(pays) });
                 while (_s.Claims.Count > PetCatalogue.ClaimsKept)
@@ -833,18 +844,21 @@ namespace RealLifeOverhaul.Pets
             Touch();
         }
 
-        // The ring closed with the dog entered and not walked: the entry is over.
-        private void ShowMissed(int day)
+        // The ring closed, or the day went by, with the dog entered and not shown: the entry is over and the player is told, however it came about (the hour struck, the ring was
+        // left after it, the clock jumped past it). A lap begun in time may be walked to its end. Once a second, a comparison while no dog is entered.
+        private void ShowLook()
         {
-            if (_s.ShowDay == day && _ring == 0)
+            if (_ring != 0 || !PetRules.ShowOver(_s.ShowDay, PetGame.Day, PetGame.Hour))
             {
-                PetRecord p = _s.Find(_s.ShowPet);
-                _s.ShowDay = _s.ShowPet = 0;
-                if (p != null)
-                {
-                    PetText.Say(NotificationType.Info, "reallife_pet_show_missed", "name", p.Name);
-                }
+                return;
             }
+            PetRecord p = _s.Find(_s.ShowPet);
+            _s.ShowDay = _s.ShowPet = 0;
+            if (p != null)
+            {
+                PetText.Say(NotificationType.Info, "reallife_pet_show_missed", "name", p.Name);
+            }
+            Touch();
         }
     }
 }

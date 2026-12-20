@@ -573,6 +573,19 @@ internal static partial class Program
         }
         Check(full.Claims.Count == InsuranceCatalogue.ClaimsKept && full.Claims[0].Day == 16 && InsuranceRules.PaidInYear(full, 55, 60) == 90L * InsuranceCatalogue.ClaimsKept,
             "insurance save: the history keeps its newest " + InsuranceCatalogue.ClaimsKept + " claims, and the year's payments are summed from it");
+        // A cover Health or Pets holds: in force it has its premium and its place; what it paid this year counts whether or not it still runs.
+        long month = 100, paid = 50;
+        int inForce = 1;
+        InsuranceRules.AddCover(2, new[] { 12, 24 }, 300, ref month, ref paid, ref inForce);
+        bool running = month == 124 && paid == 350 && inForce == 2;
+        InsuranceRules.AddCover(0, new[] { 12, 24 }, 310, ref month, ref paid, ref inForce);
+        bool ended = month == 124 && paid == 660 && inForce == 2;
+        InsuranceRules.AddCover(3, new[] { 12, 24 }, 0, ref month, ref paid, ref inForce);
+        Check(running && ended && month == 124 && paid == 660 && inForce == 2, "insurance cover: a plan that ended in the year leaves what it paid in the year's sum, and nothing of its premium");
+        string facts = ModSource(@"Insurance\InsuranceDirector.Facts.cs");
+        Check(facts.Contains("InsuranceRules.AddCover(h.Plan, h.Premium, h.PaidYear, ref premiums, ref paid, ref inForce);")
+              && facts.Contains("InsuranceRules.AddCover(pets.Plan, pets.Premium, pets.PaidYear, ref premiums, ref paid, ref inForce);"),
+            "insurance cover: Health's plan and the pets' policy are added by the one rule");
     }
 
     // ---- the pages

@@ -27,7 +27,8 @@ namespace RealLifeOverhaul.Pets
         Died = 8,
         Neglected = 16,
         CheckDue = 32,
-        Grown = 64
+        Grown = 64,
+        OfIllness = 128     // with Died: an illness ended its life, not its age
     }
 
     /// <summary>One animal on offer at the shelter or the pet shop this week.</summary>
@@ -61,7 +62,7 @@ namespace RealLifeOverhaul.Pets
     /// Every rule of the pets, game-free and deterministic: the same save, the same pets and the same day give the same on every machine (a draw is one hash of the save's seed, what it is
     /// for and the day, so a load changes nothing). Money is whole, at the start's prices; the director puts today's prices on it. EconomyCheck's PetChecks runs each rule.
     /// </summary>
-    public static class PetRules
+    public static partial class PetRules
     {
         public const int NameMost = 20;
         public const int MemoriesKept = 12;
@@ -69,6 +70,11 @@ namespace RealLifeOverhaul.Pets
 
         // The remarks made once.
         public const int ToldPartner = 1, ToldKids = 2, ToldRoommates = 4, ToldWalk = 16, ToldVet = 32;
+        public const int ToldBoard = 64;                        // said once each time the player is left without a home for the animals
+
+        // Time the animals do not live through (Wait).
+        public const int LivedDays = 4;                         // the days of a jump of the clock the animals live through: those before them are waited out
+        public const int AwayHours = 24;                        // a save whose line is further behind its clock than this was played without the pets
 
         // Who may feed and walk the pets beside the player (the save's Helpers; the same bits say who is at home).
         public const int HelpPartner = 1, HelpStaff = 2, HelpMate = 4, HelpChild = 8, HelpAll = 15;
@@ -182,8 +188,61 @@ namespace RealLifeOverhaul.Pets
 
         public static bool Young(PetRecord p, int day, int daysPerYear) => AgeDays(p, day) < PetCatalogue.YoungYears * Math.Max(8, daysPerYear);
 
+        /// <summary>The age in days from which a pet with a life of so many is told to be slowing: the rest of its life is still to come.</summary>
+        public static int SlowsAt(int lifeDays) => (lifeDays * PetCatalogue.WarnPercent + 99) / 100;
+
+        /// <summary>
+        /// So many days go by, to this one, for a pet that never grows old (by its own switch or by the option): it stays the age it is. A young one grows up first and stays
+        /// grown. What it was told of its age before no longer holds, so that it is told again if it is ever let grow old.
+        /// </summary>
+        public static void Keep(PetRecord p, int day, int days, int daysPerYear)
+        {
+            int age = day - p.Born, before = age - Math.Max(0, days), grown = PetCatalogue.YoungYears * Math.Max(8, daysPerYear);
+            p.Born += age - Math.Max(before, Math.Min(age, grown));
+            p.WarnedOld = Math.Min(p.WarnedOld, 1);
+        }
+
         /// <summary>0 young, 1 grown, 2 old.</summary>
         public static int Stage(PetRecord p, int day, int daysPerYear) => Young(p, day, daysPerYear) ? 0 : Senior(p, day) ? 2 : 1;
+
+        // ---- time the pets do not live through
+
+        /// <summary>
+        /// Time goes by that the pets do not live through: the feature is off, the save was played without it, there is no home for them, or the clock jumped further than they
+        /// are made to live. The days and hours their lives are counted from move on with it, so they are as they were left: as old and as hungry, as far from their check,
+        /// their jabs, the next premium, the landlord's fee and the bag on its way, and an illness has gone no further. What belongs to the calendar stays as it is (the year of
+        /// the cover's payments, the show, the week's offers, the shop's counter, the memories). A clock that went back moves nothing.
+        /// </summary>
+        public static void Wait(PetSave s, int day, int stamp)
+        {
+            int days = Math.Max(0, day - s.LastDay), hours = Math.Max(0, stamp - s.LastStamp);
+            s.LastDay = day;
+            s.LastStamp = stamp;
+            for (int i = 0; i < s.Pets.Count; i++)
+            {
+                PetRecord p = s.Pets[i];
+                p.Born += days;   // (a day before the first one for a pet that came grown: it moves whatever it is)
+                p.Adopted = Later(p.Adopted, days);
+                p.IllSince = Later(p.IllSince, days);
+                p.LastCheck = Later(p.LastCheck, days);
+                p.JabsUntil = Later(p.JabsUntil, days);
+                p.LastFed = Later(p.LastFed, days);
+                p.LastPlay = Later(p.LastPlay, days);
+                p.LastGroom = Later(p.LastGroom, days);
+                p.LastWalk = Later(p.LastWalk, days);
+                p.LastTouch = Later(p.LastTouch, days);
+                p.Ate = Later(p.Ate, hours);
+                p.Stroked = Later(p.Stroked, hours);
+            }
+            s.DueDay = Later(s.DueDay, days);
+            s.PlanSince = Later(s.PlanSince, days);
+            s.PlanDue = Later(s.PlanDue, days);
+            s.LandlordDay = Later(s.LandlordDay, days);
+            s.RemarkDay = Later(s.RemarkDay, days);
+        }
+
+        // A day or an hour that was kept, so much later; 0 is "never" and stays so.
+        private static int Later(int kept, int by) => kept > 0 ? kept + by : kept;
 
         // ---- the needs
 
@@ -386,8 +445,13 @@ namespace RealLifeOverhaul.Pets
                     p.Bond = Math.Min(PetCatalogue.BondMax, p.Bond + Gain(p, PetCatalogue.BondTrain));
                     break;
                 case PetAct.Stroke:
+                    if (p.Stroked > 0 && stamp >= p.Stroked && stamp - p.Stroked < PetCatalogue.StrokeEvery)
+                    {
+                        break;   // it is stroked as gladly as ever, but another so soon brings the two no closer
+                    }
+                    p.Stroked = stamp;
                     p.Bond = Math.Min(PetCatalogue.BondMax, p.Bond + Gain(p, PetCatalogue.StrokeBond));
-                    p.Fun = Math.Min(PetCatalogue.NeedMax, p.Fun + 3);
+                    p.Fun = Math.Min(PetCatalogue.NeedMax, p.Fun + PetCatalogue.StrokeFun);
                     break;
                 default:
                     return PetResult.NoWalk;
@@ -449,6 +513,19 @@ namespace RealLifeOverhaul.Pets
         /// <summary>Whether a chance of meeting another owner is a meeting.</summary>
         public static bool Meet(int seed, int petId, int day, int n) => Roll(seed, petId, 42 + n, day, 100) < PetCatalogue.MeetChance;
 
+        /// <summary>
+        /// Whether a walk that has come so many metres is at a chance that is a meeting: a chance every <see cref="PetCatalogue.MeetEvery"/> metres, the first after half of them,
+        /// each with a draw of its own. <paramref name="chances"/> counts those the walk has had, whatever came of them.
+        /// </summary>
+        public static bool MeetNow(int seed, int petId, int day, float metres, ref int chances)
+        {
+            if (metres < PetCatalogue.MeetEvery * (chances + 0.5f))
+            {
+                return false;
+            }
+            return Meet(seed, petId, day, chances++);
+        }
+
         /// <summary>Which of the owners' lines is said.</summary>
         public static int MeetLine(int seed, int petId, int day, int n, int lines) => Roll(seed, petId, 62 + n, day, lines);
 
@@ -456,11 +533,15 @@ namespace RealLifeOverhaul.Pets
 
         /// <summary>
         /// One game day for a pet: its health, an illness, its age, its bond. The draw is the save's own; <paramref name="ageless"/> is the whole feature's option, which also
-        /// stops an illness ending a life.
+        /// stops an illness ending a life. A pet is never taken by its age before it was told that it is slowing: one told only now has the rest of its life still to come.
         /// </summary>
         public static PetDay Day(PetRecord p, int day, int daysPerYear, int seed, bool ageless)
         {
             PetDay events = PetDay.None;
+            if (ageless || p.Ageless)
+            {
+                Keep(p, day, 1, daysPerYear);
+            }
             bool neglected = Neglected(p);
             if (day - p.LastTouch > PetCatalogue.BondDropDays && p.Bond > 0)
             {
@@ -500,27 +581,28 @@ namespace RealLifeOverhaul.Pets
             }
             if (!ageless)
             {
-                int age = AgeDays(p, day);
                 if (!p.Ageless)
                 {
-                    if (age * 100 >= p.LifeDays * PetCatalogue.WarnPercent && p.WarnedOld < 2)
+                    int age = AgeDays(p, day), slows = SlowsAt(p.LifeDays);
+                    if (age >= slows && p.WarnedOld < 2)
                     {
                         p.WarnedOld = 2;
+                        p.Born = day - slows;   // (no change for one told on its day; for one that comes to it late, from years of never growing old, the rest of its life)
                         events |= PetDay.Warned;
                     }
-                    else if (age * 100 >= p.LifeDays * PetCatalogue.SeniorPercent && p.WarnedOld < 1)
+                    else if (Senior(p, day) && p.WarnedOld < 1)
                     {
                         p.WarnedOld = 1;
                         events |= PetDay.Warned;
                     }
-                    if (age >= p.LifeDays)
+                    else if (age >= p.LifeDays)
                     {
                         events |= PetDay.Died;
                     }
                 }
-                if (p.Ill == (int)PetIllness.Serious && (day - p.IllSince >= PetCatalogue.IllGraveDays || p.Health <= 0))
+                if ((events & PetDay.Died) == 0 && p.Ill == (int)PetIllness.Serious && (day - p.IllSince >= PetCatalogue.IllGraveDays || p.Health <= 0))
                 {
-                    events |= PetDay.Died;
+                    events |= PetDay.Died | PetDay.OfIllness;
                 }
             }
             return events;
@@ -569,11 +651,11 @@ namespace RealLifeOverhaul.Pets
             }
         }
 
-        /// <summary>What the visit does for the animal: the next check a year on, the jabs, the cure, and some health back.</summary>
+        /// <summary>What the visit does for the animal: the next check a year on, the jabs when they are due (those <see cref="Bill"/> charged), the cure, and some health back.</summary>
         public static void Treat(PetRecord p, int day, int daysPerYear)
         {
             p.LastCheck = day;
-            if (p.Def.JabFee > 0)
+            if (JabsDue(p, day))
             {
                 p.JabsUntil = day + daysPerYear * PetCatalogue.CheckDays;
             }
@@ -616,6 +698,19 @@ namespace RealLifeOverhaul.Pets
             return Math.Max(0, Math.Min(Math.Min(share, room), covered));
         }
 
+        /// <summary>The year of a day, for the policy's yearly sum.</summary>
+        public static int YearOf(int day, int daysPerYear) => day / Math.Max(8, daysPerYear);
+
+        /// <summary>What the policy has paid in the year of a day, at the start's prices: nothing yet when the sum kept is an earlier year's, whether or not it was ever looked at since.</summary>
+        public static int PaidInYear(PetSave s, int day, int daysPerYear) => s.PlanYear == YearOf(day, daysPerYear) ? s.PlanPaid : 0;
+
+        /// <summary>A payment of the policy's goes to its year's sum, which begins again with each year.</summary>
+        public static void PaidOut(PetSave s, int day, int daysPerYear, int amount)
+        {
+            s.PlanPaid = PaidInYear(s, day, daysPerYear) + amount;
+            s.PlanYear = YearOf(day, daysPerYear);
+        }
+
         /// <summary>Whether an animal on offer this week was taken home already; and the bits with one more taken. A new week starts with none taken.</summary>
         public static bool OfferGone(PetSave s, bool shop, int week, int slot) => s.OfferWeek == week && (s.OfferTaken & (1 << ((shop ? 8 : 0) + slot))) != 0;
 
@@ -627,77 +722,6 @@ namespace RealLifeOverhaul.Pets
                 s.OfferTaken = 0;
             }
             s.OfferTaken |= 1 << ((shop ? 8 : 0) + slot);
-        }
-
-        // ---- the home
-
-        public static int Units(PetSpecies species) => species == PetSpecies.Dog ? 2 : 1;
-
-        /// <summary>The room a home has for animals, in units: two for the first, and one more for each so many square metres.</summary>
-        public static int Capacity(int sqm)
-        {
-            int s = sqm > 0 ? sqm : PetCatalogue.SqmUnknown;
-            return Math.Min(PetCatalogue.UnitsMost, 2 + Math.Max(0, (s - PetCatalogue.SqmFirst) / PetCatalogue.SqmEach));
-        }
-
-        public static int Used(PetSave s)
-        {
-            int units = 0;
-            for (int i = 0; i < s.Pets.Count; i++)
-            {
-                units += Units(s.Pets[i].Species);
-            }
-            return units;
-        }
-
-        /// <summary>0 the landlord allows animals, 1 no dogs, 2 none: a rented home's, drawn from the save and the address; an owned one has no landlord.</summary>
-        public static int Landlord(int seed, string street, int number, bool owned)
-        {
-            if (owned)
-            {
-                return 0;
-            }
-            int r = Roll(seed, Text(street), number, 81, 100);
-            return r < PetCatalogue.HomeNoneChance ? 2 : r < PetCatalogue.HomeNoneChance + PetCatalogue.HomeNoDogsChance ? 1 : 0;
-        }
-
-        public static bool Allowed(int landlord, PetSpecies species) => landlord == 0 || (landlord == 1 && species != PetSpecies.Dog);
-
-        /// <summary>The deposit of a rented home that allows pets, whole money at the start's prices, from its day's rent; none for an owned home or for a pet already in it.</summary>
-        public static int Deposit(float rentPerDay) => rentPerDay <= 0f ? 0 : (int)Math.Min(100000f, rentPerDay * PetCatalogue.DepositDays);
-
-        /// <summary>
-        /// What a landlord charges a month for an animal the home does not allow (the player moved in with it): so many days of the rent, whole money at the start's prices;
-        /// nothing for an animal that is allowed or a home with no rent.
-        /// </summary>
-        public static int LandlordFee(int landlord, PetSpecies species, float rentPerDay) =>
-            Allowed(landlord, species) || rentPerDay <= 0f ? 0 : (int)Math.Min(100000f, rentPerDay * PetCatalogue.LandlordFeeDays);
-
-        /// <summary>Whether the player may take a pet of a kind home now.</summary>
-        public static PetRefusal CanTake(PetSave s, int kind, int landlord, int sqm, bool off, bool guest)
-        {
-            if (off)
-            {
-                return PetRefusal.Off;
-            }
-            if (guest)
-            {
-                return PetRefusal.Guest;
-            }
-            PetKindDef d = PetCatalogue.Kind(kind);
-            if (s.Pets.Count >= PetCatalogue.MostPets)
-            {
-                return PetRefusal.Full;
-            }
-            if (Used(s) + Units(d.Species) > Capacity(sqm))
-            {
-                return PetRefusal.NoRoom;
-            }
-            if (!Allowed(landlord, d.Species))
-            {
-                return PetRefusal.Landlord;
-            }
-            return PetRefusal.None;
         }
 
         // ---- what is on offer
@@ -780,6 +804,9 @@ namespace RealLifeOverhaul.Pets
             return d + (into <= PetCatalogue.ShowDayOfCycle ? PetCatalogue.ShowDayOfCycle - into : PetCatalogue.ShowEvery - into + PetCatalogue.ShowDayOfCycle);
         }
 
+        /// <summary>Whether the show a dog is entered for (its day, 0 for none) is over: the ring has closed, or the day has gone by.</summary>
+        public static bool ShowOver(int entered, int day, int hour) => entered > 0 && (entered < day || (entered == day && hour >= PetCatalogue.ShowHour));
+
         public static bool CanEnter(PetRecord p, int day, int daysPerYear, out PetRefusalShow why)
         {
             why = PetRefusalShow.None;
@@ -859,13 +886,16 @@ namespace RealLifeOverhaul.Pets
         public static int DistrictLove(int seed, string district) =>
             PetCatalogue.CounterLoveFrom + Roll(seed, Text(district), 111, 0, PetCatalogue.CounterLoveTo - PetCatalogue.CounterLoveFrom + 1);
 
+        /// <summary>The trade the counter's day is reckoned from: the shop's usual day, and nothing for a day the shop itself took nothing (it was shut).</summary>
+        public static int TradeDay(int usual, bool traded) => traded ? Math.Max(1, usual) : 0;
+
         /// <summary>What the counter did on a day at the start's prices: the goods sold, what the stock cost, the grooming and the animals.</summary>
         public static void Counter(int level, int shopDay, int love, int rivals, int seed, int day, out int goods, out int stock, out int groom, out int animals)
         {
             int l = Math.Max(0, Math.Min(PetCatalogue.CounterLevels, level));
             if (l == 0 || shopDay <= 0)
             {
-                goods = stock = groom = animals = 0;   // (a shop that took nothing lately sold nothing at its pet counter either: it was shut)
+                goods = stock = groom = animals = 0;   // (a shop that took nothing sold nothing at its pet counter either: TradeDay)
                 return;
             }
             int sold = Math.Max(PetCatalogue.CounterFloor[l], shopDay * PetCatalogue.CounterShare[l] / 100);

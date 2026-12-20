@@ -23,6 +23,7 @@ namespace RealLifeOverhaul.Pets
             int day = PetGame.Day, hour = PetGame.Hour, dpy = PetGame.DaysPerYear;
             f.Ready = true;
             f.Guest = PetGame.Guest;
+            f.AllAgeless = Ageless;
             f.Day = day;
             f.DaysPerYear = dpy;
             f.Cash = PetGame.Cash;
@@ -65,13 +66,13 @@ namespace RealLifeOverhaul.Pets
             int mood = PetRules.Mood(p);
             return new PetFact
             {
-                Id = p.Id, Kind = p.Kind, Species = p.Species, Name = p.Name, AgeDays = PetRules.AgeDays(p, day), Male = p.Male, Ageless = p.Ageless || Ageless,
+                Id = p.Id, Kind = p.Kind, Species = p.Species, Name = p.Name, AgeDays = PetRules.AgeDays(p, day), Male = p.Male, Ageless = p.Ageless,
                 OnWalk = _walkPet == p.Id, Walkable = PetRules.Walkable(d), Trainable = PetRules.Trainable(d), JabsDue = PetRules.JabsDue(p, day),
                 Entered = _s.ShowPet == p.Id && _s.ShowDay >= day, Stage = PetRules.Stage(p, day, dpy), Food = p.Food, Fun = p.Fun, Coat = p.Coat, Mess = p.Mess,
                 Health = p.Health, Mood = mood, MoodTier = PetRules.MoodTier(mood), Bond = p.Bond, BondLevel = PetRules.BondLevel(p.Bond), Training = p.Training,
                 TraitA = p.TraitA, TraitB = p.TraitB, Ill = p.Ill, Toys = p.Toys, CheckIn = PetRules.CheckIn(p, day, dpy), Bill = Prices.At(check + jab + cure),
-                Pays = Prices.At(PetRules.VetClaim(_s.Plan, check, jab, cure, _s.PlanPaid, _s.PlanSince, p.IllSince, day)), Walks = p.Walks, Metres = p.Metres,
-                Shows = p.Shows, Wins = p.Wins, Carer = p.Carer, ShowWhy = why
+                Pays = Prices.At(PetRules.VetClaim(_s.Plan, check, jab, cure, PetRules.PaidInYear(_s, day, dpy), _s.PlanSince, p.IllSince, day)), Walks = p.Walks,
+                Metres = p.Metres, Shows = p.Shows, Wins = p.Wins, Carer = p.Carer, ShowWhy = why
             };
         }
 
@@ -84,10 +85,12 @@ namespace RealLifeOverhaul.Pets
             f.MealsPerBag = PetCatalogue.MealsPerBag;
             f.CanOrder = _s.Due == 0 && _s.Meals + PetCatalogue.MealsPerBag <= PetCatalogue.MealsMost;
             f.Helpers = _s.Helpers;
-            PetHome home = PetGame.Home();
+            PetHome home = LookHome();
             f.HasHome = home.Valid;
+            f.Boarded = Boarded;
+            f.Home = home.Valid ? CivicCity.AddressText(home.Street, home.Number) : string.Empty;
             f.Owned = home.Valid && home.Owned;
-            f.AtHome = home.Valid && PetBridges.AtHome != null ? PetBridges.AtHome(home.Street, home.Number) : 0;
+            f.AtHome = AtHome(home);
             f.Landlord = home.Valid ? PetRules.Landlord(_s.Seed, home.Street, home.Number, home.Owned) : 0;
             f.Capacity = home.Valid ? PetRules.Capacity(home.Sqm) : 0;
             f.Used = PetRules.Used(_s);
@@ -104,7 +107,7 @@ namespace RealLifeOverhaul.Pets
             f.Plan = _s.Plan;
             f.PlanDueIn = _s.Plan != 0 ? Math.Max(0, _s.PlanDue - day) : 0;
             f.PlanMissed = _s.PlanMissed;
-            f.PlanPaid = Prices.At(_s.PlanPaid);
+            f.PlanPaid = Prices.At(PetRules.PaidInYear(_s, day, f.DaysPerYear));
             f.PlanWaitLeft = _s.Plan != 0 ? Math.Max(0, _s.PlanSince + PetCatalogue.PlanWait - day) : 0;
             for (int plan = 0; plan < f.Premium.Length; plan++)
             {

@@ -48,6 +48,7 @@ namespace RealLifeOverhaul.Pets
         {
             public PetRecord Pet;
             public PetBody Body;
+            public readonly List<Transform> Things = new List<Transform>(6);   // what is its alone: its bed or cage, its toys
             public Vector3 Own;          // its own place: its bed, its cage, its perch
             public float OwnYaw;
             public bool Going;           // on its way somewhere: what follows is done when it is there
@@ -66,8 +67,9 @@ namespace RealLifeOverhaul.Pets
         private readonly System.Random _draw = new System.Random();
         private Transform _world;        // everything the pets put in the world hangs here, at the world's own origin
         private int _spotCount, _spotNext, _homeAgent, _homeFails;
-        private Vector3 _entry, _bowl;
-        private bool _homeUp, _homeDirty, _hasBowl, _homeToldFail;
+        private Vector3 _entry, _bowl;   // where the player came in, for the whole of a visit, so that things set up again are where they were; the bowls
+        private Transform _bag;          // the food bag beside the bowls
+        private bool _homeUp, _homeDirty, _hasBowl, _bagOut, _hasEntry, _homeToldFail;
         private float _tendUntil, _bowlYaw;
         private int _tendPet;
 
@@ -159,7 +161,7 @@ namespace RealLifeOverhaul.Pets
         private void HomeLook()
         {
             Transform player = PetGame.PlayerBody;
-            bool wanted = Mine && _s.Pets.Count > 0 && player != null && PetGame.AtHome() && !FloorsDirector.GoingIn;
+            bool wanted = Mine && _s.Pets.Count > 0 && player != null && PetGame.InHome(_home) && !FloorsDirector.GoingIn;
             if (!wanted)
             {
                 if (_homeUp)
@@ -168,6 +170,7 @@ namespace RealLifeOverhaul.Pets
                 }
                 _homeFails = 0;
                 _homeToldFail = false;
+                _hasEntry = false;
                 DropPanel(PanelPet, "the player is not at home");
                 return;
             }
@@ -183,6 +186,7 @@ namespace RealLifeOverhaul.Pets
                 }
                 if (!HomeUp(player))
                 {
+                    _hasEntry = false;   // the next try is from where the player stands then
                     _homeFails++;
                     if (_homeFails >= HomeTries && !_homeToldFail)
                     {
@@ -192,8 +196,30 @@ namespace RealLifeOverhaul.Pets
                     return;
                 }
             }
+            Bag();
             Minds(player);
             PetPanel(player);
+        }
+
+        // The bag stands beside the bowls while there is a meal in the cupboard. It alone comes and goes with it, whoever took the last one or brought more: nothing else is moved.
+        private void Bag()
+        {
+            bool wanted = _hasBowl && _s.Meals > 0;
+            if (wanted == _bagOut)
+            {
+                return;
+            }
+            _bagOut = wanted;
+            if (wanted)
+            {
+                _bag = Thing(_homeThings, "pet_food_bag", _bowl + Quaternion.Euler(0f, _bowlYaw, 0f) * new Vector3(0.5f, 0f, -0.05f), _bowlYaw + 20f);
+            }
+            else if (_bag != null)
+            {
+                _homeThings.Remove(_bag);
+                Destroy(_bag.gameObject);
+                _bag = null;
+            }
         }
 
         private void HomeChanged()
@@ -201,10 +227,14 @@ namespace RealLifeOverhaul.Pets
             _homeDirty = true;
         }
 
-        // The home is set up from where the player stands as they come in: places on clear floor in rings round them, then each animal's things on them.
+        // The home is set up from where the player stood as they came in: places on clear floor in rings round them, then each animal's things on them.
         private bool HomeUp(Transform player)
         {
-            _entry = player.position;
+            if (!_hasEntry)
+            {
+                _entry = player.position;
+                _hasEntry = true;
+            }
             _spotCount = _spotNext = 0;
             _homeAgent = -1;
             for (int ring = 0; ring < 4 && _spotCount < MaxSpots; ring++)
@@ -241,11 +271,8 @@ namespace RealLifeOverhaul.Pets
                 _bowl = NextSpot();
                 _bowlYaw = YawTo(_bowl, _entry);
                 Thing(_homeThings, "pet_bowls", _bowl, _bowlYaw);
-                if (_s.Meals > 0)
-                {
-                    Thing(_homeThings, "pet_food_bag", _bowl + Quaternion.Euler(0f, _bowlYaw, 0f) * new Vector3(0.5f, 0f, -0.05f), _bowlYaw + 20f);
-                }
             }
+            Bag();
             for (int i = 0; i < _s.Pets.Count; i++)
             {
                 PetRecord p = _s.Pets[i];
@@ -299,6 +326,7 @@ namespace RealLifeOverhaul.Pets
         private void Settle(PetRecord p, ref bool litter)
         {
             PetKindDef d = p.Def;
+            int before = _homeThings.Count;
             Vector3 own = NextSpot();
             float yaw = YawTo(own, _entry);
             Vector3 at = own;
@@ -323,12 +351,6 @@ namespace RealLifeOverhaul.Pets
                     }
                     break;
                 case PetSpecies.Cat:
-                    if (!litter)
-                    {
-                        litter = true;
-                        Vector3 tray = NextSpot();
-                        Thing(_homeThings, "pet_litter", tray, YawTo(tray, _entry));
-                    }
                     if (p.Toys > 0)
                     {
                         Thing(_homeThings, "pet_scratch_post", own + turn * new Vector3(0.6f, 0f, 0f), yaw);
@@ -344,7 +366,18 @@ namespace RealLifeOverhaul.Pets
             }
             PetBody body = MakeBody(d, p, at, yaw, _homeAgent);
             body.Cushion(own, BedReach * bedSize, BedTop * bedSize);
-            _homeBodies.Add(new HomeBody { Pet = p, Body = body, Own = bed ? own : at, OwnYaw = yaw });
+            var settled = new HomeBody { Pet = p, Body = body, Own = bed ? own : at, OwnYaw = yaw };
+            for (int i = before; i < _homeThings.Count; i++)
+            {
+                settled.Things.Add(_homeThings[i]);
+            }
+            _homeBodies.Add(settled);
+            if (d.Species == PetSpecies.Cat && !litter)
+            {
+                litter = true;   // one tray for all the cats
+                Vector3 tray = NextSpot();
+                Thing(_homeThings, "pet_litter", tray, YawTo(tray, _entry));
+            }
             bool greets = bed && PetRules.BondLevel(p.Bond) >= 2 && p.Ill != (int)PetIllness.Serious;
             body.Halt(greets ? 0.5f : 4f + (float)_draw.NextDouble() * 6f, greets ? PetPose.Stand : PetPose.Lie);
         }
@@ -450,6 +483,9 @@ namespace RealLifeOverhaul.Pets
                 }
             }
             _homeThings.Clear();
+            _bag = null;
+            _bagOut = false;
+            _hasBowl = false;
             _homeUp = false;
             _homeDirty = false;
             _spotCount = 0;
@@ -476,6 +512,7 @@ namespace RealLifeOverhaul.Pets
             return null;
         }
 
+        // An animal that is gone for good: its body and what was its alone; the others and their things stay as they are.
         private void RemoveBody(int petId)
         {
             HomeBody body = BodyOf(petId);
@@ -483,6 +520,11 @@ namespace RealLifeOverhaul.Pets
             {
                 Unmake(body.Body);
                 _homeBodies.Remove(body);
+                for (int i = 0; i < body.Things.Count; i++)
+                {
+                    _homeThings.Remove(body.Things[i]);
+                }
+                Clear(body.Things);
             }
         }
 
@@ -735,10 +777,6 @@ namespace RealLifeOverhaul.Pets
                 PetText.Say(NotificationType.Info, "reallife_pet_note_bond", "name", p.Name, "bond", PetText.BondName(PetRules.BondLevel(p.Bond)));
             }
             Shown(p, act);
-            if (act == PetAct.Feed && _s.Meals == 0)
-            {
-                HomeChanged();   // the bag is empty: it goes from beside the bowls
-            }
             if (Verbose)
             {
                 Logger?.Info("Pets check (care): " + act + " for " + p.Name + ": food " + p.Food + ", fun " + p.Fun + ", coat " + p.Coat + ", mess " + p.Mess + ", bond " + p.Bond

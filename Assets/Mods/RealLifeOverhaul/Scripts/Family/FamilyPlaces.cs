@@ -303,6 +303,20 @@ namespace RealLifeOverhaul.Family
             }
         }
 
+        /// <summary>Every home of the player's (a residential building they rent or own the flat of), in the order the save has them, into the list, which is cleared first.</summary>
+        public static void Homes(List<BuildingRegistration> into)
+        {
+            into.Clear();
+            List<BuildingRegistration> all = SaveGameManager.Current != null ? SaveGameManager.Current.BuildingRegistrations : null;
+            for (int i = 0; all != null && i < all.Count; i++)
+            {
+                if (GoingPublic.Mine(all[i]) && GameRegistrations.BuildingType(all[i]) == Residential)
+                {
+                    into.Add(all[i]);
+                }
+            }
+        }
+
         /// <summary>Floor area of a home in square metres (the home's own, never the whole building's: Core/HomeFloor); 0 if the game does not say.</summary>
         public static int Sqm(BuildingRegistration home) => HomeFloor.Of(home);
 
