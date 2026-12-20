@@ -208,6 +208,24 @@ namespace RealLifeOverhaul.Goods
             return was <= 0 ? today : was + Math.Max(0, today - Math.Max(newest, was));
         }
 
+        /// <summary>True for a shop with a main good to sell (<paramref name="main"/>: its kind's, the goods among them) that is one of the goods, and none of the game's own.</summary>
+        public static bool ByGoodsAlone(List<string> sells, HashSet<string> main)
+        {
+            bool goods = false;
+            for (int i = 0; sells != null && i < sells.Count; i++)
+            {
+                if (sells[i] != null && main.Contains(sells[i]))
+                {
+                    if (!GoodsCatalogue.Is(sells[i]))
+                    {
+                        return false;
+                    }
+                    goods = true;
+                }
+            }
+            return goods;
+        }
+
         /// <summary>A shop's address as the rules name it: the street, a tilde and the number.</summary>
         public static string Key(string street, int number)
         {
@@ -244,7 +262,10 @@ namespace RealLifeOverhaul.Goods
     /// </summary>
     public sealed class EarnDay
     {
-        public const int ToHour = 18;   // game hours after midnight: a skip of time runs ten game minutes a frame at the most, so the game has a hundred frames till then, and the costs two of their looks a second apart before midnight
+        // Game hours after midnight. A skip of time runs ten game minutes a frame at the most, so the game has a hundred frames
+        // until then, and the costs have two of their looks, a second apart, before midnight.
+        public const int ToHour = 18;
+
         private const int None = int.MinValue;
 
         private int _done = None, _doing = None, _ready = None;

@@ -188,6 +188,7 @@ namespace RealLifeOverhaul.Goods
                     GoodsGame.WriteRatios(_on, save.Day);
                     if (_on)
                     {
+                        GoodsGame.FlowersMain(save);   // nothing to do unless the city's layouts were still being read when the goods came
                         GoodsTests.TellRunUp(save);
                     }
                 }

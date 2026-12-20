@@ -307,11 +307,13 @@ namespace RealLifeOverhaul.Goods
             Importers();
             Entries(save);
             Trading = true;
+            FlowersMainEnd();   // the city's layouts are new ones at each load
+            Guard.Step("the flowers among the florist's main goods", () => FlowersMain(save));
             Guard.Step("the goods a blueprint brought to a shop while they were away", () => UnwrapAll(save));
         }
 
-        // The shops that sell the goods list them among their products, after the game's own. None is a main good of a kind of shop
-        // (an impact of 1), which the game reads in too many places (a new city's rivals, a logistics plan, what opens a shop).
+        // The shops that sell the goods list them among their products, after the game's own. None has the impact of a main good (1),
+        // which the game reads in too many places (a new city's rivals, the kinds of shop on offer); see FlowersMain for the florist.
         private static void Types()
         {
             for (int i = 0; i < GoodsCatalogue.All.Length; i++)
@@ -665,6 +667,7 @@ namespace RealLifeOverhaul.Goods
             ListsEnd();
             StandsEnd();
             WriteRatios(false, 1);
+            FlowersMainEnd();
             TypesGiven = ShelvesGiven = ImportersGiven = 0;
             EntriesMade = 0;
             Trading = false;

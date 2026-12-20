@@ -66,8 +66,9 @@ internal static partial class Program
             {
                 sold &= types.Add(sale.Type) && sale.Impact > 0 && sale.Impact <= GoodsCatalogue.ImpactMost && GoodsCatalogue.Sells(sale.Type) && GoodsCatalogue.ImpactIn(g, sale.Type) == sale.Impact;
             }
-            Check(sold && GoodsCatalogue.ImpactMost < GoodsRules.Thousand, "goods: " + g.Id + " is sold in " + g.Sold.Length + " kinds of shop, and is a main good of none");
+            Check(sold && GoodsCatalogue.ImpactMost < GoodsRules.Thousand, "goods: " + g.Id + " is sold in " + g.Sold.Length + " kinds of shop, and draws less than a main good in each");
             bool flower = g.Kind == GoodKind.Flower;
+            Check(g.Sold.All(s => GoodsCatalogue.MainIn(g, s.Type) == (flower && s.Type == GoodsCatalogue.Florist)), "goods: " + g.Id + (flower ? " counts as a main good at the florist alone" : " counts as a main good nowhere"));
             Check(flower == types.Contains(GoodsCatalogue.Florist) && flower != types.Contains(GoodsCatalogue.Gym) && flower != types.Contains(GoodsCatalogue.Supermarket)
                   && (flower || !types.Contains(GoodsCatalogue.GiftShop)),
                 "goods: " + g.Id + (flower ? " is sold at the florist, and at no gym or supermarket" : " is sold at the gym and the supermarket, and at no florist or gift shop"));
@@ -137,6 +138,7 @@ internal static partial class Program
             Check(GoodsCatalogue.Shelves.Any(plan => plan.Rows.Any(r => r.Kind == g.Kind)), "goods: a shelf of the game's shows " + g.Id);
         }
         Check(types.GetProperty(GoodsCatalogue.Gym).GetProperty("products").GetProperty("ba:itemname_energydrink").GetDouble() >= 1.0, "goods: the gym's energy drink is the game's own, one of its main goods");
+        GoodsMain(types);
         foreach (ShelfPlan plan in GoodsCatalogue.Shelves)
         {
             string name = "ba:itemname_" + plan.Item;
@@ -180,6 +182,36 @@ internal static partial class Program
             }
         }
         return sum;
+    }
+
+    // The game sends a shop customers only while it has one of its kind's main goods to sell (BusinessHelper.IsThereAtLeastOnePrimaryProduct). Each kind's set from the game's own
+    // data, with the goods that count in it, and taken out again.
+    private static void GoodsMain(JsonElement types)
+    {
+        foreach (string kind in new[] { GoodsCatalogue.Florist, GoodsCatalogue.GiftShop, GoodsCatalogue.Gym, GoodsCatalogue.Supermarket })
+        {
+            List<string> own = types.GetProperty(kind).GetProperty("products").EnumerateObject().Where(p => p.Value.GetDouble() >= 1.0).Select(p => p.Name).ToList();
+            List<string> goods = GoodsCatalogue.All.Where(g => GoodsCatalogue.MainIn(g, kind)).Select(g => g.Item).ToList();
+            var main = new HashSet<string>(own);
+            main.UnionWith(goods);
+            if (kind == GoodsCatalogue.Florist)
+            {
+                Check(goods.Count == 14 && GoodsCatalogue.All.Where(g => g.Kind == GoodKind.Flower).All(g => new[] { g.Item }.Any(main.Contains)), "goods: a florist that shows any one of the fourteen flowers and nothing else has customers");
+                Check(goods.All(f => GoodsRules.ByGoodsAlone(new List<string> { "ba:itemname_paperbag", f }, main) && !GoodsRules.ByGoodsAlone(new List<string> { f, own[0] }, main))
+                      && !GoodsRules.ByGoodsAlone(null, main) && !GoodsRules.ByGoodsAlone(new List<string>(), main) && !GoodsRules.ByGoodsAlone(new List<string> { "ba:itemname_paperbag", null }, main)
+                      && !GoodsRules.ByGoodsAlone(new List<string>(own), main), "goods: the customers of the day are drawn again for a florist open by the new flowers alone, and for no other");
+                Check(main.First() == own[0], "goods: the first of its main goods, which the game's help points to, stays the game's own");
+                Check(RealLifeOverhaul.Economy.Brands.BrandRules.Stock(own.Count, own.Count) == 100 && RealLifeOverhaul.Economy.Brands.BrandRules.Stock(main.Count, own.Count) == 100
+                      && RealLifeOverhaul.Economy.Brands.BrandRules.Stock(1, own.Count) == 100 / own.Count && RealLifeOverhaul.Economy.Brands.BrandRules.Stock(0, own.Count) == 0 && RealLifeOverhaul.Economy.Brands.BrandRules.Stock(0, 0) == 100,
+                    "goods: a florist with the game's flowers counts as well stocked as it did, and so does one with as many of the new ones");
+            }
+            else
+            {
+                Check(goods.Count == 0 && own.Count > 0, "goods: " + kind + " is opened by the game's own main goods");
+            }
+            main.RemoveWhere(GoodsCatalogue.Is);
+            Check(main.SetEquals(own), "goods: without the goods " + kind + "'s main goods are the game's own again (" + own.Count + ")");
+        }
     }
 
     // Years of every length a save can have: the two holidays, their run-up, and no day's sales out of bounds.
@@ -923,7 +955,7 @@ internal static partial class Program
         string[] parts =
         {
             "GoodsGame", "GoodsGame.Lists", "GoodsGame.Looks", "GoodsGame.Stands", "GoodsGame.Save", "GoodsGame.Load", "GoodsGame.Strip", "GoodsGame.Blueprints", "GoodsDirector", "GoodsLook",
-            "GoodsShelf", "GoodsGuide", "GoodsGame.Earn"
+            "GoodsShelf", "GoodsGuide", "GoodsGame.Earn", "GoodsGame.Main"
         };
         var code = parts.ToDictionary(p => p, p => ModSource(@"Goods\" + p + ".cs").Replace("\r\n", "\n"));
         Check(code.Values.All(c => c.Length > 0) && code.Values.All(c => !c.Contains(" Update()") && !c.Contains(" LateUpdate()") && !c.Contains(" FixedUpdate()")), "goods: no part of them runs each frame");
@@ -943,7 +975,18 @@ internal static partial class Program
         Check(importers.Contains("Import(settings.itemsAvailable, good.Item)") && importers.Contains("Import(every, good.Item)")
               && Block(game, "private static List<string> EveryImport(").Contains("GetItemsAvailable(SaveGameManager.Current, true)"),
             "goods: an importer that brings their like has them in both of its lists, the one for every product too");
-        Check(Block(game, "private static void Types()").Contains("Math.Min(good.Sold[s].Impact, GoodsCatalogue.ImpactMost)"), "goods: no good becomes a main good of a kind of shop");
+        Check(Block(game, "private static void Types()").Contains("Math.Min(good.Sold[s].Impact, GoodsCatalogue.ImpactMost)"), "goods: no good is given the impact of a main good");
+        string mains = code["GoodsGame.Main"];
+        Check(InOrder(Block(mains, "public static void FlowersMain(GameInstance save)"), "_mainGoods != null || florist == null || BusinessLayoutSetHelper.loadingLayouts",
+              "CompetitionHelper.GetItemNamesByLayoutSet(layout.Value);", "_mainGoods = florist.GetPrimaryProducts();", "_mainGoods.Add(Made[i].itemName);",
+              "GoodsRules.ByGoodsAlone(reg.cachedAvailableProducts, _mainGoods)", "CustomerDraw.Redraw(reg);"),
+            "goods: the flowers join the florist's main goods once the game has noted what its layouts sell, so no rival opens a shop for them, and a florist open by them alone gets the day's customers");
+        Check(InOrder(Block(game, "public static void Apply(bool on)"), "Types();", "FlowersMainEnd();", "FlowersMain(save)") && Block(game, "public static void Withdraw()").Contains("FlowersMainEnd();")
+              && Block(mains, "private static void FlowersMainEnd()").Contains("_mainGoods.RemoveWhere(IsGood);") && Block(director, "private bool DayStep()").Contains("GoodsGame.FlowersMain(save);")
+              && !Block(game, "public static void Ready(GameInstance save)").Contains("FlowersMain"),
+            "goods: they leave it with the option and with the city, so a new city is made from the game's own");
+        Check(ModSource(@"Ui\BizMan\BizManScreen.Start.cs").Contains("bt.GetProductImpact(item) >= 1f") && ModSource(@"Economy\Brands\BrandsGame.Shops.cs").Contains("BrandRules.Stock(have, own)"),
+            "goods: BizMan's start page and a brand's standards go by the game's own main goods");
         string allowed = Block(game, "public static bool Allowed()");
         Check(allowed.Contains("!GoingPublic.RefusesOtherMods") && allowed.Contains("GoingPublic.ModsAsHost") && Block(game, "private static void Entries(GameInstance save)").Contains("GoingPublic.IsGuest"),
             "goods: in a Going Public session they trade only where every machine has them, and a guest makes no market of its own");

@@ -13,7 +13,7 @@ Gym goods and flowers: four goods for the gym and fourteen potted flowers, made 
   `GoodsGame.Stands.cs` (the shelves and pallets the player buys from by hand, and the signs over them),
   `GoodsGame.Save.cs` and `GoodsGame.Load.cs` (a save and a load), `GoodsGame.Strip.cs` (the goods out of a save for good),
   `GoodsGame.Blueprints.cs` (a blueprint saved, and a shop furnished from one), `GoodsGame.Earn.cs` (what the rivals' shops
-  earn with the goods).
+  earn with the goods), `GoodsGame.Main.cs` (the flowers among the florist's main goods).
 - `GoodsLook.cs`, `GoodsShelf.cs`: the components on a good that is put down and on a shelf that shows goods.
 - `GoodsDirector.cs`: the city's once-a-second look, the day's ratios and ranges, the room the player walks into, the look after a save.
 - `GoodsGuide.cs`, `GoodsText.cs`: the feature's entry, the option, the test buttons and the notice before a holiday; the locale keys.

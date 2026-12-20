@@ -245,7 +245,10 @@ namespace RealLifeOverhaul.Ui
             {
                 foreach (string item in bt.GetPrimaryProducts())
                 {
-                    _words.Add(item);
+                    if (bt.GetProductImpact(item) >= 1f)   // the kind's own: the mod's fourteen flowers are main goods of a florist too, and would bury them
+                    {
+                        _words.Add(item);
+                    }
                 }
             }
             else if (keys != null)

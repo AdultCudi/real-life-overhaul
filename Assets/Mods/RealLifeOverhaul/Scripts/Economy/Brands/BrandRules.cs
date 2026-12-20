@@ -18,6 +18,16 @@ namespace RealLifeOverhaul.Economy.Brands
             return (sum + 50) / 100;
         }
 
+        /// <summary>
+        /// The share of a kind of shop's main goods a shop has to sell, per cent, of as many as the kind has of its own
+        /// (<paramref name="own"/>). What else counts as a main good there (the mod's flowers at a florist) fills in for those. 100 for a
+        /// kind with none.
+        /// </summary>
+        public static int Stock(int have, int own)
+        {
+            return own <= 0 ? 100 : BrandCatalogue.Clamp(have * 100 / own, 0, 100);
+        }
+
         /// <summary>A shop's standards with what its interior counts, at most <see cref="BrandCatalogue.InteriorMost"/> either way.</summary>
         public static int WithInterior(int standards, int interior)
         {

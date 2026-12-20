@@ -82,9 +82,9 @@ namespace RealLifeOverhaul.Goods
     /// colours for the florist, the gift shop and the home, and four goods for the gym (a protein shake, protein bars, a tub of
     /// supplements and a shaker bottle) which the gym and the supermarket sell next to the game's energy drink.
     /// Prices keep the game's own markup (a flower costs a quarter of what it sells for, a drink about a third), so a shop
-    /// that stocks them earns what the game's shops do, and the dearer ones earn more a sale. No good is one of a type's main
-    /// goods (an impact of 1000): the game's own flowers stay what opens a florist and sets how many customers it has, and
-    /// these are what it sells them besides.
+    /// that stocks them earns what the game's shops do, and the dearer ones earn more a sale. No good has the impact of a main
+    /// good (1000): they are what a shop sells its customers beside its own. The flowers count as main goods of the florist all
+    /// the same (<see cref="MainIn"/>), so one that sells them alone has customers.
     /// </summary>
     public static class GoodsCatalogue
     {
@@ -95,7 +95,7 @@ namespace RealLifeOverhaul.Goods
         public const string Gym = "ba:businesstype_gym";
         public const string Supermarket = "ba:businesstype_supermarket";
         public const int Thousand = 1000;
-        public const int ImpactMost = 950;   // thousandths: the strongest a good draws in a shop. At 1000 the game would take it for a main good of the type.
+        public const int ImpactMost = 950;   // thousandths: the strongest a good draws in a shop. At 1000 the game would take it for a main good of the type by itself.
 
         private static readonly GoodSale[] FlowerShops = { new GoodSale(Florist, 900) };
         private static readonly GoodSale[] DearFlowerShops = { new GoodSale(Florist, 800) };
@@ -249,6 +249,15 @@ namespace RealLifeOverhaul.Goods
         public static bool Is(string item)
         {
             return Of(item) != null;
+        }
+
+        /// <summary>
+        /// True for a good that counts among a kind of shop's main goods: a flower at the florist. The game sends a shop customers
+        /// only while it has a main good to sell. The gift shop, the gym and the supermarket have goods of their own for that.
+        /// </summary>
+        public static bool MainIn(GoodDef good, string type)
+        {
+            return good != null && good.Kind == GoodKind.Flower && type == Florist;
         }
 
         /// <summary>A good's impact in a business type, thousandths, or 0 where the type does not sell it.</summary>
