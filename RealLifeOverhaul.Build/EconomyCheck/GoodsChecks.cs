@@ -31,6 +31,7 @@ internal static partial class Program
         GoodsRooms();
         GoodsSaveLine();
         GoodsJournalChecks();
+        GoodsBlueprintFiles();
         GoodsFiles();
         GoodsTexts();
         GoodsWiring();
@@ -592,6 +593,109 @@ internal static partial class Program
             "goods: a step that cannot be undone is counted and passed over, the others are undone");
     }
 
+    private const string GoodsPiece = "{\"id\":\"a\",\"itemName\":\"ba:itemname_roundedshelf\",\"position\":{\"x\":948.25,\"y\":2.18556941e-08},\"playerItemPurchaserSettings\":{\"enabled\":true,\"itemName\":STOCK,"
+                                      + "\"itemQuantity\":1},\"worldSpaceTextValue\":TEXT,\"linkedItemName\":SHOWN}";
+
+    private static string GoodsLayout(string stock, string text, string shown)
+    {
+        string Quoted(string value) => value == null ? "null" : "\"" + value + "\"";
+        return "{\"Items\":[" + GoodsPiece.Replace("STOCK", Quoted(stock)).Replace("TEXT", Quoted(text)).Replace("SHOWN", Quoted(shown)) + "],\"LayoutName\":\"2026-12-20T10:00:00Z\"}";
+    }
+
+    // A blueprint's file as the game writes it: no shelf or sign of it names a good once it is saved, so a game without the mod can furnish a shop with it, and
+    // a shop furnished where the goods trade has each of them back. On made-up pieces and on the game's own layouts with goods on their shelves.
+    private static void GoodsBlueprintFiles()
+    {
+        bool shelf = true, sign = true, back = true, once = true;
+        foreach (GoodDef good in GoodsCatalogue.All)
+        {
+            string stand = GoodsCatalogue.StandIn(good);
+            string saved = GoodsBlueprint.Clean(GoodsLayout(good.Item, string.Empty, null));
+            shelf &= GoodsSameJson(saved, GoodsLayout(stand, good.Item, null));
+            sign &= GoodsSameJson(GoodsBlueprint.Clean(GoodsLayout(string.Empty, null, good.Item)), GoodsLayout(string.Empty, good.Item, stand));
+            once &= GoodsBlueprint.Clean(saved) == null;
+            back &= GoodsBlueprint.Back(good.Item, stand, 0) == good.Item && GoodsBlueprint.Back(good.Item, stand, 3) == null && GoodsBlueprint.Back(good.Item, "ba:itemname_book", 0) == null
+                    && GoodsBlueprint.Back(good.Item, null, 0) == null && GoodsBlueprint.Back(stand, stand, 0) == null && GoodsBlueprint.Back("Help wanted", stand, 0) == null;
+        }
+        Check(shelf, "goods: a blueprint's shelf names the game's good each good stands in for, with the good's own name beside it, and nothing else of the file changes");
+        Check(sign, "goods: and so does its sign");
+        Check(once, "goods: a blueprint cleaned once is not written again");
+        Check(back, "goods: a shop furnished from it has each good back, and a shelf that was set to something else or stocked since keeps what it has");
+        Check(GoodsBlueprint.Clean(null) == null && GoodsBlueprint.Clean(string.Empty) == null && GoodsBlueprint.Clean("{}{") == null && GoodsBlueprint.Clean(GoodsLayout("ba:itemname_cheapflower", "Help wanted", null)) == null
+              && GoodsBlueprint.Clean(GoodsLayout("ba:itemname_cheapflower", "reallife_unknown", null)) == null, "goods: a blueprint without goods is left as the game wrote it");
+        Check(GoodsSameJson(GoodsBlueprint.Clean(GoodsLayout("ba:itemname_book", "reallife_rosered", null)), GoodsLayout("ba:itemname_book", string.Empty, null))
+              && GoodsSameJson(GoodsBlueprint.Clean(GoodsLayout("reallife_daisy", "reallife_rosered", null)), GoodsLayout("ba:itemname_cheapflower", "reallife_daisy", null))
+              && GoodsSameJson(GoodsBlueprint.Clean(GoodsLayout("reallife_daisy", "Help wanted", null)), GoodsLayout("ba:itemname_cheapflower", "Help wanted", null)),
+            "goods: the name beside a shelf follows what the shelf is set to, and a text of the player's own stays");
+
+        string root = System.IO.Path.Combine(DesignGameFiles, "BusinessLayouts");
+        int files = 0, named = 0;
+        bool whole = true;
+        foreach (string folder in new[] { "Florist", "GiftShop", "Gym", "Supermarket" })
+        {
+            string path = System.IO.Path.Combine(root, folder), type = "ba:businesstype_" + folder.ToLowerInvariant();
+            GoodDef[] sold = GoodsCatalogue.All.Where(g => GoodsCatalogue.ImpactIn(g, type) > 0).ToArray();
+            foreach (string file in Directory.Exists(path) ? Directory.GetFiles(path, "*.json", SearchOption.AllDirectories) : new string[0])
+            {
+                Newtonsoft.Json.Linq.JObject with = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(file)), without = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(file));
+                int set = 0;
+                for (int i = 0; i < with["Items"].Count(); i++)
+                {
+                    if (with["Items"][i]["playerItemPurchaserSettings"] is Newtonsoft.Json.Linq.JObject stock && !string.IsNullOrEmpty((string)stock["itemName"]) && i % 3 != 0)
+                    {
+                        GoodDef good = sold[set++ % sold.Length];
+                        stock["itemName"] = good.Item;
+                        without["Items"][i]["playerItemPurchaserSettings"]["itemName"] = GoodsCatalogue.StandIn(good);
+                        without["Items"][i]["worldSpaceTextValue"] = good.Item;
+                    }
+                }
+                string clean = GoodsBlueprint.Clean(with.ToString());
+                whole &= set == 0 ? clean == null : GoodsSameJson(clean, without.ToString());
+                files++;
+                named += set;
+            }
+        }
+        if (files == 0)
+        {
+            Console.WriteLine("  (the game is not installed at " + DesignGameFiles + ": its layouts are not tried here)");
+            return;
+        }
+        Check(whole && named > 0, "goods: of the game's " + files + " layouts of the four shops, " + named + " shelves set to goods name the game's own once saved, and everything else is as it was");
+    }
+
+    // Two files that say the same to the game: the same fields in the same order, each number the same to the precision it keeps.
+    private static bool GoodsSameJson(string a, string b)
+    {
+        if (a == null || b == null)
+        {
+            return false;
+        }
+        using JsonDocument x = JsonDocument.Parse(a), y = JsonDocument.Parse(b);
+        return Same(x.RootElement, y.RootElement);
+
+        static bool Same(JsonElement p, JsonElement q)
+        {
+            if (p.ValueKind != q.ValueKind)
+            {
+                return false;
+            }
+            switch (p.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    JsonProperty[] m = p.EnumerateObject().ToArray(), n = q.EnumerateObject().ToArray();
+                    return m.Length == n.Length && m.Zip(n, (i, j) => i.Name == j.Name && Same(i.Value, j.Value)).All(s => s);
+                case JsonValueKind.Array:
+                    return p.GetArrayLength() == q.GetArrayLength() && p.EnumerateArray().Zip(q.EnumerateArray(), Same).All(s => s);
+                case JsonValueKind.Number:
+                    return (float)p.GetDouble() == (float)q.GetDouble();
+                case JsonValueKind.String:
+                    return p.GetString() == q.GetString();
+                default:
+                    return true;
+            }
+        }
+    }
+
     private static void GoodsFiles()
     {
         string root = RepoRoot();
@@ -706,7 +810,8 @@ internal static partial class Program
     {
         string[] parts =
         {
-            "GoodsGame", "GoodsGame.Lists", "GoodsGame.Looks", "GoodsGame.Stands", "GoodsGame.Save", "GoodsGame.Load", "GoodsGame.Strip", "GoodsDirector", "GoodsLook", "GoodsShelf", "GoodsGuide"
+            "GoodsGame", "GoodsGame.Lists", "GoodsGame.Looks", "GoodsGame.Stands", "GoodsGame.Save", "GoodsGame.Load", "GoodsGame.Strip", "GoodsGame.Blueprints", "GoodsDirector", "GoodsLook",
+            "GoodsShelf", "GoodsGuide"
         };
         var code = parts.ToDictionary(p => p, p => ModSource(@"Goods\" + p + ".cs").Replace("\r\n", "\n"));
         Check(code.Values.All(c => c.Length > 0) && code.Values.All(c => !c.Contains(" Update()") && !c.Contains(" LateUpdate()") && !c.Contains(" FixedUpdate()")), "goods: no part of them runs each frame");
@@ -759,6 +864,16 @@ internal static partial class Program
         Check(InOrder(Block(game, "private static void Entries(GameInstance save)"), "int newest = Newest(save);", "Known(entry, newest, save.Day);", "Known(entry ?? EntryOf(save, Made[i].itemName), newest, save.Day);")
               && Block(game, "private static void Known(ProductMarketEntry entry, int newest, int today)").Contains("GoodsRules.LastSold(entry.demandValues[v].lastDaySold, newest, today)"),
             "goods: the days the market last sold each of them are read as the goods come to a city, so no night makes a hype event for every one in every district");
+        string prints = code["GoodsGame.Blueprints"], tools = ModSource(@"Meta\SaveTools.cs").Replace("\r\n", "\n");
+        Check(Block(game, "public static int Start(ModContext context)").Contains("BlueprintsStart);") && prints.Contains("Guard.Way<bool>(OnBlueprintSaved)")
+              && InOrder(Block(prints, "private static void BlueprintsStart()"), "SaveBlueprintUI.onClosed -= BlueprintSaved;", "SaveBlueprintUI.onClosed += BlueprintSaved;")
+              && Block(prints, "private static void OnBlueprintSaved(bool saved)").Contains("CleanBlueprint(BlueprintsFolderLoader.GetBlueprintFolder(name));"),
+            "goods: every blueprint is cleaned the moment it is saved, whatever the option says");
+        Check(InOrder(Block(tools, "private static IEnumerator Prepare()"), "Purge(removed);", "CleanBlueprints);", "RefreshGame();") && Block(tools, "private static void CleanBlueprints()").Contains("Goods.GoodsGame.CleanBlueprints()"),
+            "goods: a save prepared for removing the mod has the blueprints of before cleaned too");
+        Check(InOrder(Block(game, "public static void Apply(bool on)"), "Types();", "Showcase();", "UnwrapAll(save)") && Block(director, "private void Look()").Contains("GoodsGame.LookAtOrders(save, _on);")
+              && Block(prints, "private static void Unwrap(BuildingRegistration reg)").Contains("!GoingPublic.Mine(reg)"),
+            "goods: a shop of the player's furnished from a blueprint has its goods back while they trade, no other player's is touched");
         Check(ModSource(@"DistrictSave\DistrictSaveEntry.cs").Contains("Goods.GoodsGame.Ready(SaveGameManager.Current)") && mod.Contains("Goods.GoodsGame.Ready(SaveGameManager.Current)"),
             "goods: both ways into a city pass that step");
         Check(ModSource(@"Meta\SaveTools.Steps.cs").Contains("Goods.GoodsGame.Strip(save)") && ModSource(@"Meta\SaveTools.cs").Contains("\"reallife_meta_report_goods\""),

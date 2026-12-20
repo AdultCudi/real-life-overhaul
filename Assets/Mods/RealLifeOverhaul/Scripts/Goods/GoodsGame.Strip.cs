@@ -12,8 +12,8 @@ namespace RealLifeOverhaul.Goods
     /// game the goods' prefabs cannot be handed to. Where the save's own step (GoodsGame.Save) keeps the goods out of the file and
     /// puts them back, this changes the save in memory and nothing comes back: every good put down or held as stock becomes the
     /// game's good it stands in for (a flower, an energy drink, a donut, a gift), so the stock and the furniture stay as the
-    /// game's own, and every list that names a good loses it. What cannot be reached is a saved interior design or blueprint
-    /// that holds a good: the game says which item it does not know when such a design is applied.
+    /// game's own, and every list that names a good loses it. The player's blueprints are files of their own, written without the
+    /// goods' names since they are saved that way; the ones from before are cleaned in the same go (GoodsGame.Blueprints).
     /// </summary>
     public static partial class GoodsGame
     {
@@ -355,7 +355,29 @@ namespace RealLifeOverhaul.Goods
                     n++;
                 }
             }
-            return placedOnly ? n : n + Rename(instance.cargoInstances);
+            return placedOnly ? n : n + Rename(instance.cargoInstances) + RenameShown(instance);
+        }
+
+        // What a sign shows, what a shelf that sells by hand sells, and the good a blueprint kept beside either.
+        private static int RenameShown(ItemInstance instance)
+        {
+            int n = 0;
+            string shown = StandOf(instance.linkedItemName);
+            if (shown != null)
+            {
+                instance.linkedItemName = shown;
+                n++;
+            }
+            string sold = instance.playerItemPurchaserSettings != null ? StandOf(instance.playerItemPurchaserSettings.itemName) : null;
+            if (sold != null)
+            {
+                instance.playerItemPurchaserSettings.itemName = sold;
+            }
+            if (GoodsCatalogue.Is(instance.worldSpaceTextValue))
+            {
+                instance.worldSpaceTextValue = string.Empty;
+            }
+            return n;
         }
 
         // An item of the save remembers the game's record of what it is once asked; after its name changed it must ask again.

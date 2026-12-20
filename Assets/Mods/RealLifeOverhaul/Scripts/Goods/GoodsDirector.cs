@@ -12,7 +12,8 @@ namespace RealLifeOverhaul.Goods
     /// market (GoodsGame.Apply). Each day their sales ratios follow the season and the two holidays, and the wholesale stores'
     /// and the rivals' ranges are made again, ten places a step, both behind the turn of the day (Core/DaySpread). When the
     /// player walks into a wholesale store or a rival's shop that lists goods, its spare shelves sell them. No Update:
-    /// a once-a-second look compares a few numbers. What a save keeps of the goods is GoodsGame.Save's; this only sees that
+    /// a once-a-second look compares a few numbers, and the installation firms' few orders with those of the look before: a shop
+    /// a firm has furnished from a blueprint gets its goods. What a save keeps of the goods is GoodsGame.Save's; this only sees that
     /// what a save's step took out of the game's lists is back in them a frame later, should the game's own word that the file
     /// is written not have come.
     /// </summary>
@@ -111,6 +112,7 @@ namespace RealLifeOverhaul.Goods
                 _day = save.Day;
                 Queue();
             }
+            GoodsGame.LookAtOrders(save, _on);
         }
 
         // The city stands, or what is allowed changed: the goods in or out, the day's ratios written, the shops' ranges queued.

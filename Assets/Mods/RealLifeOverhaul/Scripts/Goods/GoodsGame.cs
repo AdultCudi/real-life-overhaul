@@ -17,7 +17,7 @@ namespace RealLifeOverhaul.Goods
     /// The goods' side that touches the game (docs/features/goods.md), in parts. This one makes the items and gives a city its
     /// trade; Looks hands the game their prefabs and pictures; Lists puts them in the wholesale stores' and the rivals' ranges;
     /// Stands gives them a shelf in the rooms the player buys in; Save keeps their names out of the places of a save's file
-    /// where the game without the mod would trip over them.
+    /// where the game without the mod would trip over them, and Blueprints out of a blueprint's.
     ///
     /// At the game's start, whatever the option says (a save that holds one must find its item), every good is made an item of
     /// the game's own kind and handed to its item list, where the game's market gives it a price and a demand in every district
@@ -117,6 +117,7 @@ namespace RealLifeOverhaul.Goods
             }
             Guard.Step("the goods' pictures", Pictures);
             Guard.Step("the goods' place in a save", SaveStart);
+            Guard.Step("the goods in a blueprint that is saved", BlueprintsStart);
             return Registered;
         }
 
@@ -307,6 +308,7 @@ namespace RealLifeOverhaul.Goods
             Importers();
             Entries(save);
             Trading = true;
+            Guard.Step("the goods a blueprint brought to a shop while they were away", () => UnwrapAll(save));
         }
 
         // The shops that sell the goods list them among their products, after the game's own. None is a main good of a kind of shop

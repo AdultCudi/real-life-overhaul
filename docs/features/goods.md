@@ -61,7 +61,14 @@ The models and pictures come from `PropAssets/scripts/goods_models.py` (Blender,
 - With the mod a save loads exactly as it was. So that it also loads without the mod, each save's step (`SaveHook.KeepEssential`, whatever is switched off) takes the goods' names out of every place the game's own check does not look at, or writes them under the game's good each stands in for, and puts everything back in memory, the same objects in the same places, as soon as the file is written (`GoodsJournal`).
 - `reallife:goods` says where each was: a version, the day, then a row a place or plan (the letters are listed in `GoodsLine.cs`). A row or cell a reader does not know is passed over. `reallife:goods_market` holds the objects kept whole (market entries and events, sales lines, prices) in the game's own serializer.
 - A load puts them back before the city is built, and once more when it stands for places that come back with the city.
-- "Prepare this save for removing the mod" makes every good the game's good it stands in for (a flower, an energy drink, a donut, a gift), and takes the goods out of every list that only names them. A saved interior design or blueprint that holds a good is not reached: the game says which item it does not know when such a design is applied.
+- "Prepare this save for removing the mod" makes every good the game's good it stands in for (a flower, an energy drink, a donut, a gift), and takes the goods out of every list that only names them.
+
+## Blueprints
+
+- A blueprint says what each shelf is set to and what each sign shows, and the game puts those names into a shop without asking whether it has such an item. In a game without the goods an installation firm would take its money, stop half way and come back the next day. So the moment a blueprint is saved, whatever the option says, its file is written again with the game's good each good stands in for and the good's own name in the piece's text (`worldSpaceTextValue`), which the game carries along and shows on no shelf or sign (`GoodsBlueprint`).
+- Where the goods trade, a shop of the player's that an installation firm has furnished gets its goods back within a second: an empty shelf that still names the stand-in is set to the good. With the option off it stays as the game furnished it, and gets them when the option comes on or at the next load with it on.
+- A good put down as furniture stays in the file: the game takes a piece it does not know out of a blueprint by itself.
+- A blueprint saved with 1.0.52 or 1.0.53 may still name goods. "Prepare this save for removing the mod" cleans every blueprint on the machine; one already on the Workshop stays as it is until its maker saves and uploads it again.
 
 ## Going Public
 
@@ -69,7 +76,7 @@ Nothing is sent. The goods trade only where every machine has them: on a host wh
 
 ## Cost
 
-Nothing per frame. At the game's start eighteen items made and eighteen small pictures read; at a city load one walk over the city's places and five shelf prefabs copied; each day eighteen ratios written and the ranges made again ten places a step, all queued behind the turn of the day (`DaySpread`); at a save one walk over the places that compares names; at a visit to a place that offers goods one walk over the room's shelves. A shelf pays for a row of twelve to forty models only when it is stocked with a good.
+Nothing per frame. At the game's start eighteen items made and eighteen small pictures read; at a city load one walk over the city's places and five shelf prefabs copied; each day eighteen ratios written and the ranges made again ten places a step, all queued behind the turn of the day (`DaySpread`); at a save one walk over the places that compares names; at a blueprint's saving its file read and, if it names a good, written once more; at a visit to a place that offers goods one walk over the room's shelves. A shelf pays for a row of twelve to forty models only when it is stocked with a good.
 
 ## Not proven without the game
 
@@ -80,6 +87,6 @@ Nothing per frame. At the game's start eighteen items made and eighteen small pi
 
 ## Tests
 
-- EconomyCheck `GoodsChecks.cs` (`--goods`): the table against the game's own items, shops, shelves and importers (`ShopGoods/goods-data-3682.json`, written by `goods_data.py`), what it earns a shop, years of 60 to 365 days, the rivals' choice, the shelves on made-up rooms and on every layout the game ships, the save's line and the journal, models and pictures on disk, texts in three languages, the wiring and the cost.
+- EconomyCheck `GoodsChecks.cs` (`--goods`): the table against the game's own items, shops, shelves and importers (`ShopGoods/goods-data-3682.json`, written by `goods_data.py`), what it earns a shop, years of 60 to 365 days, the rivals' choice, the shelves on made-up rooms and on every layout the game ships, the save's line and the journal, a blueprint's file on made-up pieces and on the game's own layouts, models and pictures on disk, texts in three languages, the wiring and the cost.
 - ContractCheck covers the game's members the goods use (`goods_items`, `goods_prefabs`).
 - Options, Test tools: "Say whether the gym goods and flowers are ready" and "Say how the season and holidays move flower sales today". Each writes a PASS or FAIL line to the log. With Developer diagnostics on, a city load writes "Goods check (city load)".
