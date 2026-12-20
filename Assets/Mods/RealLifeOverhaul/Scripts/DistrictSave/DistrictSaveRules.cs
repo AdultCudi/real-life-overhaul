@@ -363,6 +363,24 @@ namespace RealLifeOverhaul.DistrictSave
             return !string.IsNullOrEmpty(street);
         }
 
+        /// <summary>
+        /// The places in <paramref name="ids"/> of the tasks put back at a load that have no row in the game's objectives window
+        /// (<paramref name="rowNames"/>, rows being named by their task's id), into <paramref name="into"/>. The game completes
+        /// a task only through its row, so a task with none stays in the save for good. A task with no id is left.
+        /// </summary>
+        public static int WithoutRow(IList<string> ids, ICollection<string> rowNames, List<int> into)
+        {
+            into.Clear();
+            for (int i = 0; ids != null && i < ids.Count; i++)
+            {
+                if (!string.IsNullOrEmpty(ids[i]) && (rowNames == null || !rowNames.Contains(ids[i])))
+                {
+                    into.Add(i);
+                }
+            }
+            return into.Count;
+        }
+
         /// <summary>A turn of <paramref name="degrees"/> about the up axis as a quaternion's y and w (x and z are 0), as Unity's Euler(0, degrees, 0).</summary>
         public static void Yaw(float degrees, out float y, out float w)
         {
