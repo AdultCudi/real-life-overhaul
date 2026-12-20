@@ -659,8 +659,8 @@ namespace RealLifeOverhaul.Pets
             return null;
         }
 
-        // The day of the show that can still be entered or walked: today's until its ring closes, then the next.
-        private static int ShowDay(int day, int hour) => PetRules.NextShow(PetRules.ShowOn(day) && hour >= PetCatalogue.ShowHour ? day + 1 : day);
+        // The day of the show that can still be entered or walked: today's until its ring closes or a dog of the player's was judged in it, then the next.
+        private int ShowDay(int day, int hour) => PetRules.ShowDay(day, hour, _s.ShowLast);
 
         private void ShowDesk(WorldPanel panel, ref int at)
         {

@@ -38,6 +38,12 @@ namespace RealLifeOverhaul.GameUi
         /// <summary>True while the panel is up, and in the frame its button ran.</summary>
         public bool TakesKey => Panel.Showing || _keyFrame == Time.frameCount;
 
+        /// <summary>
+        /// True only in the frame its button ran: for a panel at a door the player goes in by, which leaves the interact key to the door and has its own button on
+        /// the second key.
+        /// </summary>
+        public bool TookKey => _keyFrame == Time.frameCount;
+
         /// <summary>True from the first <see cref="Show"/> the game accepted until <see cref="Hide"/>.</summary>
         public bool Up => _state == 1;
 

@@ -28,6 +28,7 @@ namespace RealLifeOverhaul.Goods
             _kept = null;
             Later.Clear();
             LoadedBack = 0;
+            RestoreChildren(save);
             if (save == null || save.modData == null)
             {
                 return;
@@ -70,6 +71,32 @@ namespace RealLifeOverhaul.Goods
             if (Later.Count == 0)
             {
                 _kept = null;
+            }
+        }
+
+        // The names a counter or a desk keeps of the goods standing on it, which the file has as the game's good: read from the things themselves.
+        private static void RestoreChildren(GameInstance save)
+        {
+            List<BuildingRegistration> all = save != null ? save.BuildingRegistrations : null;
+            for (int r = 0; all != null && r < all.Count; r++)
+            {
+                BuildingRegistration reg = all[r];
+                if (reg == null || reg.itemInstances == null)
+                {
+                    continue;
+                }
+                foreach (ItemInstance holder in reg.itemInstances.Values)
+                {
+                    for (int s = 0; holder != null && holder.stackedItems != null && s < holder.stackedItems.Count; s++)
+                    {
+                        AttachableChild child = holder.stackedItems[s];
+                        if (child != null && child.childId != null && reg.itemInstances.TryGetValue(child.childId, out ItemInstance there) && there != null
+                            && child.childItemName != there.itemName && GoodsCatalogue.Is(there.itemName))
+                        {
+                            child.childItemName = there.itemName;
+                        }
+                    }
+                }
             }
         }
 

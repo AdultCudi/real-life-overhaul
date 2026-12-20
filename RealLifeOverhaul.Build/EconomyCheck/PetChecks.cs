@@ -558,6 +558,10 @@ internal static partial class Program
             next &= n >= d && n - d < PetCatalogue.ShowEvery && PetRules.ShowOn(n) && Enumerable.Range(d, n - d).All(x => !PetRules.ShowOn(x));
         }
         Check(next, "pets show: the next show is the first on or after the day");
+        int on = PetRules.NextShow(200), early = PetCatalogue.ShowHour - 1;
+        Check(PetRules.ShowDay(on, early, 0) == on && PetRules.ShowDay(on, early, on) == on + PetCatalogue.ShowEvery && PetRules.ShowDay(on, PetCatalogue.ShowHour, 0) == on + PetCatalogue.ShowEvery
+              && PetRules.ShowDay(on, early, on - PetCatalogue.ShowEvery) == on && PetRules.ShowDay(on - 1, early, 0) == on,
+            "pets show: one entry a show: once a dog was judged the next that can be entered is the next show's, not today's again");
         PetRecord champion = PetOne(PetCatalogue.Shepherd), pet = PetOne(PetCatalogue.Terrier);
         champion.Training = 100;
         champion.Bond = 900;

@@ -338,8 +338,48 @@ internal static partial class Program
             "stock sent: goods arriving are aged by the life of the place they come to, not the fridge's, which had thrown meat out the day it came at a short shelf life");
     }
 
+    // Goods out of a cold room: the share of the life used goes with them, so nothing long kept is thrown out the night it comes to a shop, and nothing is made fresh.
+    private static void OutOfColdChecks()
+    {
+        bool kept = true, safe = true, due = true, order = true;
+        foreach (int cold in new[] { 8, 14, 30, 45, 90 })
+        {
+            foreach (int life in new[] { 3, 4, 6, 8 })
+            {
+                int last = -1;
+                for (int age = 0; age <= cold + 2 && cold > life; age++)
+                {
+                    var batch = new List<Cohort> { new Cohort(100 - age, 7) };
+                    SpoilRules.OutOfCold(batch, 0, cold, life, 100);
+                    int came = 100 - batch[0].Day;
+                    kept &= SpoilRules.Total(batch) == 7;
+                    safe &= age >= cold || SpoilRules.Expired(batch, life, 100) == 0;
+                    due &= age < cold || SpoilRules.Expired(batch, life, 100) == 7;
+                    order &= came >= last;
+                    last = came;
+                }
+            }
+        }
+        Check(kept && safe && due && order, "stock sent: goods out of a cold room keep the share of their life they have used: none not yet due is thrown out on arrival, and none past it is made fresh");
+        var mixed = new List<Cohort> { new Cohort(98, 5), new Cohort(99, 5) };
+        SpoilRules.OutOfCold(mixed, 7, 90, 3, 100);
+        var same = new List<Cohort> { new Cohort(98, 5) };
+        SpoilRules.OutOfCold(same, 0, 3, 8, 100);
+        Check(mixed.Count == 3 && mixed[0].Day == 98 && mixed[0].Count == 5 && mixed[1].Day == 99 && mixed[1].Count == 2 && mixed[2].Day == 100 && mixed[2].Count == 3 && same[0].Day == 98,
+            "stock sent: only the pieces that were kept cold are read anew, and goods that come to a place that keeps them longer keep their day");
+        var room = new ColdRoom { Size = 2, Frozen = true, Built = 1, Serviced = 1, Failed = 50, BrokenUntil = 50 + ColdRoomRules.RepairDays };
+        Check(ColdRoomRules.Keeps(room, 50) && !ColdRoomRules.Keeps(room, 51) && ColdRoomRules.Keeps(room, 50 + ColdRoomRules.RepairDays) && !ColdRoomRules.Keeps(null, 50),
+            "cold rooms: the day a room fails on still keeps its goods, so a service that day saves them; from the next midnight it keeps nothing until it works again");
+        string visit = ModSource(@"Economy\Logistics\ColdVisit.cs"), director = ModSource(@"Economy\Logistics\LogisticsDirector.Cold.cs"), trips = ModSource(@"Economy\Logistics\LogisticsDirector.Trips.cs");
+        Check(visit.Contains("panel.Button(1, \"reallife_cold_door_button\"") && !visit.Contains("panel.Button(0,") && visit.Contains("TookKey => _door.TookKey") && director.Contains("Instance._visit.TookKey"),
+            "cold store, at the door: the interact key goes into the player's own warehouse or factory; the Cold store list is on the second key");
+        Check(MemberText(trips, "public void SetRouteDays(LogisticsManagerPlan plan, int mask)").Contains("r.Last = Math.Max(r.Last, LogisticsGame.Now);"),
+            "delivery trips: a new choice of days sends nothing for a day that has passed");
+    }
+
     private static void StockSentSource()
     {
+        OutOfColdChecks();
         string trips = ModSource(@"Economy\Logistics\LogisticsDirector.Trips.cs"), tell = ModSource(@"Economy\Logistics\LogisticsDirector.Tell.cs");
         string spoilGame = ModSource(@"Economy\Logistics\LogisticsGame.Spoil.cs"), game = ModSource(@"Economy\Logistics\LogisticsGame.cs");
         string spoil = ModSource(@"Economy\Logistics\LogisticsDirector.Spoil.cs"), page = ModSource(@"Ui\BizMan\Ops\BizManScreen.Trips.cs");

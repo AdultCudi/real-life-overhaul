@@ -39,6 +39,7 @@ namespace RealLifeOverhaul.Goods
             item.itemName = name;
             Forget(item);   // whatever asks what it is while it carries the other name is not remembered
         };
+        private static readonly Action<object, string> NameChild = (o, name) => ((AttachableChild)o).childItemName = name;
         private static readonly Action<object, string> NameExport = (o, name) => ((FactoryExport)o).itemName = name;
         private static readonly Func<OrderHistoryEntry.ItemReport, string> ReportName = r => r.itemName;
         private static readonly Func<FinancialSummary.BusinessIncomeStatement.TransactionGroupEntry, string> LineName = l => l.ItemName;
@@ -246,6 +247,7 @@ namespace RealLifeOverhaul.Goods
         // One place: what it offers, its prices, its past days' sales, and its orders and exports of the day.
         private static void TakePlace(BuildingRegistration reg)
         {
+            TakeChildren(reg);
             TakeNames(reg, reg.cachedAvailableProducts);
             TakePrices(reg, reg.retailPrices, GoodsRowKind.Prices);
             TakePrices(reg, reg.storedRetailPrices, GoodsRowKind.Kept);
@@ -286,6 +288,29 @@ namespace RealLifeOverhaul.Goods
                 exports = exports ?? RowFor(reg, GoodsRowKind.Exports);
                 exports.Cells.Add(new GoodsCell { Index = x, Id = good.Id });
                 Journal.Rename(export, NameExport, export.itemName, GoodsCatalogue.StandIn(good));
+            }
+        }
+
+        // A counter or a desk keeps the names of the things standing on it, and the game asks each hour what they are where a till or a computer stands there. Its check
+        // at a load takes the good itself out of the place and leaves the name, and it then faults over it: the shop's hours are lost, and in a skip of time the clock
+        // stands still. So the file names the game's good there. No row is needed: the thing itself says what it is at the next load (RestoreChildren).
+        private static void TakeChildren(BuildingRegistration reg)
+        {
+            if (reg.itemInstances == null)
+            {
+                return;
+            }
+            foreach (ItemInstance holder in reg.itemInstances.Values)
+            {
+                for (int s = 0; holder != null && holder.stackedItems != null && s < holder.stackedItems.Count; s++)
+                {
+                    AttachableChild child = holder.stackedItems[s];
+                    GoodDef good = child != null ? GoodsCatalogue.Of(child.childItemName) : null;
+                    if (good != null)
+                    {
+                        Journal.Rename(child, NameChild, child.childItemName, GoodsCatalogue.StandIn(good));
+                    }
+                }
             }
         }
 

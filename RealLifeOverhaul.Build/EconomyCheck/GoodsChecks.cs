@@ -725,6 +725,14 @@ internal static partial class Program
               && Occurs(director, "GoodsGame.SaveEnd") == 1 && director.Contains("if (GoodsGame.SaveOpen)"), "goods: each save keeps their names out of its file, and they are back in the game's lists after it");
         Check(Block(game, "public static void Ready(GameInstance save)").Contains("Restore(save)") && Block(game, "public static void Apply(bool on)").Contains("RestoreLater(save)")
               && loads.Contains("GoodsLine.Read(text, out int day, Rows)"), "goods: a load puts back what the save kept aside, before its city is built and again when it stands");
+        Check(Block(saves, "private static void TakePlace(BuildingRegistration reg)").Contains("TakeChildren(reg);")
+              && Block(saves, "private static void TakeChildren(BuildingRegistration reg)").Contains("Journal.Rename(child, NameChild, child.childItemName, GoodsCatalogue.StandIn(good));")
+              && InOrder(Block(loads, "private static void Restore(GameInstance save)"), "RestoreChildren(save);", "save.modData == null")
+              && Block(loads, "private static void RestoreChildren(GameInstance save)").Contains("child.childItemName = there.itemName;"),
+            "goods: a counter or a desk with a good beside its till or computer names the game's good in the file, so the shop trades on without the mod, and has its own back at a load");
+        Check(Occurs(Block(game, "private static void Entries(GameInstance save)"), "Known(") == 2
+              && Block(game, "private static void Known(ProductMarketEntry entry, int day)").Contains("lastDaySold <= 0"),
+            "goods: a good new to a save counts as on sale until today, so the first night makes no hype event for each of them in each district");
         Check(ModSource(@"DistrictSave\DistrictSaveEntry.cs").Contains("Goods.GoodsGame.Ready(SaveGameManager.Current)") && mod.Contains("Goods.GoodsGame.Ready(SaveGameManager.Current)"),
             "goods: both ways into a city pass that step");
         Check(ModSource(@"Meta\SaveTools.Steps.cs").Contains("Goods.GoodsGame.Strip(save)") && ModSource(@"Meta\SaveTools.cs").Contains("\"reallife_meta_report_goods\""),

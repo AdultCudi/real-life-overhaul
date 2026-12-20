@@ -57,7 +57,7 @@ namespace RealLifeOverhaul.Economy
         private int _coldChanges;
 
         /// <summary>The cold store's panel at a door has the interact key for the frame its button ran, so the same press does not also walk in.</summary>
-        public static bool TakesInteractKey => Instance != null && Instance._visit != null && Instance._visit.TakesKey;
+        public static bool TakesInteractKey => Instance != null && Instance._visit != null && Instance._visit.TookKey;
 
         private void ColdStart()
         {
@@ -140,7 +140,7 @@ namespace RealLifeOverhaul.Economy
                 return default;
             }
             ColdRoom r = _cold.Room(LogisticsGame.Key(reg.Address));
-            if (r == null || ColdRoomRules.Broken(r, LogisticsGame.Day) || !UtilitiesDirector.Supplied(reg, Service.Power))
+            if (r == null || !ColdRoomRules.Keeps(r, LogisticsGame.Day) || !UtilitiesDirector.Supplied(reg, Service.Power))
             {
                 return default;
             }
