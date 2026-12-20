@@ -1109,7 +1109,8 @@ internal static partial class Program
         Check(!f.Holds(20) && !f.Holds(24) && f.Holds(27) && f.GradeOf(27) == 3, "dynasty learning: the founder's qualifications do not pass on; the heir holds their own degree, with their own class");
         Check(f.Courses.Count == 0 && f.Results.Any(r => r.Course == 25 && r.Stage == (int)EnrolStage.Withdrawn && r.Ended == 400) && f.Results.Any(r => r.Course == 21 && r.Stage == (int)EnrolStage.Failed),
             "dynasty learning: the founder's course under way ends with them");
-        Check(f.Children.Count == 0 && f.LoanCents == 123456, "dynasty learning: the children at university were the founder's, and the student loan is a debt that stays owed");
+        Check(f.Children.Count == 1 && f.Children[0].Name == "Ann" && f.Children[0].Stage == (int)ChildStep.Studying && f.LoanCents == 123456,
+            "dynasty learning: the heir is no child of the family any more, a brother or sister at university stays there, and the student loan is a debt that stays owed");
         var g = new StudyFile();
         g.Children.Add(new ChildStudy { Name = "Ann", Course = 22, Stage = (int)ChildStep.Studying });
         DynastyStudy.HandOver(g, "Ann", 1000, 10);
