@@ -273,10 +273,10 @@ namespace RealLifeOverhaul.Goods
                 // The game could not make a good that is put down, and would stop building the room it stands in: each becomes the
                 // game's own flower or gift, here and in the save. Stock on the shelves and in the stores stays what it is.
                 Guard.Step("the goods put down made the game's own", () => PutDownGone += Strip(save, true));
-                Listed(false);
+                Shown(false);
                 return;
             }
-            Listed(Settings.Goods);   // before a new city's market is made, and before a save's is made again
+            Shown(Settings.Goods);   // before a new city's market is made, and before a save's is made again
             if (Settings.Goods)
             {
                 Guard.Step("the goods among what the shops sell", Types);
@@ -290,17 +290,17 @@ namespace RealLifeOverhaul.Goods
         /// <summary>
         /// A city stands (or the option was switched in it): with <paramref name="on"/> the shops' kinds, the shelves and the
         /// importers have the goods and the market has an entry for each; without it everything is as the game has it, the
-        /// market and the designer's list of furniture too (<see cref="Listed"/>). The
+        /// market and the designer's list of furniture too (<see cref="Shown"/>). The
         /// wholesale stores' and rivals' ranges follow in steps of the director's (<see cref="ListsPlan"/>).
         /// </summary>
         public static void Apply(bool on)
         {
             GameInstance save = SaveGameManager.Current;
-            bool was = _listed;
+            bool was = _shown;
             Ready(save);
             Guard.Step("the goods a save kept aside for a place that came back with the city", () => RestoreLater(save));
             Guard.Step("the goods' market tidied to the city's districts", () => Tidy(save));
-            Listed(on);
+            Shown(on);
             if (was != on)
             {
                 Guard.Step("the goods in the designer's list of furniture", () => DesignerList(on));

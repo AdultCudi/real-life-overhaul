@@ -15,10 +15,10 @@ namespace RealLifeOverhaul.Goods
     /// </summary>
     public static partial class GoodsGame
     {
-        private static bool _listed = true;   // as the items are made
+        private static bool _shown = true;   // as the items are made
 
         // What the goods say of themselves. The tags are read again first, since the game tells a tag from a list of its own (HasTag) and the designer from this one.
-        private static void Listed(bool on)
+        private static void Shown(bool on)
         {
             for (int i = 0; i < Made.Length; i++)
             {
@@ -33,7 +33,7 @@ namespace RealLifeOverhaul.Goods
                     Made[i].tagIndexes.Clear();
                 }
             }
-            _listed = on;
+            _shown = on;
         }
 
         // The goods leave the market with their entries and the events about them; they come back new (Entries). A guest of a session has the host's market.

@@ -14,10 +14,15 @@ GoodsCatalogue      the eighteen goods, where each is sold, the shelves that sho
 GoodsRules          Valentine's Day and Mother's Day in a year of any length, season and holiday factors, which rivals stock
                     a good, which shelves of a room sell one
 GoodsLine           the save's line to text and back, and the journal that undoes a save's step
+GoodsBlueprint      a blueprint's file without the goods' names, each kept beside its shelf or sign, and back
 GoodsGame           the items made and registered; a city's trade given (shops' kinds, shelves' lists, importers, market) and taken back
   .Looks            prefabs and pictures handed to the game
   .Lists            what the wholesale stores and a few rivals of each district offer
   .Stands           the shelves and pallets the player buys from by hand, and the signs over them
+  .Main             the fourteen flowers among the florist's main goods while the goods trade
+  .Market           the goods on the market and in the interior designer's list, or not, with the option
+  .Earn             what the rivals' shops earn with the goods, added to the day the game has valued
+  .Blueprints       a blueprint cleaned as it is saved, and a shop furnished from one given its goods back
   .Save, .Load      the goods kept out of the places of a save's file where the game without the mod would trip, and put back
   .Strip            the goods out of a save for good
 GoodsLook           on a good that is put down: gives it its model
