@@ -898,8 +898,11 @@ internal static partial class Program
                 string[] records = parts[i].Substring(2).Split(';');
                 for (int r = 0; r < records.Length; r++)
                 {
-                    int cut = records[r].LastIndexOf('|');
-                    records[r] = cut > 0 ? records[r].Substring(0, cut) : records[r];
+                    for (int fields = parts[i][0] == 'f' ? 2 : 1; fields > 0; fields--)   // a firm's pace wanted and, since, its last day at work; a product's whole market choice
+                    {
+                        int cut = records[r].LastIndexOf('|');
+                        records[r] = cut > 0 ? records[r].Substring(0, cut) : records[r];
+                    }
                 }
                 parts[i] = parts[i].Substring(0, 2) + string.Join(";", records);
             }

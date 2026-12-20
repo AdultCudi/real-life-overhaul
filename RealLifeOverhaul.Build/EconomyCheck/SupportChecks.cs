@@ -39,6 +39,7 @@ internal static partial class Program
         SupRoles();
         SupHours();
         SupPlan();
+        SupWeek();
         SupCost();
         SupSectorPage();
         SupTexts();

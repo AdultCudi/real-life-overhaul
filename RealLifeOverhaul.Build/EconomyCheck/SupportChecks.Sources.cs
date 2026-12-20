@@ -215,8 +215,8 @@ internal static partial class Program
             "support sources: the rules, the catalogue, the store and the views know no Unity or game type, read no option, no clock and no dice of their own, and use no LINQ");
         // the desk sessions: each callback guarded, the review a manager can hold, the talks the owner's alone, both at the owner's own desk of a support company and taken out when the part stops
         string links = ModSource(@"Wiring\Wiring.SupportLinks.cs"), sector = ModSource(@"Wiring\Wiring.SectorLinks.cs");
-        int callbacks = Regex.Matches(links, @"private static (string|int|SessionOutcome) (QueuePick|QueueBlocked|TalksBlocked|TalksSubject|QueueApply|TalksApply)\(").Count;
-        Check(callbacks == 6 && Occurs(links, "catch (Exception e)") == 7 && Regex.Matches(links, @"Fault\(""SupportLinks\.").Count == 7 && Occurs(links, "OwnDesk = true") == 2
+        int callbacks = Regex.Matches(links, @"private static (string|int|SessionOutcome) (QueuePick|QueueBlocked|TalksBlocked|TalksRefuses|TalksPick|TalksSubject|QueueApply|TalksApply)\(").Count;
+        Check(callbacks == 8 && Occurs(links, "catch (Exception e)") == 9 && Regex.Matches(links, @"Fault\(""SupportLinks\.").Count == 9 && Occurs(links, "OwnDesk = true") == 2
               && Occurs(links, "DesksLeast = 1") == 2 && links.Contains("Delegable = true") && links.Contains("Delegable = false")
               && links.Contains("private static readonly string[] Types = { TechTypes.SupportCompany };") && links.Contains("EveryDays = SupportCatalogue.BoostDays")
               && links.Contains("SessionRegistry.Remove(QueueId);") && links.Contains("SessionRegistry.Remove(TalksId);") && links.Contains("SupportBridges.Reset();")

@@ -120,8 +120,9 @@ namespace RealLifeOverhaul
                         }
                     }
                 };
-                def.Pick = (ask, step) => 0;
+                def.Pick = TalksPick;
                 def.Blocked = TalksBlocked;
+                def.Refuses = TalksRefuses;
                 def.Apply = TalksApply;
                 def.Subject = TalksSubject;
                 return def;
@@ -167,6 +168,36 @@ namespace RealLifeOverhaul
                 {
                     Fault("SupportLinks.TalksBlocked", e);
                     return "reallife_sup_desk_why_none";
+                }
+            }
+
+            // A signature the firm cannot give is refused before the time is sat. After a fault nothing is refused here: the signing asks again.
+            private static string TalksRefuses(SessionAsk ask, int[] choices)
+            {
+                try
+                {
+                    TechDirector tech = TechDirector.Instance;
+                    return tech != null ? tech.SupportTalksRefuses(ask.Place, choices) : null;
+                }
+                catch (Exception e)
+                {
+                    Fault("SupportLinks.TalksRefuses", e);
+                    return null;
+                }
+            }
+
+            // What is chosen unseen where the panel is hidden: after a fault the offer is left waiting (the last step's third choice).
+            private static int TalksPick(SessionAsk ask, int step)
+            {
+                try
+                {
+                    TechDirector tech = TechDirector.Instance;
+                    return tech != null ? tech.SupportTalksPick(ask.Place, step) : step == 2 ? 2 : 0;
+                }
+                catch (Exception e)
+                {
+                    Fault("SupportLinks.TalksPick", e);
+                    return step == 2 ? 2 : 0;
                 }
             }
 

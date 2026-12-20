@@ -242,7 +242,7 @@ namespace RealLifeOverhaul.Tech
                     StudioRules.MoveHype(g, StudioCatalogue.HypeAnnounce, day);   // its backers talk it up
                 }
             }
-            int days = StudioPace.Days(g.Work, StudioPointsAt(place) > 0 ? StudioPointsAt(place) : firm.Crew.Engineering + firm.Crew.Design + firm.Crew.Product + firm.Crew.Testing, GamePace);
+            int days = StudioPace.Days(g.Work, StudioPointsAt(place) > 0 ? StudioPointsAt(place) : firm.TeamPoints, GamePace);
             key = days > 0 ? "reallife_studio_pitch_done" : "reallife_studio_pitch_done_nobody";
             pairs = new[] { "game", name, "business", business ?? firm.File.Name, "genre", TechText.T(StudioViews.GenreKey(g.Genre)), "days", days.ToString(Inv) };
             if (Verbose)
@@ -465,7 +465,8 @@ namespace RealLifeOverhaul.Tech
             s.Name = firm.File.Name;
             long points = StudioPointsAt(s.Place);
             // at the pace chosen, so every days-left figure reads it
-            s.PointsADay = StudioPace.Points(points > 0 ? points : firm.Crew.Engineering + firm.Crew.Design + firm.Crew.Product + firm.Crew.Testing, GamePace);
+            s.PointsADay = StudioPace.Points(points > 0 ? points : firm.TeamPoints, GamePace);
+            s.DaysAWeek = FirmsRules.DaysAWeek(firm.Days);
             s.Pace = GamePace;
             s.People = firm.People;
             StudioEngine e = _studioOn ? _studio.EngineAt(s.Place) : null;
@@ -476,7 +477,7 @@ namespace RealLifeOverhaul.Tech
             s.Desks = TechBridges.DesksNow();
             s.Tickets = StudioTicketsAt(s.Place);
             s.SupportDays = firm.Crew.SupportDays;
-            s.Crew = firm.Crew;
+            s.Crew = firm.Team;
             s.Want = firm.File.Want;
             for (int i = 0; i < _people.Count; i++)
             {

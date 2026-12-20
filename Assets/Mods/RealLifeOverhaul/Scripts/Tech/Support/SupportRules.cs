@@ -3,7 +3,10 @@ using System.Collections.Generic;
 
 namespace RealLifeOverhaul.Tech
 {
-    /// <summary>A firm that can answer for products: a support company, or a maker with its own team. Read from the firms each day.</summary>
+    /// <summary>
+    /// A firm that can answer for products: a support company, or a maker with its own team. Read from the firms each day, with the crew they are judged by (FirmsRules.Standing): a team's days
+    /// off are answered as its last day at work was.
+    /// </summary>
     public struct SupportProvider
     {
         public string Place;
@@ -128,6 +131,13 @@ namespace RealLifeOverhaul.Tech
         /// </summary>
         public static long Demand(long ticketsMilli, int level, int cut) =>
             ticketsMilli * SupportCatalogue.EffortMille[TalentCatalogue.Clamp(level, 0, SupportCatalogue.Levels - 1)] / 1000 * (1000 - cut) / 1000;
+
+        /// <summary>
+        /// The support people at work a day that a product's tickets ask for at a level, after the engineers' cut. At basic service with no engineers it is
+        /// <see cref="FirmsRules.SupportNeeded"/>, the figure of a product with no say in its support.
+        /// </summary>
+        public static int PeopleFor(long ticketsMilli, int level, int cut) =>
+            (int)Math.Min(1000, (Demand(ticketsMilli, level, cut) / 1000 + FirmsCatalogue.TicketsPerPerson - 1) / FirmsCatalogue.TicketsPerPerson);
 
         /// <summary>The managers an account asks for, in thousandths of a person: standard asks one per so many customers, premium twice that, people and a basic level none.</summary>
         public static long ManagersAsked(long customers, int segment, int level)

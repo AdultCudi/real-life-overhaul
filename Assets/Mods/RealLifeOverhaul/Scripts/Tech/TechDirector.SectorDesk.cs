@@ -498,7 +498,7 @@ namespace RealLifeOverhaul.Tech
             string place = firm.File.Place;
             var s = new SectorPlace
             {
-                Place = place, Name = firm.File.Name, Kind = firm.File.Kind, Reputation = firm.File.Reputation, Crew = firm.Crew, Desks = TechBridges.DesksNow(),
+                Place = place, Name = firm.File.Name, Kind = firm.File.Kind, Reputation = firm.File.Reputation, Crew = firm.Team, Desks = TechBridges.DesksNow(),
                 ProductsAll = FirmsRules.LiveCount(_firmsFile, null), Products = FirmsRules.LiveCount(_firmsFile, place)
             };
             s.Team = TeamAt(place);

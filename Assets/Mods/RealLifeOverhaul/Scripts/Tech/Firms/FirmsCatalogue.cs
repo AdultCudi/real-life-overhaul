@@ -40,6 +40,10 @@ namespace RealLifeOverhaul.Tech
     public static class FirmsCatalogue
     {
         public const int MonthDays = CalendarRules.BillingMonthDays;   // whatever the game's year: subscriptions run by the calendar, as wages and rents do (the one month rule)
+        public const int WeekDays = 7;            // the days a team's days off are counted over (FirmsRules.Counted)
+        public const int WeekOff = 2;             // of them, how many days off, or days with fewer people, go by the team's last day at work: a weekend
+        public const int WeekAway = 3;            // ...for a team away on no more of them than this: one there three days a week is judged by its days as they are
+        public const int WeekFull = 900;          // a day with this share of the last day's work is a day at work like it, thousandths; with less it is one with fewer people
 
         /// <summary>The products each kind of firm can make, one bit per ProductKind.</summary>
         public static readonly int[] MakesProducts =

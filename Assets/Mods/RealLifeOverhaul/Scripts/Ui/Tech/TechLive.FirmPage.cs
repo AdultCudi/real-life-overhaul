@@ -631,7 +631,7 @@ namespace RealLifeOverhaul.Ui
             {
                 FirmPlace firm = _firm;
                 Firm m = firm.File;
-                Crew c = firm.Crew;
+                Crew c = firm.Team;
                 var card = new TechCard(_runs, TechText.T("reallife_ui_tech_crew"));
                 card.Say(TechText.Fill("reallife_tech_firm_crew", "people", firm.People.ToString(Inv), "engineering", c.Engineering.ToString(Inv), "testing", c.Testing.ToString(Inv),
                     "design", c.Design.ToString(Inv), "product", c.Product.ToString(Inv), "selling", c.Selling.ToString(Inv), "support", FirmsRules.PeopleText(c.SupportDays),

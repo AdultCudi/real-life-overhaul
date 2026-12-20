@@ -8,18 +8,18 @@ namespace RealLifeOverhaul.Tech
         public const int Agent = 0, Lead = 1, Manager = 2, Count = 3;
     }
 
-    /// <summary>A support company's plan: how many of each role must be at work a day to answer so many tickets, beside who was at work yesterday.</summary>
+    /// <summary>A support company's plan: how many of each role must be at work a day to answer so many tickets, beside who was at work on the team's last day at work.</summary>
     public sealed class SupportPlan
     {
         public bool AsAsked;              // no number was asked for: the plan is for the work asked of the firm now, or for a hundred tickets where nothing is
         public long Wanted;               // basic tickets a day the plan is for, before the engineers take any out
         public long Asked;                // basic tickets a day asked of the firm now, before the engineers too
         public readonly int[] Need = new int[SupportCraft.Count];       // people of a role at work a whole day
-        public readonly int[] HaveDays = new int[SupportCraft.Count];   // yesterday's time of those there are, thousandths of full days
+        public readonly int[] HaveDays = new int[SupportCraft.Count];   // the time of those there are on their last day at work, thousandths of full days
         public int FixerDays;             // ...and the support engineers'
         public int Cut;                   // thousandths of the tickets they take out in a usual week
         public long NextTenths;           // what one more of them would save a day, tenths of an agent; 0 when they take out the most they can
-        public int Share;                 // thousandths of the plan's tickets that yesterday's team answers in a usual week, 1000 at most
+        public int Share;                 // thousandths of the plan's tickets that this team answers in a usual week, 1000 at most
 
         /// <summary>People of a role to take on for the plan; 0 when there are enough.</summary>
         public int More(int craft) => (int)(Math.Max(0L, Need[craft] * 1000L - HaveDays[craft] + 999) / 1000);
@@ -70,8 +70,8 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// A support company's plan from the people at work yesterday, its pool as it stands (null for none) and the tickets a day the player wants (0: the work asked now). The engineers count
-        /// as they are; the account managers are those the products handed over ask for now, since no wanted ticket says whose account it is.
+        /// A support company's plan from the people of its last day at work (the team it is judged by), its pool as it stands (null for none) and the tickets a day the player wants (0: the work
+        /// asked now). The engineers count as they are; the account managers are those the products handed over ask for now, since no wanted ticket says whose account it is.
         /// </summary>
         public static SupportPlan Plan(in Crew c, SupportPool pool, int want)
         {

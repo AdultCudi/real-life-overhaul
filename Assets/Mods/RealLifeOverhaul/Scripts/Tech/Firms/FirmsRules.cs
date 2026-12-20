@@ -161,6 +161,105 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        /// <summary>
+        /// A firm's days at work with one more counted: <paramref name="c"/> is what its people did on the day before <paramref name="day"/>. Those who build and those who answer customers are told
+        /// apart. A day off (nobody there, or under half of the last day's work: the one agent who came in on a Saturday), and a day with fewer people, go by the group's last day at work
+        /// (<see cref="Standing"/>): a client, a plan and a page judge a team by the days it works and not by its weekend, and a weekend with half the team is judged no worse than one with nobody.
+        /// Only so far: <see cref="FirmsCatalogue.WeekOff"/> of each in seven days, and a day off only for a team away on no more than <see cref="FirmsCatalogue.WeekAway"/> of them, so one that
+        /// comes in one day in three is judged as it is, and so is a firm closed for a while, whose team is forgotten after a week. A day already counted changes nothing. COST: a few sums a firm a
+        /// day.
+        /// </summary>
+        public static TeamDays Counted(TeamDays t, in Crew c, int day)
+        {
+            int passed = day - t.Day;
+            if (passed <= 0)
+            {
+                return t;
+            }
+            t.Day = day;
+            if (AtWork(ref t.BuildAway, ref t.BuildOff, (long)c.Engineering + c.Design + c.Product + c.Testing, (long)t.Engineering + t.Design + t.Product + t.Testing, passed))
+            {
+                t.Engineering = c.Engineering;
+                t.Design = c.Design;
+                t.Product = c.Product;
+                t.Testing = c.Testing;
+                t.Faults = c.Faults;
+                t.Lab = c.Lab;
+            }
+            if (AtWork(ref t.AnswerAway, ref t.AnswerOff, (long)c.SupportDays + c.ManagerDays, (long)t.SupportDays + t.ManagerDays, passed))
+            {
+                t.SupportDays = c.SupportDays;
+                t.AgentDays = c.AgentDays;
+                t.LeadDays = c.LeadDays;
+                t.FixerDays = c.FixerDays;
+                t.ManagerDays = c.ManagerDays;
+            }
+            return t;
+        }
+
+        // One group's week, a day on. True when what it did today is what to keep: a day at work, a smaller team's once the larger one's days off are used up, or the end of a week with nobody.
+        private static bool AtWork(ref int away, ref int off, long today, long last, int passed)
+        {
+            const int Week = (1 << FirmsCatalogue.WeekDays) - 1;
+            int days = Math.Min(FirmsCatalogue.WeekDays, passed);
+            away = (away << days) & Week;
+            off = (off << days) & Week;
+            if (last <= 0)
+            {
+                away = off = 0;   // nothing kept to judge a day by: its week starts with its first day at work
+                return today > 0;
+            }
+            if (today * 1000 >= last * FirmsCatalogue.WeekFull)
+            {
+                return true;
+            }
+            bool gone = today * 2 < last;   // a day off; else one with fewer people, which takes no day off from a team that has both
+            if (gone ? Bits(off & away) < FirmsCatalogue.WeekOff && Bits(away | 1) <= FirmsCatalogue.WeekAway : Bits(off) < FirmsCatalogue.WeekOff)
+            {
+                away |= gone ? 1 : 0;
+                off |= 1;
+                return false;
+            }
+            away |= today > 0 ? 0 : 1;
+            return today > 0 || away == Week;
+        }
+
+        private static int Bits(int week)
+        {
+            int n = 0;
+            for (; week != 0; week &= week - 1)
+            {
+                n++;
+            }
+            return n;
+        }
+
+        /// <summary>The crew a firm is judged by on the day last counted: its own, with what a group's last day at work brought in the place of its day off.</summary>
+        public static Crew Standing(in TeamDays t, Crew c)
+        {
+            if ((t.BuildOff & 1) != 0)
+            {
+                c.Engineering = t.Engineering;
+                c.Design = t.Design;
+                c.Product = t.Product;
+                c.Testing = t.Testing;
+                c.Faults = t.Faults;
+                c.Lab = t.Lab;
+            }
+            if ((t.AnswerOff & 1) != 0)
+            {
+                c.SupportDays = t.SupportDays;
+                c.AgentDays = t.AgentDays;
+                c.LeadDays = t.LeadDays;
+                c.FixerDays = t.FixerDays;
+                c.ManagerDays = t.ManagerDays;
+            }
+            return c;
+        }
+
+        /// <summary>The days of the last seven that those who build were at work, all seven while nothing is known: what turns days of work into days on the calendar (PlanRules.OnCalendar).</summary>
+        public static int DaysAWeek(in TeamDays t) => Math.Max(1, FirmsCatalogue.WeekDays - Bits(t.BuildAway));
+
         /// <summary>The roles a firm of a kind wants first, a newcomer's role when their skill fits. Returns how many; none for other kinds.</summary>
         public static int Wanted(int kind, int[] into)
         {

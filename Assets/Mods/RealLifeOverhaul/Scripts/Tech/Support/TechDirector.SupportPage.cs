@@ -69,7 +69,7 @@ namespace RealLifeOverhaul.Tech
                     names[k] = _supFirms[k].File.Name;
                 }
                 card.Step(TechText.T("reallife_sup_card_pick"), SupportActs.PickProvider, _supPickAt, names);
-                if (picked != provider && picked.Crew.AgentDays == 0)
+                if (picked != provider && picked.Team.AgentDays == 0)
                 {
                     card.Say("reallife_sup_card_noagents", ViewTone.Warn, "firm", picked.File.Name);
                 }
@@ -109,7 +109,7 @@ namespace RealLifeOverhaul.Tech
             }
             if (picked != null && picked != provider)
             {
-                card.Buttons.Add(new SupportButton { Key = "reallife_sup_button_hand", Act = SupportActs.Hand, Arg = _supPickAt, Enabled = picked.Crew.AgentDays > 0 });
+                card.Buttons.Add(new SupportButton { Key = "reallife_sup_button_hand", Act = SupportActs.Hand, Arg = _supPickAt, Enabled = picked.Team.AgentDays > 0 });
             }
             if (handed)
             {
@@ -162,7 +162,7 @@ namespace RealLifeOverhaul.Tech
                 act = SupportActs.Roles;
                 return new ViewLine { Key = "reallife_tech_mkt_next_hire_first", Tone = ViewTone.Bad, Pairs = new[] { "roles", TechText.T(SectorViews.FirstRoles((int)FirmKind.Support)) } };
             }
-            if (f.Crew.AgentDays == 0)
+            if (f.Team.AgentDays == 0)
             {
                 act = SupportActs.Roles;
                 return new ViewLine { Key = "reallife_sup_firm_nobody", Tone = ViewTone.Bad, Pairs = Array.Empty<string>() };
@@ -198,12 +198,12 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>
         /// A support company's team plan as a section of its page (SupportPlanViews): the people at work a day its tickets need, or a number the player wants to be ready for, beside who was at
-        /// work yesterday. The number is kept with the firm as a product's pace is (<see cref="SetWant"/>). Null at any other firm and with the part off.
+        /// work on the team's last day at work. The number is kept with the firm as a product's pace is (<see cref="SetWant"/>). Null at any other firm and with the part off.
         /// </summary>
         internal ViewSection SupportPlanSection(string place, IStudioFormat fmt)
         {
             FirmPlace f = IsSupportAt(place) ? FirmOf(place) : null;
-            return f != null ? SupportPlanViews.Section(SupportRules.Plan(f.Crew, SupportPoolAt(place), f.File.Want), fmt) : null;
+            return f != null ? SupportPlanViews.Section(SupportRules.Plan(f.Team, SupportPoolAt(place), f.File.Want), fmt) : null;
         }
 
         // True while the weekly queue review waits for the owner at the desk: never held, or a week since, and no manager holding it. Days: until the next one is due.
@@ -258,7 +258,7 @@ namespace RealLifeOverhaul.Tech
             card.Shown = true;
             card.Title = "reallife_sup_firm_title";
             card.Subject = place;
-            Crew c = f.Crew;
+            Crew c = f.Team;
             int day = Save.Day;
             bool desks = TechBridges.DesksNow();
             SupportDesk desk = _support.DeskAt(place, false);
@@ -379,7 +379,6 @@ namespace RealLifeOverhaul.Tech
             if (_supOfferFor != place)
             {
                 _supOfferFor = place;
-                _supOfferAt = 0;
                 _supRunAt = 0;
                 _supTermAt = 1;
                 _supLevelAt = 0;
@@ -397,9 +396,8 @@ namespace RealLifeOverhaul.Tech
                 }
             }
             _supRunAt = TalentCatalogue.Clamp(_supRunAt, 0, Math.Max(0, running - 1));
-            _supOfferAt = TalentCatalogue.Clamp(_supOfferAt, 0, Math.Max(0, offered - 1));
-            SupportContract pickOffer = null, pickRunning = null;
-            int shown = 0, runAt = 0, offerAt = 0;
+            SupportContract pickOffer = SupportLead(place), pickRunning = null;   // the offer picked is the one the desk's talks are about
+            int shown = 0, runAt = 0, offerAt = 0, picked = 0;
             for (int i = 0; i < _support.Contracts.Count; i++)
             {
                 SupportContract c = _support.Contracts[i];
@@ -448,7 +446,8 @@ namespace RealLifeOverhaul.Tech
                 {
                     continue;
                 }
-                pickOffer = offerAt++ == _supOfferAt ? c : pickOffer;
+                picked = c == pickOffer ? offerAt : picked;
+                offerAt++;
                 if (shown++ < PageRows)
                 {
                     card.Say("reallife_sup_firm_offer", ViewTone.Good, "client", c.Name, "who", TechText.T(SegmentKey(c.Segment)), "level", TechText.T(LevelKey(c.Level)),
@@ -460,9 +459,9 @@ namespace RealLifeOverhaul.Tech
             {
                 if (offered > 1)
                 {
-                    card.Step(TechText.T("reallife_sup_firm_pick_offer"), SupportActs.PickOffer, _supOfferAt, NamesOf(place, false, offered));
+                    card.Step(TechText.T("reallife_sup_firm_pick_offer"), SupportActs.PickOffer, picked, NamesOf(place, false, offered));
                 }
-                bool can = f.Crew.AgentDays > 0;
+                bool can = f.Team.AgentDays > 0;
                 if (desks)
                 {
                     card.Say("reallife_sup_firm_sign_desk", ViewTone.Plain);
@@ -516,6 +515,20 @@ namespace RealLifeOverhaul.Tech
                 }
             }
             return desks && offered > 0;
+        }
+
+        // The number of a firm's open offer by its place in the page's list; 0 for none.
+        private int OfferAt(string place, int at)
+        {
+            for (int i = 0; i < _support.Contracts.Count; i++)
+            {
+                SupportContract c = _support.Contracts[i];
+                if (c.Place == place && c.Open && at-- == 0)
+                {
+                    return c.Id;
+                }
+            }
+            return 0;
         }
 
         // The clients' names of a firm's running contracts or open offers, in the file's order.
@@ -631,7 +644,7 @@ namespace RealLifeOverhaul.Tech
                     ChangedTech();
                     break;
                 case SupportActs.PickOffer:
-                    _supOfferAt = Math.Max(0, arg);
+                    _supOfferPick = OfferAt(subject, arg);   // the talks at the desk are about this one from now on
                     ChangedTech();
                     break;
                 case SupportActs.PickRunning:

@@ -53,6 +53,7 @@ namespace RealLifeOverhaul.Tech
         // the owner's own minutes at a desk here (OwnDeskRules.Credit): the day being counted and the one before, as a professional's hours are kept
         public int OwnDay = -1, OwnMinutes;
         public int OwnPrevDay = -1, OwnPrevMinutes;
+        public TeamDays AtWork;          // what its people brought on their last day at work and the week's days off, a day more each morning (FirmsRules.Counted)
         // read from the game each day, never saved
         public string Name = string.Empty;
         public bool Seen;
@@ -89,6 +90,7 @@ namespace RealLifeOverhaul.Tech
         public int Ended;                     // the day it was withdrawn; 0 not withdrawn, or withdrawn before the day was kept
         public bool Wide;                     // made for the whole market, not the niche its firm was founded in (chosen when it was started; false: as every older product, in its niche)
         public int Put = -1;                  // the engineering points the firm's day gave it, as its last day gave them; -1 until a day has; not saved
+        public int Usual = -1;                // ...as the last day its firm's people were at work gave them: a day off gives none, and a plan or a deal goes by this one; not saved
         public ProductDay Last;               // its last day on sale under the sector, for the page; not saved (empty until the next day after a load)
         public int LastDay = -1;              // the day Last is of
         public ResearchEffect Edge;           // what its firm's lab has learned for products of its kind (ResearchRules.EffectOf), set each morning by the director; not saved, none with research off
@@ -198,6 +200,20 @@ namespace RealLifeOverhaul.Tech
         public int SecurityWorking, ReliabilityWorking;   // how many of them worked yesterday (those the sums above are of)
         // the same time by what they do: agents (any support role but the next two), team leads, support engineers, and beside them the account managers (a support company's: Tech/Support)
         public int AgentDays, LeadDays, FixerDays, ManagerDays;
+    }
+
+    /// <summary>
+    /// What a firm's people brought on their last day at work, and which of the last seven days they had off (FirmsRules.Counted): those who build and those who answer customers apart, since they
+    /// may keep different days. Kept with the firm; a new firm, or one from a save before it was kept, has nothing here and is judged by each day as it is.
+    /// </summary>
+    public struct TeamDays
+    {
+        public int Day;                                                        // the day last counted; 0 none yet
+        public int Engineering, Design, Product, Testing, Faults;              // those who build: their points by craft and how often the work needs doing again (Crew)
+        public long Lab;                                                       // ...and what their scientists gave the lab
+        public int BuildAway, BuildOff;                                        // their last seven days as bits, the newest the lowest: a day away, and a day off the last day at work stands in for
+        public int SupportDays, AgentDays, LeadDays, FixerDays, ManagerDays;   // those who answer customers, the account managers with them: their time (Crew)
+        public int AnswerAway, AnswerOff;                                      // ...and their seven days
     }
 
     /// <summary>Why nobody at a firm can work, or worked yesterday (FirmsRules.Why). The last two are of yesterday only.</summary>

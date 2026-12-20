@@ -323,6 +323,19 @@ namespace RealLifeOverhaul.Tech
             return agentDays <= 0 ? "nobody" : null;
         }
 
+        /// <summary>
+        /// True when a team has the time for a client beside what is asked of it already: with the client's tickets in the pool it still answers the share the client's level promises.
+        /// </summary>
+        public static bool Keeps(SupportPool pool, SupportContract c)
+        {
+            if (pool == null || c == null)
+            {
+                return false;
+            }
+            long demand = pool.Demand + Demand(c.Volume * 1000L, c.Level, pool.Cut);
+            return demand <= 0 || pool.Capacity * 1000 / demand >= SupportCatalogue.ServiceFloor[TalentCatalogue.Clamp(c.Level, 0, SupportCatalogue.Levels - 1)];
+        }
+
         /// <summary>The level a contract is signed at by the talks' choice: 0 as the client asked, 1 a level up, 2 a level down, held to the levels there are.</summary>
         public static int LevelStep(int asked, int step) => TalentCatalogue.Clamp(asked + (step == 1 ? 1 : step == 2 ? -1 : 0), 0, SupportCatalogue.Levels - 1);
 

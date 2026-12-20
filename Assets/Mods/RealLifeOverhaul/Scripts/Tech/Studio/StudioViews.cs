@@ -105,7 +105,8 @@ namespace RealLifeOverhaul.Tech
     public sealed class StudioPlace
     {
         public string Place = string.Empty, Name = string.Empty;
-        public long PointsADay;          // the studio's work points a day for its games, as the last day's crew gave them, at the pace chosen (StudioPace)
+        public long PointsADay;          // the studio's work points a day for its games, as its last day at work gave them, at the pace chosen (StudioPace)
+        public int DaysAWeek;            // the days of a week its people are at work; 0: all seven (PlanRules.OnCalendar)
         public int Pace;                 // the option's pace (StudioPace)
         public int People;
         public bool OwnEngine;           // its own engine is built
@@ -238,7 +239,7 @@ namespace RealLifeOverhaul.Tech
             long work = StudioRules.WorkFor(budget, StudioRules.AsPlanned, d.Engine == (int)GameEngine.Own && s.OwnEngine, s.WorkCut);
             int vendors = StudioRules.OutsourceOf(scope);
             long mine = StudioRules.InHouse(work, vendors);   // what the studio's own people build when the pitch outsources the rest
-            int days = StudioRules.DaysLeft(mine, s.PointsADay);
+            int days = Days(s, mine, s.PointsADay);
             c.Trade = vendors > 0 && days > 0
                 ? Words(P + "budget_trade_out", ViewTone.Plain, "points", fmt.Whole(work), "out", fmt.Whole(work - mine), "inhouse", fmt.Whole(mine), "days", fmt.Whole(days),
                     "people", fmt.Whole(StudioRules.PeopleFor(mine, year)), "have", fmt.Whole(s.People), "usual", fmt.Money(ScaleCatalogue.BudgetTypical[StudioCatalogue.UsualScope[genre]]))
@@ -469,7 +470,7 @@ namespace RealLifeOverhaul.Tech
                     primary = new ViewAction { Key = P + "button_desk", Act = StudioAct.Desk };
                     return Words(P + "next_playtest", ViewTone.Plain, "studio", s.Name);
                 }
-                return Words(P + "next_building", ViewTone.Plain, "days", StudioRules.DaysLeft(g.Work - g.Done, points).ToString());
+                return Words(P + "next_building", ViewTone.Plain, "days", Days(s, g.Work - g.Done, points).ToString());
             }
             if (g.Reported > StudioRules.BugRoom(g) / 20 || g.Project == StudioRules.ProjectNone && g.Asks != 0 && g.Score >= StudioCatalogue.AwardScore)
             {
@@ -485,11 +486,14 @@ namespace RealLifeOverhaul.Tech
             return s.PointsADay * share / 1000 * StudioRules.Boost(g, day) / 1000;
         }
 
+        // The days on the calendar that so much work takes the studio at so many points a day at work: its people's days off are among them.
+        private static int Days(StudioPlace s, long left, long points) => PlanRules.OnCalendar(StudioRules.DaysLeft(left, points), s.DaysAWeek);
+
         private static void Build(StudioScreen v, GameDev g, StudioPlace s, int share, int day, int yearDays, IStudioFormat fmt)
         {
             ViewSection b = v.Section(P + "sec_build");
             long points = BuildPoints(g, s, share, day);
-            int days = StudioRules.DaysLeft(g.Work - g.Done, points);
+            int days = Days(s, g.Work - g.Done, points);
             Line(b, days > 0 ? P + "build_progress" : P + "build_progress_still", ViewTone.Plain, "phase", fmt.Text(PhaseKey(g.Phase)), "done", fmt.Mille(StudioRules.Progress(g)),
                 "days", fmt.Whole(days));
             if (g.Outsourced > 0)
@@ -532,7 +536,7 @@ namespace RealLifeOverhaul.Tech
         {
             var input = new PlanInput
             {
-                Kind = ProductKind.Game, Studio = true, Crew = s.Crew, Wanted = s.Want, Left = left, Now = Math.Max(0L, reach),
+                Kind = ProductKind.Game, Studio = true, Crew = s.Crew, Wanted = s.Want, Left = left, Now = Math.Max(0L, reach), DaysAWeek = s.DaysAWeek,
                 People = new[] { s.FeedPeople[(int)Feed.Engineering], s.FeedPeople[(int)Feed.Design], s.FeedPeople[(int)Feed.Product], s.FeedPeople[(int)Feed.Testing] }
             };
             v.Sections.Add(PlanViews.Section(PlanRules.Build(input), string.Empty, fmt, true));

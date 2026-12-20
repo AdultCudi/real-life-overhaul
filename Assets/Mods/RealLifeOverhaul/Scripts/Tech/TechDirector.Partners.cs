@@ -556,14 +556,15 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// The points a day the firm puts on a product, for what the card quotes and the desk signs on: as its last day gave them, and, before a day has run since the save was loaded (the
+        /// The points a day the firm puts on a product, for what the card quotes and the desk signs on: as its last day at work gave them, and, before a day has run since the save was loaded (the
         /// figure is not saved), what its people would give it today, by the product's share of the firm's work: the engineers its contracts left, or for a game the studio's points.
         /// </summary>
         private int PartnerOwn(FirmPlace firm, Product p)
         {
-            if (p.Put >= 0)
+            int given = firm != null && firm.DayOff ? p.Usual : p.Put;
+            if (given >= 0)
             {
-                return p.Put;
+                return given;
             }
             if (firm == null || _firmsFile == null)
             {
@@ -583,11 +584,10 @@ namespace RealLifeOverhaul.Tech
             }
             if (game)
             {
-                Crew c = firm.Crew;
-                long points = StudioPointsAt(p.Place) > 0 ? StudioPointsAt(p.Place) : (long)c.Engineering + c.Design + c.Product + c.Testing;
+                long points = StudioPointsAt(p.Place) > 0 ? StudioPointsAt(p.Place) : firm.TeamPoints;
                 return PartnerRules.GameOwn(points, (int)(Math.Max(0, p.Share) * 1000L / shares));
             }
-            return (int)Math.Min(int.MaxValue, Math.Max(0L, firm.Crew.Engineering - firm.Contracted) * Math.Max(0, p.Share) / shares);
+            return (int)Math.Min(int.MaxValue, Math.Max(0L, firm.Team.Engineering - firm.Contracted) * Math.Max(0, p.Share) / shares);
         }
 
         // A deal is renewed by its own partner in its last days, with no notice given.
