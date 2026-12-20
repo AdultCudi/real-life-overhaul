@@ -30,6 +30,8 @@ Wiring/Wiring.SessionLinks       the meeting as the first kind; the managers; th
 
 The owner's desk is the first computer workstation with a chair that nobody is on the rota at, by the layout's ids; it is found when the player is inside the office. The notice that a session waits names the office's address, and a tech firm's page (the Tech app, both interfaces, and the firm page of the kit) always has **Go to the desk** while sessions are held there, with a line under At your desk saying which desk is meant. The button sets the office as the destination, the same way the My job page's does for an employer, and the game's marker is on the desk once the player is inside and a session is due (`SectorViews.Firm`, `SessionGame.AddressOf`).
 
+The game has one destination marker, and it may be the player's own (the HQ set as a destination) or a job's. When the marker cannot be put on the desk, the notice that a session waits says the desk could not be marked (`reallife_session_note_desk_any`, never "marked") and the click is offered at every free desk of the office, the game's Manage schedule giving way there while the session is due. Whichever free desk is clicked, the session is held at the one fixed desk, the same on every machine (`SessionRules.SpreadClick`, `SessionGame.Offered`, `SessionDirector.DeskTold`).
+
 ## A kind of session
 
 A feature makes a `SessionDef` and adds it to `SessionRegistry` in its wiring:
