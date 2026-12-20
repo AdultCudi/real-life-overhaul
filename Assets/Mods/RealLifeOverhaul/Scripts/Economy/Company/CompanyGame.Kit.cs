@@ -148,9 +148,7 @@ namespace RealLifeOverhaul.Economy
         /// </summary>
         public static bool SaleOffered(string place, out string why)
         {
-            bool can = ServicesDirector.CanSellPlace(place, out string key);
-            why = key != null ? ServicesText.T(key) : null;
-            return can || key != null;
+            return ServicesDirector.CanSellPlace(place, out why) || why != null;
         }
 
         public static void OpenCleaning() => ServicesDirector.OpenCleaning();

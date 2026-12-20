@@ -57,6 +57,18 @@ namespace RealLifeOverhaul.Markets
         public long[] GapRev, GapProfit;  // money
     }
 
+    /// <summary>
+    /// A firm of the player's taken in by one that trades (<see cref="MarketEngine.JoinFirm"/>): the shares made for its holders, and the business that came with them.
+    /// </summary>
+    public struct FirmJoin
+    {
+        public int StockId;               // the firm that trades
+        public long Founder;              // shares made for the founder
+        public long Others;               // ...and for holders who are neither the founder nor the public
+        public long Debt;                 // what the two firms owe together, money
+        public FirmBooks Books;           // the joining firm's own books (its days no one counted are not read)
+    }
+
     /// <summary>What a mend did.</summary>
     [Flags]
     public enum FirmMend
@@ -205,6 +217,62 @@ namespace RealLifeOverhaul.Markets
                 f.Books.Add(new BookQuarter { Quarter = now - 1, Revenue = (long)Math.Round(revDay * days), Profit = (long)Math.Round(profitDay * days), Days = days });
                 f.Books.Sort((a, b) => a.Quarter.CompareTo(b.Quarter));
             }
+        }
+
+        /// <summary>
+        /// A firm's books as rates a day, from what was read of its statements: the year's takings and profit after fair pay, the last quarter's, and the year's growth
+        /// (<see cref="ListingRules.Books"/>). A firm with no complete quarter yet is read from its last month.
+        /// </summary>
+        public static void Rates(in FirmBooks b, int day, int year, out double revY, out double niY, out double revQ, out double niQ, out double growth)
+        {
+            var f = new ListingFile { Stage = ListingStage.Listed };
+            for (int i = 0; b.Books != null && i < b.Books.Length && f.Books.Count < 12; i++)
+            {
+                if (b.Books[i].Days > 0)
+                {
+                    f.Books.Add(b.Books[i]);
+                }
+            }
+            WithMonth(f, b.RevDay, b.ProfitDay, day, year);
+            ListingRules.Books(f, day, year, out revY, out niY, out revQ, out niQ, out growth);
+        }
+
+        /// <summary>
+        /// Another firm's business put into a stock's figures, once the shares for its holders are in issue: its takings, profit and growth, the debt of the two, and what the quarter under way is
+        /// expected to make in the days it has left. The price a share stays where it was, since the exchange was struck at it; only the worth under it is now of both firms. The joining firm's
+        /// own statements count for the stock from this day on (Wiring/ExitStockLinks), so no day of its is counted twice. A merger only, no cost else.
+        /// </summary>
+        public static void Join(Stock s, in MarketEnv env, int day, int year, in FirmBooks b, double debt)
+        {
+            OwnListing o = s.Own;
+            Rates(b, day, year, out double revY, out double niY, out double revQ, out double niQ, out double growth);
+            double days = Math.Max(8, year), turnover = revQ * days, after = niY > 0.0 ? niY * (1.0 - MarketInputs.TaxRate(env)) : niY;
+            if (revY > 0.0)
+            {
+                if (s.Rev + turnover > 0.0)
+                {
+                    s.Growth = (s.Rev * s.Growth + turnover * ListingRules.GrowthFrom(growth, env)) / (s.Rev + turnover);
+                }
+                o.RevY += revY;
+                o.NiY += niY;
+                o.RevQ += revQ;
+                o.NiQ += niQ;
+                o.Expect += after * Math.Max(0, MarketCatalogue.QuarterStart(s.Quarter + 1, year) - day);
+                s.Equity += Math.Max(turnover * 0.1, after * days / MarketCatalogue.RoeLong);   // as the books of a firm that lists are taken (ListingRules.Seed)
+            }
+            s.Debt = Math.Max(0.0, debt);
+            ListingRules.Figures(s, env, year);
+            Keep(s, env, day, year);
+        }
+
+        /// <summary>The worth a share of a stock whose figures were changed outside its days, worked out again; its price stays where it was, only what it is measured against has moved.</summary>
+        public static void Keep(Stock s, in MarketEnv env, int day, int year)
+        {
+            double was = s.LogFair;
+            s.LogFair = MarketLife.LogFairOf(s, env, day, year);
+            double moved = s.LogFair - was;
+            s.Mis -= moved;
+            s.Sent -= moved;
         }
 
         /// <summary>

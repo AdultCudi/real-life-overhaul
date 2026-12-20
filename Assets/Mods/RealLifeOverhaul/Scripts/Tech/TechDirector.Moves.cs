@@ -25,7 +25,7 @@ namespace RealLifeOverhaul.Tech
                    | (_ventureOn ? MoveRules.PartVenture : 0) | (ExitsLoaded ? MoveRules.PartExits : 0) | (_studioOn && _studio != null ? MoveRules.PartStudio : 0)
                    | (_sectorOn && _sector != null ? MoveRules.PartSector : 0) | (_partnersOn && _partners != null ? MoveRules.PartPartners : 0)
                    | (_deployOn && _deploy != null ? MoveRules.PartDeploy : 0) | (_researchOn && _research != null ? MoveRules.PartResearch : 0)
-                   | (_supportOn && _support != null ? MoveRules.PartSupport : 0);
+                   | (_supportOn && _support != null ? MoveRules.PartSupport : 0) | (_ventureOn && _terms != null ? MoveRules.PartTerms : 0);
         }
 
         // The startups part's other files (the way to the market, its stock, the tax basis, competition, founding) are loaded one after the other when it starts.
@@ -42,7 +42,8 @@ namespace RealLifeOverhaul.Tech
                 Partners = (parts & MoveRules.PartPartners) != 0 && _partnersOn ? _partners : null,
                 Deploy = (parts & MoveRules.PartDeploy) != 0 && _deployOn ? _deploy : null,
                 Research = (parts & MoveRules.PartResearch) != 0 && _researchOn ? _research : null,
-                Support = (parts & MoveRules.PartSupport) != 0 && _supportOn ? _support : null
+                Support = (parts & MoveRules.PartSupport) != 0 && _supportOn ? _support : null,
+                Terms = (parts & MoveRules.PartTerms) != 0 && _ventureOn ? _terms : null
             };
         }
 
@@ -188,6 +189,7 @@ namespace RealLifeOverhaul.Tech
             }
             n += x.Research != null && x.Research.LabAt(place) != null ? 1 : 0;
             n += x.Support != null && (x.Support.DeskAt(place, false) != null || x.Support.Contracts.Exists(c => c.Place == place)) ? 1 : 0;
+            n += x.Terms != null && x.Terms.BossOf(place) != null ? 1 : 0;
             return n;
         }
 
@@ -197,7 +199,7 @@ namespace RealLifeOverhaul.Tech
                    + n.Ads + " ad(s), " + n.Caps + " cap table(s), " + n.Managers + " manager post(s), " + n.Campaigns + " campaign(s), " + n.Exits + " way(s) to the market, " + n.Stocks
                    + " stock record(s), " + n.Gains + " tax basis line(s), " + n.Rivalry + " competition record(s), " + n.Founded + " founded startup(s), " + n.Studios + " studio record(s), "
                    + n.Sectors + " market record(s), " + n.Partners + " partnership record(s), " + n.Deploys + " deal(s) at work for clients, " + n.Researches + " research lab(s), "
-                   + n.Supports + " support record(s)"
+                   + n.Supports + " support record(s), " + n.Terms + " contract(s) of its sale"
                    + (n.Closed > 0 ? "; " + n.Closed + " firm at the new building closed, its business replaced" : string.Empty)
                    + (n.CapsDropped > 0 ? ", " + n.CapsDropped + " cap table(s) of a replaced firm dropped" : string.Empty)
                    + (n.Dropped > 0 ? ", " + n.Dropped + " record(s) of a replaced firm dropped" : string.Empty);

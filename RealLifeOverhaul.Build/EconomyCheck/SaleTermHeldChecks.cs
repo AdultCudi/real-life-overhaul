@@ -102,8 +102,10 @@ internal static partial class Program
         string agreed = ModSource(@"Tech\TechDirector.ExitAgreed.cs");
         // the hand-over: settled, real, believed only when the business is gone, retried each day, and said when it cannot be made
         string hand = MethodText(deal, "private void TermHand(TermDeal d, FirmPlace firm)");
-        int remit = hand.IndexOf("TermRemit(d, firm, day)", StringComparison.Ordinal), over = hand.IndexOf("ExitBridges.HandOver(d.Place, d.Buyer)", StringComparison.Ordinal);
-        Check(remit > 0 && over > remit && hand.Contains("ExitBridges.StillHeld") && hand.Contains("TellHandWait(d, why, day)") && hand.Contains("SaleTermRules.WhyBoss") && hand.Contains("d.Handed = true"),
+        string joint = ModSource(@"Tech\TechDirector.JointSale.cs"), passed = MemberText(joint, "private bool Passed(string place, string buyer)");
+        int remit = hand.IndexOf("TermRemit(d, firm, day)", StringComparison.Ordinal), over = hand.IndexOf("JointSaleRules.HandOver(places, p => Passed(p, d.Buyer), left)", StringComparison.Ordinal);
+        Check(remit > 0 && over > remit && InOrder(passed, "ExitBridges.HandOver(place, buyer)", "ExitBridges.StillHeld(place)", "return false;") && hand.Contains("TellHandWait(d, at, why, day)")
+              && hand.Contains("DealWhy(d, places, out string at)") && MemberText(joint, "private string DealWhy(").Contains("SaleTermRules.WhyBoss") && hand.Contains("d.Handed = true"),
             "held contract: the days up to the hand-over are settled first, the hand-over is believed only when the business is no longer the player's, and what stands in the way is named");
         Check(MethodText(deal, "private void TellHandWait(").Contains("day - told.Value < 7") && MethodText(deal, "private void TellHandWait(").Contains("reallife_terms_note_hand_wait"),
             "held contract: a hand-over that waits is told when it first waits, when the cause changes and once a week, not every day");
@@ -116,7 +118,7 @@ internal static partial class Program
         Check(deal.Contains("internal int OwnShare(string place)") && MethodText(deal, "internal int OwnShare(string place)").Contains("return 0;"), "held contract: the player owns none of a firm a contract holds");
         // nothing offered, listed, raised or sold for it
         string accept = MethodText(exits, "internal bool ExitAccept(");
-        Check(accept.IndexOf("ContractRefused(place", StringComparison.Ordinal) > 0 && accept.IndexOf("ContractRefused(place", StringComparison.Ordinal) < accept.IndexOf("ExitBridges.WhyNotHand", StringComparison.Ordinal)
+        Check(accept.IndexOf("ContractRefused(place", StringComparison.Ordinal) > 0 && accept.IndexOf("ContractRefused(place", StringComparison.Ordinal) < accept.IndexOf("SaleWhy(places, boss", StringComparison.Ordinal)
               && accept.Contains("e.Offers.Clear()"), "held contract: a firm already sold on a contract cannot be sold again, and an offer left standing goes");
         Check(MethodText(agreed, "internal bool ExitAgree(").Contains("ContractRefused(place, null)"), "held contract: a sale cannot be agreed at a desk for a firm a contract holds");
         string loop = MethodText(exits, "private void FirmExitsDay(int day)");

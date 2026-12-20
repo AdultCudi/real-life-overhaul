@@ -316,6 +316,35 @@ namespace RealLifeOverhaul.Markets
             };
         }
 
+        /// <summary>
+        /// The player's own companies of the day (every column from <see cref="OwnFrom"/> on) taken from another look at it, the city left as it is. True when any of them was different.
+        /// </summary>
+        public bool TakeOwn(in MarketEnv now)
+        {
+            bool same = OwnFrom == now.OwnFrom && OwnDays == now.OwnDays && OwnRev == now.OwnRev && OwnProfit == now.OwnProfit && OwnStanding == now.OwnStanding && OwnPress == now.OwnPress
+                        && OwnScandal == now.OwnScandal && OwnDebt == now.OwnDebt && Firms == now.Firms && FirmFrom == now.FirmFrom && FirmDays == now.FirmDays;
+            for (int i = 0; same && i < Firms; i++)
+            {
+                same = FirmStock[i] == now.FirmStock[i] && FirmRev[i] == now.FirmRev[i] && FirmProfit[i] == now.FirmProfit[i] && FirmDebt[i] == now.FirmDebt[i];
+            }
+            OwnFrom = now.OwnFrom;
+            OwnDays = now.OwnDays;
+            OwnRev = now.OwnRev;
+            OwnProfit = now.OwnProfit;
+            OwnStanding = now.OwnStanding;
+            OwnPress = now.OwnPress;
+            OwnScandal = now.OwnScandal;
+            OwnDebt = now.OwnDebt;
+            Firms = now.Firms;
+            FirmFrom = now.FirmFrom;
+            FirmDays = now.FirmDays;
+            FirmStock = now.FirmStock;
+            FirmRev = now.FirmRev;
+            FirmProfit = now.FirmProfit;
+            FirmDebt = now.FirmDebt;
+            return !same;
+        }
+
         /// <summary>Lever positions (-1, 0, 1 each; null all 0) packed as base-3 digits.</summary>
         public static int Packed(int[] positions)
         {
@@ -345,6 +374,12 @@ namespace RealLifeOverhaul.Markets
         public int Day, Phase;
         public int Kind;             // MarketInputs.Event...
         public int A, B;
+
+        /// <summary>
+        /// The books of the player's own company, which nobody asks the market for: a business of it sold, the year's audit. They belong to the run they happened in, and their money or their fee
+        /// is booked outside the market, so a load neither plays the other run's again (<see cref="MarketTape.ForgetBooks"/>) nor drops this run's that wait.
+        /// </summary>
+        public bool Books => Kind == MarketInputs.EventOwn + (int)OwnAction.Proceeds || Kind == MarketInputs.EventOwn + (int)OwnAction.Audit;
     }
 
     /// <summary>A dividend owed to the player, or by them on a short: worked out at the close of its record day.</summary>
@@ -469,6 +504,10 @@ namespace RealLifeOverhaul.Markets
         public readonly Account Account = new Account();
         public readonly List<MarketNews> News = new List<MarketNews>(32);   // the last few days' pieces
         public readonly List<DividendDue> Dues = new List<DividendDue>(8);  // dividends worked out at a record day, to be paid
+
+        // What happened since the market's last moment, heard and put on the tape at its next one: the city's news, what a founder asked for, a business of theirs sold. Saved, as the
+        // moment after a close is the next morning's and a save between the two would lose it; never in the city's line, since a host's guests hear it from the tape.
+        public readonly List<MarketEvent> Waiting = new List<MarketEvent>(16);
         public readonly List<Bot> Bots = new List<Bot>(4);                  // one a firm
         public readonly BondBook Bonds = new BondBook();                    // never in the city's line
         public readonly List<RawMaterial> Materials = new List<RawMaterial>(64);  // the raw materials exchange, the city's (Derivatives)

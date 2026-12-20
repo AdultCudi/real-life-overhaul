@@ -147,17 +147,20 @@ namespace RealLifeOverhaul.Markets
             return done;
         }
 
-        /// <summary>Shares made for the founder of a firm, as a merger gives the player shares of it; true if the firm is listed and they were made.</summary>
-        public bool JoinFirm(int stockId, long shares)
+        /// <summary>A firm of the player's joins one that trades, its shares and its business at once (<see cref="MarketEngine.JoinFirm"/>). True if the firm is listed.</summary>
+        public bool JoinFirm(in FirmJoin j)
         {
             if (!FirmsOpen)
             {
                 return false;
             }
             FinishMoment();
-            bool done = _engine.JoinFirm(stockId, shares);
+            bool done = _engine.JoinFirm(j);
             if (done)
             {
+                Stock s = _engine.State.Stock(j.StockId);
+                Logger?.Info("Stock market: a firm joined " + s.Name + " (" + s.Ticker + "): " + j.Founder + " new shares for the founder and " + j.Others + " for other holders, "
+                             + s.Shares + " in issue at " + s.Last + " cents, its takings and profit followed with the stock's own from today.");
                 Changes();
             }
             return done;

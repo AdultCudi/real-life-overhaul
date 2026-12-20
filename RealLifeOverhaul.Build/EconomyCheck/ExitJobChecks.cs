@@ -86,7 +86,7 @@ internal static partial class Program
         string tech = ModSource(@"Tech\TechDirector.ExitJobs.cs"), exits = ModSource(@"Tech\TechDirector.Exits.cs"), venture = ModSource(@"Tech\TechDirector.Venture.cs");
         string leads = ModSource(@"Careers\CareersDirector.Leads.cs"), lead = ModSource(@"Careers\CareersDirector.ExitLead.cs"), vac = ModSource(@"Careers\CareersDirector.Vacancies.cs");
         int accept = exits.IndexOf("internal bool ExitAccept", StringComparison.Ordinal), call = exits.IndexOf("ExitJobFor(o, day)", StringComparison.Ordinal);
-        int hand = exits.IndexOf("ExitBridges.HandOver(place, o.Name)", StringComparison.Ordinal), end = exits.IndexOf("internal void OpenExits", StringComparison.Ordinal);
+        int hand = exits.IndexOf("JointSaleRules.HandOver(places, p => Passed(p, o.Name), left)", StringComparison.Ordinal), end = exits.IndexOf("internal void OpenExits", StringComparison.Ordinal);
         Check(accept > 0 && hand > accept && call > hand && call < end && Regex.Matches(exits + venture + tech, @"ExitJobFor\(").Count == 2
               && Regex.IsMatch(exits, @"if \(o\.Hire\)\s*\{\s*ExitJobFor\(o, day\);"),
             "exit job: the lead is asked for once, from an accepted acqui-hire after the business is handed over, never from a refused sale, a day or a load");

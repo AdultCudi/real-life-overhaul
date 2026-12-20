@@ -110,6 +110,7 @@ namespace RealLifeOverhaul.Economy.Holding
             long cost = HoldingRules.HeadCost(f, day, HoldingGame.Level) * elapsed;
             bool paid = HoldingGame.Take(cost, HoldingGame.HeadKey, HeadName(f), f.HqPlace, false);
             ClashDays(prev, day);
+            JoinedDay();
             paid &= IntegrationDay(prev, day);
             if (paid)
             {

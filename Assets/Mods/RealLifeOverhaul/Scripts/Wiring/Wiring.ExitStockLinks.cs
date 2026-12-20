@@ -19,8 +19,7 @@ namespace RealLifeOverhaul
             private static readonly List<Stock> Listed = new List<Stock>(MarketEnv.FirmsMost);
             private static readonly HashSet<string> Places = new HashSet<string>();
             private static readonly List<BuildingRegistration> Mine = new List<BuildingRegistration>(16);
-            private static readonly long[] QuarterRev = new long[10], QuarterProfit = new long[10];
-            private static readonly int[] QuarterDays = new int[10];
+            private static readonly QuarterAdder Adder = new QuarterAdder();
             private static readonly List<StockBridges.PlaceSpan> Spans = new List<StockBridges.PlaceSpan>(10);
             private static readonly string[] SpanStreet = new string[10];                     // the buildings a firm's business stood in, as the game's addresses name them...
             private static readonly int[] SpanNumber = new int[10], SpanFrom = new int[10], SpanUntil = new int[10];   // ...and the days of the statements that are the firm's at each
@@ -175,12 +174,20 @@ namespace RealLifeOverhaul
                 }
             }
 
-            private static bool Join(int id, long shares)
+            private static bool Join(StockJoin a)
             {
                 try
                 {
                     MarketDirector m = MarketDirector.Instance;
-                    return m != null && m.JoinFirm(id, shares);
+                    GameInstance save = SaveGameManager.Current;
+                    if (m == null || save == null)
+                    {
+                        return false;
+                    }
+                    BuildingRegistration reg = TalentGame.Find(a.Place);
+                    var join = new FirmJoin { StockId = a.Id, Founder = a.Founder, Others = a.Others, Debt = a.Debt };
+                    join.Books.Books = Quarters(a.Place, reg != null ? reg.Address : null, save.Day, Math.Max(8, m.State.YearDays), out join.Books.RevDay, out join.Books.ProfitDay);
+                    return m.JoinFirm(join);
                 }
                 catch (Exception e)
                 {
@@ -563,7 +570,7 @@ namespace RealLifeOverhaul
             }
 
             // A firm's own quarters from the game's statements, the last eight and the one under way, oldest first; and its last month's takings and profit a day. The statements of the
-            // buildings the firm stood in before a move count for the days it stood there.
+            // buildings the firm stood in before a move count for the days it stood there, and those of the firms that joined it from the day they did: a day may have several (QuarterAdder).
             private static BookQuarter[] Quarters(string place, Address now, int today, int year, out double revDay, out double profitDay)
             {
                 revDay = profitDay = 0.0;
@@ -573,14 +580,8 @@ namespace RealLifeOverhaul
                     return new BookQuarter[0];
                 }
                 Stood(place, now);
-                int quarterNow = MarketCatalogue.QuarterOf(today, year), first = quarterNow - 8;
-                Array.Clear(QuarterRev, 0, QuarterRev.Length);
-                Array.Clear(QuarterProfit, 0, QuarterProfit.Length);
-                Array.Clear(QuarterDays, 0, QuarterDays.Length);
-                double monthRev = 0.0, monthProfit = 0.0;
-                int monthDays = 0, month = Math.Max(7, year / 2);
+                Adder.Start(today, year);
                 List<FinancialSummary> all = save.financialSummaries;
-                int least = MarketCatalogue.QuarterStart(first, year);
                 for (int i = all.Count - 1; i >= 0; i--)
                 {
                     FinancialSummary day = all[i];
@@ -588,47 +589,24 @@ namespace RealLifeOverhaul
                     {
                         continue;
                     }
-                    if (day.dayNumber < least - 7)
+                    if (day.dayNumber < Adder.Least - 7)
                     {
                         break;
                     }
-                    if (day.dayNumber < least || day.dayNumber >= today)
+                    if (!Adder.Day(day.dayNumber))
                     {
                         continue;
                     }
-                    int q = MarketCatalogue.QuarterOf(day.dayNumber, year) - first;
-                    for (int k = 0; k < day.businessIncomeStatements.Count && q >= 0 && q < QuarterRev.Length; k++)
+                    for (int k = 0; k < day.businessIncomeStatements.Count; k++)
                     {
                         FinancialSummary.BusinessIncomeStatement s = day.businessIncomeStatements[k];
                         if (s != null && Stands(s.Address, day.dayNumber))
                         {
-                            QuarterRev[q] += (long)Math.Round(Math.Max(0f, s.TotalSales));
-                            QuarterProfit[q] += (long)Math.Round(s.TotalProfit);
-                            QuarterDays[q]++;
-                            if (today - day.dayNumber <= month)
-                            {
-                                monthRev += Math.Max(0f, s.TotalSales);
-                                monthProfit += s.TotalProfit;
-                                monthDays++;
-                            }
-                            break;
+                            Adder.Add(Math.Max(0f, s.TotalSales), s.TotalProfit);
                         }
                     }
                 }
-                var books = new List<BookQuarter>(10);
-                for (int q = 0; q < QuarterRev.Length; q++)
-                {
-                    if (QuarterDays[q] > 0)
-                    {
-                        books.Add(new BookQuarter { Quarter = first + q, Revenue = QuarterRev[q], Profit = QuarterProfit[q], Days = QuarterDays[q] });
-                    }
-                }
-                if (monthDays > 0)
-                {
-                    revDay = monthRev / monthDays;
-                    profitDay = monthProfit / monthDays;
-                }
-                return books.ToArray();
+                return Adder.Take(out revDay, out profitDay);
             }
 
             // The firm's stock brought back to its books: the statements of every building it stood in, and the days after a move that no one counted.

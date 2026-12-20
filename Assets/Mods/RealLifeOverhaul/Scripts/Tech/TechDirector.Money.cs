@@ -779,15 +779,20 @@ namespace RealLifeOverhaul.Tech
             return true;
         }
 
-        /// <summary>The player's other businesses a firm can buy work from, by name, into a list of the caller's.</summary>
+        /// <summary>
+        /// The player's other businesses a firm can buy work from, by name, into a list of the caller's. None that shares the firm's cap table since a merger of their boards: its money is the
+        /// same investors', so nothing paid to it over a fair price is taken from them.
+        /// </summary>
         internal void Siblings(string place, List<BuildingRegistration> into)
         {
             into.Clear();
+            Cap c = JointCap(place);
             var all = new List<BuildingRegistration>(16);
             Economy.Books.Businesses(all);
             for (int i = 0; i < all.Count; i++)
             {
-                if (TalentGame.Place(all[i]) != place)
+                string at = TalentGame.Place(all[i]);
+                if (at != place && (c == null || !OfCap(c, at)))
                 {
                     into.Add(all[i]);
                 }
@@ -876,7 +881,7 @@ namespace RealLifeOverhaul.Tech
                          + ", owed to its investors " + TechText.Cents(Level(w.Owed))
                          + ", paid " + TechText.Cents(Level(w.Paid)) + ", claim " + TechText.Cents(Level(w.Gap)) + " (suit " + suit + "), fraud case " + fraud + ".");
             StockWound(c.Place, c, w.Price, w.Dry, day);   // its stock leaves the market, each share paid what the waterfall pays the public's
-            _venture.Caps.Remove(c);
+            EndCap(c);
             RefreshFloor(day);
             ChangedTech();
         }

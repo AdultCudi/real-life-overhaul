@@ -70,6 +70,7 @@ The first five are game-free and compiled by EconomyCheck (`ListingChecks.cs`), 
   The council's policies are priced as for any company and fade out of the reckoning as the year's figures show them; growth is read at results.
 
   The reserve keeps the other holders' part of each day's profit after tax and pay (forced from the founder's cash, given back out of a loss) and is in the price; dividends are paid from it.
+  A business of the company's that is sold is shared the same way (`OwnAction.Proceeds`, `ListingRules.ToReserve`): a reserve under nothing is a loss the founder's cash has carried, so the price makes that good first and only what rises above nothing is paid over.
   No crisis, windfall, failure or penny rule is drawn for it.
 
 - **The founder** deals at the market under the rules: closed from the last third of a quarter to its results, no sale in the half-year lock-up, at most 90% held, 10% bought and 10% sold a game year, every deal read by the market, and a gain on shares bought and sold within a quarter of a year paid back to the company.
@@ -98,6 +99,17 @@ The market's own line (`reallife:markets`): a player's company is a record of `k
 Neither part is in the city's line a host sends.
 
 A line without them reads as before, and a market with no player's company writes exactly what it did.
+
+Part `j` is what happened since the market's last moment and waits for its next (`MarketState.Waiting`: a business sold after the close, the year's audit, the city's news, what the founder asked for). The moment after a close is the next morning's, so a save in the evening holds it. It is written only while something waits and never in the city's line; an older version passes over it.
+
+**A load** plays the days the run it leaves behind had played again from the tape, so it gives nobody a second draw. That is the city's part. The player's own companies are this run's:
+
+- *Businesses sold and audits paid for in the run left behind* go off the tape from the save's moment on (`MarketTape.ForgetBooks`, `MarketEvent.Books`): the business is the player's again and nobody has paid them for it. One sold in this run while days are played again waits (`MarketEngine.PassOver`) for the first moment not played before, and is shared once.
+- *The companies' days* (`MarketEnv.Own*` and `Firm*`) are read again from the statements at each replayed open and put on the tape (`MarketEngine.OwnToday`, `MarketEnv.TakeOwn`), so the founder's cash is settled by the profit this run made. The city's columns, the player's takings by trade that other companies' prices read included, stay as they were played.
+- *What the founder asked for* is tested again at its moment. One that costs more than the cash they have then (a deal, a buy-back, taking the company private) is told and not done (`MarketEngine.Unpaid`, `OwnWhy.NoMoney`), and one the tape does not have is told as held (`OwnWhy.Held`).
+- *In a Going Public session* a host that plays days again tells its guests the moment it has come to itself (the `F` line of `MarketShare.Changes`, `MarketTape.From`), not the furthest its tape knows, so no guest opens a day before the host has put its own companies' books right. A guest's own company is set aside with the sale that waits for it, and both are back together (`MarketShare.Adopt`, `MarketEngine.Alone`).
+
+Checked by `EconomyCheck --own-listing` (`ListingLoadChecks.cs`) and `--exit-stock` for a firm's own stock.
 
 ### Tests (options page, the stock market's tests)
 

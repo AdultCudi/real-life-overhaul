@@ -385,7 +385,7 @@ internal static partial class Program
     {
         string engine = ModSource(@"Markets\MarketEngine.Own.cs");
         string business = MethodText(engine, "private void OwnBusiness(Stock s, in MarketEnv env, int from, int day)");
-        Check(business.Contains("ListingSector.Take(s.Own, env, Year);") && business.Contains("ListingSector.Review(s.Own, (int)s.Sector, false, out int trade, day)")
+        Check(business.Contains("ListingSector.Take(s.Own, Mine(s) ? _openOwn : env, Year);") && business.Contains("ListingSector.Review(s.Own, (int)s.Sector, false, out int trade, day)")
               && business.IndexOf("ListingRules.CloseQuarter(", StringComparison.Ordinal) < business.IndexOf("ListingSector.Review(", StringComparison.Ordinal),
             "listing sources: each market morning feeds the mix, and the review comes at the quarter's turn, on every machine");
         string resector = MethodText(engine, "private void Resector(Stock s, MarketSector to, int trade, int day, in MarketEnv env)");

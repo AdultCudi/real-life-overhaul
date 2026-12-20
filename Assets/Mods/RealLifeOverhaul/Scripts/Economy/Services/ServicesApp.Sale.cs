@@ -110,11 +110,12 @@ namespace RealLifeOverhaul.Economy
         {
             string place = ServicesGame.Place(reg);
             SaleListing l = state.Listing(place);
-            SaleBreakdown b = _director.Value(reg);
+            SaleBreakdown b = _director.SaleValue(reg);   // of everything its sale sells
             int step = ServicesCatalogue.Clamp(_step >= 0 ? _step : l != null ? l.Step : ServicesCatalogue.AskingDefault, 0, ServicesCatalogue.AskingPct.Length - 1);
             int value = b.Value;
             box.Title(ServicesGame.Name(reg));
             box.Section("reallife_ibox_sec_now");
+            AllGo(box, reg);
             box.Row("reallife_svc_value_base", ServicesText.T("reallife_svc_value_base_value", "amount", ServicesText.Money(b.Base), "days", VenturesCatalogue.OfferValueDays.ToString()));
             box.Note(ServicesText.Fill("reallife_svc_value_goodwill", "type", ServicesText.Percent(b.TypePct), "district", ServicesText.Percent(b.DistrictPct),
                 "economy", ServicesText.Percent(b.ClimatePct), "books", ServicesText.Percent(b.HistoryPct), "amount", ServicesText.Money(b.Goodwill)));
@@ -162,12 +163,22 @@ namespace RealLifeOverhaul.Economy
             Guide(box);
         }
 
+        // The firms that go with a business when it is sold; nothing for one that goes alone.
+        private static void AllGo(InfoBox box, BuildingRegistration reg)
+        {
+            string names = ServicesDirector.SaleNames(reg);
+            if (names != null)
+            {
+                box.Line(ServicesText.T("reallife_exit_all_go", "names", names));
+            }
+        }
+
         private void WriteBid(InfoBox box, ServicesState state, SaleOffer o)
         {
             int id = o.Id;
             SaleListing l = state.Listing(o.Place);
             BuildingRegistration reg = ServicesGame.Find(o.Place);
-            SaleBreakdown b = _director.Value(reg);
+            SaleBreakdown b = _director.SaleValue(reg);
             SaleMoney m = _director.Money(reg, o.Price, SaleRules.Parts(state, o.Parts), b);
             bool counter = SaleRules.CanCounter(o, l != null ? l.Asking : o.Price);
             int share = b.Value > 0 ? Mathf.RoundToInt(o.Price * 100f / b.Value) : 0;
@@ -184,6 +195,7 @@ namespace RealLifeOverhaul.Economy
             string until = o.Countered ? "reallife_svc_bid_until_final" : counter ? "reallife_svc_bid_until" : "reallife_svc_bid_until_asking";
             box.Line(ServicesText.T(until, "day", o.Deadline.ToString(), "share", ServicesCatalogue.CounterStepPct.ToString()), CellTone.Yellow);
             box.Section("reallife_ibox_sec_offer");
+            AllGo(box, reg);
             box.Row("reallife_svc_bid_price", ServicesText.T("reallife_svc_bid_price_value", "amount", ServicesText.Money(o.Price), "share", ServicesText.Percent(share)));
             box.Line(m.PartsLeft > 0
                 ? ServicesText.T("reallife_svc_bid_parts", "now", ServicesText.Money(m.Now), "part", ServicesText.Money(m.Part), "count", m.PartsLeft.ToString())
@@ -193,6 +205,10 @@ namespace RealLifeOverhaul.Economy
             box.Line(o.ClauseDays > 0
                 ? ServicesText.T("reallife_svc_bid_clause", "days", o.ClauseDays.ToString(), "share", ServicesCatalogue.ClausePenaltyPct.ToString())
                 : ServicesText.T("reallife_svc_bid_no_clause"));
+            if (o.ClauseDays > 0 && ServicesDirector.SaleNames(reg) != null)
+            {
+                box.Line(ServicesText.T("reallife_svc_clause_firms"));
+            }
             if (m.Investors + m.Loans > 0)
             {
                 box.Line(ServicesText.T(m.Short > 0 ? "reallife_svc_bid_owed_short" : "reallife_svc_bid_owed", "investors", ServicesText.Money(m.Investors), "loans", ServicesText.Money(m.Loans),

@@ -348,18 +348,26 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // Demo day: venture firms that lead the seed round meet the firm and offer sheets, priced by what it has learned and how far it has come.
+        // Demo day: venture firms that lead the seed round meet the firm and offer sheets, priced by what it has learned and how far it has come, on the whole of what its cap table stands for.
+        // A firm folded into another's cap table since it joined the accelerator has its day for the joint firm, whose round it is then. A firm whose shares trade closes no private round
+        // (TakeSheet), so nobody makes it an offer.
         private void DemoDay(FoundedFirm f, FirmPlace firm, Cap c, int day)
         {
-            if (f.DemoDay <= 0 || f.DemoHeld || day < f.DemoDay || c == null)
+            if (f.DemoDay <= 0 || f.DemoHeld || day < f.DemoDay)
             {
                 return;
             }
+            c = c ?? SiteCap(f.Place);
+            FirmPlace raises = c == null || c.Place == f.Place ? firm : FirmOf(c.Place);
+            if (c == null || raises == null)
+            {
+                return;   // no cap table yet, or the joint firm is not found today: the day waits
+            }
             f.DemoHeld = true;
-            long arr = ArrNet(f.Place);
-            long value = Math.Max(VentureCatalogue.FloorValue[0] * FoundRules.FitFactor(f) / 1000, FirmsRules.Value(firm.File, arr, 500 + FoundRules.GrowthBp(f)));
-            int made = 0;
-            for (int k = 0; k < VentureCatalogue.FirmCount && made < FoundCatalogue.DemoSheets; k++)
+            long value = Math.Max(VentureCatalogue.FloorValue[0] * FoundRules.FitFactor(f) / 1000, FirmsRules.Value(raises.File, ArrNet(c.Place), 500 + FoundRules.GrowthBp(f)))
+                         + SitesValue(c.Place, false);
+            int made = 0, most = HasStock(c.Place) ? 0 : FoundCatalogue.DemoSheets;
+            for (int k = 0; k < VentureCatalogue.FirmCount && made < most; k++)
             {
                 int vc = (k + TechRandom.Range(_venture.Seed, day, 83, 0, 0, VentureCatalogue.FirmCount - 1)) % VentureCatalogue.FirmCount;
                 VcDef def = VentureCatalogue.Firms[vc];
@@ -368,12 +376,12 @@ namespace RealLifeOverhaul.Tech
                     continue;
                 }
                 TermSheet t = FoundRules.DemoSheet(vc, value, f, VentureRules.Mood(HiringGame.Cycle), day);
-                t.T = TermsFor(c, firm, vc, day);   // a demo day's lead asks what it asks at any pitch
+                t.T = TermsFor(c, raises, vc, day);   // a demo day's lead asks what it asks at any pitch
                 c.Sheets.Add(t);
                 made++;
             }
             TellTech(made > 0 ? NotificationType.Success : NotificationType.Info, made > 0 ? "reallife_found_note_demo" : "reallife_found_note_demo_none",
-                Data("firm", firm.File.Name, "count", made.ToString()), TabFunding, TechApp.CapRow + f.Place);
+                Data("firm", firm.File.Name, "count", made.ToString()), TabFunding, TechApp.CapRow + c.Place);
             ChangedTech();
         }
 

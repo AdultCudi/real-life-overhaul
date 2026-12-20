@@ -102,6 +102,15 @@ namespace RealLifeOverhaul.Markets
                     BringBack(back);
                     f.StockId = back.Id;
                     f.Stage = ListingStage.Listed;
+                    for (int i = 0; i < State.Waiting.Count; i++)
+                    {
+                        MarketEvent e = State.Waiting[i];
+                        if (e.Books)
+                        {
+                            e.A = back.Id;   // another player's company may have had its number meanwhile: a sale of its business that waits is still its own
+                            State.Waiting[i] = e;
+                        }
+                    }
                     moved++;
                 }
             }
@@ -225,11 +234,36 @@ namespace RealLifeOverhaul.Markets
             Say(new MarketNews { Day = day, Kind = MarketNewsKind.Listing, Stock = s.Id, A = f.PriceCents, B = day });
         }
 
+        /// <summary>
+        /// A day the tape has already: a load plays it again, or the player was a guest in the city it is of. The city is the tape's, so a load gives nobody a second draw; the days of the player's
+        /// own companies are read again from the game's books. Their founder's real cash is settled by them (<see cref="Holders"/>): by the other run's figures they would pay for a profit this
+        /// run never made, or be given back a loss it never had, and a company listed since the load would have no books at all. The tape takes them, as a host's guests play the day from it.
+        /// Cost: for a player with a company on the market or a book open, what a new day's open costs; else a walk over the companies.
+        /// </summary>
+        private void OwnToday(int day, ref MarketEnv env)
+        {
+            ListingFile f = State.Listing;
+            bool any = f != null && (f.Stage == ListingStage.Building || f.Stage == ListingStage.Priced);
+            for (int i = 0; !any && i < State.Stocks.Count; i++)
+            {
+                any = State.Stocks[i].Listed && Mine(State.Stocks[i]);
+            }
+            if (!any || State.Following)
+            {
+                return;
+            }
+            _openOwn = _world.Env(day);
+            if (env.TakeOwn(_openOwn))
+            {
+                Tape.SetEnv(day, env);
+            }
+        }
+
         // The calendar days since the last open: the statements, quarters and the other holders' part of each day's profit.
         private void OwnBusiness(Stock s, in MarketEnv env, int from, int day)
         {
             double moved = 0.0;
-            ListingSector.Take(s.Own, env, Year);   // yesterday's takings by trade: the business it is in now
+            ListingSector.Take(s.Own, Mine(s) ? _openOwn : env, Year);   // yesterday's takings by trade: the business it is in now
             // Statement days from before the days played now (set aside while its founder was a guest) count all the same.
             for (int d = env.OwnFrom + 1; d < from && d <= env.OwnFrom + env.OwnDays; d++)
             {
@@ -696,6 +730,31 @@ namespace RealLifeOverhaul.Markets
             return q;
         }
 
+        /// <summary>
+        /// True, and told, for something the founder asked for that costs more than the cash they have at its moment. It was theirs to pay when they asked, but a load may play it again in a run
+        /// with less, and by force it would take the cash under nothing. On the founder's machine alone, as nobody else knows the cash; a few comparisons for an event of any other kind.
+        /// </summary>
+        private bool Unpaid(in MarketEvent e)
+        {
+            int action = e.Kind - MarketInputs.EventOwn;
+            if (action != (int)OwnAction.Deal && action != (int)OwnAction.BuyBack && action != (int)OwnAction.Private)
+            {
+                return false;
+            }
+            Stock s = State.Stock(e.A);
+            if (s == null || s.Own == null || s.Own.Test || !Mine(s))
+            {
+                return false;
+            }
+            OwnQuote q = Quote(s, (OwnAction)action, e.B);
+            if (q.Why != OwnWhy.None || q.Total <= Wallet.Cash)
+            {
+                return false;
+            }
+            Say(new MarketNews { Day = State.Day, Kind = MarketNewsKind.OwnRefused, Stock = s.Id, A = action, B = (int)OwnWhy.NoMoney });
+            return true;
+        }
+
         // A founder's action at its moment, from the tape too: the same test as when asked, then done; a refusal is news.
         private void OwnEvent(in MarketEvent e)
         {
@@ -734,12 +793,11 @@ namespace RealLifeOverhaul.Markets
                     break;
                 case OwnAction.Proceeds:
                 {
-                    // A company business sold: the price is every holder's by their shares; the others' part goes from the
-                    // founder's cash into the reserve.
-                    double each = Math.Max(0, e.B) * 1000.0 / Math.Max(1L, s.Shares);
-                    Pay(s, (long)Math.Floor(each * Math.Max(0L, o.Others(s))), ListingMoney.Proceeds);
-                    o.Rps += each;
-                    s.Equity += Math.Max(0, e.B) * 1000.0;
+                    // A company business sold: the price is every holder's by their shares; the others' part goes from the founder's cash into the reserve, as a day's profit
+                    // does: losses the founder's cash has carried (a reserve under nothing) are made good by it first, and nothing is paid for that part.
+                    double sum = Math.Max(0, e.B) * 1000.0;
+                    Pay(s, (long)Math.Floor(ListingRules.ToReserve(s, sum / Math.Max(1L, s.Shares))), ListingMoney.Proceeds);
+                    s.Equity += sum;
                     break;
                 }
                 case OwnAction.Audit:

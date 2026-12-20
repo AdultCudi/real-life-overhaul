@@ -23,14 +23,16 @@ namespace RealLifeOverhaul.Tech
             TermPlan plan = TermPlanFor(place, o, choice, out SaleResult sale);
             FirmExit e = _exits != null ? _exits.Exit(place, false) : null;
             Startup buyer = o.Buyer == 1 && _venture != null ? _venture.StartupOf(o.BuyerId) : null;
+            List<string> places = SalePlaces(place);
+            string hand = SaleWhy(places, false, out string at);
             return new ReviewFacts
             {
                 Kind = plan.Kind, PlanOk = plan.Ok, PlanWhy = plan.Why, Price = o.Price, Deferred = plan.Deferred, Grant = plan.Grant, Further = plan.Further,
                 Least = plan.Figure * SaleTermCatalogue.KeepMille / 1000, Years = plan.Years, LockDays = plan.LockDays, Mille = plan.Mille, Day = Save != null ? Save.Day : 0,
                 Lapse = o.Lapse, AgreedLapse = ExitRules.IsAgreed(e, o.Id) ? e.Agreed.Lapse : 0, Cap = plan.Cap, Owed = sale.Owed, Paid = sale.Paid, Gap = sale.Gap, Taken = sale.Taken,
                 Partners = sale.OthersPaid,
-                Fraud = sale.Fraud, HandRefusal = ExitBridges.WhyNotHand(place), BuyerStartup = o.Buyer == 1, SharesBuyable = TermsHaveShares(o),
-                CanBoss = ExitBridges.HandOverReady != null && ExitBridges.HandOverReady(place), BuyerCash = buyer != null && buyer.Alive ? Math.Max(0L, buyer.Cash) : 0L
+                Fraud = sale.Fraud, HandRefusal = hand, HandFirm = places.Count > 1 && hand != null ? SiteName(at) : null, BuyerStartup = o.Buyer == 1,
+                SharesBuyable = TermsHaveShares(o), CanBoss = BossReady(place), BuyerCash = buyer != null && buyer.Alive ? Math.Max(0L, buyer.Cash) : 0L
             };
         }
 

@@ -31,6 +31,19 @@ namespace RealLifeOverhaul.Tech
         public long Debt;                 // the bridge loan, cents at today's prices
     }
 
+    /// <summary>
+    /// A firm of the player's taken in by one that trades (a merger of their boards), as the market is told of it: the shares made for its holders, and where its own statements are. Told
+    /// while the joining firm's cap table is still its own, so the buildings it names are read. Game-free.
+    /// </summary>
+    public struct StockJoin
+    {
+        public int Id;                    // the stock of the firm that trades
+        public long Founder;              // shares made for the player
+        public long Others;               // ...and for holders who are neither the player nor the public
+        public string Place;              // the firm that joins
+        public long Debt;                 // what the two firms owe together, whole units of money at today's prices
+    }
+
     /// <summary>A startup of the city that listed, asking for a company of the market's: its turnover at the start's prices, its cap table's shares and its listing price. Game-free.</summary>
     public struct StartupAsk
     {
@@ -63,6 +76,8 @@ namespace RealLifeOverhaul.Tech
         public int Ended;                 // StockEnd...: how it ended
         public bool Old;                  // made for a firm that listed before there was a stock
         public string Ticker = string.Empty;   // its ticker, to name it while the market cannot be asked
+        public string Was = string.Empty;      // the place the market still knows it by: the cap table moved to another firm while the market could not be asked; empty else
+        public int WasDay;                // ...and the day it moved
 
         public bool Live => OpenDay > 0 && EndDay == 0;
     }
@@ -91,6 +106,20 @@ namespace RealLifeOverhaul.Tech
                 }
             }
             return found;
+        }
+
+        /// <summary>
+        /// The cap table moved on <paramref name="day"/> to the firm at a place while the market could not be asked: its stock is still under <paramref name="was"/> there, and is asked for
+        /// by that name on the first day it can. Moved twice, the first name stands: the market was told of neither.
+        /// </summary>
+        public void Later(string place, string was, int day)
+        {
+            StockFirm f = Of(place);
+            if (f != null && f.Live && f.Was.Length == 0 && !string.IsNullOrEmpty(was) && was != place)
+            {
+                f.Was = was;
+                f.WasDay = Math.Max(0, day);
+            }
         }
 
         public StockFirm Make(string place)

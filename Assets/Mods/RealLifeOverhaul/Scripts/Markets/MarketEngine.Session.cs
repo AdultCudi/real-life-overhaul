@@ -25,7 +25,7 @@ namespace RealLifeOverhaul.Markets
             }
         }
 
-        private MarketEnv _openEnv;
+        private MarketEnv _openEnv, _openOwn;   // the day as every company reads it; as the player's own companies' books have it (OwnToday)
         private int _openFrom, _openShut, _openRate, _openIndex;
         private double _openNight, _openVariance, _openVs, _openMarketNews, _openMarketMood, _openMarketNewsVar;
 
@@ -37,6 +37,12 @@ namespace RealLifeOverhaul.Markets
             {
                 env = _world.Env(day);
                 Tape?.AddEnv(day, env);
+                _openOwn = env;
+            }
+            else
+            {
+                _openOwn = env;
+                OwnToday(day, ref env);
             }
             _openRate = State.RateSeenBp;
             _openIndex = State.IndexLast;

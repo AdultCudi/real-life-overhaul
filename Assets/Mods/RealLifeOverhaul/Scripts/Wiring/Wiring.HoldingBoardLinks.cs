@@ -25,6 +25,7 @@ namespace RealLifeOverhaul
                 HoldingBridges.BoardMerge = BoardMerge;
                 HoldingBridges.Joined = Joined;
                 HoldingBridges.RivalMergerNow = RivalMergerNow;
+                TechBridges.MergerAgreed = HoldingDirector.AgreedAt;
             }
 
             // The tech firms among a company's businesses: how many, how many with outside owners, and the one its board speaks for (the one with outside owners, else the most
@@ -112,7 +113,7 @@ namespace RealLifeOverhaul
                     {
                         Why = WhyOf(f.Why), S = Side(tech, rs), O = Side(tech, ro), Cash = tech.Level(f.Cash) / 100, RatioMille = f.RatioMille, PlayerBeforeS = f.PlayerBeforeS,
                         PlayerBeforeO = f.PlayerBeforeO, PlayerAfter = f.PlayerAfter, ControlLost = f.ControlLost, CoverS = f.CoverS, CoverO = f.CoverO, CoverJoint = f.CoverJoint,
-                        PublicS = rs.Listed, Overlap = (rs.Markets & ro.Markets) != 0
+                        PublicS = rs.Listed, Overlap = (rs.Markets & ro.Markets) != 0, SeatFree = f.SeatWho >= 0
                     };
                     if (rs.Held || ro.Held)
                     {
@@ -181,13 +182,13 @@ namespace RealLifeOverhaul
                 }
             }
 
-            // A business whose firm shares a cap table with another's since a merger of their boards: its company is not split.
-            private static bool Joined(string place)
+            // A business whose firm shares a cap table with another's since a merger of their boards: its company is not split. Null while the startups' part is off and has no tables to look at.
+            private static bool? Joined(string place)
             {
                 try
                 {
                     TechDirector tech = TechDirector.Instance;
-                    return tech != null && (tech.IsSite(place) || tech.HasSites(place));
+                    return tech != null && tech.CapsKnown ? tech.IsSite(place) || tech.HasSites(place) : (bool?)null;
                 }
                 catch (Exception e)
                 {

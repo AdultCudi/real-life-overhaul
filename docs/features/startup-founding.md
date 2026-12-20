@@ -20,7 +20,7 @@ Phase 4 of the startups rework. It sits on the firm account of [Startup money](s
 | Savings | Nothing raised, no account |
 | Friends and family | one, two or four least tickets at 125 per cent of the pre-seed floor value, no seat, a 1x preference. If the firm fails and the family loses money, a partner is let down through family life (`FamilyApi.LetDown`); with no partner there is no cost |
 | Angels | the existing angel groups, a sheet priced by `VentureRules.Sheet` from Selling and Relationships, no pitch |
-| Accelerator | three tickets for 7 per cent, 60 days of mentoring (Selling, Product sense, Leadership through the study's `Learn`), then a demo day that adds term sheets from seed venture firms |
+| Accelerator | three tickets for 7 per cent, 60 days of mentoring (Selling, Product sense, Leadership through the study's `Learn`), then a demo day that adds term sheets from seed venture firms (for the joint firm, by what the whole of it is worth, when the firm was folded into another's cap table meanwhile; a firm whose shares trade closes no private round and is made no offer) |
 
 Friends and family and the accelerator are `Vc` lines of the cap table (ids 8 and 9 in `VentureCatalogue.Firms`, leading no round), so they count as investors for the floor and are paid first at a wind down.
 

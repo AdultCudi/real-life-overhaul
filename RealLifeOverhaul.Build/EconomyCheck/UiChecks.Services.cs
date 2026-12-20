@@ -323,7 +323,7 @@ internal static partial class Program
         // Every entry point lands on the kit: the app's definition gives the kit face, a notice, a button of another app and the Calendar all name a tab and a row.
         string eco = ServicesEconomyRoot();
         string director = ServicesRead(eco, "ServicesDirector.cs");
-        string sale = ServicesRead(eco, "ServicesDirector.Sale.cs");
+        string sale = ServicesRead(eco, "ServicesDirector.Sale.cs"), joint = ServicesRead(eco, "ServicesDirector.Joint.cs");
         string company = ServicesRead(System.IO.Path.GetFullPath(System.IO.Path.Combine(eco ?? ".", "..", "Company")), "CompanyGame.Kit.cs");
         Check(director.Contains("Kit = () => new RealLifeOverhaul.Ui.ServicesScreen(") && director.Contains("UiShell.Face(_app, def)") && director.Contains("RealLifeOverhaul.Ui.ServicesLive.Want(tab, pick)")
               && director.Contains("public static void OpenCleaning()") && director.Contains("Instance?.Open(TabCleaning, null)") && director.Contains("Instance?.Open(TabSale,"),
@@ -333,10 +333,11 @@ internal static partial class Program
 
         // The sale keeps the rules it had. The game's question runs first and the sale completes only on its answer; the refusals are the director's own.
         int confirmAt = sale.IndexOf("GameConfirm.Show(\"reallife_svc_confirm_sell_title\"", StringComparison.Ordinal);
-        int sellAt = sale.IndexOf("Sell(place, price, parts, keepsStaff, clauseDays, buyer, buyerName, rival, lift)", StringComparison.Ordinal);
+        int sellAt = sale.IndexOf("Sell(place, price, parts, keepsStaff, clauseDays, buyer, buyerName, rival, lift, firms)", StringComparison.Ordinal);
         Check(confirmAt > 0 && sellAt > confirmAt && sale.Contains("MaySell(reg, price, parts, out SaleMoney m)") && sale.Contains("if (!Ready(false))"),
             "services: a sale asks the game's question first and completes on its answer, and is checked again then");
-        Check(sale.Contains("SaleRules.Settle(price, parts, b, ServicesGame.Cash, shares)") && sale.Contains("ServicesBridges.PayInvestors") && sale.Contains("ServicesBridges.SettleLoans")
+        Check(sale.Contains("SaleRules.Settle(price, parts, b, ServicesGame.Cash, shares)") && sale.Contains("!InvestorsPaid(firms)") && joint.Contains("ServicesBridges.PayInvestors(reg)") && sale.Contains("LoansPaid(firms)")
+              && joint.Contains("ServicesBridges.SettleLoans(firms[i].Address)")
               && sale.Contains("SaleRules.Record(_state, name, price, m.GainHere, day)") && sale.Contains("SaleRules.Clause(_state") && sale.Contains("ServicesGame.Complete(reg, keepsStaff, rival, out int deposit, out string log)"),
             "services: investors and loans are paid out of the price, the gain is recorded for the tax return, the clause is set and the business ends as the game ends one");
         Check(director.Contains("GoingPublic.InSession") && director.Contains("reallife_ui_svc_going_public"), "services: selling is off while a Going Public session runs, and the page says why");

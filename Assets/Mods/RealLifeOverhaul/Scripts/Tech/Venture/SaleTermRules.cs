@@ -28,6 +28,7 @@ namespace RealLifeOverhaul.Tech
         public const int YearDays = 360;                         // twelve months: the unit of a contract's term and of its vesting
         public const int DealsMost = 24;                         // deals kept in a save, the oldest finished one dropped first (the exit jobs keep forty leads; a sale is rarer)
         public const int OpenMost = 6;                           // deals open at once: a seventh sale waits until one has ended, so the daily pass stays a handful of lines
+        public const int SitesMost = 16;                         // the other firms one contract can hold: as many as a joint firm's cap table keeps in a save
 
         // The share of the price paid in the buyer's shares, thousandths. A quarter and a half are the player's own examples; three quarters is the most a buyer's stock is trusted with.
         public static readonly int[] ShareSteps = { 250, 500, 750 };
@@ -92,10 +93,56 @@ namespace RealLifeOverhaul.Tech
         public int Synced;                               // the day the firm's profit was last settled with the owner
         public int Absent;                               // day passes in a row that the contract's business was not found among the player's: a poor read of the firms is no ending
 
+        /// <summary>
+        /// The buildings of the other firms the contract holds. A joint firm is sold with every firm of its cap table, and the table ends with the sale, so from then on the deal is what knows them;
+        /// <see cref="Place"/> is the first of them all. Empty for a firm alone and for every other way to be paid, where all of them went to the buyer at once.
+        /// </summary>
+        public readonly List<string> Sites = new List<string>(0);
+
         public bool Open => State == TermState.Open;
 
         /// <summary>The deal still has something the daily pass must do: it is open, or a contract's business waits to be handed over.</summary>
         public bool Live => State == TermState.Open || (Kind == TermKind.Boss && !Handed);
+
+        /// <summary>No contract, only firms of a joint sale the game would not hand over with the rest (<see cref="SaleTermRules.Left"/>): nothing is paid or judged, they wait to pass.</summary>
+        public bool OnlyWaits => Kind == TermKind.Boss && Years == 0;
+
+        /// <summary>True for every building whose firm the deal holds.</summary>
+        public bool Holds(string place) => Place == place || Sites.Contains(place);
+
+        /// <summary>The firm at a building is no longer the deal's: it passed to its buyer or is gone. When the deal is kept under it, the first of the others takes its place; with none left the deal
+        /// names no building. True while it still names one.</summary>
+        public bool Leave(string place)
+        {
+            if (Place != place)
+            {
+                Sites.Remove(place);
+            }
+            else if (Sites.Count > 0)
+            {
+                Place = Sites[0];
+                Sites.RemoveAt(0);
+            }
+            else
+            {
+                Place = string.Empty;
+            }
+            return Place.Length > 0;
+        }
+
+        /// <summary>The firm at a building has moved to another one, and the deal follows it.</summary>
+        public void Move(string from, string to)
+        {
+            int at = Place == from ? -1 : Sites.IndexOf(from);
+            if (Place == from)
+            {
+                Place = to;
+            }
+            else if (at >= 0)
+            {
+                Sites[at] = to;
+            }
+        }
     }
 
     /// <summary>
@@ -129,12 +176,12 @@ namespace RealLifeOverhaul.Tech
             return null;
         }
 
-        /// <summary>The contract that holds a business, or null.</summary>
+        /// <summary>The contract that holds a business, its own or one sold with it, or null.</summary>
         public TermDeal BossOf(string place)
         {
-            for (int i = 0; i < Deals.Count; i++)
+            for (int i = 0; i < Deals.Count && !string.IsNullOrEmpty(place); i++)
             {
-                if (Deals[i].Kind == TermKind.Boss && Deals[i].Live && Deals[i].Place == place)
+                if (Deals[i].Kind == TermKind.Boss && Deals[i].Live && Deals[i].Holds(place))
                 {
                     return Deals[i];
                 }
@@ -331,8 +378,12 @@ namespace RealLifeOverhaul.Tech
 
         private static int Pick(int[] steps, int at) => steps[TalentCatalogue.Clamp(at, 0, steps.Length - 1)];
 
-        /// <summary>The deal a plan becomes on the day it is accepted: scheduled from that day, with the firm's figures at the sale kept as the written ones.</summary>
-        public static TermDeal Begin(TermFile f, in TermPlan p, in TermChoice c, string place, string firm, string buyer, int buyerId, int buyerKind, int day, long mrr, long customers)
+        /// <summary>
+        /// The deal a plan becomes on the day it is accepted: scheduled from that day, with the firm's figures at the sale kept as the written ones. <paramref name="places"/> are all the firms of a
+        /// joint firm's sale, its own first: a contract holds every one of them, since the player goes on running them all.
+        /// </summary>
+        public static TermDeal Begin(TermFile f, in TermPlan p, in TermChoice c, string place, string firm, string buyer, int buyerId, int buyerKind, int day, long mrr, long customers,
+            IReadOnlyList<string> places = null)
         {
             var d = new TermDeal
             {
@@ -358,14 +409,48 @@ namespace RealLifeOverhaul.Tech
                     d.Salary = p.Salary;
                     d.Grant = p.Grant;
                     d.Review = day + SaleTermCatalogue.ReviewDays;
+                    Others(d, places);
                     break;
             }
+            return Keep(f, d);
+        }
+
+        /// <summary>
+        /// The firms of a joint sale the game would not hand over after the first had gone (<see cref="JointSaleRules.HandOver"/>). They are sold and paid for, so they are their buyer's: held for
+        /// it as the firm of a contract that is over, which its buyer has the profit and the costs of, and tried again every day until they pass. No pay, no shares and no target go with it.
+        /// </summary>
+        public static TermDeal Left(TermFile f, IReadOnlyList<string> places, string firm, string buyer, int buyerId, int buyerKind, long price, int day)
+        {
+            var d = new TermDeal
+            {
+                Id = f.Next++, Kind = TermKind.Boss, State = TermState.Done, Day = day, EndDay = day, Place = places[0], Firm = firm ?? string.Empty, Buyer = buyer ?? string.Empty,
+                BuyerId = buyerId, BuyerKind = buyerKind, Price = Math.Max(0L, price), Now = Math.Max(0L, price), Seen = day, Synced = day, EarnState = 2
+            };
+            Others(d, places);
+            return Keep(f, d);
+        }
+
+        // Every firm of a sale but the one the deal is kept under.
+        private static void Others(TermDeal d, IReadOnlyList<string> places)
+        {
+            for (int i = 0; places != null && i < places.Count && d.Sites.Count < SaleTermCatalogue.SitesMost; i++)
+            {
+                if (!string.IsNullOrEmpty(places[i]) && !d.Holds(places[i]))
+                {
+                    d.Sites.Add(places[i]);
+                }
+            }
+        }
+
+        // A new deal goes on the list; over the most kept, the oldest finished one goes.
+        private static TermDeal Keep(TermFile f, TermDeal d)
+        {
             f.Deals.Add(d);
             for (int i = 0; i < f.Deals.Count && f.Deals.Count > SaleTermCatalogue.DealsMost; i++)
             {
                 if (!f.Deals[i].Live)
                 {
-                    f.Deals.RemoveAt(i--);   // the oldest finished one goes
+                    f.Deals.RemoveAt(i--);
                 }
             }
             return d;

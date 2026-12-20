@@ -47,7 +47,8 @@ namespace RealLifeOverhaul
                 ExitBridges.StillHeld = StillHeld;
                 ServicesBridges.Contracted = place => TechDirector.Instance != null && TechDirector.Instance.ContractHolds(place);
                 ServicesBridges.Merged = place => TechDirector.Instance != null && TechDirector.Instance.IsSite(place);
-                ServicesBridges.Survivor = place => TechDirector.Instance != null && TechDirector.Instance.HasSites(place);
+                ServicesBridges.Sites = (place, into) => TechDirector.Instance?.BoardSites(place, into);   // a joint firm is sold with all its firms
+                ServicesBridges.SitesLeft = SitesLeft;
                 ServicesBridges.Shares = Shares;   // a firm sold in the Services app: its other holders are paid as an exit pays them
                 ServicesBridges.SharesHold = SharesHold;
                 ServicesBridges.SharesSettle = SharesSettle;
@@ -64,7 +65,8 @@ namespace RealLifeOverhaul
                 ExitBridges.Reset();
                 ServicesBridges.Contracted = null;
                 ServicesBridges.Merged = null;
-                ServicesBridges.Survivor = null;
+                ServicesBridges.Sites = null;
+                ServicesBridges.SitesLeft = null;
                 ServicesBridges.Shares = null;
                 ServicesBridges.SharesHold = null;
                 ServicesBridges.SharesSettle = null;
@@ -293,6 +295,18 @@ namespace RealLifeOverhaul
                 {
                     Fault("ExitLinks.SharesSettle", e);
                     return false;
+                }
+            }
+
+            private static void SitesLeft(List<string> left, string name, string buyer, int price)
+            {
+                try
+                {
+                    TechDirector.Instance?.PrivateLeft(left, name, buyer, price);
+                }
+                catch (Exception e)
+                {
+                    Fault("ExitLinks.SitesLeft", e);
                 }
             }
 

@@ -556,6 +556,18 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        /// <summary>
+        /// The firm took another in by a merger of their boards, and the joint cap table is at the later of their two rounds: no round closed, so none is seen (<see cref="Round"/>) and no
+        /// window to sell opens. A round of the firm's own that closed since the day last looked (<paramref name="own"/> is its stage before the merger) still opens its window.
+        /// </summary>
+        public static void Merged(FirmExit e, int own, int joint)
+        {
+            if (e != null && e.StageSeen != -2 && own <= e.StageSeen)
+            {
+                e.StageSeen = Math.Max(e.StageSeen, joint);
+            }
+        }
+
         public static bool Window(FirmExit e, int day)
         {
             int days = e.Listed ? ExitCatalogue.QuarterDays : ExitCatalogue.SecondaryDays;

@@ -69,7 +69,7 @@ namespace RealLifeOverhaul.Economy
             {
                 SaleListing l = s.Listings[i];
                 t.Append(i > 0 ? ";" : string.Empty).Append(Clean(l.Place)).Append('|').Append(Clean(l.Name)).Append('|');
-                Join(t, l.ListedDay, l.Step, l.Asking, l.Value, l.NextOfferDay, l.OffersMade, l.Lift);
+                Join(t, l.ListedDay, l.Step, l.Asking, l.Value, l.NextOfferDay, l.OffersMade, l.Lift, l.Firms);
             }
             t.Append("^f:");
             for (int i = Math.Max(0, s.SaleOffers.Count - ServicesCatalogue.OffersKept), n = 0; i < s.SaleOffers.Count; i++, n++)
@@ -209,7 +209,7 @@ namespace RealLifeOverhaul.Economy
                                         Place = c[0], Name = c[1], ListedDay = Math.Max(0, I(c, 2)),
                                         Step = ServicesCatalogue.Clamp(I(c, 3, ServicesCatalogue.AskingDefault), 0, ServicesCatalogue.AskingPct.Length - 1),
                                         Asking = Math.Max(0, I(c, 4)), Value = Math.Max(0, I(c, 5)), NextOfferDay = Math.Max(0, I(c, 6)), OffersMade = Math.Max(0, I(c, 7)),
-                                        Lift = Math.Max(0, I(c, 8))
+                                        Lift = Math.Max(0, I(c, 8)), Firms = Math.Max(0, I(c, 9))   // (a line from before firms were sold together has none: the business alone)
                                     });
                                 }
                             }

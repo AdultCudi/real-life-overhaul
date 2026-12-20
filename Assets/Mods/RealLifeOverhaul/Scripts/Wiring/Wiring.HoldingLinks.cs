@@ -89,6 +89,7 @@ namespace RealLifeOverhaul
                 TechBridges.GroupCover = null;
                 TechBridges.GroupHosting = null;
                 TechBridges.GroupSaved = null;
+                TechBridges.MergerAgreed = null;
                 SupplierBridges.GroupShare = null;
                 SupplierBridges.GroupSaved = null;
                 DisconnectLab();

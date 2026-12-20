@@ -151,7 +151,7 @@ namespace RealLifeOverhaul.Markets
             ProceedsHeard();
         }
 
-        // Money from businesses sold, put on the tape for the market; it waits while the market is behind or held.
+        // Money from businesses sold, for the market's next moment (in the save till then: MarketState.Waiting); it waits here while the market is behind or held.
         private void ProceedsHeard()
         {
             ListingFile f = _engine.State.Listing;

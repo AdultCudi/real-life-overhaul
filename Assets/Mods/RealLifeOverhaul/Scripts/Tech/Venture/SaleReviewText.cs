@@ -75,7 +75,7 @@ namespace RealLifeOverhaul.Tech
                 case ReviewKeys.TitleBlock:
                 case ReviewKeys.SignBossNo:
                 case ReviewKeys.LeaveOff:
-                    return TechText.Fill(l.Key, "firm", firm, "buyer", buyer, "why", why);
+                    return TechText.Fill(l.Key, "firm", l.Firm ?? firm, "buyer", buyer, "why", why);
                 case ReviewKeys.TitlePaid:
                     return TechText.Fill(l.Key, "owed", Cents(dir, l.A), "paid", Cents(dir, l.B));
                 case ReviewKeys.TitlePartners:

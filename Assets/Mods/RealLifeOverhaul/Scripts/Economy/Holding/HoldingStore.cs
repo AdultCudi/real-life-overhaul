@@ -97,7 +97,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 }
                 t.Append('|');
                 Join(t, e.ClashUntil, e.ClashSteps, e.IntegrationEnd, e.LastMerge, e.DemergeRest, e.TownHall ? 1 : 0, e.ClashDistance);
-                t.Append('|').Append(e.IntegrationDay.ToString(Inv)).Append('|').Append(e.TalksRest.ToString(Inv));
+                t.Append('|').Append(e.IntegrationDay.ToString(Inv)).Append('|').Append(e.TalksRest.ToString(Inv)).Append(e.Joined ? "|1" : string.Empty);
             }
             t.Append("^d:");
             HoldingDraft d = f.Draft;
@@ -298,7 +298,7 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 Id = id, Name = c[1], Created = Math.Max(0, I(c, 2)), ClashUntil = Math.Max(0, I(c, 4)), ClashSteps = Math.Max(0, I(c, 5)), IntegrationEnd = Math.Max(0, I(c, 6)),
                 LastMerge = Math.Max(0, I(c, 7)), DemergeRest = Math.Max(0, I(c, 8)), TownHall = I(c, 9) != 0, ClashDistance = HoldingCatalogue.Clamp(I(c, 10), 0, 2),
-                IntegrationDay = Math.Max(0, L(c, 11)), TalksRest = Math.Max(0, I(c, 12))
+                IntegrationDay = Math.Max(0, L(c, 11)), TalksRest = Math.Max(0, I(c, 12)), Joined = I(c, 13) == 1   // the last is written for a company that has it only
             };
             string[] members = c[3].Length == 0 ? Array.Empty<string>() : c[3].Split(',');
             for (int i = 0; i < members.Length && e.Members.Count < HoldingCatalogue.EntityMost; i++)

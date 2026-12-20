@@ -821,7 +821,7 @@ internal static partial class Program
             "staff in one pass: the pass takes whom the query hands a business and the mod counts (assigned there, no candidate, not the player), and is whole only with no empty place in the list");
         string run = MemberText(rivals, "public static void StaffRun(bool on)"), saleDay = MemberText(sale, "private void SaleDay(int day)");
         Check(run.Contains("_staffRead = _staffWhole = false;") && run.Contains("StaffTotals.Clear();")
-              && InOrder(saleDay, "ServicesGame.StaffRun(true);", "try") && InOrder(saleDay, "ContractRules.NoteWorth(_state, ServicesGame.Place(_regs[i]), day, Value(_regs[i]).Value);", "finally")
+              && InOrder(saleDay, "ServicesGame.StaffRun(true);", "try") && InOrder(saleDay, "ContractRules.NoteWorth(_state, ServicesGame.Place(_regs[i]), day, SaleValue(_regs[i]).Value);", "finally")
               && InOrder(saleDay, "finally", "ServicesGame.StaffRun(false);") && Occurs(rivals + sale, "StaffRun(true)") == 1,
             "staff in one pass: only the day's worth of every business runs on the pass, which ends with it whatever happens and keeps nothing");
         MidnightProbeSources(scripts);

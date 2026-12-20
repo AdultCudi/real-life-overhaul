@@ -51,6 +51,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public int ClashDistance;       // the culture distance of the clash that is running, 0 to 2
         public long IntegrationDay;     // what the integration costs a day, whole money at the prices of the merger, until IntegrationEnd
         public int TalksRest;           // the boards' talks about it ended badly: no talks before this day
+        public bool Joined;             // two tech firms of it stand on one cap table since their boards merged them, as the tech sector last said
     }
 
     /// <summary>The group's one draft: a paper prepared in the app and signed at the HQ's desk.</summary>

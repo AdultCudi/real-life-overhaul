@@ -46,6 +46,7 @@ namespace RealLifeOverhaul.Tech
             LoadTerms();
             CatchUpMoves(MoveRules.PartVenture);
             FollowMoves();
+            NoteOptions();
             StartMoney();
             StartFounding();
             StartExitStock();
@@ -68,6 +69,7 @@ namespace RealLifeOverhaul.Tech
             StartExits();
             StartGains();
             CatchUpMoves(MoveRules.PartExits);   // every file that keeps a firm under its building's place is loaded now: the moves they missed are followed
+            CatchUpMoves(MoveRules.PartTerms);
             Logger?.Info("Tech: startups " + (fresh ? "opened for this save" : "loaded (version " + version + ")") + " on day " + save.Day + ": " + _venture.Startups.Count + " startup(s), "
                          + _venture.Caps.Count + " firm(s) of the player's with investors.");
         }
@@ -440,15 +442,36 @@ namespace RealLifeOverhaul.Tech
             return people;
         }
 
-        // What the firm's people hold now, shares.
+        // What the player's people hold of the firm now, shares: its own staff, and who went on to another of the player's firms with the options it gave them.
         private long HeldIn(Cap c)
         {
             long held = 0L;
             for (int i = 0; i < _people.Count; i++)
             {
-                held += OfCap(c, _people[i].File.Place) ? Math.Max(0, _people[i].File.Options) : 0;
+                held += StaffOptions.Of(_people[i].File, c.Place);
             }
             return held;
+        }
+
+        // A save from before the options were kept by their firm: what somebody holds is of the firm they work at, where that firm gave any.
+        private void NoteOptions()
+        {
+            for (int i = 0; _talent != null && i < _talent.People.Count; i++)
+            {
+                Profile p = _talent.People[i];
+                if (p.Options > 0 && p.Held == null)
+                {
+                    Cap c = JointCap(p.Place);
+                    StaffOptions.Note(p, c != null && VentureRules.Unheld(c, 0L) > 0L ? c.Place : string.Empty);
+                }
+            }
+        }
+
+        // A cap table ends, sold or wound down: nobody holds options of it any more, wherever they work now. What they were worth was paid with the sale.
+        private void EndCap(Cap c)
+        {
+            _venture.Caps.Remove(c);
+            StaffOptions.End(_talent?.People, c.Place);
         }
 
         // Split evenly, each a little happier; what does not divide waits for the next split.
@@ -465,7 +488,7 @@ namespace RealLifeOverhaul.Tech
                 Profile p = _people[i].File;
                 if (OfCap(c, p.Place))
                 {
-                    p.Options = (int)Math.Min(int.MaxValue, p.Options + each);
+                    StaffOptions.Give(p, c.Place, each);
                     p.Morale = Math.Min(1000, p.Morale + VentureCatalogue.OptionMorale);
                 }
             }
