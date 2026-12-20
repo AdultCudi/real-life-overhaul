@@ -414,7 +414,6 @@ namespace RealLifeOverhaul.Markets
             }
             double ownScale = vs * Math.Sqrt(OwnVariance(variance) * w);
             double fade = Kappa * w, bidFade = BidKappa * w;
-            double decay = 1.0 - 1.0 / MarketCatalogue.ImpactMemorySteps;
             for (int i = 0; i < State.Stocks.Count; i++)
             {
                 Stock s = State.Stocks[i];
@@ -451,7 +450,7 @@ namespace RealLifeOverhaul.Markets
                 Bar(s, day, k, before, after, sd);
                 if (s.Impact > 0.0)
                 {
-                    s.Impact = s.Impact > 1.0 ? s.Impact * decay : 0.0;
+                    MarketTrading.Fade(s);
                 }
             }
             State.Extras.Fade(fade);   // the player's own push fades as the mood does (usually nothing to fade)

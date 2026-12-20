@@ -1510,6 +1510,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--market-mend")
+        {
+            MarketMendChecks();   // (the stock market's faults found after 1.0.52 alone, while working on them: MarketMendChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--gates")
         {
             GateChecks();   // (the vehicle entrances of the copied buildings alone, while working on them: GateChecks.cs)

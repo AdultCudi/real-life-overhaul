@@ -492,7 +492,6 @@ namespace RealLifeOverhaul.Ui
             }
             long mo = Math.Max(1, Math.Min(8, st.V[StocksSheets.MaxOpen]));
             f.Add(StepField(StocksSheets.MaxOpen, w("reallife_stk_sh_max_open", "Most open"), mo.ToString(), mo, 1L, 8L, 1L, false));
-            f.Add(SwitchField(StocksSheets.OpenOnly, w("reallife_stk_sh_only_open", "Only while open"), st.V[StocksSheets.OpenOnly] != 0, w));
             f.Add(SwitchField(StocksSheets.RuleReinvest, w("reallife_stk_sh_reinvest", "Reinvest gains"), st.V[StocksSheets.RuleReinvest] != 0, w));
             f.Add(SwitchField(StocksSheets.Tell, w("reallife_stk_sh_tell_me", "Tell me"), st.V[StocksSheets.Tell] != 0, w));
             m.Fields = f.ToArray();

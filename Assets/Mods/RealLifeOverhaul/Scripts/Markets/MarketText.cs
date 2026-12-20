@@ -281,7 +281,7 @@ namespace RealLifeOverhaul.Markets
         }
 
         // A company not in the market yet, a listing announced: its name from the catalogue.
-        private static string NameOf(int id)
+        internal static string NameOf(int id)
         {
             CompanyDef d = MarketCatalogue.Find(id);
             return d != null ? d.Name : string.Empty;

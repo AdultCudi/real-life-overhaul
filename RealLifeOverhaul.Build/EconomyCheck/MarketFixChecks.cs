@@ -19,6 +19,7 @@ internal static partial class Program
         MarketTapeLines();
         MarketChartGuarded();
         MarketSweepChecks();
+        MarketMendChecks();   // a short's dividend, an order's pieces, the player's rules, a guest's shares in another city, the contracts kept (MarketMendChecks.cs)
     }
 
     // The tape's kept lines (perf/app-spikes, the own-spikes scan of 28 Oct 2026): a save hands the writer the lines as they

@@ -334,7 +334,7 @@ namespace RealLifeOverhaul.Markets
                 TableRow row = Row(TradeRow, i);
                 row.Pick = false;
                 row.Set(0, MarketText.Fill("reallife_mkt_day", "day", t.Day.ToString()), t.Day * 100.0 + t.Phase);
-                row.Set(1, k != null ? k.Name : string.Empty);
+                row.Set(1, k != null ? k.Name : MarketText.NameOf(t.StockId));
                 int kind = Mathf.Clamp((int)t.Kind, 0, KindKeys.Length - 1);
                 row.Set(2, MarketText.T(KindKeys[kind]) + (t.Test ? "  <size=80%>" + MarketText.T("reallife_mkt_test_mark") + "</size>" : string.Empty) + BotMark(t.Bot) + InvestMark(t));
                 row.Set(3, t.Qty != 0 ? Count(t.Qty) : string.Empty, t.Qty);

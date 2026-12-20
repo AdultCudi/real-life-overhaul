@@ -55,6 +55,12 @@ namespace RealLifeOverhaul.Markets
             return !Running ? BotWhy.Closed : Behind ? BotWhy.Behind : _engine.Held ? BotWhy.Held : BotWhy.None;
         }
 
+        /// <summary>
+        /// Why a rule cannot be written or changed now, None when it can: not while the market is behind the clock or plays days again after a load, as for an order. A rule written then would
+        /// buy at the next open what the days before the load have shown to rise. Those written before the save go on as they did.
+        /// </summary>
+        public OrderWhy RuleWhy => !Running ? OrderWhy.Closed : Behind ? OrderWhy.Behind : _engine.Held ? OrderWhy.Held : OrderWhy.None;
+
         /// <summary>Null with the reason when it cannot be hired.</summary>
         public Bot HireBot(int firm, long capital, int size, int stop, int loss, out BotWhy why)
         {

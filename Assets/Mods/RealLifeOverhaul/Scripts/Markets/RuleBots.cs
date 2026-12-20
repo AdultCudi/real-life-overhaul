@@ -34,24 +34,24 @@ namespace RealLifeOverhaul.Markets
         public int Owner;            // 0 the player, 1 a rival
         public int Who;              // the rival's index when Owner is 1
         public int StockId;
-        public int Level = 30;       // RSI, or a price in cents for a grid, or a gap in basis points
+        public int Level = 30;       // RSI, or a price in cents for a grid and a stop guard, or a gap in basis points
         public int GainBp = 800;     // a gain that sells, basis points
         public OrderType Type = OrderType.Market;
         public long Budget;
-        public long PerTrade;        // shares a trade, or 0 for what the budget buys
+        public long PerTrade;        // shares a purchase, or 0 for what the budget buys; a sale is of all it holds
         public int StopBp = 500;
-        public bool OpenOnly = true;
+        public bool OpenOnly = true; // kept in the save only: every rule trades at the open of a session and at no other time
         public bool Reinvest;
         public bool Tell;
-        public int MaxOpen = 1;
+        public int MaxOpen = 1;      // the most purchases it holds at once, one a day
         public RuleStatus Status;
         public long Cash;
         public long DayGain;         // gain or loss taken on what it sold today (money, not cash flow: a purchase is no loss)
         public long WeekGain;        // ...and this week; both set to nothing at the day and the week turn (RuleBots.Turn)
         public int FigDay;           // the day those two are counted for
         public long Shares, Cost;    // what it holds now and what that cost: a sale's gain is its price less its part of the cost
-        public int OpenTrades;
-        public int Closed;           // sales it has made, each one a trade closed
+        public int OpenTrades;       // purchases not sold yet
+        public int Closed;           // ...and those that were
         public long Peak;            // the most its cash and holding were worth at a close
         public int DrawdownBp;       // the deepest fall from that peak so far
         public int LastDay;
@@ -137,12 +137,14 @@ namespace RealLifeOverhaul.Markets
             {
                 return 0;
             }
-            bool held = rule.OpenTrades > 0;
+            bool held = rule.OpenTrades > 0, room = rule.OpenTrades < rule.MaxOpen;
             long qty = rule.PerTrade > 0 ? rule.PerTrade : Spendable(rule) * 100L / stock.Last;
             if (qty < 1)
             {
                 qty = 1;
             }
+            long all = rule.Shares > 0 ? rule.Shares : qty;   // what a sale is of; a rule saved before it kept its shares holds a trade's worth
+            // Every kind asks for its sale first: with more than one trade open it may want to sell and to buy on the same day.
             switch (rule.Kind)
             {
                 case RuleKind.Dip:
@@ -151,11 +153,11 @@ namespace RealLifeOverhaul.Markets
                     {
                         return 0;
                     }
-                    if (!held && work.A[n - 1] < rule.Level && rule.OpenTrades < rule.MaxOpen)
+                    if (held && work.A[n - 1] > 70.0)
                     {
-                        return qty;
+                        return -all;
                     }
-                    return held && work.A[n - 1] > 70.0 ? -qty : 0;
+                    return room && work.A[n - 1] < rule.Level ? qty : 0;
                 case RuleKind.Rider:
                     if (n < 50)
                     {
@@ -168,38 +170,38 @@ namespace RealLifeOverhaul.Markets
                         return 0;
                     }
                     bool up = work.A[n - 1] > work.B[n - 1];
-                    if (!held && up && rule.OpenTrades < rule.MaxOpen)
+                    if (held && !up)
                     {
-                        return qty;
+                        return -all;
                     }
-                    return held && !up ? -qty : 0;
+                    return room && up ? qty : 0;
                 case RuleKind.Dividend:
-                    if (!held && stock.DpsCents > 0 && rule.OpenTrades < rule.MaxOpen)
+                    if (held && stock.DpsCents <= 0)
                     {
-                        return qty;
+                        return -all;
                     }
-                    return held && stock.DpsCents <= 0 ? -qty : 0;
+                    return room && stock.DpsCents > 0 ? qty : 0;
                 case RuleKind.Rebalance:
-                    if (!held && rule.Cash > 0 && rule.OpenTrades < rule.MaxOpen)
+                    if (held && Gain(rule, stock) >= rule.GainBp)
                     {
-                        return qty;
+                        return -all;
                     }
-                    return held && Gain(rule, stock) >= rule.GainBp ? -qty : 0;
+                    return room && rule.Cash > 0 ? qty : 0;
                 case RuleKind.Grid:
-                    if (!held && stock.Last < rule.Level && rule.OpenTrades < rule.MaxOpen)
+                    if (held && stock.Last > rule.Level + rule.Level * (long)rule.GainBp / 10000)
                     {
-                        return qty;
+                        return -all;
                     }
-                    return held && stock.Last > rule.Level + rule.Level * rule.GainBp / 10000 ? -qty : 0;
+                    return room && stock.Last < rule.Level ? qty : 0;
                 case RuleKind.Earnings:
                     int eps = stock.Results.Count > 0 ? stock.Results[stock.Results.Count - 1].Eps : 0;
-                    if (!held && eps > 0 && rule.OpenTrades < rule.MaxOpen)
+                    if (held && eps < 0)
                     {
-                        return qty;
+                        return -all;
                     }
-                    return held && eps < 0 ? -qty : 0;
+                    return room && eps > 0 ? qty : 0;
                 case RuleKind.StopGuard:
-                    return held && stock.Last * 10000L < rule.Level * (10000L - rule.StopBp) ? -qty : 0;
+                    return held && stock.Last * 10000L < rule.Level * (10000L - rule.StopBp) ? -all : 0;
                 default:
                     if (n < 2)
                     {
@@ -207,11 +209,11 @@ namespace RealLifeOverhaul.Markets
                     }
                     long prev = (long)work.Closes[n - 1];   // the rule is stepped at the open, before today's candle is written: the last one is yesterday's
                     long gap = prev > 0 ? (prev - stock.Open) * 10000L / prev : 0L;
-                    if (!held && gap >= rule.Level && rule.OpenTrades < rule.MaxOpen)
+                    if (held && Gain(rule, stock) >= rule.GainBp)
                     {
-                        return qty;
+                        return -all;
                     }
-                    return held && Gain(rule, stock) >= rule.GainBp ? -qty : 0;
+                    return room && gap >= rule.Level ? qty : 0;
             }
         }
 
@@ -247,6 +249,36 @@ namespace RealLifeOverhaul.Markets
         }
 
         /// <summary>
+        /// A rule of the player's counts as its own the shares it bought, which lie in the player's one holding. Those sold by hand since, or paid out with a company that left, are the rule's no
+        /// more: what they cost is free in its budget again, and the fall of its worth that comes of it is none of the rule's. Asked once a day before it trades; a few comparisons.
+        /// </summary>
+        public static void Follow(RuleBot rule, Stock stock, long holding)
+        {
+            long before = Worth(rule, stock);
+            if (rule.Shares > holding)
+            {
+                long cost = rule.Cost * holding / rule.Shares;
+                rule.OpenTrades = (int)((rule.OpenTrades * holding + rule.Shares - 1L) / rule.Shares);   // rounded up: what is left of a trade is still one
+                rule.Cash += rule.Cost - cost;
+                rule.Cost = cost;
+                rule.Shares = holding;
+            }
+            else if (rule.Shares <= 0 && holding <= 0 && rule.OpenTrades > 0)
+            {
+                rule.OpenTrades = 0;   // a rule saved before it kept its shares, and nothing of the company held
+                rule.Cash = Math.Max(rule.Cash, rule.Budget);
+            }
+            if (rule.Shares > 0 && rule.OpenTrades <= 0)
+            {
+                rule.OpenTrades = 1;   // shares left over from a sale of fewer than it held: it has them to sell before it buys again
+            }
+            if (rule.Peak > 0)
+            {
+                rule.Peak = Math.Max(1L, rule.Peak - Math.Max(0L, before - Worth(rule, stock)));
+            }
+        }
+
+        /// <summary>
         /// One pass at the open of a session. A player's order is placed through <paramref name="place"/>. A rival's
         /// is the same rule and a print, and never the player's book.
         /// </summary>
@@ -260,18 +292,20 @@ namespace RealLifeOverhaul.Markets
             for (int i = 0; i < state.Rules.Count; i++)
             {
                 RuleBot rule = state.Rules[i];
-                if (rule.OpenOnly && phase >= MarketCatalogue.PhaseClose)
-                {
-                    continue;
-                }
                 if (rule.LastDay == day)
                 {
                     continue;   // once a day, so a replay of the step does not deal twice
                 }
                 Stock stock = state.Stock(rule.StockId);
-                if (rule.Kind == RuleKind.StopGuard && rule.Owner == 0 && stock != null)
+                bool guard = rule.Kind == RuleKind.StopGuard && rule.Owner == 0;
+                long holding = rule.Owner == 0 ? Math.Max(0L, state.Held(rule.StockId)) : 0L;
+                if (guard)
                 {
-                    rule.OpenTrades = state.Held(stock.Id) > 0 ? Math.Max(1, rule.OpenTrades) : 0;   // it guards what is held: it never buys, so a trade count would stay empty
+                    rule.OpenTrades = holding > 0 ? Math.Max(1, rule.OpenTrades) : 0;   // it guards what is held: it never buys, so a trade count would stay empty
+                }
+                else if (rule.Owner == 0)
+                {
+                    Follow(rule, stock, holding);
                 }
                 long intent = Intent(rule, stock, work);
                 if (intent == 0)
@@ -280,9 +314,10 @@ namespace RealLifeOverhaul.Markets
                 }
                 bool buy = intent > 0;
                 long qty = buy ? intent : -intent;
-                if (!buy && rule.Kind == RuleKind.StopGuard && rule.Owner == 0)
+                if (!buy && rule.Owner == 0)
                 {
-                    qty = Math.Max(1L, state.Held(stock.Id));   // a stop sells the whole holding
+                    // A stop sells the whole holding, any other rule what it bought: never shares that are not there, which a margin account would sell short.
+                    qty = guard ? holding : Math.Min(qty, holding);
                 }
                 int limit = 0;
                 if (rule.Type == OrderType.Limit)
@@ -331,21 +366,19 @@ namespace RealLifeOverhaul.Markets
                     });
                     rule.Cash += buy ? -value : value;
                 }
-                if (rule.Reinvest && !buy)
+                // A sale of all it holds closes every trade it had open; of a part (an order is not for more than a day's fifth) none yet: the rest goes on the next days its rule says so.
+                bool done = !buy && qty >= (guard ? holding : rule.Shares);
+                if (rule.Reinvest && done)
                 {
                     rule.Budget = rule.Cash;   // the player's rule and a rival's alike: the budget follows the cash, gains in it
                 }
                 rule.LastDay = day;
-                rule.OpenTrades += buy ? 1 : -1;
-                if (rule.OpenTrades < 0)
-                {
-                    rule.OpenTrades = 0;
-                }
                 if (rule.Tell)
                 {
                     rule.ToldStock = stock.Id;
                 }
-                Fill(rule, buy, qty, price, day, heldShares, heldCost);
+                Fill(rule, buy, qty, price, day, heldShares, heldCost, done ? Math.Max(1, rule.OpenTrades) : 0);
+                rule.OpenTrades = buy ? rule.OpenTrades + 1 : done ? 0 : rule.OpenTrades;
             }
         }
 
@@ -353,9 +386,10 @@ namespace RealLifeOverhaul.Markets
         /// A trade of a rule booked: a purchase adds to what it holds and what that cost; a sale's gain is what it brought less its part of
         /// the cost, so a purchase is never a loss and a sale of the same shares at the same price is none. Shares it did not buy itself (a
         /// stop guard sells the player's holding) take their cost from <paramref name="otherShares"/> and <paramref name="otherCost"/>; with none
-        /// known, the gain on them is nothing. The price is the one the rule saw, so a fee is not in it.
+        /// known, the gain on them is nothing. The price is the one the rule saw, so a fee is not in it. <paramref name="closes"/> is how many of
+        /// its trades a sale closes, none for a part of them.
         /// </summary>
-        public static void Fill(RuleBot rule, bool buy, long qty, int priceCents, int day, long otherShares = 0, long otherCost = 0)
+        public static void Fill(RuleBot rule, bool buy, long qty, int priceCents, int day, long otherShares = 0, long otherCost = 0, int closes = 1)
         {
             Turn(rule, day);
             long value = qty * priceCents / 100L;
@@ -385,9 +419,9 @@ namespace RealLifeOverhaul.Markets
                     rule.Cost = 0;
                 }
             }
-            if (qty > 0 && rule.Closed < int.MaxValue)
+            if (qty > 0 && rule.Closed < int.MaxValue - closes)
             {
-                rule.Closed++;
+                rule.Closed += closes;
             }
             long gain = value - basis;
             rule.DayGain += gain;

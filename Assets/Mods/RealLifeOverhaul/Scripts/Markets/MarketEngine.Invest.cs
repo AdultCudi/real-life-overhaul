@@ -479,7 +479,6 @@ namespace RealLifeOverhaul.Markets
                 return -1;
             }
             int worked = 0, day = State.Day;
-            double decay = 1.0 - 1.0 / MarketCatalogue.ImpactMemorySteps;
             for (int i = 0; i < State.Orders.Count; i++)
             {
                 Order o = State.Orders[i];
@@ -499,7 +498,7 @@ namespace RealLifeOverhaul.Markets
                     }
                     if (s.Impact > 0.0)
                     {
-                        s.Impact = s.Impact > 1.0 ? s.Impact * decay : 0.0;
+                        MarketTrading.Fade(s);
                     }
                 }
                 if (o.IsOpen && o.DayOf == day && o.DayQty > 0)

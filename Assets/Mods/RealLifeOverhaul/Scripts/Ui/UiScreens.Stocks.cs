@@ -48,7 +48,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_stk_sh_gap_of", "reallife_stk_sh_keep", "reallife_stk_sh_least", "reallife_stk_sh_level", "reallife_stk_sh_loss",
                 "reallife_stk_sh_made", "reallife_stk_sh_maintenance", "reallife_stk_sh_margin", "reallife_stk_sh_mark", "reallife_stk_sh_max_open",
                 "reallife_stk_sh_most", "reallife_stk_sh_name", "reallife_stk_sh_new_rule", "reallife_stk_sh_next", "reallife_stk_sh_off",
-                "reallife_stk_sh_offered", "reallife_stk_sh_on", "reallife_stk_sh_only_open", "reallife_stk_sh_open", "reallife_stk_sh_open_contract",
+                "reallife_stk_sh_offered", "reallife_stk_sh_on", "reallife_stk_sh_open", "reallife_stk_sh_open_contract",
                 "reallife_stk_sh_open_option", "reallife_stk_sh_open_trades", "reallife_stk_sh_order", "reallife_stk_sh_order_type", "reallife_stk_sh_paid",
                 "reallife_stk_sh_paid_out", "reallife_stk_sh_pause", "reallife_stk_sh_pay", "reallife_stk_sh_pay_policy", "reallife_stk_sh_payout",
                 "reallife_stk_sh_pays", "reallife_stk_sh_per_trade", "reallife_stk_sh_place", "reallife_stk_sh_placed", "reallife_stk_sh_premium",
