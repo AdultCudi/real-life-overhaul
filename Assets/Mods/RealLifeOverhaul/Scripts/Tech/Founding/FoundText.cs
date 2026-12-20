@@ -19,11 +19,13 @@ namespace RealLifeOverhaul.Tech
                 CoFounder co = file != null ? file.Cofounder(place, h.Who) ?? file.CofounderNo(h.Who) : null;   // one of a firm a board merger folded into this table
                 return co != null ? co.Name : TechText.T("reallife_found_holder_cofounder");
             }
-            if (h.Who == VentureCatalogue.FamilyId)
-            {
-                return TechText.T("reallife_found_holder_family");
-            }
-            return VentureCatalogue.Firms[TalentCatalogue.Clamp(h.Who, 0, VentureCatalogue.FirmCount - 1)].Name;
+            return InvestorName(h.Who);
+        }
+
+        /// <summary>The name of an investor on a cap table: friends and family in the player's language, else the venture firm's own.</summary>
+        public static string InvestorName(int who)
+        {
+            return who == VentureCatalogue.FamilyId ? TechText.T("reallife_found_holder_family") : VentureCatalogue.Firms[TalentCatalogue.Clamp(who, 0, VentureCatalogue.FirmCount - 1)].Name;
         }
     }
 }

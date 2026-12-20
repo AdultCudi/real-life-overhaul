@@ -454,7 +454,7 @@ namespace RealLifeOverhaul.Tech
             if (c != null)
             {
                 StockSold(place, c, r.Pot, day);   // its stock leaves the market, each share paid what the waterfall pays the public's
-                _venture.Caps.Remove(c);
+                EndCap(c);
             }
             e.Offers.Clear();
             e.Agreed = null;   // whichever way the sale was made, the one agreed is done

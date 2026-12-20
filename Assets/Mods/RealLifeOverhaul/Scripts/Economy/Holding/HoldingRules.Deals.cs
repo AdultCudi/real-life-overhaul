@@ -242,13 +242,15 @@ namespace RealLifeOverhaul.Economy.Holding
 
         /// <summary>
         /// Two companies merge: the second's businesses join the first, which keeps its name. The clash is set (its Mondays are worked out day by day, see <see cref="ClashStep"/>),
-        /// the integration's daily cost and its last day are set, and the first company starts its rest. The mood points each employee of both companies loses at once are returned.
+        /// the integration's daily cost and its last day are set, and the first company starts its rest. What either still owes on the integration of a merger before is spread over the new one's
+        /// days with it (<see cref="IntegrationRest"/>), so nothing of it is forgiven. The mood points each employee of both companies loses at once are returned.
         /// A town hall at the signing halves the clash.
         /// </summary>
         public static MergeDone Merge(HoldingFile f, int a, int b, int day, bool hall, long dailyIntegration)
         {
             HoldingEntity ea = f.Entity(a), eb = f.Entity(b);
             int distance = EntityDistance(f, a, b);
+            long under = IntegrationRest(f, a, b, day);
             for (int i = 0; i < f.Subs.Count; i++)
             {
                 if (f.Subs[i].Entity == b)
@@ -264,13 +266,14 @@ namespace RealLifeOverhaul.Economy.Holding
                 }
             }
             f.Concerns.Remove(eb);
+            ea.Joined |= eb.Joined;
             ea.LastMerge = day;
             ea.ClashDistance = distance;
             ea.ClashSteps = 0;
             ea.ClashUntil = distance > 0 ? day + HoldingCatalogue.ClashDays : 0;
             ea.TownHall = hall;
             ea.IntegrationEnd = day + HoldingCatalogue.IntegrationDays;
-            ea.IntegrationDay = Math.Max(0, dailyIntegration);
+            ea.IntegrationDay = Math.Max(0, dailyIntegration) + IntegrationDaily(under);
             int points = Scale(HoldingCatalogue.ClashSign * distance, hall ? HoldingCatalogue.TownHallBp : 10000);
             return new MergeDone { Distance = distance, Points = points, Daily = ea.IntegrationDay, Members = ea.Members.Count };
         }
@@ -363,6 +366,35 @@ namespace RealLifeOverhaul.Economy.Holding
         {
             HoldingEntity e = f != null ? f.Entity(entity) : null;
             return e == null || e.IntegrationDay <= 0 ? 0 : Math.Max(0, e.IntegrationEnd - Math.Max(day, e.LastMerge));
+        }
+
+        /// <summary>What two companies still owe on the integrations of the mergers they have made, whole money: a merger of the two takes it along. 0 for a company that is not there.</summary>
+        public static long IntegrationRest(HoldingFile f, int a, int b, int day)
+        {
+            HoldingEntity ea = f != null ? f.Entity(a) : null, eb = f != null && b != a ? f.Entity(b) : null;
+            return (ea != null ? ea.IntegrationDay * IntegrationLeft(f, a, day) : 0L) + (eb != null ? eb.IntegrationDay * IntegrationLeft(f, b, day) : 0L);
+        }
+
+        /// <summary>
+        /// Whether two firms of a company stand on one cap table since their boards merged them, so that it is not split. <paramref name="ask"/> says it of a business from the cap tables, and its
+        /// answer is kept with the company; while it cannot say (null, or nobody to ask) what was kept counts, since the table is in the save and one company again when the part is back.
+        /// </summary>
+        public static bool SharesTable(HoldingFile f, int entity, Func<string, bool?> ask)
+        {
+            HoldingEntity e = f != null ? f.Entity(entity) : null;
+            if (e == null)
+            {
+                return false;
+            }
+            bool joined = false, known = ask != null;
+            for (int i = 0; known && i < f.Subs.Count; i++)
+            {
+                bool? answer = f.Subs[i].Entity == entity ? ask(f.Subs[i].Place) : false;
+                known = answer.HasValue;
+                joined |= answer == true;
+            }
+            e.Joined = known ? joined : e.Joined;
+            return e.Joined;
         }
 
         /// <summary>

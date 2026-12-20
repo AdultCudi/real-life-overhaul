@@ -218,7 +218,7 @@ internal static partial class Program
               && sell.Contains("ServicesBridges.Sold?.Invoke(place, m.CompanyPart);") && sell.Contains("SaleRules.Record(_state, name, price, m.GainHere, day)"),
             "sale holders: the wallet's floor is lifted before money moves and put back if the sale is called off, and the others are paid once the business has passed");
         Check(InOrder(priv, "PrivateSaleRules.Result(", "VentureGame.Pay(s.Investors") && InOrder(priv, "VentureGame.Pay(s.Partners", "ExitGains.ForSale(") && InOrder(priv, "ExitGains.ForSale(", "StockSold(place")
-              && InOrder(priv, "StockSold(place", "_venture.Caps.Remove(c);") && priv.Contains("e.Offers.Clear();") && priv.Contains("e.Agreed = null;") && priv.Contains("RefreshFloor(day);"),
+              && InOrder(priv, "StockSold(place", "EndCap(c);") && priv.Contains("e.Offers.Clear();") && priv.Contains("e.Agreed = null;") && priv.Contains("RefreshFloor(day);"),
             "sale holders: the gain is noted before the cap table goes, the stock ends, and no offer or agreed sale of the firm is left standing");
         Check(InOrder(exits, "long held = c != null ? HeldIn(c) : 0L;", "ExitBridges.HandOver(place, o.Name)") && priv.Contains("Prices.Level, HeldIn(c), HasStock(place))") && priv.Contains("Prices.Level, s.Held);"),
             "sale holders: the options the staff hold are read while they are still the firm's, before the business passes");

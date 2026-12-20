@@ -37,6 +37,9 @@ namespace RealLifeOverhaul.Tech
     /// </summary>
     public sealed partial class TechDirector
     {
+        /// <summary>True while the startups' part runs, so the cap tables are this save's and can be asked about.</summary>
+        internal bool CapsKnown => _ventureOn && _venture != null;
+
         /// <summary>True while the firm at a place is a site of another firm's cap table: a board merger folded it in.</summary>
         internal bool IsSite(string place)
         {
@@ -211,7 +214,8 @@ namespace RealLifeOverhaul.Tech
         /// <summary>
         /// A cap table that holds folded firms, once a game day: a folded firm whose business is gone leaves the table. When the table's own firm is gone and a folded firm still stands,
         /// the table is not wound down: after a day of waiting it moves to that firm with its listing, its stock record and the tax basis, and a listed firm's stock follows on the market
-        /// (it waits while the market cannot be asked). <paramref name="firm"/> is the table's firm, found again when it moved. False while it waits: nothing more is done for it today.
+        /// (on the first day it can be asked, when it is off: <see cref="StockFile.Later"/>). <paramref name="firm"/> is the table's firm, found again when it moved. False while it waits:
+        /// nothing more is done for it today.
         /// </summary>
         private bool SitesDay(Cap c, ref FirmPlace firm, int day)
         {
@@ -241,6 +245,7 @@ namespace RealLifeOverhaul.Tech
             }
             FirmExit e = _exits.Exit(from, false);
             bool listed = e != null && e.Stage == ListStage.Listed;
+            bool later = listed && HasStock(from) && !StockBridges.OpenNow();   // the market is off: its stock is there under the old place, and cannot be told now
             if (listed && StockBridges.LookNow(from).Live)
             {
                 // its stock is kept under the old place: the table moves only on a day the market moves the stock with it
@@ -253,7 +258,12 @@ namespace RealLifeOverhaul.Tech
             var n = new MoveCount();
             MoveRules.Exits(_exits, from, c.Place, true, false, ref n);
             MoveRules.Stock(_stock, from, c.Place, true, false, ref n);
+            if (later)
+            {
+                _stock.Later(c.Place, from, day);
+            }
             MoveRules.Gains(_gains, from, c.Place, true, false, ref n);
+            StaffOptions.Follow(_talent?.People, from, c.Place);
             c.Acc.Gone = 0;
             firm = FirmOf(c.Place);
             Logger?.Info("Tech: the firm at " + Where(from) + " is gone and a firm folded into its cap table stands: the table, " + (listed ? "its listing and its stock" : "with all it holds,")
@@ -307,13 +317,12 @@ namespace RealLifeOverhaul.Tech
                 return null;
             }
             FirmValue(firm, out long value, out int growth);   // with the firms folded into its cap table
-            StockInfo info = StockOf(place);
-            bool listed = info.Live;
-            if (listed)
+            Cap c = _venture.CapOf(place);
+            bool stock = HasStock(place), listed = stock || CapMerge.Public(c);   // also while the market is off: its shareholders are asked then too
+            if (stock)
             {
                 value = StockWorth(place, value);
             }
-            Cap c = _venture.CapOf(place);
             long debt = value * Math.Max(0, firm.File.Debt) / 1000 + (c != null ? c.Acc.Loan + c.Bridge : 0L);
             int markets = 0, staff = firm.People;
             for (int i = 0; _firmsFile != null && i < _firmsFile.Products.Count; i++)
@@ -343,10 +352,10 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The firm at a place can be one side of the boards' talks: one of the player's tech firms, and not folded into another's cap table.</summary>
         internal bool BoardFirm(string place) => _ventureOn && _firmsOn && FirmOf(place) != null && FirmOf(place).Reg != null && !IsSite(place);
 
-        /// <summary>The name a body of owners goes by on a cap table: a venture firm's own, else empty (the pages have words for the staff, the public, the co-founders and the player).</summary>
+        /// <summary>The name a body of owners goes by, as its cap table line has it: an investor's, else empty (the pages have words for the staff, the public, co-founders and the player).</summary>
         internal static string BoardOwnerName(int kind, int who)
         {
-            return kind == (int)HolderKind.Vc ? VentureCatalogue.Firms[TalentCatalogue.Clamp(who, 0, VentureCatalogue.FirmCount - 1)].Name : string.Empty;
+            return kind == (int)HolderKind.Vc ? FoundText.InvestorName(who) : string.Empty;
         }
 
         /// <summary>How hard a body of owners is to please, 0 to 1000: a venture firm's diligence, else the middle.</summary>
@@ -371,11 +380,10 @@ namespace RealLifeOverhaul.Tech
             return CapMerge.Plan(s, o, rs.ValueCents, ro.ValueCents, t);
         }
 
-        /// <summary>The stock of a listed survivor can take shares now: the market runs and plays alone.</summary>
+        /// <summary>The stock of a listed survivor can take shares now: the market runs and plays alone. While it cannot be asked the shares would be in no stock, and gone when it is back.</summary>
         internal bool BoardStockOk(string placeS)
         {
-            StockInfo info = StockOf(placeS);
-            return !info.Live || (StockBridges.Join != null && StockBridges.OpenNow());
+            return !HasStock(placeS) || (StockBridges.Join != null && StockOf(placeS).Live);
         }
 
         /// <summary>
@@ -410,14 +418,14 @@ namespace RealLifeOverhaul.Tech
             }
             int day = Save.Day;
             Cap s = _venture.CapOf(placeS), o = _venture.CapOf(placeO);
-            StockInfo info = StockOf(placeS);
-            if (info.Live)
+            if (!BoardStockOk(placeS))
             {
-                if (!BoardStockOk(placeS))
-                {
-                    done.Why = "reallife_board_why_market";
-                    return done;
-                }
+                done.Why = "reallife_board_why_market";
+                return done;
+            }
+            bool trades = StockOf(placeS).Live;
+            if (trades)
+            {
                 StockSyncFor(placeS, s, day);   // the cap table is what the stock says before two tables are made one
             }
             if (s != null)
@@ -443,16 +451,23 @@ namespace RealLifeOverhaul.Tech
                 return done;
             }
             long cash = Level(f.Cash);
-            if (cash > 0 && !VentureGame.Pay(cash, VentureGame.BoardCashKey, fs.File.Name + " + " + fo.File.Name, fs.Reg))
+            if (cash > VentureGame.Cash)
             {
                 done.Why = "reallife_board_why_cash";
                 return done;
             }
             Cap joint = f.Joint;
+            if (trades && !StockJoined(placeS, placeO, joint))
+            {
+                done.Why = "reallife_board_why_market";   // nothing is paid and no table is changed when the stock did not take the shares
+                return done;
+            }
+            // The player's own purchase of the investors' shares, so it is booked at no address: at the firm's it would be the firm's spending, out of its investors' money (OnMoneyEvent).
+            VentureGame.Pay(cash, VentureGame.BoardCashKey, fs.File.Name + " + " + fo.File.Name, null, true);
             joint.SiteDays[ss.Sites.Count] = day;
             done.Accounts = Whole(CapMerge.JoinAccounts(joint, ss, oo, day));
             CapMerge.JoinRights(joint, ss, oo, day);
-            SwapOptions(oo, f.Ratio);
+            StaffOptions.Follow(_talent?.People, oo.Place, placeS, f.Ratio);   // the joining firm's options are of the joint firm now, wherever their holders work
             if (s != null)
             {
                 _venture.Caps.Remove(s);
@@ -463,17 +478,9 @@ namespace RealLifeOverhaul.Tech
             }
             _venture.Caps.Add(joint);
             BoardBasis(placeS, placeO);
-            if (info.Live)
+            ExitRules.Merged(es, ss.Stage, joint.Stage);
+            if (trades)
             {
-                long player = 0;
-                for (int i = 0; i < joint.Holders.Count; i++)
-                {
-                    player += joint.Holders[i].Kind == (int)HolderKind.Player ? joint.Holders[i].Shares : 0;
-                }
-                if (player > info.Founder && StockBridges.Join != null)
-                {
-                    StockBridges.Join(info.Id, player - info.Founder);
-                }
                 StockSyncFor(placeS, joint, day);
             }
             ClearOffers(placeS);
@@ -492,19 +499,6 @@ namespace RealLifeOverhaul.Tech
                          + TechText.Cents(Level(f.Cash)) + ", the player holds " + f.PlayerAfter + " thousandths" + (f.ControlLost ? ", control lost" : string.Empty) + ".");
             ChangedTech();
             return done;
-        }
-
-        // The joining firm's people hold options of the joint firm now, at the exchange every share was given; what was something stays something, so it keeps them as before.
-        private void SwapOptions(Cap o, decimal ratio)
-        {
-            for (int i = 0; _talent != null && i < _talent.People.Count; i++)
-            {
-                Profile p = _talent.People[i];
-                if (p.Options > 0 && OfCap(o, p.Place))
-                {
-                    p.Options = (int)Math.Min(int.MaxValue, Math.Max(1L, CapMerge.Swap(p.Options, ratio)));
-                }
-            }
         }
 
         // The tax basis follows the shares: what was noted of the other firm's (shares bought back, basis used by sales) joins the surviving firm's, whose line now holds both.

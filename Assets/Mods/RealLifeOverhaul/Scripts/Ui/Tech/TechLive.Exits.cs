@@ -55,7 +55,8 @@ namespace RealLifeOverhaul.Ui
                 var card = new TechCard(_runs, TechText.T("reallife_ui_tech_exit_offers"));
                 if (e == null || e.Offers.Count == 0)
                 {
-                    card.Say(TechText.Fill("reallife_exit_offer_none", "firm", firm.File.Name, "least", Cents(_d.Level(ExitCatalogue.OfferMrrLeast))));
+                    card.Say(_d.HasSites(place) ? TechText.T("reallife_svc_refuse_sites")   // firms a board merger folded in are on its cap table: no buyer ever comes for it
+                        : TechText.Fill("reallife_exit_offer_none", "firm", firm.File.Name, "least", Cents(_d.Level(ExitCatalogue.OfferMrrLeast))));
                     if (e != null && e.SoldDay > 0)
                     {
                         card.Say(TechText.Fill("reallife_exit_sold_line", "buyer", e.SoldTo, "amount", Cents(_d.Level(e.SoldFor)), "day", e.SoldDay.ToString(Inv)));

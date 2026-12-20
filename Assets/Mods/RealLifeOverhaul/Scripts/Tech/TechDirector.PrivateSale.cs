@@ -51,15 +51,8 @@ namespace RealLifeOverhaul.Tech
             VentureGame.Pay(s.Investors * 100L, VentureGame.WindKey, name, null, true);
             VentureGame.Pay(s.Partners * 100L, VentureGame.PartnersKey, name, null, true);
             long gain = ExitGains.ForSale(_gains, c, place, name, r.Player, Math.Max(0, fixtures) * 100L, day, Prices.Level);   // before the cap table goes
-            for (int i = 0; i < _people.Count; i++)
-            {
-                if (OfCap(c, _people[i].File.Place))
-                {
-                    _people[i].File.Options = 0;   // paid out: staff who stay with the player hold nothing of a firm that is gone
-                }
-            }
             StockSold(place, c, r.Pot, day);   // its stock leaves the market, each share paid what the waterfall pays the public's
-            _venture.Caps.Remove(c);
+            EndCap(c);   // the staff's options were paid out: who stays with the player holds nothing of a firm that is gone
             FirmExit e = _exits != null ? _exits.Exit(place, false) : null;
             if (e != null)
             {

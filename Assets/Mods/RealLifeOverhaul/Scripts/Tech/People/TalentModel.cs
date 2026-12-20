@@ -36,7 +36,8 @@ namespace RealLifeOverhaul.Tech
         public int PoachDay, PoachBp;    // a rival's offer: the day it lapses and what it adds
         public string PoachBy = string.Empty;
         public string Place = string.Empty;   // the business they work at (a place key)
-        public int Options;              // share options granted (startups)
+        public int Options;              // share options held (startups), the sum of the lines below
+        public List<OptionLine> Held;    // ...by the cap table they are of (StaffOptions), so that they stay with it when the person moves; null with none
         public bool Record;              // a past conviction (found by a background check)
         // a professional on the mod's own payroll only
         public string Name = string.Empty;

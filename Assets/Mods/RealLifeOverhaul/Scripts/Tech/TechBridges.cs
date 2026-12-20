@@ -163,6 +163,25 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        /// <summary>
+        /// True while the boards of the firm at a place have agreed a merger that its shareholders still vote on (the group's talks, Wiring/Wiring.HoldingBoardLinks): nobody new joins its owners
+        /// until the vote, since an investor who came in now would be merged without being asked. Default: never.
+        /// </summary>
+        public static Func<string, bool> MergerAgreed;
+
+        /// <summary><see cref="MergerAgreed"/> asked: no with no answer, or if the group faults.</summary>
+        public static bool MergerAgreedAt(string place)
+        {
+            try
+            {
+                return MergerAgreed != null && !string.IsNullOrEmpty(place) && MergerAgreed(place);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         /// <summary>A desk session's record at a business: the day last held (-1 never) and whether a manager takes it; false while sessions are off.</summary>
         public delegate bool DeskAsk(string place, string session, out int held, out bool delegated);
 
@@ -735,6 +754,7 @@ namespace RealLifeOverhaul.Tech
             InvestorFraud = null;
             GroupHosting = null;
             GroupSaved = null;
+            MergerAgreed = null;
             Skill = null;
             Learn = null;
             BoardSessions = null;

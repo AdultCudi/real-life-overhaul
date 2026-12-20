@@ -337,6 +337,13 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             PurchaseNow(d, out f.Purchase);
             bool business = d.Kind == DraftKind.BuyBusiness;
+            if (business && d.Straight)
+            {
+                // what the chosen company still owes on a merger of before is paid on with this one's integration, and the page says what will be paid a day
+                long under = HoldingRules.IntegrationRest(_file, d.A, 0, Save.Day);
+                f.Purchase.Integration += under;
+                f.Purchase.Daily += HoldingRules.IntegrationDaily(under);
+            }
             f.Joins.Add(new HoldingJoin
             {
                 Kind = 0, Label = HoldingText.T(business ? "reallife_hold_join_apart_business" : "reallife_hold_join_apart_startup"), Chosen = business ? d.A == 0 : d.TechPlace.Length == 0
@@ -351,10 +358,10 @@ namespace RealLifeOverhaul.Economy.Holding
                     MergeWhy why = HoldingRules.MergeInCheck(_file, e.Id, Save.Day, HoldingGame.InSession);
                     why = why == MergeWhy.Ok && InvestorsIn(e.Id) ? MergeWhy.Investors : why;
                     long value = CompanyValue(e.Id);
-                    long total = HoldingRules.IntegrationTotal(value, price);
+                    long daily = HoldingRules.IntegrationDaily(HoldingRules.IntegrationTotal(value, price)) + HoldingRules.IntegrationDaily(HoldingRules.IntegrationRest(_file, e.Id, 0, Save.Day));
                     f.Joins.Add(new HoldingJoin
                     {
-                        Kind = 1, Entity = e.Id, Label = EntityName(e.Id), Why = why, Merge = HoldingRules.MergeFee(value, price, HoldingGame.Level), Daily = HoldingRules.IntegrationDaily(total),
+                        Kind = 1, Entity = e.Id, Label = EntityName(e.Id), Why = why, Merge = HoldingRules.MergeFee(value, price, HoldingGame.Level), Daily = daily,
                         Distance = HoldingRules.DistanceTo(_file, e.Id, culture), Rest = HoldingRules.RestLeft(_file, e.Id, Save.Day), Chosen = d.A == e.Id
                     });
                 }

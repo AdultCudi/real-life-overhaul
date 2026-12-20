@@ -91,6 +91,18 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
+        /// What the market is told when a firm joins one that trades: the shares the joint cap table holds over the stock's, the player's and the other holders' apart (the public's are its own),
+        /// the firm that joins and what the two owe together, whole units of money. With them made, <see cref="Grown"/> is nothing and <see cref="Align"/> changes no line.
+        /// </summary>
+        public static StockJoin Joining(Cap joint, in StockInfo i, string joins, long debt)
+        {
+            return new StockJoin
+            {
+                Id = i.Id, Founder = Math.Max(0L, ExitRules.PlayerShares(joint) - i.Founder), Others = Math.Max(0L, Grown(joint, i)), Place = joins, Debt = Math.Max(0L, debt)
+            };
+        }
+
+        /// <summary>
         /// The cap table brought into agreement with the stock: the player's line is what the founder holds there, the public's what the public does. The
         /// stock is the one that moves once the firm trades, so a sale or a purchase at the market is the cap table's too. Returns true if a line changed.
         /// </summary>

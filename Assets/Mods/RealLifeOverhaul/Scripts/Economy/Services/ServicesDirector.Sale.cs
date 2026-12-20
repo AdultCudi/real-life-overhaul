@@ -75,6 +75,12 @@ namespace RealLifeOverhaul.Economy
                     Notifications.ShowError("reallife_svc_refuse_not_business");
                     return;
                 }
+                string why = HeldWhy(reg);
+                if (why != null)
+                {
+                    Notifications.ShowError(why);   // no offer for it could be taken
+                    return;
+                }
                 SaleBreakdown b = Value(reg);
                 bool was = _state.Listing(place) != null;
                 SaleListing l = SaleRules.List(_state, place, ServicesStore.Clean(ServicesGame.Name(reg)), b.Value, step, Save.Day, BooksLift(place));
@@ -505,7 +511,7 @@ namespace RealLifeOverhaul.Economy
                 ServicesGame.StaffRun(false);
             }
             _regs.Clear();
-            // A listing no longer the player's, or past its days, comes off; the rest may draw an offer.
+            // A listing no longer the player's, or no longer the player's to sell by itself, or past its days, comes off; the rest may draw an offer.
             for (int i = _state.Listings.Count - 1; i >= 0; i--)
             {
                 SaleListing l = _state.Listings[i];
@@ -513,6 +519,13 @@ namespace RealLifeOverhaul.Economy
                 if (!ServicesGame.IsSellable(reg))
                 {
                     Logger?.Info("Selling a business: '" + l.Name + "' is no longer a business of the player's; it comes off the market with its offers.");
+                    _state.Unlist(l.Place);
+                    continue;
+                }
+                if (HeldWhy(reg) != null)
+                {
+                    Logger?.Info("Selling a business: '" + l.Name + "' is held by a contract of its sale, or shares another firm's cap table since their merger; "
+                                 + "it comes off the market with its offers.");
                     _state.Unlist(l.Place);
                     continue;
                 }

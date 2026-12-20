@@ -69,7 +69,8 @@ namespace RealLifeOverhaul.Tech
             string place = firm.File.Place;
             if (e == null || e.Offers.Count == 0)
             {
-                box.Line(TechText.Fill("reallife_exit_offer_none", "firm", firm.File.Name, "least", TechText.Cents(_director.Level(ExitCatalogue.OfferMrrLeast))));
+                box.Line(_director.HasSites(place) ? TechText.T("reallife_svc_refuse_sites")   // firms a board merger folded in are on its cap table: no buyer ever comes for it
+                    : TechText.Fill("reallife_exit_offer_none", "firm", firm.File.Name, "least", TechText.Cents(_director.Level(ExitCatalogue.OfferMrrLeast))));
                 if (e != null && e.SoldDay > 0)
                 {
                     box.Line(TechText.Fill("reallife_exit_sold_line", "buyer", e.SoldTo, "amount", TechText.Cents(_director.Level(e.SoldFor)), "day", e.SoldDay.ToString()));

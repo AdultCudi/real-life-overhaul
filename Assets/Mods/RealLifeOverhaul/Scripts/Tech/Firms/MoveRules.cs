@@ -292,7 +292,7 @@ namespace RealLifeOverhaul.Tech
             Firms(firms, from, to, day, ref n);
             People(talent, from, to, ref n);
             Ads(hiring, from, to, ref n);
-            Caps(venture, from, to, n.Firm > 0, n.Closed > 0, ref n);
+            Caps(venture, from, to, n.Firm > 0, n.Closed > 0, ref n, talent);
             Managers(talent, from, to, n.Firm > 0, n.Closed > 0, ref n);
             Campaigns(hiring, from, to, ref n);
             More(more, from, to, n.Firm > 0, n.Closed > 0, ref n);
@@ -371,9 +371,9 @@ namespace RealLifeOverhaul.Tech
         /// <summary>
         /// The cap table follows. Where the firm's record moved (<paramref name="whole"/>) it takes the place of one at the new
         /// building, and the cap table of a firm the move replaced (<paramref name="replaced"/>) goes with that firm; otherwise one
-        /// already at the new building is kept and the old one is left as it is.
+        /// already at the new building is kept and the old one is left as it is. The share options of it go with a cap table, whoever of <paramref name="people"/> holds them.
         /// </summary>
-        public static void Caps(VentureFile v, string from, string to, bool whole, bool replaced, ref MoveCount n)
+        public static void Caps(VentureFile v, string from, string to, bool whole, bool replaced, ref MoveCount n, TalentFile people = null)
         {
             if (v == null)
             {
@@ -383,12 +383,14 @@ namespace RealLifeOverhaul.Tech
             if (b != null && (replaced || (whole && a != null)))
             {
                 v.Caps.Remove(b);
+                StaffOptions.End(people?.People, to);
                 n.CapsDropped++;
                 b = null;
             }
             if (a != null && b == null)
             {
                 a.Place = to;
+                StaffOptions.Follow(people?.People, from, to);
                 n.Caps++;
             }
             for (int i = 0; i < v.Caps.Count; i++)
@@ -466,7 +468,7 @@ namespace RealLifeOverhaul.Tech
                 }
                 else if (part == PartVenture)
                 {
-                    Caps(venture, r.From, r.To, r.Whole, r.Replaced, ref n);
+                    Caps(venture, r.From, r.To, r.Whole, r.Replaced, ref n, talent);
                 }
                 else if (part == PartPeople)
                 {

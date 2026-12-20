@@ -23,8 +23,8 @@ namespace RealLifeOverhaul.Tech
         /// <summary>Shares of a firm's that are neither the player's nor the public's made (or, under nothing, cancelled): the stock's id and the shares.</summary>
         public static Func<int, long, bool> Grow;
 
-        /// <summary>Shares the founder (the player) holds made, as a merger gives the player shares of the firm's: the stock's id and the shares. True if it was listed.</summary>
-        public static Func<int, long, bool> Join;
+        /// <summary>A firm of the player's joins one that trades: the shares for its holders and its business come into the stock at once. True if it was listed.</summary>
+        public static Func<StockJoin, bool> Join;
 
         /// <summary>The player's unvested shares of a firm taken back, as a bad leaver's are: the stock's id and the day the vesting is counted at. Returns how many.</summary>
         public static Func<int, int, long> Cancel;
