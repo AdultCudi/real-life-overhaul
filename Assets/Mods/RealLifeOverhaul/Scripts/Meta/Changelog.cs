@@ -20,10 +20,10 @@ namespace RealLifeOverhaul.Meta
     public static class Changelog
     {
         /// <summary>The version this table was last brought up to; used when the assembly carries no version of its own.</summary>
-        public const string Latest = "1.0.52";
+        public const string Latest = "1.0.53";
 
         /// <summary>Order of a row for work merged after the last numbered version: above the newest numbered row, below the next one.</summary>
-        public const int Unnumbered = 100525;   // Latest's order + 5: it moves up with Latest
+        public const int Unnumbered = 100535;   // Latest's order + 5: it moves up with Latest
 
         public sealed class Entry
         {
@@ -42,6 +42,7 @@ namespace RealLifeOverhaul.Meta
         public static readonly Entry[] All =
         {
             new Entry(Unnumbered, "reallife_changes_next_title", "reallife_changes_next"),
+            new Entry(100530, "reallife_changes_100_53_title", "reallife_changes_100_53"),
             new Entry(100520, "reallife_changes_100_52_title", "reallife_changes_100_52"),
             new Entry(100510, "reallife_changes_100_51_title", "reallife_changes_100_51"),
             new Entry(100500, "reallife_changes_100_50_title", "reallife_changes_100_50"),
