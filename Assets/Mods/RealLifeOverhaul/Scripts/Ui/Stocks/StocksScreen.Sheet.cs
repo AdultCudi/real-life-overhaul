@@ -1008,6 +1008,10 @@ namespace RealLifeOverhaul.Ui
 
         private bool SaveRule()
         {
+            if (!RulesOpen())
+            {
+                return false;
+            }
             MarketState s = _market.State;
             long[] v = _sheet.V;
             var kind = (RuleKind)(int)Math.Max(0, Math.Min(7, v[StocksSheets.RuleKind]));
@@ -1049,10 +1053,21 @@ namespace RealLifeOverhaul.Ui
             return true;
         }
 
+        // A rule buys and sells by itself, so it is written, changed, paused and taken away only where an order may be placed; else the reason an order gives is told.
+        private bool RulesOpen()
+        {
+            OrderWhy why = _market.RuleWhy;
+            if (why != OrderWhy.None)
+            {
+                Refused(MarketText.Why(why));
+            }
+            return why == OrderWhy.None;
+        }
+
         private bool RuleExtra(MarketState s, int index)
         {
             RuleBot r = _sheet.Key >= 0 && _sheet.Key < s.Rules.Count ? s.Rules[_sheet.Key] : null;
-            if (r == null || r.Owner != 0)
+            if (r == null || r.Owner != 0 || !RulesOpen())
             {
                 return false;
             }

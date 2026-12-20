@@ -192,6 +192,7 @@ A rule on the Bots page (up to eight of the player's) buys and sells one company
 - **What it sells** is what it bought and still holds (`RuleBot.Shares`), never its "Shares a trade", which is the size of a purchase. More than one order may be of goes over some days. Shares of it the player sold by hand, or that were paid out with a company that left, come off the rule at the next open, what they cost is free in its budget again, and its deepest fall does not count them (`RuleBots.Follow`). A stop guard sells the whole holding. A split changes the shares a rule counts and trades at a time, and the price level of a grid and of a stop guard with them (`SplitRules.Rules`).
 - **Most open** is how many purchases it holds at once, one a day; its sign to sell is for all of them. "Trades" counts the purchases that were sold again.
 - A rule trades at the open and at no other time, so the sheet has no switch for it; `OpenOnly` is kept in the save's record only.
+- A rule is written, changed, paused and taken away only where an order may be placed (`MarketDirector.RuleWhy`): not while the market plays days again after a load, when a new rule would buy what those days have shown to rise. Those written before the save trade through it as they did.
 - Part `z` of the save's line keeps them, with the charts and the lock-ups (`DeskStore.cs`). EconomyCheck: `--market-mend`, `--ui-stocks` and `MarketSweepChecks.cs`.
 
 ### Bots

@@ -19,6 +19,7 @@ internal static partial class Program
         MendRuleTrades();
         MendRuleFollows();
         MendGuardSplit();
+        MendRuleWritten();
         MendContractsKept();
     }
 
@@ -452,6 +453,18 @@ internal static partial class Program
         guard.Level = 500;
         SplitRules.Rules(m.State, s.Id, 1, 5);
         Check(guard.Level == 2500, "markets mend, a stop guard: shares put together raise its level as they raise the price (" + guard.Level + ")");
+    }
+
+    // While orders wait after a load nobody may write a rule: it would buy at the next open what the days before the load have shown to rise.
+    private static void MendRuleWritten()
+    {
+        string screen = ModSource(@"Ui\Stocks\StocksScreen.Sheet.cs"), director = ModSource(@"Markets\MarketDirector.Bots.cs");
+        string save = MemberText(screen, "private bool SaveRule()"), extra = MemberText(screen, "private bool RuleExtra(MarketState s, int index)"), asks = MemberText(screen, "private bool RulesOpen()");
+        Check(InOrder(save, "if (!RulesOpen())", "return false;", "RuleBots.NewRule(") && InOrder(save, "if (!RulesOpen())", "r.Cash = ") && InOrder(extra, "!RulesOpen()", "return false;", "r.Status = ", "RuleBots.Remove("),
+            "markets mend, a rule written: it is written, changed, paused and taken away only after the market says that orders are taken");
+        Check(asks.Contains("_market.RuleWhy") && asks.Contains("Refused(MarketText.Why(why))") && InOrder(director, "public OrderWhy RuleWhy", "!Running ? OrderWhy.Closed", "Behind ? OrderWhy.Behind", "_engine.Held ? OrderWhy.Held"),
+            "markets mend, a rule written: and while orders are held after a load it is refused with the sentence an order gives");
+        Check(Occurs(screen, "RuleBots.NewRule(") == 1 && Occurs(screen, "RuleBots.Remove(") == 1 && !ModSource(@"Markets\MarketApp.Bots.cs").Contains("NewRule("), "markets mend, a rule written: there is no other place a player writes one");
     }
 
     // ---------------------------------------------------------------- futures and options
