@@ -221,10 +221,11 @@ namespace RealLifeOverhaul.Pets
             for (int i = 0; i < s.Pets.Count; i++)
             {
                 PetRecord p = s.Pets[i];
-                p.Born += days;   // (a day before the first one for a pet that came grown: it moves whatever it is)
-                p.Adopted = Later(p.Adopted, days);
+                // Every animal has these three, so they move whatever they are: one that came grown was born before the first day, and no check means "never".
+                p.Born += days;
+                p.Adopted += days;
+                p.LastCheck += days;
                 p.IllSince = Later(p.IllSince, days);
-                p.LastCheck = Later(p.LastCheck, days);
                 p.JabsUntil = Later(p.JabsUntil, days);
                 p.LastFed = Later(p.LastFed, days);
                 p.LastPlay = Later(p.LastPlay, days);
