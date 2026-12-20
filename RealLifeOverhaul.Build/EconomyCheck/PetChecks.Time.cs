@@ -12,14 +12,14 @@ internal static partial class Program
 {
     // The figures of the records that are a day or an hour of the game's, moved on by a wait; every other one stays.
     private static readonly string[] PetDays = { "Born", "Adopted", "IllSince", "LastCheck", "JabsUntil", "LastFed", "LastPlay", "LastGroom", "LastWalk", "LastTouch" };
+    private static readonly string[] PetAlways = { "Born", "Adopted", "LastCheck" };
     private static readonly string[] PetHours = { "Ate", "Stroked" };
     private static readonly string[] PetSaveDays = { "LastDay", "DueDay", "PlanSince", "PlanDue", "LandlordDay", "RemarkDay" };
     private static readonly string[] PetSaveHours = { "LastStamp" };
 
     private static PetSave PetCopy(PetSave s) => PetStore.Read(PetStore.Write(s), out _);
 
-    // A save in the middle of everything: a dog with every date set, an old cat born before the first day, a hamster nothing was done for since the day it came
-    // (which counts as its last check, as for every animal that arrives).
+    // A save in the middle of everything: a dog with every date set, an old cat born before the first day, a hamster nothing was ever done for.
     private static PetSave PetMidway()
     {
         var s = new PetSave
@@ -35,18 +35,19 @@ internal static partial class Program
             LastWalk = 397, LastTouch = 400, Walks = 5, Metres = 900, Ate = 9600, Stroked = 9609
         });
         s.Pets.Add(new PetRecord { Id = 2, Kind = PetCatalogue.Tabby, Name = "Mochi", Born = -200, Adopted = 10, LifeDays = 900, TraitA = 3, TraitB = 6, LastCheck = 380, LastTouch = 399 });
-        s.Pets.Add(new PetRecord { Id = 3, Kind = PetCatalogue.Hamster, Name = "Pip", Born = 0, Adopted = 1, LifeDays = 1000, TraitA = 1, TraitB = 2, LastCheck = 1 });
+        s.Pets.Add(new PetRecord { Id = 3, Kind = PetCatalogue.Hamster, Name = "Pip", Born = 0, Adopted = 1, LifeDays = 1000, TraitA = 1, TraitB = 2 });
         return s;
     }
 
-    // Every whole figure of a record that is not where a wait of so many days and hours should have left it (0 is "never" and stays so, but for a day of birth).
+    // Every whole figure of a record that is not where a wait of so many days and hours should have left it (0 is "never" and stays so, but for the days every
+    // animal has: of its birth, its arrival and its last check).
     private static string PetMoved(object was, object now, string[] days, string[] hours, int byDays, int byHours)
     {
         string wrong = string.Empty;
         foreach (System.Reflection.FieldInfo f in was.GetType().GetFields().Where(x => !x.IsStatic && x.FieldType == typeof(int)))
         {
             int before = (int)f.GetValue(was), after = (int)f.GetValue(now);
-            int by = before == 0 && f.Name != "Born" ? 0 : days.Contains(f.Name) ? byDays : hours.Contains(f.Name) ? byHours : 0;
+            int by = before == 0 && !PetAlways.Contains(f.Name) ? 0 : days.Contains(f.Name) ? byDays : hours.Contains(f.Name) ? byHours : 0;
             wrong += after == before + by ? string.Empty : " " + f.Name + " " + before + " to " + after + ";";
         }
         return wrong;
