@@ -70,9 +70,12 @@ namespace RealLifeOverhaul.Markets
         /// <summary>
         /// The host's market for a guest with the guest's own holdings, account and bots, and the host's tape on
         /// <paramref name="into"/> if it is a copy of the host's, else a new one. Null, nothing changed, for a text that cannot
-        /// be read.
+        /// be read. <paramref name="left"/> pays out what the guest has in a company of theirs that the host's city has not, before
+        /// the rest is carried over, and says whether there was any (<see cref="MarketEngine.LeaveBehind"/>); with none given it stays on the
+        /// company's record until a load pays it.
         /// </summary>
-        public static MarketState Adopt(MarketState mine, string text, List<long> checks, MarketTape into, out MarketTape tape, out long frontier)
+        public static MarketState Adopt(MarketState mine, string text, List<long> checks, MarketTape into, out MarketTape tape, out long frontier,
+            Func<Stock, int, bool> left = null)
         {
             tape = null;
             frontier = 0;
@@ -125,6 +128,7 @@ namespace RealLifeOverhaul.Markets
                     host.Listing.SetAsideDay = Math.Max(1, mine.BusinessDay);
                 }
             }
+            Companies(host, mine, left);
             host.NextOrderId = Math.Max(1, mine.NextOrderId);
             host.CarriedOver = mine.CarriedOver;
             host.HeldDay = host.HeldPhase = 0;   // what the guest has seen is what the host has played
@@ -162,6 +166,18 @@ namespace RealLifeOverhaul.Markets
             a.Realised = m.Realised;
             a.Payouts = m.Payouts;
             a.OpenedDay = m.OpenedDay;
+            tape = follow;
+            return host;
+        }
+
+        /// <summary>
+        /// The guest's companies against the host's city, before anything of the guest's is carried over. One listed there too goes on with the guest's recent trading in it. One the city never
+        /// had, one gone from it, and one whose number is another company's there cannot be traded by the guest any more: what stands on it is paid its last price in the guest's own market, or,
+        /// for a guest who followed this very market, what the host's city paid for it.
+        /// </summary>
+        private static void Companies(MarketState host, MarketState mine, Func<Stock, int, bool> left)
+        {
+            bool sameMarket = mine.Following && mine.Id == host.Id;
             for (int i = 0; i < mine.Stocks.Count; i++)
             {
                 Stock own = mine.Stocks[i];
@@ -170,23 +186,53 @@ namespace RealLifeOverhaul.Markets
                     continue;   // set aside above
                 }
                 Stock city = host.Stock(own.Id);
-                if (city != null)
+                bool listed = MarketCatalogue.Find(own.Id) != null && !MarketCatalogue.IsRival(own.Id);
+                bool same = city != null && (sameMarket || listed || city.Name == own.Name);   // a startup, a rival's holding or a player's company has the number its own city gave it
+                if (same && city.Listed)
                 {
                     city.Impact = own.Impact;   // the player's own recent trading
                     city.Flow = own.Flow;
                     continue;
                 }
-                if (mine.Held(own.Id) != 0 || MarketBots.Held(mine, own.Id) > 0)
+                int cents = !own.Listed ? own.GoneCents : same && sameMarket ? city.GoneCents : Math.Max(1, own.Last);
+                bool stood = left != null ? left(own, cents) : mine.Held(own.Id) != 0 || MarketBots.Held(mine, own.Id) > 0;
+                if (city == null && stood && (left == null || !listed))
                 {
+                    // Its record comes along for its name in the list of trades. A company of the catalogue has its name there, and one still to come to the host's market is told by having none.
                     own.Status = StockStatus.Gone;
                     own.Reason = GoneReason.Delisted;
                     own.GoneDay = host.Day;
-                    own.GoneCents = Math.Max(1, own.Last);
+                    own.GoneCents = Math.Max(0, cents);
                     host.Stocks.Add(own);
                 }
+                else if (city != null && !same)
+                {
+                    Unname(mine, own.Id);
+                }
             }
-            tape = follow;
-            return host;
+        }
+
+        // The number of a company of the guest's is another company's in the host's city: what the guest noted under it (a star, marks and alerts, past trades, a rule) must not speak of that one.
+        private static void Unname(MarketState mine, int id)
+        {
+            mine.Watch.RemoveAll(w => w == id);
+            mine.Locks.RemoveAll(l => l.StockId == id);
+            mine.Charts.ClearDrawings(id);
+            mine.Charts.Alerts.RemoveAll(a => a.StockId == id);
+            for (int i = 0; i < mine.Trades.Count; i++)
+            {
+                mine.Trades[i].StockId = mine.Trades[i].StockId == id ? 0 : mine.Trades[i].StockId;
+            }
+            for (int i = 0; i < mine.Rules.Count; i++)
+            {
+                mine.Rules[i].StockId = mine.Rules[i].StockId == id ? 0 : mine.Rules[i].StockId;   // it stands still until it is taken away
+            }
+            for (int i = 0; i < mine.Dues.Count; i++)
+            {
+                DividendDue due = mine.Dues[i];
+                due.StockId = due.StockId == id ? 0 : due.StockId;
+                mine.Dues[i] = due;   // the money is paid on its day all the same
+            }
         }
 
         /// <summary>

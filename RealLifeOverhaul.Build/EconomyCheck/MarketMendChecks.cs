@@ -20,6 +20,9 @@ internal static partial class Program
         MendRuleFollows();
         MendGuardSplit();
         MendRuleWritten();
+        MendGuestLeft();
+        MendGuestFollowed();
+        MendGoneHealed();
         MendContractsKept();
     }
 
@@ -465,6 +468,166 @@ internal static partial class Program
         Check(asks.Contains("_market.RuleWhy") && asks.Contains("Refused(MarketText.Why(why))") && InOrder(director, "public OrderWhy RuleWhy", "!Running ? OrderWhy.Closed", "Behind ? OrderWhy.Behind", "_engine.Held ? OrderWhy.Held"),
             "markets mend, a rule written: and while orders are held after a load it is refused with the sentence an order gives");
         Check(Occurs(screen, "RuleBots.NewRule(") == 1 && Occurs(screen, "RuleBots.Remove(") == 1 && !ModSource(@"Markets\MarketApp.Bots.cs").Contains("NewRule("), "markets mend, a rule written: there is no other place a player writes one");
+    }
+
+    // ---------------------------------------------------------------- a guest in another city
+
+    // What a guest has in companies the host's city has not: one still to come there, one that failed there, and one whose number is another company's.
+    private static void MendGuestLeft()
+    {
+        MarketEngine host = NewMarket(641, 60, 1, 0, new MarketWorld(641));
+        host.TradesAsEvents = true;
+        RunTo(host, 4, MarketCatalogue.PhaseOpen + 20);
+
+        MarketEngine own = DerivMarket(642, 5000000000L, out MarketWorld world);
+        RunTo(own, 3, MarketCatalogue.PhaseOpen + 5);
+        MarketState mine = own.State;
+        CompanyDef d = MarketCatalogue.All.First(x => x.Pipeline && !x.Holding && mine.Stock(x.Id) == null && host.State.Stock(x.Id) == null);
+        Stock coming = MarketLife.Make(d, null, mine.Day, mine.Env, 60, 991, 0);
+        mine.Stocks.Add(coming);
+        Stock failed = Liquid(own, MarketSize.Large), kept = Liquid(own, MarketSize.Large, 1);
+        host.Delist(failed.Id, GoneReason.Failed, 0);
+        Stock start = own.ListStartup(new StartupListing { Name = "Ember Robotics", Sector = 0, RevenueM = 30, Shares = 15000000, PriceCents = 1200 }, out _);
+        Stock theirs = host.ListStartup(new StartupListing { Name = "Harbour Batteries", Sector = 0, RevenueM = 40, Shares = 9000000, PriceCents = 9900 }, out _);
+        host.Tape.TakePending();
+        Trade(own, coming, OrderSide.Buy, 300);
+        Trade(own, failed, OrderSide.Buy, 400);
+        Trade(own, kept, OrderSide.Buy, 500);
+        Trade(own, start, OrderSide.Buy, 600);
+        int[] days = DerivDays(own);
+        DerivContract call = Buy(own, ContractKind.Call, null, failed.Id, days[days.Length - 1], -1000, 1000);
+        Order waits = Trade(own, failed, OrderSide.Buy, 10, OrderType.Limit, failed.Last / 2, 0, OrderLife.UntilCancelled);
+        Order works = Worked(own, failed, OrderSide.Buy, MarketTrading.MostPerOrder(failed) * 2, out _);
+        RunTo(own, 3, MarketCatalogue.PhaseOpen + 12);   // some slices of it dealt, the day's money with the broker
+        Bot bot = own.Hire(MarketBots.All[0].Id, 9000000, 25, 5, 35, out _);
+        bot?.Holdings.Add(new BotHolding { StockId = failed.Id, Shares = 70, Cost = 70L * failed.Last / 100, OpenedDay = mine.Day });
+        RuleBot rule = RuleBots.NewRule(mine, RuleKind.Rebalance, start.Id, 0, 800, OrderType.Market, 5000, 1, 500, true, false, false, 1);
+        rule.Status = RuleStatus.Paused;
+        mine.Watch.Add(start.Id);
+        mine.Watch.Add(kept.Id);
+        mine.Charts.AddAlert(new PriceAlert { StockId = start.Id, Kind = AlertKind.Above, Cents = start.Last * 2, Drawing = -1 });
+        mine.Charts.AddDrawing(new ChartDrawing { StockId = start.Id, Kind = ChartMark.Level, FromCents = start.Last, ToCents = start.Last });
+
+        bool ready = bot != null && call != null && waits != null && waits.IsOpen && works != null && works.IsOpen && start.Id == theirs.Id && mine.Held(coming.Id) == 300 && mine.Held(start.Id) == 600
+            && mine.Held(failed.Id) > 400 && mine.Held(kept.Id) == 500;
+        long broker = InvestRules.WithBroker(mine, out _, out _), before = world.Purse.Money;
+        long option = call != null ? DerivRules.Money(call.Qty, OptionRules.Intrinsic(true, (long)failed.Last * (DerivCatalogue.Micro / 100), call.Price), false) : 0L;
+        long want = broker + option + MarketTrading.Value(300, coming.Last, false) + MarketTrading.Value(mine.Held(failed.Id), failed.Last, false) + MarketTrading.Value(600, start.Last, false)
+            + MarketTrading.Value(70, failed.Last, false);
+        int wasPaid = mine.Trades.Count(t => t.Kind == TradeKind.Payout), startTrades = mine.Trades.Count(t => t.StockId == start.Id);
+        var checks = new List<long>();
+        string text = MarketShare.Write(host.State, host.Tape);
+        MarketState city = MarketShare.Adopt(mine, text, checks, null, out MarketTape tape, out long frontier, own.LeaveBehind);
+        long got = world.Purse.Money - before;
+        Check(ready && city != null && got == want,
+            "markets mend, a guest's shares: in a company the host's city never had, has lost, or gives the number of to another, they are paid the last price in the guest's own market, a bot's and an option with them (" + got + " of " + want + ")");
+        Check(city != null && city.Positions.Count == 1 && city.Held(kept.Id) == 500 && MarketBots.Held(city, failed.Id) == 0 && city.Trades.Count(t => t.Kind == TradeKind.Payout) == wasPaid + 4,
+            "markets mend, a guest's shares: none is left standing, and the shares the host's city knows come along (" + (city != null ? city.Positions.Count : 0) + " holding)");
+        Check(city != null && !waits.IsOpen && waits.Why == OrderWhy.CompanyGone && !works.IsOpen && works.Why == OrderWhy.CompanyGone && InvestRules.WithBroker(city, out _, out _) == 0 && call != null && call.End == ContractEnd.Gone,
+            "markets mend, a guest's shares: the orders on it are off, a worked one's money back, and its option is settled");
+        Check(city != null && startTrades > 0 && city.Trades.All(t => t.StockId != start.Id) && !city.Watching(start.Id) && city.Watching(kept.Id) && city.Charts.Alerts.Count == 0 && city.Charts.Drawings.Count == 0 && rule.StockId == 0,
+            "markets mend, a guest's shares: nothing the guest noted of a startup speaks of the host's startup of that number");
+        Check(city != null && city.Stock(coming.Id) == null && ModSource(@"Ui\Stocks\StocksBuild.Views.cs").Contains("k != null ? k.Name : MarketText.NameOf(t.StockId)")
+              && MemberText(ModSource(@"Markets\MarketText.cs"), "internal static string NameOf(int id)").Contains("MarketCatalogue.Find(id)"),
+            "markets mend, a guest's shares: a company still to come to the host's market is not in the guest's copy, and the list of trades has its name from the catalogue");
+
+        // The guest then plays the host's days to the cent, the companies listed in them too.
+        if (city != null)
+        {
+            var guest = new MarketEngine(city, tape, world) { TradeSink = (stock, micros, traded) => { } };   // its bot trades too: in a session those moves are the host's to play
+            guest.Follow(frontier);
+            city.Following = true;
+            int listed = host.State.Stocks.Count;
+            long at = 0;
+            bool same = true;
+            string why = null;
+            for (int day = 5; day <= 130 && same; day++)
+            {
+                RunTo(host, day);
+                host.Tape.WriteFrontier();
+                MarketShare.Follow(guest.Tape, MarketShare.Changes(host.Tape.TakePending(), host.State, ref at), checks, ref frontier);
+                guest.Follow(frontier);
+                int work = int.MaxValue;
+                guest.RunTo(frontier, ref work);
+                same = SamePrices(host.State, city, out why);
+            }
+            Check(same && host.State.Stocks.Count > listed, "markets mend, a guest's shares: and the guest's market lists the same companies as the host's after that, to the cent (" + (host.State.Stocks.Count - listed) + " listed, " + why + ")");
+        }
+
+        // A short in such a company is closed at the same price, out of the margin account.
+        MarketEngine lender = DerivMarket(643, 5000000000L, out MarketWorld _);
+        RunTo(lender, 3, MarketCatalogue.PhaseOpen + 5);
+        lender.State.Account.Margin = true;
+        lender.State.Account.Cash = 100000000L;
+        Stock shorted = lender.State.Stock(failed.Id);
+        Trade(lender, shorted, OrderSide.Sell, 100);
+        long cash = lender.State.Account.Cash;
+        bool sold = lender.State.Held(shorted.Id) == -100;
+        MarketState after = MarketShare.Adopt(lender.State, text, new List<long>(), null, out _, out _, lender.LeaveBehind);
+        Check(sold && after != null && after.Positions.Count == 0 && after.Account.Cash == cash - MarketTrading.Value(100, shorted.Last, true),
+            "markets mend, a guest's shares: a short in one is closed at that price and costs no more fees (" + (after != null ? cash - after.Account.Cash : 0) + ")");
+    }
+
+    // A guest who follows the host's market when a company leaves it outside the tape (the host's own firm sold, say): the market comes whole, and the guest is paid what the holders were.
+    private static void MendGuestFollowed()
+    {
+        MarketEngine host = NewMarket(651, 60, 1, 0, new MarketWorld(651));
+        host.TradesAsEvents = true;
+        RunTo(host, 4, MarketCatalogue.PhaseOpen + 20);
+        host.Tape.TakePending();
+        var world = new MarketWorld(652) { Purse = { Money = 50000000 } };
+        MarketEngine own = NewMarket(652, 60, 1, 0, world);
+        RunTo(own, 3, MarketCatalogue.PhaseOpen + 5);
+        var checks = new List<long>();
+        MarketState state = MarketShare.Adopt(own.State, MarketShare.Write(host.State, host.Tape), checks, null, out MarketTape tape, out long frontier, own.LeaveBehind);
+        var guest = new MarketEngine(state, tape, world);
+        guest.Follow(frontier);
+        state.Following = true;
+        Stock s = Liquid(guest, MarketSize.Large);
+        s.Own = host.State.Stock(s.Id).Own = new OwnListing { Owner = 77UL, Firm = true, Place = "Street#1", Founder = s.Shares / 2 };   // the host's firm
+        Trade(guest, s, OrderSide.Buy, 200);
+        int last = s.Last, paid = last * 3 / 2;
+        host.EndFirm(s.Id, GoneReason.TakenOver, paid);
+        long before = world.Purse.Money;
+        MarketState next = MarketShare.Adopt(state, MarketShare.Write(host.State, host.Tape), checks, guest.Tape, out _, out _, guest.LeaveBehind);
+        long got = world.Purse.Money - before;
+        Check(next != null && got == MarketTrading.Value(200, paid, false) && next.Positions.Count == 0, "markets mend, a guest's shares: in a firm that left the market the guest follows they are paid what its holders were (" + got + ")");
+
+        // Alone since, in a market that went its own way: the guest's own last price, never the host's, which would be a price seen beforehand.
+        MarketEngine again = NewMarket(652, 60, 1, 0, new MarketWorld(652) { Purse = { Money = 50000000 } });
+        RunTo(again, 3, MarketCatalogue.PhaseOpen + 5);
+        again.State.Id = host.State.Id;
+        Stock t = again.State.Stock(s.Id);
+        Trade(again, t, OrderSide.Buy, 200);
+        var purse = (MarketWorld)WorldOf(again);
+        before = purse.Purse.Money;
+        MarketShare.Adopt(again.State, MarketShare.Write(host.State, host.Tape), new List<long>(), null, out _, out _, again.LeaveBehind);
+        Check(purse.Purse.Money - before == MarketTrading.Value(200, t.Last, false) && t.Last != paid, "markets mend, a guest's shares: after days alone the price is the guest's own market's (" + (purse.Purse.Money - before) + ")");
+        string director = ModSource(@"Markets\MarketDirector.GoingPublic.cs");
+        Check(director.Contains("_engine.LeaveBehind(s, cents)") && InOrder(director, "int told = _notes.Count", "MarketShare.Adopt(", "_notes.RemoveRange(0, Math.Min(told, _notes.Count))") && !director.Contains("_notes.Clear()"),
+            "markets mend, a guest's shares: the director pays them as it takes the host's market, and the notice of it is told");
+    }
+
+    // A save in which an older version left shares standing on a company that is gone: paid once at the load.
+    private static void MendGoneHealed()
+    {
+        var world = new MarketWorld(661) { Purse = { Money = 50000000 } };
+        MarketEngine m = NewMarket(661, 60, 1, 0, world);
+        RunTo(m, 3, MarketCatalogue.PhaseOpen + 5);
+        Stock s = Liquid(m, MarketSize.Large), other = Liquid(m, MarketSize.Large, 1);
+        Trade(m, s, OrderSide.Buy, 250);
+        Trade(m, other, OrderSide.Buy, 50);
+        s.Status = StockStatus.Gone;
+        s.Reason = GoneReason.Delisted;
+        s.GoneDay = m.State.Day;
+        s.GoneCents = 1234;
+        var e = new MarketEngine(MarketStore.Read(MarketStore.Write(m.State), out _), MarketTape.Read(m.Tape.Id, m.Tape.Whole()), world);
+        long before = world.Purse.Money;
+        int paid = e.PayGone();
+        long got = world.Purse.Money - before;
+        Check(paid == 1 && got == MarketTrading.Value(250, 1234, false) && e.State.Positions.Count == 1 && e.State.Held(other.Id) == 50 && e.PayGone() == 0 && world.Purse.Money == before + got,
+            "markets mend, a guest's shares: those an older version left standing on a company that is gone are paid what its holders were, once, at the load (" + got + ")");
+        Check(InOrder(ModSource(@"Markets\MarketDirector.cs"), "private void StartUp()", "ExtrasStore.Load(save.modData, state);", "_engine.PayGone()"), "markets mend, a guest's shares: the director does it as a save's market starts");
     }
 
     // ---------------------------------------------------------------- futures and options

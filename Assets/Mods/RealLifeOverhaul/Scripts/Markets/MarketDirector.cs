@@ -367,6 +367,11 @@ namespace RealLifeOverhaul.Markets
             _running = true;
             TradeLog.Load(save.modData, state);
             ExtrasStore.Load(save.modData, state);
+            int paid = _engine.PayGone();   // shares an older version left standing on a company that is gone
+            if (paid > 0)
+            {
+                Logger?.Info("Stock market: what stood on " + paid + " company(ies) no longer listed was paid out.");
+            }
             if (fresh)
             {
                 RuleBots.SeedRivals(state);   // rivals run the same rules; a save that already has rules keeps them

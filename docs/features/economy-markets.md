@@ -240,6 +240,12 @@ Both are forced from the player's cash (`reallife_transaction_shares_bot_fee`, `
 - **Going Public.** Bots live in the save's line only (never the city's), come into the host's market with a guest (`MarketShare.Adopt`) and trade there as the player does: a host's bot trade is a tape event (`EventTrade`, `EventVolume`), a guest's goes to the host as the player's `i|stock|micros|shares` request.
   Nothing new is sent.
 
+- **Shares the host's city has not** (`MarketShare.Companies`, `MarketEngine.LeaveBehind`). A guest's own city may list a company the host's has not listed yet, has lost, or gives the number of to another (a startup, a rival's holding). What the guest, their bots and their options have in it cannot come along, so before the rest is carried over it is paid out as when a company leaves: at the last price in the guest's own market, a short closed at it, the orders on it off.
+
+  A guest who was following this very market is paid what its holders were: the host's own firm sold or taken private reaches the guests as the whole market sent again. What the guest noted under a number that is another company's there (a star, marks and alerts, a rule) is taken off, and their past trades in it lose its name.
+
+  Until 1.0.53 such shares stayed in the list for good, never paid and never to be sold; a save that still has some is paid at its next load (`MarketEngine.PayGone`).
+
 ### The save
 
 Part `b` of `reallife:markets`, one record a bot: firm, status, capital, base, money, settings, days, peak and drawdown, high-water mark, record, month, then its holdings (`id,shares,cost,stop,opened,gain,merged`) and what it waits to trade.
