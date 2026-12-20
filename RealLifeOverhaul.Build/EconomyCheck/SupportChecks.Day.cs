@@ -671,7 +671,7 @@ internal static partial class Program
         Check(SupportRules.Mend(alone, null, 1, null) == 0 && alone.Recs.Count == 1 && alone.Desks.Count == 1, "support records: without the firms' file nothing is taken out");
         var plain = new SupportRec { Product = 3 };
         Check(SupportRules.IsDefault(plain) && !SupportRules.IsDefault(new SupportRec { Level = 1 }) && !SupportRules.IsDefault(new SupportRec { Only = true })
-              && !SupportRules.IsDefault(new SupportRec { Place = "s" }) && SupportRules.Rec(alone, 5, 9) == alone.RecOf(5) && SupportRules.Rec(alone, 6, 9).Since == 9 && alone.Recs.Count == 2,
+              && !SupportRules.IsDefault(new SupportRec { Place = "s" }) && !SupportRules.IsDefault(new SupportRec { Sat = 200 }) && SupportRules.Rec(alone, 5, 9) == alone.RecOf(5) && SupportRules.Rec(alone, 6, 9).Since == 9 && alone.Recs.Count == 2,
             "support records: a record that says nothing a product has not by default is no record, and a product has one record");
     }
 

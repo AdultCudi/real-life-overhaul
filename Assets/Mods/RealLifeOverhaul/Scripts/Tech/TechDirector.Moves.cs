@@ -102,6 +102,10 @@ namespace RealLifeOverhaul.Tech
                              + "; followed by " + Counts(n) + " (wanted: everything at the old building at the new one, none left behind): "
                              + (Left(from) == 0 ? "PASS" : Left(from) + " record(s) still at the old building"));
             }
+            if (followed > 0)
+            {
+                _supFresh = false;   // the support companies' pools are kept by building: the next page works them out again at the new ones
+            }
             return followed;   // the callers write the apps again (not from inside a read of the firms)
         }
 

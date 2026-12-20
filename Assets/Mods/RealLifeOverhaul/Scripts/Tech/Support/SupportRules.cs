@@ -289,8 +289,14 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- the records
 
-        /// <summary>True for a record that says nothing a product has not by default: its own team, basic service, not on support only. Such a record is taken out.</summary>
-        public static bool IsDefault(SupportRec r) => string.IsNullOrEmpty(r.Place) && r.Level == SupportCatalogue.Basic && !r.Only;
+        // A product with no say in its support: its own team, basic service, not on support only.
+        private static bool Plain(SupportRec r) => string.IsNullOrEmpty(r.Place) && r.Level == SupportCatalogue.Basic && !r.Only;
+
+        /// <summary>
+        /// True for a record that says nothing a product has not by default: no say in its support, and its customers as pleased as every product's at the start. Such a record is taken out.
+        /// While they still feel the support the product had before, the record stays, or taking a product back and handing it over again would have them forget it on the spot.
+        /// </summary>
+        public static bool IsDefault(SupportRec r) => Plain(r) && r.Sat == SupportCatalogue.SatStart;
 
         /// <summary>
         /// Puts the records right: a product that is gone, withdrawn or a game loses its record, a hand-over to a firm that is no support company any more (<see cref="IsSupportIn"/>) goes
@@ -537,7 +543,8 @@ namespace RealLifeOverhaul.Tech
             Product p = ff.ProductOf(it.Id);
             if (!dry)
             {
-                r.Sat = Step(r.Sat, Aim(r.Level, it.Cover, pool.AccountCover, p.Segment));
+                // with no say in its support any more, its customers get over what they had before, whatever its team answers: tickets left unanswered raise its churn by themselves
+                r.Sat = Step(r.Sat, Plain(r) ? SupportCatalogue.SatStart : Aim(r.Level, it.Cover, pool.AccountCover, p.Segment));
             }
             r.Cover = it.Cover;
             into.Handled[p.Id] = new Handled { Active = true, Only = r.Only, Level = r.Level, Cover = it.Cover, Sat = r.Sat };

@@ -10,7 +10,7 @@ namespace RealLifeOverhaul.Tech
 
     /// <summary>
     /// How a product's support is run, kept for a product that has a say in it: the level of service it is sold at, whom it is handed to (a support company's place, empty for its own team) and
-    /// whether it is on support only. A product with none of these has no record and is supported as it always was.
+    /// whether it is on support only. A product with none of these has no record and is supported as it always was; one that had a say keeps its record until its customers are over it.
     /// </summary>
     public sealed class SupportRec
     {
