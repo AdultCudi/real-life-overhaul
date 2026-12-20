@@ -1,5 +1,6 @@
 using System;
 using RealLifeOverhaul.Tech;
+using GamePart = RealLifeOverhaul.Tech.Part;
 
 // What stands between today's points and a product's next release beside the firm's own people: the work an AI model's re-launch still owes, paid before any feature, and the points a partner
 // puts in. A plan's days are the days the firms' build takes with both, the rule run day by day. Run by --techbreakdown52.
