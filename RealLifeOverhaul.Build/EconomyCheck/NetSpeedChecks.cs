@@ -102,7 +102,7 @@ internal static partial class Program
                 lifts &= FirmsRules.LiftFrom(k, NetSpeedRules.Floors[t]) == NetSpeedRules.NextFloor(NetSpeedRules.Floors[t]);
             }
             lifts &= FirmsRules.LiftFrom(k, NetSpeedRules.Unknown) == 0 && FirmsRules.LiftFrom(k, NetSpeedRules.Grace) == 0
-                     && FirmsRules.LiftFrom(k, 0) == (moved ? NetSpeedRules.NextFloor(0) : NetSpeedRules.Floors[0]);
+                     && FirmsRules.LiftFrom(k, 0) == (moved ? NetSpeedRules.NextFloor(0) : NetSpeedRules.Slowest);
         }
         Check(lifts, "net speed firms: a firm's page names the next plan up as the one that lifts its work, the usual one where it has none, and nothing while speed is not known");
         // a support company: what its day reads is the same on any line, so its pages and the plan picker say so
@@ -117,9 +117,26 @@ internal static partial class Program
                     && FirmsRules.Connection(support, NetSpeedRules.Floors[t]) == 1000 && FirmsRules.LiftFrom(support, NetSpeedRules.Floors[t]) == 0;
         }
         Check(flat, "net speed firms: no line has a support company's people answer more or fewer tickets, so every plan is said to leave them at their usual work and none to lift it");
+        int slowest = int.MaxValue;
+        foreach (Provider p in InternetCatalogue.Providers)
+        {
+            foreach (int mbps in p.Mbps)
+            {
+                slowest = Math.Min(slowest, mbps);
+            }
+        }
+        Check(slowest == NetSpeedRules.Slowest, "net speed firms: with no connection a support company is told of the slowest plan a provider sells, since any will do (" + slowest + " Mbps)");
+        bool whole = true;
+        foreach (string lang in new[] { "en", "pt", "zh-cn" })
+        {
+            string line = LocaleFile(lang)["reallife_tech_firm_net"].Replace("{lift}", string.Empty).TrimEnd();
+            whole &= line.EndsWith(".", StringComparison.Ordinal) || line.EndsWith("\u3002", StringComparison.Ordinal);
+        }
+        Check(whole, "net speed firms: the page's line is a whole sentence where no plan would lift the work");
         string page = ModSource("Tech/Firms/TechApp.Pages.cs"), live = ModSource("Ui/Tech/TechLive.FirmPage.cs");
         string words = "NetSpeedRules.NextFloor(mbps) > 0 ? string.Empty : TechText.T(\"reallife_tech_firm_net_top\")";
-        Check(page.Contains("int next = FirmsRules.LiftFrom(kind, mbps);") && live.Contains("int next = FirmsRules.LiftFrom(kind, mbps);") && page.Contains(words) && live.Contains(words),
+        Check(page.Contains("int next = FirmsRules.LiftFrom(kind, mbps);") && live.Contains("int next = FirmsRules.LiftFrom(kind, mbps);") && page.Contains(words) && live.Contains(words)
+              && page.Contains("\"lift\", lift).TrimEnd()") && live.Contains("\"lift\", lift).TrimEnd()"),
             "net speed firms sources: both interfaces name a faster plan only where it lifts this firm's work, and call a line the fastest only when it is");
         Check(asBefore && FirmsRules.Connection(-3, 25) == FirmsRules.Connection(0, 25) && FirmsRules.Connection(99, 25) == FirmsRules.Connection((int)FirmKind.Count - 1, 25),
             "net speed firms: the usual plan, no plan (the utilities close the firm by the hour) and nothing known all work as before; slower less, faster more; any kind read safely");

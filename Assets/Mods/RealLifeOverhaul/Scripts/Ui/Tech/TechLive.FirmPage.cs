@@ -668,7 +668,7 @@ namespace RealLifeOverhaul.Ui
                 slow = work < 1000;
                 string lift = next > 0 ? TechText.T("reallife_tech_firm_net_lift", "mbps", next.ToString(Inv), "work", TechText.Mille(FirmsRules.Connection(kind, next)))
                     : NetSpeedRules.NextFloor(mbps) > 0 ? string.Empty : TechText.T("reallife_tech_firm_net_top");   // a faster plan there is, and it would lift nothing here
-                return TechText.Fill("reallife_tech_firm_net", "mbps", mbps.ToString(Inv), "work", TechText.Mille(work), "lift", lift);
+                return TechText.Fill("reallife_tech_firm_net", "mbps", mbps.ToString(Inv), "work", TechText.Mille(work), "lift", lift).TrimEnd();
             }
 
             private void Awards()

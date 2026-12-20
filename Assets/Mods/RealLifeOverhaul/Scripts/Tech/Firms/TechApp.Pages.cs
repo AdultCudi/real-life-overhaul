@@ -131,7 +131,7 @@ namespace RealLifeOverhaul.Tech
             int work = FirmsRules.Connection(kind, mbps);
             string lift = next > 0 ? TechText.T("reallife_tech_firm_net_lift", "mbps", next.ToString(), "work", TechText.Mille(FirmsRules.Connection(kind, next)))
                 : NetSpeedRules.NextFloor(mbps) > 0 ? string.Empty : TechText.T("reallife_tech_firm_net_top");   // a faster plan there is, and it would lift nothing here
-            box.Line(TechText.Fill("reallife_tech_firm_net", "mbps", mbps.ToString(), "work", TechText.Mille(work), "lift", lift), work < 1000 ? CellTone.Yellow : CellTone.Plain);
+            box.Line(TechText.Fill("reallife_tech_firm_net", "mbps", mbps.ToString(), "work", TechText.Mille(work), "lift", lift).TrimEnd(), work < 1000 ? CellTone.Yellow : CellTone.Plain);
         }
 
         internal static void Step(InfoBox box, bool done, string key, string needs)

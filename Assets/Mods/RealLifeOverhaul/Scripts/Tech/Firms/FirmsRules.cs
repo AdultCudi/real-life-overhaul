@@ -438,7 +438,7 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// The least speed of a plan that would bring a kind of firm to more work than a speed does, for its page; with no connection, the least that gives it its usual work. 0 where no plan
+        /// The least speed of a plan that would bring a kind of firm to more work than a speed does, for its page; with no connection, the least sold that gives it its usual work. 0 where no plan
         /// would: the fastest line, or a firm whose work goes by no speed.
         /// </summary>
         public static int LiftFrom(int kind, int mbps)
@@ -448,7 +448,7 @@ namespace RealLifeOverhaul.Tech
                 int work = Connection(kind, NetSpeedRules.Floors[t]);
                 if (mbps == 0 ? work >= 1000 : work > Connection(kind, mbps))
                 {
-                    return NetSpeedRules.Floors[t];
+                    return Math.Max(NetSpeedRules.Slowest, NetSpeedRules.Floors[t]);
                 }
             }
             return 0;
