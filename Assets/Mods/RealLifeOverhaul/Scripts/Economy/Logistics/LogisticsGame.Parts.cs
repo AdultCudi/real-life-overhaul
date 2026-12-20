@@ -295,6 +295,8 @@ namespace RealLifeOverhaul.Economy
         // Every product with an amount of the orders that run, as the rules read it; the lines are kept for the next hold.
         private static int ReadImports(List<ImportPartnership> all, Func<string, int, int> maskAt, int hour)
         {
+            ImportGoods.Clear();   // (a hold that held nothing is never released, so its lists are still full)
+            ImportOrders.Clear();
             int n = 0;
             for (int i = 0; i < all.Count; i++)
             {

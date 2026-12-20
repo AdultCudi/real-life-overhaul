@@ -1042,6 +1042,8 @@ internal static partial class Program
             "delivery days, wiring: a wholesaler's lines are held by the order's kind to the week's amount as the game would deliver it whole, their two counts are put right once the delivery was "
             + "reached, and an urgent order is noted for the Monday after, or for tomorrow where the money did not cover it, its mark cleared where nothing was left for it");
         string hold = MemberText(parts, "private static void HoldImports("), read = MemberText(parts, "private static int ReadImports(");
+        Check(InOrder(read, "ImportGoods.Clear();", "ImportOrders.Clear();", "int n = 0;", "ImportGoods.Add(product);"),
+            "import parts: each hold reads the orders into empty lists, also after one that held nothing and so was never released");
         string one = MemberText(parts, "private static void HoldImport(int i)"), back = MemberText(parts, "private static void SettleImports()");
         string after = MemberText(parts, "public static void AfterOrders()"), release = MemberText(parts, "public static int ReleaseOrders()");
         Check(InOrder(hold, "ImportParts.Find(ImportLines, n, Shares);", "share.Most = limits ? MostOf(importer, share.Item) : int.MaxValue;",
