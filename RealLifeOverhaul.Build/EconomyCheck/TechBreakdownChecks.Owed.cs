@@ -155,6 +155,13 @@ internal static partial class Program
         Check(shared > 0 && shared < single && days == StudioPairOf(all.Next, "days") && StudioBuildDays(both) == days && unasked.Next.Key == half.Next.Key.Replace("building", "nobody"),
             "plan partner: a game's page counts what its partner builds in its days, in the next step and the build section alike (" + single + " days alone, " + shared
             + " with a partner), and a game the studio gives no time is still built by nobody");
+        // at its cap, where the pace no longer falls out of the sum: twenty points of the partner's are thirty in the build at the brisk pace, what a quarter more of the studio's time would bring
+        place.Partner = new PartnerHand { Cap = 20, Help = 1 };
+        StudioScreen atCap = StudioViews.Game(file, g, "Copper Crown", place, 500, 100, 500, 365, 0, 0, words);
+        place.Partner = default(PartnerHand);
+        StudioScreen quarter = StudioViews.Game(file, g, "Copper Crown", place, 750, 100, 500, 365, 0, 0, words);
+        Check(StudioPairOf(atCap.Next, "days") == StudioPairOf(quarter.Next, "days") && StudioBuildDays(atCap) == StudioBuildDays(quarter) && StudioPairOf(atCap.Next, "days") != days,
+            "plan partner: a partner at its cap builds at the studio's pace too (" + StudioPairOf(atCap.Next, "days") + " days)");
     }
 
     // What a part of a game of some length holds when it is finished, built day by day by ninety engineers, five designers and so many more, with the partner's points in the crew as the firm's
