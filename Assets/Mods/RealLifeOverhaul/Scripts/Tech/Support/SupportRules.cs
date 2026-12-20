@@ -357,14 +357,15 @@ namespace RealLifeOverhaul.Tech
         // ---------------------------------------------------------------- the day
 
         /// <summary>
-        /// A whole day of the support companies, before the firms sell: contracts whose product is gone end, offers lapse and are made, every pool is shared out (<see cref="Run"/>), and the
-        /// rivals' products take what their own support does to them. What is billed, earned and told is listed in <paramref name="into"/> for the director to book and say.
-        /// <paramref name="world"/> is the rivals' file, null with their side off.
+        /// A whole day of the support companies, before the firms sell: contracts whose product is gone end, what the ended ones still owe is billed, offers lapse and are made, every pool is
+        /// shared out (<see cref="Run"/>), and the rivals' products take what their own support does to them. What is billed, earned and told is listed in <paramref name="into"/> for the
+        /// director to book and say. <paramref name="world"/> is the rivals' file, null with their side off.
         /// </summary>
         public static void Day(SupportFile f, FirmsFile ff, SectorFile world, IReadOnlyList<SupportProvider> providers, int day, SupportDay into)
         {
             into.Begin(day);
             Gone(f, world, day, into);
+            Settle(f, providers, day, into);
             Offers(f, world, providers, day, into);
             Run(f, ff, providers, day, into, false);
             Rivals(f, world, day);
@@ -596,19 +597,25 @@ namespace RealLifeOverhaul.Tech
             bool ending = day >= c.End;
             if (ending || day - c.LastBill >= FirmsCatalogue.MonthDays)
             {
-                if (c.Owed > 0)
-                {
-                    into.Bills.Add(new SupportDay.Bill { Contract = c.Id, Place = c.Place, Cents = c.Owed });
-                    c.Earned += c.Owed;
-                    c.Owed = 0;
-                }
-                c.LastBill = day;
+                Bill(c, day, into);
             }
             if (ending)
             {
                 c.Stage = (int)SupportStage.Ended;
                 into.Notes.Add(new SupportDay.Note { Kind = SupportDay.NoteEnded, Contract = c.Id, Place = c.Place });
             }
+        }
+
+        // What a contract owes so far, put on the day's bills: the director books them with the firm's takings.
+        private static void Bill(SupportContract c, int day, SupportDay into)
+        {
+            if (c.Owed > 0)
+            {
+                into.Bills.Add(new SupportDay.Bill { Contract = c.Id, Place = c.Place, Cents = c.Owed });
+                c.Earned += c.Owed;
+                c.Owed = 0;
+            }
+            c.LastBill = day;
         }
     }
 }

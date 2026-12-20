@@ -160,16 +160,25 @@ namespace RealLifeOverhaul.Tech
                     c.OfferEnd = Math.Min(c.OfferEnd, day);
                     continue;
                 }
-                if (c.Owed > 0)
-                {
-                    into.Bills.Add(new SupportDay.Bill { Contract = c.Id, Place = c.Place, Cents = c.Owed });
-                    c.Earned += c.Owed;
-                    c.Owed = 0;
-                }
-                c.LastBill = day;
-                c.Stage = (int)SupportStage.Ended;
-                c.End = day;
+                EndEarly(c, day);
                 into.Notes.Add(new SupportDay.Note { Kind = SupportDay.NoteGone, Contract = c.Id, Place = c.Place });
+            }
+        }
+
+        // What an ended contract still owes for the days served (the owner ended it, or its client is sold no more) goes on the bills of the first day its firm is read: a day's bills are the
+        // only way a client's money is booked, and until then the sum is on the contract, in the save too.
+        private static void Settle(SupportFile f, IReadOnlyList<SupportProvider> providers, int day, SupportDay into)
+        {
+            for (int i = 0; i < f.Contracts.Count; i++)
+            {
+                SupportContract c = f.Contracts[i];
+                for (int pi = 0; pi < providers.Count && c.Stage == (int)SupportStage.Ended && c.Owed > 0; pi++)
+                {
+                    if (providers[pi].Place == c.Place)
+                    {
+                        Bill(c, day, into);
+                    }
+                }
             }
         }
 
@@ -341,15 +350,11 @@ namespace RealLifeOverhaul.Tech
             c.LostTo = ProviderOf(c.Kind, c.Client, day);
         }
 
-        /// <summary>The owner ends a contract at work early: what it owed is paid for the days served, the client leaves.</summary>
-        public static long EndEarly(SupportContract c, int day)
+        /// <summary>A contract at work ends before its term and the client leaves. What it owes for the days served stays on it, and the firm's next day bills it (<see cref="Settle"/>).</summary>
+        public static void EndEarly(SupportContract c, int day)
         {
-            long owed = c.Owed;
-            c.Earned += owed;
-            c.Owed = 0;
             c.Stage = (int)SupportStage.Ended;
             c.End = day;
-            return owed;
         }
 
         /// <summary>The name a firm gains or loses by how a contract ended, thousandths: a good term run out, a client lost, one ended early.</summary>

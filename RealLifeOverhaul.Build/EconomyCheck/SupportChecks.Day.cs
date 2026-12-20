@@ -270,12 +270,42 @@ internal static partial class Program
         var h = new SupportFile();
         SupportContract early = SupRunning(h, "s", 1, 60, SupportCatalogue.Basic, 100);
         early.Owed = 4321;
-        long paid = SupportRules.EndEarly(early, 150);
+        SupportRules.EndEarly(early, 150);
         var passed = new SupportContract { Id = 77, Place = "s", Kind = 0, Client = 12, Stage = (int)SupportStage.Offered, Offered = 100, OfferEnd = 107 };
         SupportRules.Decline(passed, 103);
-        Check(paid == 4321 && early.Earned == 4321 && early.Owed == 0 && early.Stage == (int)SupportStage.Ended && early.End == 150 && passed.Stage == (int)SupportStage.Declined
+        Check(early.Stage == (int)SupportStage.Ended && early.End == 150 && passed.Stage == (int)SupportStage.Declined
               && passed.OfferEnd == 103 && passed.LostTo == SupportRules.ProviderOf(0, 12, 103) && passed.LostTo >= 0 && passed.LostTo < SupportRules.Providers,
-            "support contract: ended early it pays the days served and the client leaves; turned down, the client stays with the city's provider it has");
+            "support contract: ended early the client leaves; turned down, the client stays with the city's provider it has");
+        // ended early, the days served are billed once, by the first day the firm is read: a save in between and a day its business is not read keep the sum
+        var saved = new SupportFile { Seed = 3 };
+        SupportContract owing = SupRunning(saved, "s", 1, 60, SupportCatalogue.Basic, 100);
+        providers[0] = SupCompany("s", SupCrew(2));
+        for (int d = 101; d <= 110; d++)
+        {
+            SupportRules.Day(saved, ff, null, providers, d, day);
+        }
+        long served = owing.Owed;
+        SupportRules.EndEarly(owing, 110);
+        SupportFile read = SupportStore.Read(SupportStore.Write(saved), out _);
+        SupportContract again = read.ContractOf(owing.Id);
+        SupportRules.Day(read, ff, null, new List<SupportProvider>(), 111, day);
+        bool kept = again != null && again.Owed == served && again.Earned == 0 && day.Bills.Count == 0;
+        long settled = 0;
+        int times = 0;
+        for (int d = 112; d <= 180; d++)
+        {
+            SupportRules.Day(read, ff, null, providers, d, day);
+            for (int i = 0; i < day.Bills.Count; i++)
+            {
+                settled += day.Bills[i].Contract == owing.Id ? day.Bills[i].Cents : 0;
+                times += day.Bills[i].Contract == owing.Id ? 1 : 0;
+            }
+        }
+        Check(again != null && served == owing.Fee / SupMonth * 10 && kept && times == 1 && settled == served && again.Earned == served && again.Owed == 0,
+            "support contract: ended early it pays the days served, once, on the firm's next day, and a save or a day its business is not read keeps the sum (" + settled / 100 + " for ten days)");
+        string end = MethodText(ModSource("Tech/Support/TechDirector.Support.cs"), "internal bool SupportEnd(int contract)");
+        Check(end.Contains("SupportRules.EndEarly(c, Save.Day);") && !end.Contains(".Today") && !end.Contains("c.Owed"),
+            "support contract: the press that ends a contract books nothing on a day's takings that the next day starts from nothing, and leaves what is owed to the firm's next day");
         Check(SupportRules.NameFor(SupportDay.NoteLost) == -SupportCatalogue.NameLost && SupportRules.NameFor(SupportDay.NoteEnded) == SupportCatalogue.NameGood
               && SupportRules.NameFor(SupportDay.NoteShort) == 0 && SupportRules.NameFor(SupportDay.NoteOffer) == 0 && SupportCatalogue.NameLost > SupportCatalogue.NameEnded
               && SupportCatalogue.NameEnded > SupportCatalogue.NameGood,

@@ -625,8 +625,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
-            long owed = SupportRules.EndEarly(c, Save.Day);
-            f.Today += Level(owed);   // the days served: booked with the firm's takings when its day closes
+            SupportRules.EndEarly(c, Save.Day);   // the days served are billed by the firm's next day, booked with the rest of its takings
             f.File.Reputation = TalentCatalogue.Clamp(f.File.Reputation - SupportCatalogue.NameEnded, 0, 1000);
             SupportChanged();
             return true;
