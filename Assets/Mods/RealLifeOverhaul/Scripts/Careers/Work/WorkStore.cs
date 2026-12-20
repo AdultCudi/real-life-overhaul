@@ -33,9 +33,11 @@ namespace RealLifeOverhaul.Careers
                 Post(w.Record(), o).Add(o.Lead).Add(o.Shift);   // the lead first, then the week: each read in that order
             }
             w.Part('a');
-            for (int i = 0; i < f.Applications.Count && i < WorkFile.ApplicationsMost; i++)
+            var sent = new System.Collections.Generic.List<Application>(f.Applications);
+            WorkFile.Trim(sent, f.LastDay);   // never a live one: a cap by position would drop the newest, an offer just made or accepted among them
+            for (int i = 0; i < sent.Count; i++)
             {
-                Application a = f.Applications[i];
+                Application a = sent[i];
                 Post(w.Record(), a.Post).Add(a.Day).Add(a.Stage).Add(a.Answer).Add(a.InterviewDay).Add(a.InterviewHour).Add(a.Score).Add(a.Offer).Add(a.Asks).Add(a.Lapse).Add(a.StartDay).Add(a.Refused)
                     .Add(a.Post.Shift);
             }
@@ -158,11 +160,9 @@ namespace RealLifeOverhaul.Careers
                 int refused = x.Int(int.MinValue);
                 a.Refused = refused != int.MinValue ? Math.Max(-1, refused) : ProRules.RefusedDay(a);   // (a save from before the day was kept: told from what it holds, else no bar)
                 a.Post.Shift = Week(x);
-                if (f.Applications.Count < WorkFile.ApplicationsMost)
-                {
-                    f.Applications.Add(a);
-                }
+                f.Applications.Add(a);
             }
+            WorkFile.Trim(f.Applications, f.LastDay);   // (as it was written)
             foreach (Fields x in r.Records('j'))
             {
                 var j = new Job();

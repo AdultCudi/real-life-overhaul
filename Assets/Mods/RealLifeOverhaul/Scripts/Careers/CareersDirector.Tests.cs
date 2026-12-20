@@ -128,7 +128,7 @@ namespace RealLifeOverhaul.Careers
                 var a = new Application { Day = Save.Day, Score = Math.Max(70, ProRules.HireScore(CandidateFor(pick))) };
                 pick.CopyTo(a.Post);
                 Offer(a, Save.Day);
-                w.Applications.Add(a);
+                w.Remember(a, Save.Day);
                 Logger?.Info("Careers test: an offer from " + pick.Employer + " for " + pick.Def.Key + " rank " + pick.Rank + ".");
                 Changed();
             }
@@ -483,7 +483,7 @@ namespace RealLifeOverhaul.Careers
             {
                 a = new Application { Day = Save.Day };
                 o.CopyTo(a.Post);
-                w.Applications.Add(a);
+                w.Remember(a, Save.Day);
             }
             if (video)
             {

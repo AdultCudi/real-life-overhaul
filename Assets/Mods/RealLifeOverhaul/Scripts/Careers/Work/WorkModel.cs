@@ -281,6 +281,45 @@ namespace RealLifeOverhaul.Careers
             return last;
         }
 
+        /// <summary>Puts a new application on the list and lets old ones go (<see cref="Trim"/>): the way in for every path that makes one.</summary>
+        public void Remember(Application a, int day)
+        {
+            Applications.Add(a);
+            Trim(Applications, day);
+        }
+
+        /// <summary>
+        /// Cuts a list of applications down to <see cref="ApplicationsMost"/>: the oldest that is over goes first, a no still
+        /// barring its post only when nothing else can go, and a live one never, so live ones alone may stay more. The save
+        /// writes by this rule too (<see cref="WorkStore"/>): a cap by place would drop the newest, an offer just made or
+        /// accepted among them. COST: a pass over the list for each one that goes, nothing while it is within its room.
+        /// </summary>
+        public static void Trim(List<Application> list, int day)
+        {
+            while (list.Count > ApplicationsMost)
+            {
+                int drop = -1;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i].Live)
+                    {
+                        continue;
+                    }
+                    if (!list[i].Bars(day))
+                    {
+                        drop = i;
+                        break;
+                    }
+                    drop = drop < 0 ? i : drop;   // the oldest no still barring its post, in case nothing else can go
+                }
+                if (drop < 0)
+                {
+                    return;
+                }
+                list.RemoveAt(drop);
+            }
+        }
+
         public void Remember(Spell s)
         {
             History.Add(s);
