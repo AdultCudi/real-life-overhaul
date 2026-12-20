@@ -10,7 +10,8 @@ namespace RealLifeOverhaul.Tech
         public int Soundness;        // thousandths: how few bugs
         public int Reputation;       // thousandths: the firm's name
         public long Users;           // paying customers
-        public long NicheBuyers;     // the niche's buyers now
+        public long Free;            // a consumer service's free users: they tell others, and are no customers
+        public long Buyers;          // the buyers now of the market it sells in: its firm's niche, or the whole one
         public int ChurnBase;        // thousandths a month a sound product of the segment loses (FirmsCatalogue.Churn)
     }
 
@@ -300,6 +301,82 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The share of the takings a reselling partner keeps, thousandths.</summary>
         public static int Cut(int channel) => channel == FoundCatalogue.ChannelPartner ? FoundCatalogue.PartnerCut : 0;
 
+        // ---------------------------------------------------------------- the product a founded firm is judged by
+
+        /// <summary>
+        /// A firm's product on sale with the most customers (in a market <paramref name="niche"/> serves, if one is asked: a product made for the whole market is in none), and whether
+        /// another is being made. No games. COST: once along the firm's own products.
+        /// </summary>
+        public static Product BestLive(FirmsFile ff, string place, int niche, out bool building)
+        {
+            building = false;
+            Product best = null;
+            for (int i = ff.FirstAt(place); i >= 0; i = ff.NextAt(i))
+            {
+                Product p = ff.Products[i];
+                if (p.Place != place || p.K == ProductKind.Game)
+                {
+                    continue;
+                }
+                building |= p.Stage == 0;
+                if (!p.Live || (niche >= 0 && (p.Wide || !NicheRules.Serves(NicheCatalogue.Def(niche), SectorRules.MarketOf(p)))))
+                {
+                    continue;
+                }
+                if (best == null || SectorRules.Have(p) > SectorRules.Have(best))
+                {
+                    best = p;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// The product a founded firm going to market is judged by: its best on sale in its niche, else its best on sale in any market (an app, a licence, one made for the whole
+        /// market); null with none on sale. Its fit and its sessions at the desk all go by this one.
+        /// </summary>
+        public static Product Judged(FirmsFile ff, FoundedFirm f)
+        {
+            Product p = BestLive(ff, f.Place, f.Niche, out _);
+            return p == null && f.Niche >= 0 ? BestLive(ff, f.Place, -1, out _) : p;
+        }
+
+        /// <summary>
+        /// What the day says of the product a firm is judged by: the customers its sale won and lost are noted, and it is weighed by the appeal and the buyers of the market it was sold
+        /// in, the niche or the whole one. <paramref name="buyers"/> stands in for a market no sale has weighed it in (off sale for a re-launch after a load, or the tech markets off).
+        /// </summary>
+        public static FitInputs Weigh(FoundedFirm f, Product p, int reputation, long buyers, int day)
+        {
+            var x = new FitInputs { Appeal = 1000, Soundness = 1000, Reputation = reputation, Buyers = Math.Max(1L, buyers), ChurnBase = FirmsCatalogue.Churn[(int)Segment.Business] };
+            if (p == null)
+            {
+                return x;
+            }
+            if (p.LastDay == day)
+            {
+                long had = Math.Max(0L, p.Users - p.Last.Won + p.Last.Lost);   // before the day's sale
+                if (had < f.Users)
+                {
+                    // a smaller product than yesterday's (the firm's first in its niche, say), or one re-launched for another segment: the month's losses were of more customers than
+                    // these, so their rate is carried over and not their number
+                    f.WonMonth = (int)(f.WonMonth * had / f.Users);
+                    f.LostMonth = (int)(f.LostMonth * had / f.Users);
+                }
+                Note(f, p.Last.Won, p.Last.Lost, p.Users);
+            }
+            else if (f.Users == 0)
+            {
+                f.Users = (int)Math.Min(int.MaxValue, p.Users);
+            }
+            x.Appeal = p.LastAppeal > 0 ? p.LastAppeal : 1000;
+            x.Soundness = SectorRules.Soundness(p.Bugs, FirmsRules.Allowance(p));
+            x.Users = p.Users;
+            x.Free = SectorRules.Have(p) - p.Users;
+            x.Buyers = p.LastBuyers > 0 ? p.LastBuyers : x.Buyers;
+            x.ChurnBase = FirmsCatalogue.Churn[Math.Max(0, Math.Min(2, p.Segment))];
+            return x;
+        }
+
         /// <summary>A day's customers won and lost noted: they ease into a month's, so retention is read from a month and not a day.</summary>
         public static void Note(FoundedFirm f, long won, long lost, long users)
         {
@@ -320,7 +397,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>What fit is heading for, thousandths: what the interviews learned, how many customers stay, how many tell others, how good the product is and the firm's name.</summary>
         public static int Target(FoundedFirm f, in FitInputs x)
         {
-            long share = x.NicheBuyers > 0 ? Math.Min(1000L, x.Users * 1000 / x.NicheBuyers) : 0;
+            long share = x.Buyers > 0 ? Math.Min(1000L, (x.Users + x.Free) * 1000 / x.Buyers) : 0;
             int word = (int)Math.Min(1000L, share * FoundCatalogue.WordShare) + Math.Max(0, f.Wom);
             int quality = (Math.Min(1000, x.Appeal * 7 / 10) + Clamp(x.Soundness, 1000)) / 2;
             long t = (long)f.Learned * FoundCatalogue.FitLearned + (long)Retention(f, x.ChurnBase) * FoundCatalogue.FitRetention + (long)Math.Min(1000, word) * FoundCatalogue.FitWord

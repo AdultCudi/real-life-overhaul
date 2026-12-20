@@ -354,6 +354,8 @@ namespace RealLifeOverhaul.Tech
                                                SectorRules.Former(_firmsFile, p, day, _sector.YearDays), SupportHandled(p.Id));
             p.Last = r;   // yesterday's won and lost, by cause, for the product's page
             p.LastDay = day;
+            p.LastAppeal = appeal;   // ...and how the market it sold in weighed it, for its founded firm's fit and the rivals in its niche
+            p.LastBuyers = market.Buyers;
             if (_founding != null)
             {
                 NicheSold(firm, p, r);

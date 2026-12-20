@@ -91,8 +91,10 @@ namespace RealLifeOverhaul.Tech
         public bool Wide;                     // made for the whole market, not the niche its firm was founded in (chosen when it was started; false: as every older product, in its niche)
         public int Put = -1;                  // the engineering points the firm's day gave it, as its last day gave them; -1 until a day has; not saved
         public int Usual = -1;                // ...as the last day its firm's people were at work gave them: a day off gives none, and a plan or a deal goes by this one; not saved
-        public ProductDay Last;               // its last day on sale under the sector, for the page; not saved (empty until the next day after a load)
+        public ProductDay Last;               // its last day on sale, for the page and its founded firm's fit; not saved (empty until the next day after a load)
         public int LastDay = -1;              // the day Last is of
+        public int LastAppeal;                // ...the appeal it was sold with that day in the market it sold in (its firm's niche, or the whole one), thousandths...
+        public long LastBuyers;               // ...and that market's buyers; both 0 with the sector off, and not saved
         public ResearchEffect Edge;           // what its firm's lab has learned for products of its kind (ResearchRules.EffectOf), set each morning by the director; not saved, none with research off
 
         public ProductKind K => (ProductKind)Kind;
@@ -144,7 +146,7 @@ namespace RealLifeOverhaul.Tech
     public struct ProductDay
     {
         public long Won, Lost, Takings, Hosting, Marketing;
-        public long LostChurn, LostDrift, LostIncident;   // Lost, by cause: churn, drifting to the rivals that took its share, an outage or breach (the sector's day only)
+        public long LostChurn, LostDrift, LostIncident;   // Lost, by cause: churn, drifting to the rivals that took its share (the sector's day only), an outage or breach
         public int ChurnWhy;                              // bits of SectorRules.Why*: what made the churn higher than a sound, supported, current product's
         public bool Outage, Breach, RivalShipped;
         public long Affected, Fine;

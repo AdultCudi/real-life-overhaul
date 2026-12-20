@@ -68,14 +68,11 @@ namespace RealLifeOverhaul.Tech
         public int Price = -1;              // the price tier tested; -1 none yet
         public int Wom;                     // thousandths of awareness users' word of mouth added by a session, easing off
         public int WomDay;
-        public int Users;                   // the paying customers it had at the last look
+        public int Users;                   // the paying customers the product it is judged by had at the last look
         public int WonMonth, LostMonth;     // customers won and lost, easing over a month (thousandths of a customer)
         public int MentorUntil;             // an accelerator's mentoring runs to this day; 0 none
         public int DemoDay;                 // the day of the accelerator's demo day; 0 none
         public bool DemoHeld;
-        // read from the sector each day, never saved
-        public int AppealNow, SoundNow, ChurnNow;
-        public long BuyersNow;
         public readonly List<CoFounder> Cofounders = new List<CoFounder>(2);
         public readonly List<Expansion> Expanded = new List<Expansion>(2);
 

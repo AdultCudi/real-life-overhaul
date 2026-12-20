@@ -587,6 +587,11 @@ namespace RealLifeOverhaul.Tech
                     }
                     ProductDay r = SegmentRules.Moving(p, day) ? default(ProductDay)
                         : FirmsRules.Sell(_firmsFile, file, p, c, c.SupportDays, day, cycle, HostingRate(file.Place), SupportHandled(p.Id));
+                    if (!SegmentRules.Moving(p, day))
+                    {
+                        p.Last = r;   // a founded firm's fit reads the day's customers with the tech markets off too (FoundRules.Weigh)
+                        p.LastDay = day;
+                    }
                     firm.Today += r.Takings * level / 1000;
                     hosting += r.Hosting * level / 1000;
                     marketing += r.Marketing;

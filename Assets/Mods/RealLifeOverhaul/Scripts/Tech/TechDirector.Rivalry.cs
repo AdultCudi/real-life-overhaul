@@ -184,7 +184,7 @@ namespace RealLifeOverhaul.Tech
                 }
                 _world.You.Add(new RivalryYou
                 {
-                    Place = f.Place, Name = firm.File.Name, Niche = f.Niche, Served = served, Market = market, Features = p.Features, Appeal = f.AppealNow, Fit = f.Fit,
+                    Place = f.Place, Name = firm.File.Name, Niche = f.Niche, Served = served, Market = market, Features = p.Features, Appeal = p.LastAppeal, Fit = f.Fit,
                     Invested = invested, Stage = cap != null ? cap.Stage : -1
                 });
             }

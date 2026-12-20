@@ -665,7 +665,7 @@ namespace RealLifeOverhaul.Tech
             {
                 lostWhole++;
             }
-            r.Lost = Math.Min(p.Users, lostWhole);
+            r.Lost = r.LostChurn = Math.Min(p.Users, lostWhole);
             p.Free -= Math.Min(p.Free, p.Free * churn * 2 / 1000 / FirmsCatalogue.MonthDays);
             p.Users = Math.Max(0, p.Users + r.Won - r.Lost);
             r.Takings += MonthlyRevenue(p) / FirmsCatalogue.MonthDays;
@@ -680,6 +680,7 @@ namespace RealLifeOverhaul.Tech
                     long gone = Math.Min(p.Users, p.Users * FirmsCatalogue.OutageChurn / 1000);
                     p.Users -= gone;
                     r.Lost += gone;
+                    r.LostIncident += gone;
                     if (seg == (int)Segment.Enterprise)
                     {
                         r.Takings = Math.Max(0, r.Takings - MonthlyRevenue(p) * FirmsCatalogue.SlaCredit / 1000);
@@ -696,6 +697,7 @@ namespace RealLifeOverhaul.Tech
                     long gone = Math.Min(p.Users, p.Users * 50 / 1000);
                     p.Users -= gone;
                     r.Lost += gone;
+                    r.LostIncident += gone;
                     firm.Breaches++;
                     firm.Reputation = Math.Max(0, firm.Reputation - 100);
                 }
