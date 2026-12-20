@@ -930,6 +930,11 @@ internal static partial class Program
             Check(GoodsCatalogue.All.Select(g => language.Value.TryGetValue(g.Item, out string name) ? name : g.Item).Distinct().Count() == GoodsCatalogue.All.Length,
                 "goods: in " + language.Key + " no two goods share a name");
             string guide = language.Value.TryGetValue("reallife_guide_goods", out string page) ? page : string.Empty;
+            // The game pays back what the player paid, and only for what is stored or carried (CompatibilityItemValidator): no wholesale price, and nothing for a full shelf.
+            string last = guide.Substring(guide.LastIndexOf('\n') + 1);
+            string wholesale = language.Key == "en" ? "wholesale price" : language.Key == "pt" ? "atacado" : "\u6279\u53d1\u4ef7";
+            string shelf = language.Key == "en" ? "shelves" : language.Key == "pt" ? "prateleiras" : "\u8d27\u67b6";
+            Check(last.Contains("<b>") && !last.Contains(wholesale) && last.Contains(shelf), "goods: the Guide in " + language.Key + " says to prepare a save first, and that stock on a shelf is not paid back");
             foreach (GoodDef g in GoodsCatalogue.All.Where(g => g.Kind != GoodKind.Flower))
             {
                 Check(language.Value.TryGetValue(g.Item, out string name) && guide.Contains("<b>" + name + "</b>"), "goods: the Guide in " + language.Key + " calls " + g.Id + " what the game's lists call it");

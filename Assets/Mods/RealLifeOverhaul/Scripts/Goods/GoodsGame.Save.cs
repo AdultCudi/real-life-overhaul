@@ -14,7 +14,7 @@ namespace RealLifeOverhaul.Goods
     /// The goods and a save. A good is an item of the game's, so stock, furniture, orders and prices of goods are saved as the
     /// game saves its own, and a save loads with the mod exactly as it was. Without the mod the game's own check at a load
     /// (its CompatibilityItemValidator) takes unknown items out of the shops, the vehicles, the delivery contracts and the
-    /// importers' orders, and pays for stored stock and furniture; but it does not look at the market's entries and events, a
+    /// importers' orders, and pays back stored stock and furniture, not what is on a shop's shelves; but it does not look at the market's entries and events, a
     /// place's list of what it offers, its prices, its sales of past days and the income statements made from them, its orders
     /// and exports of the day, a logistics plan's stock targets, a pricing plan's lists, what the player carries, or what lies
     /// in a shopping bag that was put down, and the game then faults over a name it does not know (at midnight, in BizMan, in
