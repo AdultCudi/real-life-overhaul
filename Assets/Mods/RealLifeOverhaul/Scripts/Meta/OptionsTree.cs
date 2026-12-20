@@ -248,6 +248,8 @@ namespace RealLifeOverhaul.Meta
                 S("insurance").For("insurance").Opts("insurance").Also("insure cover policy premium claim excess tier car home health business third party comprehensive no claims"),
                 S("health").For("health").Opts("health").Also("ill illness injury doctor gp hospital insurance plan premium sick leave sick pay flu medical debt"),
                 S("household").For("home_household").Opts("home_household").Also("staff cleaner cook butler maid housekeeper mechanic servant chores car wash"),
+                S("pets").For("pets").Main("pets").Opts("pets_ageless", "pets_city")
+                    .Also("pet pets dog cat hamster budgie parrot bird animal puppy kitten walk lead leash vet shelter adopt show groom grooming kennel cage"),
                 S("utilities").For("utilities").Main("utilities").Opt("utilities_net_speed", "utilities").Opt("utilities_line_market", "utilities")
                     .Also("power water electricity bills utility office deposit").Also("utilities_net_speed", "internet speed mbps broadband fibre tech online shop orders")
                     .Also("utilities_line_market", "line provider fibre leased data centre cloud rival fibreway wirecastle signalhill dig district"),
@@ -456,7 +458,7 @@ namespace RealLifeOverhaul.Meta
                     .Also("split reverse consolidation index fund tracker etf units block trade stake rival holding bank lab studio listing float ipo"),
                 S("buildersmarket").For("markets_builders").Opt("markets_builders", "ventures_market")
                     .Also("builder builders construction contractor tender shares stock cement steel bricks timber hedge hedging materials project exposure"),
-                S("realnames").For("real_names").Main("real_names").Buttons("reallife_real_names_file", "reallife_real_names_reload")
+                S("realnames").For("real_names").Main("real_names").Buttons("reallife_real_names_file", "reallife_real_names_open", "reallife_real_names_reload")
                     .Also("company companies names real world brands stock market tickers tech firms file text swap rename"),
                 S("exchange").For("exchange_house").Opts("exchange_house")
                     .Also("exchange house stock exchange bank charter listing prospectus advisers audit bankers desk register financial building lower manhattan")),
@@ -499,10 +501,14 @@ namespace RealLifeOverhaul.Meta
                 S("schemes").For("schemes").Opt("living_schemes", "living_population")
                     .Also("fraud scam scheme schemes laundering launder bribe bribes bribery gift secret inquiry investigation trial insurance claim expense books club cash "
                         + "favour judge investigator councillor rival fund"),
-                S("trips").For("trips").Opt("living_trips", "living_population").Opt("living_spoilage", "living_population")
+                S("trips").For("trips", "coldstore").Opt("living_trips", "living_population").Opt("living_spoilage", "living_population")
                     .Opt("living_spoilage_pace", "living_population", "living_spoilage")
                     .Opt("living_spoilage_give", "living_population", "living_spoilage")
-                    .Also("logistics route routes delivery deliveries trip trips van truck vehicle driver fuel departure warehouse spoil spoilage spoiled shelf life fresh fridge freezer food"),
+                    .Opt("living_cold_rooms", "living_population", "living_spoilage")
+                    .Opt("living_cold_fridges", "living_population", "living_spoilage")
+                    .Opt("living_delivery_days", "living_population")
+                    .Also("logistics route routes delivery deliveries trip trips van truck vehicle driver fuel departure warehouse spoil spoilage spoiled shelf life fresh fridge freezer "
+                        + "food cold room store chilled frozen planner delivery days importer wholesaler weekly"),
                 S("parties").For("parties").Opt("living_parties", "living_population")
                     .Also("party parties host guests friends invite invitation dinner drinks staff event lunch evening team day morale satisfaction standing company"),
                 S("partiespaid").For("parties_paid").Opt("wealth_party", "wealth", "living_parties")
@@ -516,6 +522,8 @@ namespace RealLifeOverhaul.Meta
                 S("brands").For("economy_brands").Need("economy").Opts("economy_brands").Also("chain franchise"),
                 S("holding").For("economy_holding").Need("economy").Opt("economy_holding", "living_population", "living_desks")
                     .Also("group merger acquisition pool subsidiary subsidiaries head office board incorporate"),
+                S("boards").For("economy_boards").Need("economy").Opt("economy_holding_boards", "economy_holding")
+                    .Also("merger merge boards talks investors venture cap table shareholders vote fairness opinion exchange ratio premium dilution control listed"),
                 S("rivals").For("rivals").Main("rivals").Opts("rivals_strength", "rivals_first", "rivals_holdings", "rivals_board")
                     .Also("rival rivals tycoon tycoons competitor competitors rich list richest takeover outbid poach lobby lawsuit sue press end game late game buildings property ranking fortune"),
                 S("online").For("economy_online").Need("economy").Opts("economy_online").Opt("economy_online_wait_notes", "economy_online").Also("web shop orders delivery internet"),
@@ -525,10 +533,15 @@ namespace RealLifeOverhaul.Meta
                 S("jobsboard").For("tech_jobs").Opt("tech_jobs", "tech_people").Opt("tech_search_rush", "tech_jobs")
                     .Also("jobs board hire hiring recruit recruitment applicants interview offer headhunter search labour market candidates rush rushed faster sooner quicker expedite days saved"),
                 S("techsector").For("tech_sector").Opt("tech_sector", "tech_people").Opt("tech_offer_notes", "tech_sector").Opt("tech_infra_offer", "tech_sector")
-                    .Opt("tech_deal_kinds", "tech_sector")
-                    .Also("tech software saas app game studio consultancy cybersecurity security breach outage product subscription contract tender developer"),
+                    .Opt("tech_deal_kinds", "tech_sector").Opt("tech_profit_ai", "tech_sector").Opt("tech_profit_other", "tech_sector")
+                    .Also("tech software saas app game studio consultancy cybersecurity security breach outage product subscription contract tender developer")
+                    .Also("tech_profit_ai", "profit profits revenue earnings takings margin money easier models")
+                    .Also("tech_profit_other", "profit profits revenue earnings takings margin money easier"),
                 S("techdeploy").For("tech_deploy").Opt("tech_deployments", "tech_sector")
                     .Also("deploy deployment deployments client clients licence royalty exclusive pilot meeting department company marks accuracy reliability product"),
+                S("techsupport").For("tech_support").Opt("tech_support", "tech_sector")
+                    .Also("support customer service helpdesk tickets agents team lead account manager service level basic standard premium churn satisfaction outsourcing contract "
+                          + "handover support only"),
                 S("startups").For("tech_startups").Opt("tech_startups", "tech_sector")
                     .Also("startup startups venture capital vc angel fund pitch term sheet valuation equity round board shares options dilution"),
                 S("techsites").For("tech_sites").Opt("tech_site_rooms", "tech_sector").Opts("tech_site_hq").Opt("tech_site_cloud", "tech_sector").Opt("tech_site_offices", "tech_sector")
@@ -576,6 +589,8 @@ namespace RealLifeOverhaul.Meta
                     .Also("loyalty card cards members points rewards scheme repeat customers regulars sign up members day bizman tab chain brand"),
                 S("designs").For("designs").Opts("designs")
                     .Also("ready made design designs interior installation installer firm layout furniture fit out showroom studio academy office shop"),
+                S("goods").For("goods").Opts("goods")
+                    .Also("goods gym protein shake bar supplements shaker bottle flowers roses lilies tulips orchids sunflower lavender daisy florist gift shop valentine"),
                 S("newshops").For("newshops").Opts("new_shops")
                     .Also("new shops kinds business types ice cream parlour gelato tea bar bubble tea slush tobacconist tobacco vape cigarettes cigars bizman start")),
 

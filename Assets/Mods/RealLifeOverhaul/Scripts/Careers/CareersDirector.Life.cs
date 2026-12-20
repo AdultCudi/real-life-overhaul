@@ -353,7 +353,7 @@ namespace RealLifeOverhaul.Careers
             {
                 if (day > j.PoliticsDay)
                 {
-                    Answer(j, false, day);   // left unanswered: as if the second answer was given
+                    Answer(j, MatterAnswer.Lapsed, day);   // left unanswered: as if the second answer was given, and told so
                 }
                 return;
             }
@@ -364,8 +364,12 @@ namespace RealLifeOverhaul.Careers
             j.Politics = TechRandom.Range(StudySeed, 8603, day, j.Hired, 0, LifeRules.Matters.Length - 1);
             j.PoliticsDay = day + LifeRules.MatterDays;
             Matter m = LifeRules.Matters[j.Politics];
-            Tell2(NotificationType.Info, CareersText.MatterKey(m), Data("employer", CareersText.Employer(j.Post.Employer)), TabJob, null);
+            // What happened, and that it waits in My job (the click opens it) for the days there are to answer.
+            Tell2(NotificationType.Info, SaidKey, Data("text", MatterRules.Raised(m, CareersText.Employer(j.Post.Employer), MatterWords)), TabJob, null);
         }
+
+        /// <summary>The words of the office matters' telling, filled from the game's texts: what <see cref="MatterRules"/> asks for its sentences.</summary>
+        internal static readonly MatterRules.Say MatterWords = (key, pairs) => CareersText.Fill(key, pairs);
 
         /// <summary>The player answers the office matter waiting: the first answer or the second. Null if done, else a reason key.</summary>
         public string AnswerMatter(bool first)
@@ -375,22 +379,31 @@ namespace RealLifeOverhaul.Careers
             {
                 return "reallife_life_why_no_matter";
             }
-            Answer(j, first, Save.Day);
+            Answer(j, first ? MatterAnswer.First : MatterAnswer.Second, Save.Day);
             Changed();
             return null;
         }
 
-        private void Answer(Job j, bool first, int day)
+        // The matter settled: its numbers applied (MatterRules.Settle, the same the page promised), what came of it told and kept in the job's list of the last few.
+        private void Answer(Job j, MatterAnswer answer, int day)
         {
-            Matter m = LifeRules.Matters[TalentCatalogue.Clamp(j.Politics, 0, LifeRules.Matters.Length - 1)];
-            j.Favour = TalentCatalogue.Clamp(j.Favour + LifeRules.FavourOf(m, first, (BossKind)j.Boss), -LifeRules.FavourMost, LifeRules.FavourMost);
-            if (first)
-            {
-                j.Burnout = Math.Min(1000, j.Burnout + m.BurnoutA);
-            }
+            int at = TalentCatalogue.Clamp(j.Politics, 0, LifeRules.Matters.Length - 1);
+            Matter m = LifeRules.Matters[at];
+            int favour, burnout;
+            MatterOutcome o = MatterRules.Settle(at, answer, day, m, (BossKind)j.Boss, j.Favour, j.Burnout, out favour, out burnout);
+            j.Favour = favour;
+            j.Burnout = burnout;
+            MatterRules.Keep(j.Matters, o);
             StudyRules.Use(_study, TalentCatalogue.Relationships, day);
             j.Politics = -1;
             j.PoliticsDay = day + TechRandom.Range(StudySeed, 8604, day, j.Hired, LifeRules.MatterGapLeast, LifeRules.MatterGapMost);
+            Tell2(o.Favour >= 0 ? NotificationType.Success : NotificationType.Info, SaidKey,
+                Data("text", MatterRules.Notice(o, (BossKind)j.Boss, CareersText.Employer(j.Post.Employer), MatterWords)), TabJob, null);
+            if (Verbose)
+            {
+                Logger?.Info("Careers check (office matter " + m.Key + ", " + answer + "): standing " + o.Favour + ", burnout " + o.Burnout + " thousandths, notice "
+                    + MatterRules.Notice(o, (BossKind)j.Boss, CareersText.Employer(j.Post.Employer), MatterWords).Length + " characters of " + MatterRules.NoticeMost + ": PASS");
+            }
         }
 
         private void Vesting(Job j, int day)

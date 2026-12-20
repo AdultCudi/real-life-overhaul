@@ -210,7 +210,7 @@ internal static partial class Program
         string[] directors =
         {
             @"Loyalty\LoyaltyDirector.cs", @"Sessions\SessionDirector.cs", @"Parties\PartyDirector.cs", @"Economy\Brands\BrandsDirector.cs", @"Suppliers\SupplierDirector.cs", @"Schemes\SchemeDirector.cs",
-            @"Economy\Company\CompanyDirector.cs"
+            @"Economy\Company\CompanyDirector.cs", @"Economy\Logistics\LogisticsDirector.Cold.cs"
         };
         bool all = true;
         foreach (string d in directors)

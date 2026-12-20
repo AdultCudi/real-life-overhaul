@@ -29,6 +29,26 @@ namespace RealLifeOverhaul.Economy
         /// <summary>True while a contract of a firm's sale (Tech/Venture) holds a business, by its place: it is its buyer's, the player only runs it. Default: false.</summary>
         public static Func<string, bool> Contracted;
 
+        /// <summary>True while a tech firm, by its place, is on another firm's cap table since a merger of their boards (Tech/Venture): it is not sold by itself. Default: false.</summary>
+        public static Func<string, bool> Merged;
+
+        /// <summary>True while a tech firm, by its place, carries other firms on its cap table since a merger of their boards (Tech/Venture): it is not sold by itself either.
+        /// Default: false.</summary>
+        public static Func<string, bool> Survivor;
+
+        /// <summary>
+        /// What the other holders of a tech firm's cap table get of a price (Tech/Venture/PrivateSaleRules): the place, the price, the stock and furniture's worth, and whether the
+        /// sale is being made now or only shown. Default: nobody holds shares of it.
+        /// </summary>
+        public static Func<string, int, int, bool, SaleShares> Shares;
+
+        /// <summary>A shared firm's sale begins (true: the wallet's floor for its investors is lifted) or is called off (false), by its place. Default: nothing.</summary>
+        public static Action<string, bool> SharesHold;
+
+        /// <summary>Pays the other holders out of the wallet and ends the cap table, the business having passed on: the place, its name, the buyer, the price, the stock and furniture's
+        /// worth, what they get. False if it could not be done. Default: nothing.</summary>
+        public static Func<string, string, string, int, int, SaleShares, bool> SharesSettle;
+
         /// <summary>Tells "running a business" that a business, by its place, is no longer the player's. Default: nobody.</summary>
         public static Action<string> BusinessGone;
 
@@ -75,6 +95,11 @@ namespace RealLifeOverhaul.Economy
             Sold = null;
             Investors = null;
             Contracted = null;
+            Merged = null;
+            Survivor = null;
+            Shares = null;
+            SharesHold = null;
+            SharesSettle = null;
         }
     }
 

@@ -1,0 +1,248 @@
+{
+ "bundle": "reallife_props_pets",
+ "set": "pets",
+ "sha256": "39984e3a691c4e04b0643c300480ebf413bf23ec211661e6e9a45ba3cbcb312e",
+ "bytes": 3500991,
+ "triangles": 34254,
+ "triangle_limit": 45000,
+ "atlas": {
+  "width": 2048,
+  "height": 2048,
+  "used": 46
+ },
+ "textures": [
+  "props_base",
+  "props_mask"
+ ],
+ "props": [
+  {
+   "id": "pet_ball",
+   "mesh": "pet_ball",
+   "triangles": 232,
+   "material": "lit",
+   "size": [
+    0.087,
+    0.08,
+    0.0848
+   ]
+  },
+  {
+   "id": "pet_bed",
+   "mesh": "pet_bed",
+   "triangles": 392,
+   "material": "lit",
+   "size": [
+    0.62,
+    0.0605,
+    0.6137
+   ]
+  },
+  {
+   "id": "pet_birdcage",
+   "mesh": "pet_birdcage",
+   "triangles": 676,
+   "material": "lit",
+   "size": [
+    0.42,
+    0.669,
+    0.3454
+   ]
+  },
+  {
+   "id": "pet_bone",
+   "mesh": "pet_bone",
+   "triangles": 252,
+   "material": "lit",
+   "size": [
+    0.0592,
+    0.038,
+    0.1944
+   ]
+  },
+  {
+   "id": "pet_bowls",
+   "mesh": "pet_bowls",
+   "triangles": 248,
+   "material": "lit",
+   "size": [
+    0.46,
+    0.104,
+    0.26
+   ]
+  },
+  {
+   "id": "pet_budgie",
+   "mesh": "pet_budgie",
+   "triangles": 2346,
+   "material": "lit",
+   "size": [
+    0.065,
+    0.1684,
+    0.1811
+   ],
+   "bones": 5
+  },
+  {
+   "id": "pet_cage",
+   "mesh": "pet_cage",
+   "triangles": 976,
+   "material": "lit",
+   "size": [
+    0.502,
+    0.3175,
+    0.342
+   ]
+  },
+  {
+   "id": "pet_cat_black",
+   "mesh": "pet_cat_black",
+   "triangles": 3702,
+   "material": "lit",
+   "size": [
+    0.1334,
+    0.3485,
+    0.6666
+   ],
+   "bones": 21
+  },
+  {
+   "id": "pet_cat_ginger",
+   "mesh": "pet_cat_ginger",
+   "triangles": 3702,
+   "material": "lit",
+   "size": [
+    0.1334,
+    0.3485,
+    0.6666
+   ],
+   "bones": 21
+  },
+  {
+   "id": "pet_cat_tabby",
+   "mesh": "pet_cat_tabby",
+   "triangles": 3702,
+   "material": "lit",
+   "size": [
+    0.1334,
+    0.3485,
+    0.6666
+   ],
+   "bones": 21
+  },
+  {
+   "id": "pet_dog_retriever",
+   "mesh": "pet_dog_retriever",
+   "triangles": 4692,
+   "material": "lit",
+   "size": [
+    0.2697,
+    0.7137,
+    1.2594
+   ],
+   "bones": 21
+  },
+  {
+   "id": "pet_dog_shepherd",
+   "mesh": "pet_dog_shepherd",
+   "triangles": 4256,
+   "material": "lit",
+   "size": [
+    0.2684,
+    0.8418,
+    1.1702
+   ],
+   "bones": 21
+  },
+  {
+   "id": "pet_dog_terrier",
+   "mesh": "pet_dog_terrier",
+   "triangles": 3532,
+   "material": "lit",
+   "size": [
+    0.156,
+    0.3903,
+    0.5195
+   ],
+   "bones": 21
+  },
+  {
+   "id": "pet_food_bag",
+   "mesh": "pet_food_bag",
+   "triangles": 36,
+   "material": "lit",
+   "size": [
+    0.305,
+    0.48,
+    0.145
+   ]
+  },
+  {
+   "id": "pet_hamster",
+   "mesh": "pet_hamster",
+   "triangles": 2064,
+   "material": "lit",
+   "size": [
+    0.0949,
+    0.0798,
+    0.163
+   ],
+   "bones": 6
+  },
+  {
+   "id": "pet_lead_grip",
+   "mesh": "pet_lead_grip",
+   "triangles": 96,
+   "material": "lit",
+   "size": [
+    0.092,
+    0.012,
+    0.092
+   ]
+  },
+  {
+   "id": "pet_litter",
+   "mesh": "pet_litter",
+   "triangles": 24,
+   "material": "lit",
+   "size": [
+    0.42,
+    0.105,
+    0.32
+   ]
+  },
+  {
+   "id": "pet_parrot",
+   "mesh": "pet_parrot",
+   "triangles": 2842,
+   "material": "lit",
+   "size": [
+    0.141,
+    0.3437,
+    0.4177
+   ],
+   "bones": 5
+  },
+  {
+   "id": "pet_perch",
+   "mesh": "pet_perch",
+   "triangles": 212,
+   "material": "lit",
+   "size": [
+    0.5081,
+    1.1025,
+    0.38
+   ]
+  },
+  {
+   "id": "pet_scratch_post",
+   "mesh": "pet_scratch_post",
+   "triangles": 272,
+   "material": "lit",
+   "size": [
+    0.36,
+    0.56,
+    0.36
+   ]
+  }
+ ]
+}

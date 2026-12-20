@@ -135,9 +135,9 @@ namespace RealLifeOverhaul.Tech
                 return;
             }
             Transaction t = LastTransaction(save);
-            if (t != null && (t.transactionType == VentureGame.WindKey || t.transactionType == VentureGame.DividendKey))
+            if (t != null && (t.transactionType == VentureGame.WindKey || t.transactionType == VentureGame.DividendKey || t.transactionType == VentureGame.PartnersKey))
             {
-                return;   // the mod's own payments to the investors
+                return;   // the mod's own payments to the firms' holders
             }
             Cap own = t != null && t.address != null ? CapAt(t.address) : null;
             if (own != null)
@@ -183,17 +183,12 @@ namespace RealLifeOverhaul.Tech
             return day > c.Acc.Gone;
         }
 
+        private static readonly QueueEnd<Transaction> Newest = new QueueEnd<Transaction>();
+
+        // The transaction the money event is about: the game enqueues it, then raises the event.
         private static Transaction LastTransaction(GameInstance save)
         {
-            Transaction last = null;
-            if (save.Transactions != null)
-            {
-                foreach (Transaction x in save.Transactions)
-                {
-                    last = x;
-                }
-            }
-            return last;
+            return Newest.Of(save.Transactions);
         }
 
         // The funded firm a transaction was booked at, by its address.
@@ -210,6 +205,14 @@ namespace RealLifeOverhaul.Tech
                 if (firm != null && firm.Reg != null && firm.Reg.Address == address)
                 {
                     return c;
+                }
+                for (int k = 0; k < c.Sites.Count; k++)
+                {
+                    FirmPlace site = FirmOf(c.Sites[k]);   // a firm a board merger folded into the table: money spent there is spent on the joint firm
+                    if (site != null && site.Reg != null && site.Reg.Address == address)
+                    {
+                        return c;
+                    }
                 }
             }
             return null;
@@ -418,7 +421,7 @@ namespace RealLifeOverhaul.Tech
         {
             try
             {
-                return (long)(Economy.Books.AverageProfit(firm.Reg.Address, days, out _) * days * 100f);
+                return (long)(Economy.Books.AverageProfit(firm.Reg.Address, days, out _) * days * 100f) + SitesProfit(firm.File.Place, days, true);
             }
             catch (Exception)
             {

@@ -115,6 +115,7 @@ namespace RealLifeOverhaul.Markets
         public int SplitDay, SplitRatio;         // a split announced, effective at the open of that day
         public int BidDay, BidEndDay, BidCents;  // a takeover bid: made, completes on, at; whether it completes is drawn on that day
         public int BidderId;                     // the listed company that bids, or 0 for a private buyer
+        public double BidFail = -1.0;            // the chance the bid falls through where it is not the market's flat one (a merger's vote); not saved: set before every pricing
         public int ResultsBoostDay;              // its own moves are larger on this day (its results)
         public int LowDays;                      // market days running it has closed under PennyCents
         public int SizeQuarter = -1;             // the quarter its segment was last reviewed in (MarketSegments); -1 never: it has the catalogue's

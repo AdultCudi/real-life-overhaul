@@ -399,9 +399,9 @@ internal static partial class Program
 
     private static void WkRunHiring()
     {
-        HiringRun Start()
+        HiringRun Start(int seed = 77)
         {
-            var r = new HiringRun { F = NewLabour(77, 1) };
+            var r = new HiringRun { F = NewLabour(seed, 1) };
             Family family = r.F.Seekers[0].P.Def.Family;
             r.F.Ads.Add(new JobAd { Id = r.F.Next(), Place = "Main St~1", Role = r.F.Seekers[0].P.Role, Level = r.F.Seekers[0].P.Level, PayLeast = 2000, PayMost = 9000, MinSkill = 0, From = 1, To = 200, Posts = 2 });
             for (int level = 0; level < TalentCatalogue.Levels; level++)
@@ -435,7 +435,26 @@ internal static partial class Program
             Applicant ap = a.F.ApplicantOf(id);
             lapsed |= ap != null && !ap.Live && a.F.SeekerOf(ap.Seeker) is Seeker s && s.Taken;
         }
-        Check(offerMade && seenBid.Count >= 1, "hiring run: over 120 days a rival with an ad in an applicant's line made a named offer with a deadline (" + seenBid.Count + " made)");
+        // a rival's offer comes by the dice: asked of several worlds, since in one the ad's few applicants may all be hired before a rival bids
+        int worlds = 1;
+        for (int seed = 78; seed < 101 && !(offerMade && seenBid.Count >= 1); seed++, worlds++)
+        {
+            HiringRun w = Start(seed);
+            for (int day = 2; day <= 120; day++)
+            {
+                w.Day(day);
+                foreach (Applicant ap in w.F.Applicants)
+                {
+                    offerMade |= ap.RivalBid > 0 && ap.RivalBy.Length > 0 && ap.RivalLapse > 0;
+                    if (ap.RivalBid > 0 && ap.RivalLapse > 0)
+                    {
+                        seenBid.Add(ap.Id);
+                    }
+                }
+            }
+        }
+        Check(offerMade && seenBid.Count >= 1 && worlds <= 6,
+            "hiring run: over 120 days a rival with an ad in an applicant's line made a named offer with a deadline (" + seenBid.Count + " made, in " + worlds + " of the worlds tried)");
         Check(a.Offered >= 1 && postsHeld, "hiring run: the player's offers were made and the ad never took more applicants than its posts");
         Check(a.Hired >= 1, "hiring run: the player hired at least one applicant (" + a.Hired + "), " + a.Beaten + " of them against a rival's open offer");
         // a rival's offer the player let pass takes the applicant at its deadline: asked of several worlds, since one may make a single offer and have it beaten

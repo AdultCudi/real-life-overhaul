@@ -21,13 +21,15 @@ using RealLifeOverhaul.Economy.Holding;
 internal static partial class Program
 {
     // The business types a kind is held at, as flags.
-    // Beyond the six tech types: the businesses that hold a kind of their own (the university's academy, the headquarters, the player's marketing, recruitment and law firms).
+    // Beyond the six tech types: the businesses that hold a kind of their own (the university's academy, the headquarters, the player's marketing, recruitment and law firms), and the
+    // support company, which builds no product: it holds its own two kinds and those of every office (the data centre's, the board, a sale, Flare's plan, the family's day), not the meeting.
     private const int HmSoftware = 1, HmGame = 2, HmConsult = 4, HmSecurity = 8, HmLab = 16, HmAgency = 32, HmAll = 63, HmNotGame = 61, HmAcademy = 64, HmHq = 128, HmOffice = 256;
+    private const int HmSupport = 512, HmEvery = HmAll | HmSupport, HmSupportAt = 9;
     private const int HmTechTypes = 6;   // the first six names below are the tech firms' types: only they count towards the size of the panel
     private static readonly string[] HmTypeNames =
     {
         "software studio", "game studio", "IT consultancy", "cybersecurity firm", "AI lab", "web agency or design studio", "university academy", "headquarters",
-        "marketing, recruitment or law firm"
+        "marketing, recruitment or law firm", "support company"
     };
 
     private sealed class HmRow
@@ -55,9 +57,9 @@ internal static partial class Program
             Hm(ids[SectorRules.DeskPitch], HmConsult, 2, "an offer made to the firm or an open tender it takes", d + "why_no_pitch"),
             Hm(ids[SectorRules.DeskScope], HmConsult, 2, "a project far enough along for the client to ask for more", d + "why_no_scope"),
             Hm(ids[SectorRules.DeskIncident], HmSecurity, 2, "an incident under way for a client", d + "why_no_incident"),
-            Hm(ids[SectorRules.DeskCapacity], HmAll, 1, "a data centre of the player's", d + "why_no_centre"),
-            Hm(ids[SectorRules.DeskPower], HmAll, 1, "a data centre and a power price spike waiting", d + "why_no_centre", d + "why_no_spike"),
-            Hm(ids[SectorRules.DeskFailover], HmAll, 1, "a data centre that went down lately", d + "why_no_centre", d + "why_no_failover"),
+            Hm(ids[SectorRules.DeskCapacity], HmEvery, 1, "a data centre of the player's", d + "why_no_centre"),
+            Hm(ids[SectorRules.DeskPower], HmEvery, 1, "a data centre and a power price spike waiting", d + "why_no_centre", d + "why_no_spike"),
+            Hm(ids[SectorRules.DeskFailover], HmEvery, 1, "a data centre that went down lately", d + "why_no_centre", d + "why_no_failover"),
             Hm(ids[SectorRules.DeskClientPitch], HmAgency, 2, "an offer made to the firm", d + "why_no_offer"),
             Hm(ids[SectorRules.DeskRevision], HmAgency, 2, "a project far enough along for changes", d + "why_no_revision"),
             Hm(ids[SectorRules.DeskPortfolio], HmAgency, 2, "a finished project to show", d + "why_no_portfolio"),
@@ -70,18 +72,18 @@ internal static partial class Program
             Hm("tech_gtm_users", HmNotGame, 1, "the firm at its early users stage with a product on sale", g + "why_none", g + "why_stage", g + "why_live"),
             Hm("tech_gtm_launch", HmNotGame, 1, "the firm at its launch stage", g + "why_none", g + "why_stage"),
             Hm("tech_gtm_price", HmNotGame, 1, "the firm at its pricing stage with a product on sale", g + "why_none", g + "why_stage", g + "why_live"),
-            Hm("tech_board", HmAll, 1, "the board has a question about money taken from the firm", d + "board_why_none"),
+            Hm("tech_board", HmEvery, 1, "the board has a question about money taken from the firm", d + "board_why_none"),
             Hm("tech_bakeoff", HmNotGame, 1, "a head to head open for the firm", d + "bake_why_none"),
-            Hm("tech_exit_offer", HmAll, 1, "an offer to buy the firm waits", d + "exit_why_none"),
-            Hm("tech_exit_road", HmAll, 1, "the bankers are engaged and the roadshow is next", d + "exit_why_none"),
+            Hm("tech_exit_offer", HmEvery, 1, "an offer to buy the firm waits", d + "exit_why_none"),
+            Hm("tech_exit_road", HmEvery, 1, "the bankers are engaged and the roadshow is next", d + "exit_why_none"),
             Hm("tech_research", HmNotGame, 1, "a firm of the player's has a lab, with the research option on", "reallife_research_desk_why_none", "reallife_research_desk_why_off"),
-            Hm(FlareCityRules.SessionId, HmAll, 1, "Flare in the city runs and this week's plan is not made", "reallife_flare_session_off", "reallife_flare_session_held"),
+            Hm(FlareCityRules.SessionId, HmEvery, 1, "Flare in the city runs and this week's plan is not made", "reallife_flare_session_off", "reallife_flare_session_held"),
             // partnerships, products at work for clients, the family's day at the office, broadband tenders, the holding company and the universities
             Hm("tech_partner", HmAll, 1, "a partner asked to the table for a product of the firm, not refused lately", d + "partner_why_none", d + "partner_why_off", d + "partner_why_product", d + "partner_why_busy",
                 d + "partner_why_refused", d + "partner_why_gone", d + "partner_why_published"),
             Hm("tech_deploy_meet", HmSoftware | HmConsult | HmSecurity | HmLab, 1, "a client's offer for a product of the firm waits", "reallife_dep_desk_why_none"),
             Hm("tech_deploy_call", HmSoftware | HmConsult | HmSecurity | HmLab, 1, "a client hacked through a product of the firm waits for the incident call", "reallife_dep_call_why_none"),
-            Hm("family_visit", HmAll | HmHq | HmOffice, 1, "family life, the days out and children on, a child of five or over at home who is not away this weekend", "reallife_family_visit_off",
+            Hm("family_visit", HmEvery | HmHq | HmOffice, 1, "family life, the days out and children on, a child of five or over at home who is not away this weekend", "reallife_family_visit_off",
                 "reallife_family_visit_nobody", "reallife_family_visit_away"),
             Hm("util_line_tender", HmHq, 1, "the broadband company runs a network and a line tender waits that it can bid on", "reallife_util_line_why_closed", "reallife_util_line_why_none",
                 "reallife_util_line_why_bid_in"),
@@ -89,11 +91,17 @@ internal static partial class Program
                 "reallife_hold_desk_sign_why_seat"),
             Hm("holding_board", HmHq, HoldingCatalogue.UnlockWorkstations, "a holding company with two businesses or more whose board is due at its headquarters", "reallife_hold_desk_board_why_none",
                 "reallife_hold_desk_board_why_session", "reallife_hold_desk_board_why_seat", "reallife_hold_desk_board_why_one", "reallife_hold_desk_board_why_early"),
+            Hm("holding_talks", HmHq, HoldingCatalogue.UnlockWorkstations, "boards' talks of two of the group's companies standing, the owner's seat at its headquarters, and the boards ready to sit",
+                "reallife_board_desk_why_none", "reallife_hold_desk_board_why_session", "reallife_board_desk_why_seat", "reallife_board_desk_why_off", "reallife_board_desk_why_notice",
+                "reallife_board_desk_why_wait"),
             Hm("uni_charter", HmAcademy, UniversityRules.CharterDesks, "an academy that meets the charter's terms (open long enough, staffed, a degree, the fee in hand) and is no university yet",
                 "reallife_university_why_off", "reallife_university_why_no_academy", "reallife_university_why_chartered", "reallife_university_why_open", "reallife_university_why_staff",
                 "reallife_university_why_degree", "reallife_university_why_cash"),
             Hm("uni_term", HmAcademy, 1, "a chartered university whose board has not sat this term", "reallife_university_why_off", "reallife_university_why_none", "reallife_university_why_held"),
             Hm("uni_graduation", HmAcademy, 1, "a chartered university in the five days after results day", "reallife_university_why_off", "reallife_university_why_none", "reallife_university_why_graduation"),
+            // the support company's own two: the weekly queue review (its team session) and the contract talks
+            Hm(SupportCatalogue.QueueSession, HmSupport, 1, "a support company of the player's, with the support companies option on", "reallife_sup_desk_why_none"),
+            Hm(SupportCatalogue.TalksSession, HmSupport, 1, "an outside client's offer waits at the support company", "reallife_sup_desk_why_none", "reallife_sup_desk_why_offer"),
         };
         foreach (HmRow r in t)
         {
@@ -137,7 +145,7 @@ internal static partial class Program
         {
             sites += Regex.Matches(System.IO.File.ReadAllText(file), @"new SessionDef\s*\r?\n?\s*\{").Count;
         }
-        Check(sites == 19, "hold meeting: nineteen places in the mod make a kind of session (the meeting, the other firms', the studio's, going to market, exits, the board, the bake off, the labs' review, Flare's plan, partnerships, the client meeting and the incident call, the family's day at the office, broadband tenders, the three of the universities, the holding company's paper and board): found " + sites + "; a new one needs its row in the table");
+        Check(sites == 22, "hold meeting: twenty-two places in the mod make a kind of session (the meeting, the other firms', the studio's, going to market, exits, the board, the bake off, the labs' review, Flare's plan, partnerships, the client meeting and the incident call, the family's day at the office, broadband tenders, the three of the universities, the holding company's paper and board, the support company's queue review and contract talks, the boards' talks): found " + sites + "; a new one needs its row in the table");
         string wiring = System.IO.Path.Combine(scripts, "Wiring");
         string all = string.Concat(System.IO.Directory.GetFiles(wiring, "*.cs").Select(System.IO.File.ReadAllText));
         bool idsKnown = all.Contains("\"tech_gtm_discovery\"") && all.Contains("\"tech_gtm_price\"") && all.Contains("\"tech_board\"") && all.Contains("\"tech_bakeoff\"")
@@ -152,6 +160,15 @@ internal static partial class Program
         string board = ModSource(@"Wiring\Wiring.BoardLinks.cs"), bake = ModSource(@"Wiring\Wiring.BakeLinks.cs"), found = ModSource(@"Wiring\Wiring.FoundLinks.cs");
         Check(board.Contains("TechTypes.GameStudio") && !bake.Contains("TechTypes.GameStudio") && !found.Contains("TechTypes.GameStudio"),
             "hold meeting: the board's question is held at the game studio too, the bake off and going to market are not (as the table says)");
+        string[] atSupport = { @"Wiring\Wiring.BoardLinks.cs", @"Wiring\Wiring.ExitLinks.cs", @"Wiring\Wiring.FlareSessionLinks.cs", @"Wiring\Wiring.FamilyVisitLinks.cs", @"Wiring\Wiring.SectorLinks.cs",
+            @"Wiring\Wiring.SupportLinks.cs" };
+        string[] notAtSupport = { @"Wiring\Wiring.SessionLinks.cs", @"Wiring\Wiring.BakeLinks.cs", @"Wiring\Wiring.FoundLinks.cs", @"Wiring\Wiring.PartnerLinks.cs", @"Wiring\Wiring.DeployLinks.cs",
+            @"Wiring\Wiring.StudioLinks.cs", @"Wiring\Wiring.ResearchLinks.cs" };
+        Check(atSupport.All(f => ModSource(f).Contains("TechTypes.SupportCompany")) && notAtSupport.All(f => ModSource(f).Length > 0 && !ModSource(f).Contains("TechTypes.SupportCompany"))
+              && Occurs(ModSource(@"Wiring\Wiring.SectorLinks.cs"), "TechTypes.SupportCompany") == 1
+              && Regex.IsMatch(ModSource(@"Wiring\Wiring.SectorLinks.cs"), @"string\[\] Operations =\s*\{[^}]*TechTypes\.SupportCompany[^}]*\}"),
+            "hold meeting: a support company holds its own two kinds and those of every office (the data centre's three, the board, a sale, Flare's plan, the family's day); the meeting, "
+            + "the products' and the clients' kinds are not held there (as the table says)");
 
         // what a player is shown: the kinds a business type holds when everything is on (the report's \"5 of 16\" was one such list)
         for (int t = 0; t < HmTypeNames.Length; t++)
@@ -161,13 +178,19 @@ internal static partial class Program
             {
                 Console.WriteLine("    " + HmTypeNames[t] + ": " + n + " kinds when a data centre and Flare in the city are on");
             }
-            if (t < HmTechTypes)
+            if (t == HmSupportAt)
+            {
+                Check(n == 10, "hold meeting: a " + HmTypeNames[t] + " holds " + n + " kinds when every part is on (its own two, the data centre's three, the board, a sale's two, Flare's plan and the family's day)");
+            }
+            else if (t < HmTechTypes)
             {
                 Check(n >= 8 && n <= 22, "hold meeting: a " + HmTypeNames[t] + " holds " + n + " kinds when every part is on (the report's player saw 16; partnerships, the client's meeting and call, the family's day and the labs' review came after)");
             }
             else
             {
-                Check(n >= 1 && n <= 4, "hold meeting: a " + HmTypeNames[t] + " holds " + n + " kinds when every part is on (its own few: the academy's three, the headquarters', an office's)");
+                int most = 1 << t == HmHq ? 5 : 4;   // the headquarters: the family's day, a line tender, the group's paper, its board, and the boards' talks of two companies
+                Check(n >= 1 && n <= most, "hold meeting: a " + HmTypeNames[t] + " holds " + n + " kinds when every part is on (its own few, at most " + most
+                                           + ": the academy's three, the headquarters' five with the boards' talks, an office's)");
             }
         }
         if (print)
@@ -183,7 +206,7 @@ internal static partial class Program
                         at.Add(HmTypeNames[t]);
                     }
                 }
-                Console.WriteLine("    " + r.Id + " | " + (r.Types == HmAll ? "every tech firm type" : string.Join(", ", at)) + (r.DataCentre ? " (listed while the player has a data centre)" : r.Flare ? " (listed while Flare in the city runs)" : string.Empty)
+                Console.WriteLine("    " + r.Id + " | " + (r.Types == HmAll ? "every tech firm type" : r.Types == HmEvery ? "every tech firm type and the support company" : string.Join(", ", at)) + (r.DataCentre ? " (listed while the player has a data centre)" : r.Flare ? " (listed while Flare in the city runs)" : string.Empty)
                                   + " | " + r.Desks + " computer workstation(s) with a chair, one free of the rota | " + r.Premise + " | not drawn while another kind can be held, else drawn with: " + string.Join(" / ", r.Why));
             }
         }

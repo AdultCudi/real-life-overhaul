@@ -275,7 +275,8 @@ namespace RealLifeOverhaul.Careers
         /// <summary>
         /// The profession the player works as at a desk of their own business of a type (Tech's OwnDesk): of those the type
         /// employs, one whose rank they could come in at now (ProRules.BestRank) has a role that adds to a firm's crew
-        /// (FirmsRules.Counts); the highest level, the catalogue's first on a tie. -1, and <paramref name="rank"/> -1, for none.
+        /// (FirmsRules.Counts; at a support company the rank of <see cref="DeskRank"/>); the highest level, the catalogue's
+        /// first on a tie. -1, and <paramref name="rank"/> -1, for none.
         /// </summary>
         public static int FirmProfession(StudyFile f, string type, int day, int year, out int rank)
         {
@@ -292,8 +293,8 @@ namespace RealLifeOverhaul.Careers
                 {
                     continue;
                 }
-                int r = ProRules.BestRank(f, p, ProRules.Experience(f.Work, p.Id, day, year));
-                if (r < 0 || !CountsAtFirm(p.Ranks[r]) || p.Ranks[r].Level <= bestLevel)
+                int r = DeskRank(p, ProRules.BestRank(f, p, ProRules.Experience(f.Work, p.Id, day, year)), type);
+                if (r < 0 || p.Ranks[r].Level <= bestLevel)
                 {
                     continue;
                 }
@@ -304,18 +305,48 @@ namespace RealLifeOverhaul.Careers
             return best;
         }
 
-        /// <summary>The professions a business type employs whose first rank adds to a firm's crew: those the player can work as at a desk there, once qualified.</summary>
+        /// <summary>
+        /// The professions a business type employs whose first rank adds to a firm's crew: those the player can work as at a desk there, once qualified. At a support company those with
+        /// any rank that answers its customers (<see cref="DeskRank"/>): IT support, and a seller once they are an account manager.
+        /// </summary>
         public static void FirmProfessions(string type, List<int> into)
         {
             into.Clear();
             for (int i = 0; i < ProCatalogue.All.Length && !string.IsNullOrEmpty(type); i++)
             {
                 Profession p = ProCatalogue.All[i];
-                if (ProCatalogue.EmploysKept(p, type) && CountsAtFirm(p.Ranks[0]))
+                if (ProCatalogue.EmploysKept(p, type) && (type == ProCatalogue.SupportType ? DeskRank(p, p.Ranks.Length - 1, type) >= 0 : CountsAtFirm(p.Ranks[0])))
                 {
                     into.Add(p.Id);
                 }
             }
+        }
+
+        /// <summary>
+        /// The rank a player who could come in at <paramref name="best"/> works as at a desk of their own business of a type: that rank at the firms that build and sell, where every
+        /// role that counts adds to the crew. A support company's day is made by the people who answer customers and by account managers alone (FirmsRules.WorksFor), so there it is the
+        /// highest rank at or under theirs whose role is one of those: IT support's first ranks (an agent), a seller's account manager rank. -1 for none: an engineer's points would add
+        /// nothing to its day.
+        /// </summary>
+        public static int DeskRank(Profession p, int best, string type)
+        {
+            if (p == null || best < 0 || best >= p.Ranks.Length)
+            {
+                return -1;
+            }
+            if (type != ProCatalogue.SupportType)
+            {
+                return CountsAtFirm(p.Ranks[best]) ? best : -1;
+            }
+            for (int r = best; r >= 0; r--)
+            {
+                ProRank rank = p.Ranks[r];
+                if (rank.Role >= 0 && rank.Role < TalentCatalogue.RoleCount && FirmsRules.WorksFor(TalentCatalogue.Role(rank.Role), FirmKind.Support))
+                {
+                    return r;
+                }
+            }
+            return -1;
         }
 
         // A rank whose role adds to a firm's crew (a role of the professions' that FirmsRules.Join counts).

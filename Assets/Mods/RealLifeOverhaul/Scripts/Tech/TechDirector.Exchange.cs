@@ -105,6 +105,10 @@ namespace RealLifeOverhaul.Tech
             {
                 return TechText.Fill("reallife_terms_why_contract", "firm", firm.File.Name, "buyer", contract.Buyer);
             }
+            if (IsSite(place))
+            {
+                return TechText.Fill("reallife_board_why_site", "firm", firm.File.Name, "main", SiteMain(place));   // it lists with the firm whose cap table it is on
+            }
             Cap listing = _venture.CapOf(place);
             int owed = ExitStockRules.ListBlocked(listing);
             if (owed != ExitStockRules.BlockedNone)

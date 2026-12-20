@@ -68,7 +68,7 @@ internal static partial class Program
         Check(ExitBridges.GenericRefusal == "reallife_exit_refuse_hand_over" && !string.IsNullOrEmpty(LocaleText("en", ExitBridges.GenericRefusal)), "exit hand-over: the plain refusal has its text");
 
         int accept = exits.IndexOf("internal bool ExitAccept(", StringComparison.Ordinal);
-        string body = accept >= 0 ? exits.Substring(accept, Math.Min(4200, exits.Length - accept)) : string.Empty;
+        string body = accept >= 0 ? exits.Substring(accept, Math.Min(4600, exits.Length - accept)) : string.Empty;
         Check(body.Contains("ExitBridges.WhyNotHand(place)") && body.Contains("Notifications.ShowError(why)") && body.IndexOf("WhyNotHand", StringComparison.Ordinal) < body.IndexOf("ExitBridges.HandOver ==", StringComparison.Ordinal),
             "exit hand-over: a sale that cannot be made names its reason before any money or staff moves");
 

@@ -1,0 +1,6 @@
+{
+ "budget": 300,
+ "material": "lit",
+ "pivot": "ground centre",
+ "note": "A carton of protein bars: 0.160 m wide, 0.060 m deep, 0.150 m high. Made by scripts/goods_models.py for the mod's Goods feature (item prefabs and shelf displays; Goods/GoodsGame.cs); plain finishes only."
+}

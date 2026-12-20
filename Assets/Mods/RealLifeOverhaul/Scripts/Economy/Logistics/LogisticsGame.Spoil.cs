@@ -35,6 +35,20 @@ namespace RealLifeOverhaul.Economy
         private static readonly List<int> CoverStock = new List<int>(8);       // the goods with no cold shelf: their stock, names and shares of the place's cold room
         private static readonly List<string> CoverNames = new List<string>(8);
         private static readonly List<int> CoverShare = new List<int>(8);
+        private static readonly List<int> CoverWeight = new List<int>(8);
+        private static readonly List<int> Outside = new List<int>(8);     // per product: the pieces held outside a fridge or a freezer (what a cold room covers of the goods with a cold shelf)
+
+        /// <summary>
+        /// The cold room at a place, read each time the place's goods are looked at: set by the director while cold rooms run, null otherwise (no room). Its pieces
+        /// are 0 for a room that has failed or whose power is cut.
+        /// </summary>
+        public static Func<BuildingRegistration, ColdCover> CoverOf;
+
+        /// <summary>The option: an industrial fridge or freezer keeps more at a warehouse or a factory (<see cref="ColdRoomRules.FridgeFactor"/> times as much).</summary>
+        public static bool BiggerFridges => Settings.LivingColdFridges;
+
+        /// <summary>A warehouse or a factory (they share one kind of building): the places whose fridges keep more and that can be fitted with a cold room.</summary>
+        public static bool IsStore(BuildingRegistration reg) => GameRegistrations.BuildingType(reg) == "ba:buildingtype_warehouse";
         private static HashSet<string> _shelfCold;   // products some fridge or freezer of the game shows on its own shelf (read from the game's items once)
 
         /// <summary>
@@ -57,6 +71,7 @@ namespace RealLifeOverhaul.Economy
             coldLives?.Clear();
             Pieces.Clear();
             Kinds.Clear();
+            Outside.Clear();
             if (reg == null || reg.itemInstances == null)
             {
                 return;
@@ -91,10 +106,12 @@ namespace RealLifeOverhaul.Economy
                         lives.Add(life);
                         Pieces.Add(cargo.amount);
                         Kinds.Add(item);
+                        Outside.Add(cold ? 0 : cargo.amount);
                     }
                     else
                     {
                         Pieces[at] += cargo.amount;
+                        Outside[at] += cold ? 0 : cargo.amount;
                         if (life > lives[at])
                         {
                             lives[at] = life;   // some of it is kept cold: the place keeps it as long as its coldest holder
@@ -108,30 +125,47 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             int room = 0;
-            if (covered && IsShop(reg))
+            bool store = IsStore(reg), frozen = false, roomCovers = false;
+            if (IsShop(reg))
             {
-                foreach (ItemInstance holder in reg.itemInstances.Values)
+                bool bigger = store && BiggerFridges;
+                if (covered)
                 {
-                    Item kind = holder != null ? holder.ItemCached : null;
-                    room = (int)Math.Min(int.MaxValue, (long)room + (kind != null ? SpoilRules.ColdRoom(kind.itemName) : 0));
+                    foreach (ItemInstance holder in reg.itemInstances.Values)
+                    {
+                        Item kind = holder != null ? holder.ItemCached : null;
+                        room = (int)Math.Min(int.MaxValue / 4, (long)room + (kind != null ? ColdRoomRules.FridgeRoom(kind.itemName, store, bigger) : 0));
+                    }
+                }
+                ColdCover cover = store && CoverOf != null ? CoverOf(reg) : default;
+                if (cover.Pieces > 0)
+                {
+                    room = (int)Math.Min(int.MaxValue / 4, (long)room + cover.Pieces);
+                    frozen = cover.Frozen;
+                    roomCovers = true;
                 }
             }
             CoverStock.Clear();
             CoverNames.Clear();
+            CoverWeight.Clear();
             for (int i = 0; i < items.Count; i++)
             {
-                if (room > 0 && !ShownCold(items[i]))
+                bool shown = ShownCold(items[i]);
+                if (room > 0 && (!shown || roomCovers))
                 {
-                    CoverStock.Add(Pieces[i]);
+                    CoverStock.Add(shown ? Outside[i] : Pieces[i]);   // a good with a cold shelf of its own is covered by a room only where it stands outside a fridge
                     CoverNames.Add(items[i]);
+                    CoverWeight.Add(ColdRoomRules.Weight(items[i]));
                 }
             }
-            SpoilRules.Share(CoverStock, CoverNames, room, CoverShare);
+            ColdRoomRules.ShareVolume(CoverStock, CoverWeight, CoverNames, (long)room * ColdRoomRules.RoomTenths, CoverShare);
             for (int i = 0, k = 0; i < items.Count; i++)
             {
-                int pieces = room > 0 && !ShownCold(items[i]) ? CoverShare[k++] : 0;
+                bool shown = ShownCold(items[i]);
+                int pieces = room > 0 && (!shown || roomCovers) ? CoverShare[k++] : 0;
                 chilled.Add(pieces);
-                coldLives.Add(pieces > 0 ? SpoilRules.UsualLife(items[i], Kinds[i] != null && Kinds[i].requiresWeighing, true) : 0);
+                bool weighed = Kinds[i] != null && Kinds[i].requiresWeighing;
+                coldLives.Add(pieces > 0 ? (frozen ? SpoilRules.UsualFrozen(items[i], weighed) : SpoilRules.UsualLife(items[i], weighed, true)) : 0);
             }
         }
 
@@ -170,7 +204,7 @@ namespace RealLifeOverhaul.Economy
         public static string DistrictOf(BuildingRegistration reg) => GameRegistrations.District(reg);
 
         // A place the player runs as a business: a shop, a warehouse or a factory, never a home (a home's fridge is not shop equipment).
-        private static bool IsShop(BuildingRegistration reg)
+        public static bool IsShop(BuildingRegistration reg)
         {
             string type = GameRegistrations.BuildingType(reg);
             return type != null && type != Residential;

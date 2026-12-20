@@ -326,6 +326,9 @@ internal static partial class Program
         RotaStock none = RotaGoods(0);
         none.Contract(0, 500, 0);
         Check(none.Weekly[0] == 500 && none.Most[0] == 0, "rota goods: with the game's limits off there is no limit to reach");
+        Check(RotaFixValues("reallife_rota_lift_order_days", "{delivered}", "{want}", "{percentage}", "on the chosen days", "Urgent Order")
+              && RotaFixValues("reallife_rota_lift_second_days", "{delivered}", "{want}", "on the chosen days", "another wholesaler"),
+            "rota goods texts: of a place with chosen delivery days both sentences speak of those days, with the same figures");
         Check(RotaFixValues("reallife_rota_lift_second", "the most its Delivery Contracts may bring in a week", "another wholesaler"),
             "rota goods: the page says the Monday delivery is the most its contracts may bring, and names another wholesaler");
     }

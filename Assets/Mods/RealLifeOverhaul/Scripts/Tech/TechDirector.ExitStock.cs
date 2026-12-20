@@ -246,6 +246,12 @@ namespace RealLifeOverhaul.Tech
         internal void PlaceSpans(string place, List<StockBridges.PlaceSpan> into)
         {
             MoveRules.Spans(_talent, place, _spanMoves, into);
+            Cap c = _venture != null ? _venture.CapOf(place) : null;
+            for (int i = 0; c != null && i < c.Sites.Count; i++)
+            {
+                // the firms a board merger folded into the cap table: their statements count for the firm from the day they joined
+                into.Add(new StockBridges.PlaceSpan { Place = c.Sites[i], From = i < c.SiteDays.Count ? c.SiteDays[i] : int.MinValue, Until = int.MaxValue });
+            }
         }
 
         // The latest move the firm was recorded to have made into a place, as far back as its moves go.

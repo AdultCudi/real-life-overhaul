@@ -19,6 +19,7 @@ flare-city	reallife_guide_flare_city	Flare connected to the city's residents
 giving	reallife_guide_giving	charities, gifts and loans
 wealth	reallife_guide_wealth,reallife_guide_wealth_give	gifts, paid plans, paid silence, the hospital's fast lane and the giveaway on Flare
 insurance	reallife_guide_insurance	cover for cars, health, homes and businesses
+pets	reallife_guide_pets	pets adopted, looked after, walked, insured and shown, and the pet counter
 health	reallife_guide_health	illness, the doctor, hospital stays, health plans and sick leave
 parking-spaces	reallife_guide_parking_spaces	a parking space bought or rented in a building's car park
 loyalty	reallife_guide_loyalty	loyalty cards for the player's shops
@@ -36,8 +37,10 @@ tech-firms	reallife_guide_firms	the other tech firms rebuilt: shared markets, ri
 tech-research	reallife_guide_tech_research	the lab, research points and the technologies of a tech firm
 tech-hiring	reallife_guide_tech_jobs,reallife_guide_tech_people	the labour market, applicants, search firms and paying to bring a start forward
 tech-deployments	reallife_guide_tech_deploy	products put to work for a city company or department: marks, offers, the desk meeting, pay, support and result
+tech-support	reallife_guide_tech_support	support companies: the team, handing a product's support over, service levels, the queue, the money within the group, outside clients and the city's providers
 parties	reallife_guide_parties,reallife_guide_party_paid	parties with friends and company events for a business's staff, paid guests and VIP tables
 delivery-trips	reallife_guide_trips	logistics routes as delivery trips, and food spoilage
+cold-store	reallife_guide_coldstore	cold rooms, the planner of what will spoil, and the days orders and routes are delivered
 district-save	-	how the save keeps the mod's places: nothing a player sees
 districts	reallife_guide_districtview	the district view
 driving	reallife_guide_driving	driving
@@ -48,7 +51,7 @@ economy-pocket	reallife_guide_economy_pocket	cash on you
 economy-city	reallife_guide_economy_city	the city's economy
 economy-company	reallife_guide_economy_company	running a business
 economy-sale	reallife_guide_economy_sale	selling a business
-economy-holding	reallife_guide_economy_holding	the holding company
+economy-holding	reallife_guide_economy_holding,reallife_guide_economy_boards	the holding company and the boards' talks
 economy-credit-products	reallife_guide_economy	credit products
 economy-credit	reallife_guide_economy	credit
 economy-hierarchy	reallife_guide_economy_hierarchy	the company hierarchy
@@ -89,6 +92,7 @@ schools	reallife_guide_schools	Birchwood School
 universities	reallife_guide_universities	private universities
 subway-uptown	reallife_guide_uptown_subway,reallife_guide_uptown_subway_about	subway stations in Uptown and Cedar Heights
 seasons	reallife_guide_seasons	seasons
+goods	reallife_guide_goods	gym goods and potted flowers
 shops	reallife_guide_shops	new kinds of shop
 social	reallife_guide_social	social life
 staffing	reallife_staff_guide	Staff and roles

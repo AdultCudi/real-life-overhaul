@@ -26,6 +26,28 @@ namespace RealLifeOverhaul.Economy
         /// <summary>What a business is worth now, line by line.</summary>
         public SaleBreakdown Value(BuildingRegistration reg) => SaleRules.Value(ServicesGame.Inputs(reg));
 
+        /// <summary>
+        /// The money of a sale at a price: what the buyer pays on the day and later, and who is paid out of it, a tech firm's other holders among them. The page, the question and the
+        /// sale all ask here. <paramref name="now"/>: the sale is being made, so the firm's cap table is brought up to date first.
+        /// </summary>
+        public SaleMoney Money(BuildingRegistration reg, int price, int parts, in SaleBreakdown b, bool now = false)
+        {
+            SaleShares shares = reg != null && ServicesBridges.Shares != null ? ServicesBridges.Shares(ServicesGame.Place(reg), price, b.Fixtures, now) : default(SaleShares);
+            return SaleRules.Settle(price, parts, b, ServicesGame.Cash, shares);
+        }
+
+        private string _holding;   // the shared firm whose sale is under way, by its place; null between sales
+
+        // A shared firm's sale begins, or is called off: the wallet's floor for its investors is lifted or put back. Nothing for no place.
+        private void HoldShares(string place, bool on)
+        {
+            _holding = on ? place : null;
+            if (place != null)
+            {
+                ServicesBridges.SharesHold?.Invoke(place, on);
+            }
+        }
+
         private void SaleGuard(string what, Action work)
         {
             try
@@ -245,6 +267,10 @@ namespace RealLifeOverhaul.Economy
                 {
                     terms += ServicesText.T("reallife_svc_confirm_owed", "investors", ServicesText.Money(m.Investors), "loans", ServicesText.Money(m.Loans)) + " ";
                 }
+                if (m.Shares.Owed > 0)
+                {
+                    terms += ServicesText.Holders(m) + " ";
+                }
                 if (staff > 0)
                 {
                     terms += ServicesText.T(keepsStaff ? "reallife_svc_confirm_staff_go" : "reallife_svc_confirm_staff_stay", "count", staff.ToString()) + " ";
@@ -266,9 +292,10 @@ namespace RealLifeOverhaul.Economy
         private bool MaySell(BuildingRegistration reg, int price, int parts, out SaleMoney m)
         {
             m = default(SaleMoney);
-            if (Held(reg))
+            string held = HeldWhy(reg);
+            if (held != null)
             {
-                Notifications.ShowError("reallife_svc_refuse_contract");
+                Notifications.ShowError(held);
                 return false;
             }
             SaleBlock block = ServicesGame.Blocked(reg);
@@ -283,11 +310,11 @@ namespace RealLifeOverhaul.Economy
                 Notifications.ShowError("reallife_svc_refuse_worthless");
                 return false;
             }
-            m = SaleRules.Settle(price, parts, b, ServicesGame.Cash);
+            m = Money(reg, price, parts, b, true);
             if (m.Short > 0)
             {
-                Notifications.Show(NotificationType.Error, "reallife_svc_refuse_short",
-                    new Dictionary<string, string>(2) { { "amount", ServicesText.Money(m.Short) }, { "owed", ServicesText.Money(m.Investors + m.Loans) } }, 10f);
+                Notifications.Show(NotificationType.Error, m.Shares.Owed > 0 ? "reallife_svc_refuse_short_holders" : "reallife_svc_refuse_short",
+                    new Dictionary<string, string>(2) { { "amount", ServicesText.Money(m.Short) }, { "owed", ServicesText.Money(m.Investors + m.Loans + m.Shares.Owed) } }, 10f);
                 return false;
             }
             return true;
@@ -310,11 +337,17 @@ namespace RealLifeOverhaul.Economy
             Address address = reg.Address;
             string name = ServicesStore.Clean(ServicesGame.Name(reg));
             ServicesGame.Trade(reg, out string type, out string district);
+            int fixtures = m.Shares.Shared ? ServicesGame.Fixtures(reg) : 0;   // read while the business is still the player's
 
+            if (m.Shares.Shared)
+            {
+                HoldShares(place, true);
+            }
             Pay(m.Now, ServicesGame.SaleKey, name, address, null, "the price of " + price + (parts > 1 ? " in " + parts + " parts, the first today" : ", at once") + " from " + buyerName);
             if (m.Investors > 0 && ServicesBridges.PayInvestors != null && !ServicesBridges.PayInvestors(reg))
             {
                 Charge(m.Now, ServicesGame.SaleKey, name, address, null, false, true, "the sale is called off: an investor could not be bought out, so the day's payment goes back");
+                HoldShares(_holding, false);
                 Notifications.ShowError("reallife_svc_refuse_investors");
                 Logger?.Warn("Selling a business: the sale of '" + name + "' is called off. An investor could not be bought out through Ventures; "
                              + "the payment was returned and nothing of the business was changed.");
@@ -327,6 +360,12 @@ namespace RealLifeOverhaul.Economy
             }
 
             SaleAfter after = ServicesGame.Complete(reg, keepsStaff, rival, out int deposit, out string log);
+            if (m.Shares.Shared && (ServicesBridges.SharesSettle == null || !ServicesBridges.SharesSettle(place, name, buyerName, price, fixtures, m.Shares)))
+            {
+                HoldShares(_holding, false);   // its cap table stands, and is wound down as that of any firm that is gone
+                Logger?.Warn("Selling a business: the other holders of '" + name + "' could not be paid their " + m.Shares.Owed + " of the price.");
+            }
+            _holding = null;
 
             _state.Unlist(place);
             CleaningClient client = _state.Client(place);
@@ -337,10 +376,10 @@ namespace RealLifeOverhaul.Economy
             SaleDue due = SaleRules.Due(_state, name, buyer, m, day);
             bool takenToday = clauseDays > 0 && TakenToday(type, district, day);
             SaleClause clause = SaleRules.Clause(_state, type, district, name, price, clauseDays, day, takenToday);
-            SaleRules.Record(_state, name, price, m.Gain, day);
+            SaleRules.Record(_state, name, price, m.GainHere, day);   // a shared firm's gain is noted with its exits, and once
             try
             {
-                ServicesBridges.Sold?.Invoke(place, price);   // a listed company's business sold: its price is all its holders'
+                ServicesBridges.Sold?.Invoke(place, m.CompanyPart);   // a listed company's business sold: its price, less what a firm's own holders had of it, is all the company's holders'
             }
             catch (Exception e)
             {
@@ -367,6 +406,7 @@ namespace RealLifeOverhaul.Economy
             bool clean = !reg.RentedByPlayer && reg.itemInstances.Count == 0 && ServicesGame.StaffAt(reg) == 0 && !ServicesGame.IsSellable(reg) && closed;
             Logger?.Info("Selling a business: sold " + log + ". Price " + price + " from " + buyerName + ": " + m.Now + " today"
                          + (due != null ? ", " + due.Left + " part(s) of " + due.Part + " from day " + due.NextDay : string.Empty) + "; investors bought out for " + m.Investors
+                         + (m.Shares.Shared ? ", the firm's other holders paid " + m.Shares.Owed : string.Empty)
                          + ", loans paid off " + (loans ? m.Loans.ToString() : "0 (could not be paid)") + "; capital gain noted " + m.Gain
                          + (clause != null ? "; no business of type " + type + " in " + district + " until day " + clause.Until : string.Empty) + ".");
             Logger?.Info("Services check (sale, " + name + "): the building is " + (reg.RentedByPlayer ? "STILL" : "no longer") + " rented by the player, " + reg.itemInstances.Count
@@ -374,6 +414,10 @@ namespace RealLifeOverhaul.Economy
                          + ": " + (clean ? "PASS" : "FAIL: something of the business is left"));
             Tell(NotificationType.Success, after == SaleAfter.Rival ? "reallife_svc_note_sold_rival" : after == SaleAfter.Owned ? "reallife_svc_note_sold_owned" : "reallife_svc_note_sold_rent",
                 TabSale, null, "business", name, "buyer", buyerName, "amount", ServicesText.Money(m.Now), "deposit", ServicesText.Money(deposit));
+            if (m.Shares.Owed > 0)
+            {
+                Tell(NotificationType.Info, "reallife_svc_note_holders", TabSale, null, "business", name, "amount", ServicesText.Money(m.Shares.Owed));
+            }
             if (CleaningOn)
             {
                 ReadAll();
@@ -448,9 +492,17 @@ namespace RealLifeOverhaul.Economy
         {
             // Each business's worth is noted once a day for the change on the month and the line under the figure.
             ServicesGame.Sellable(_regs);
-            for (int i = 0; i < _regs.Count; i++)
+            ServicesGame.StaffRun(true);   // every business's staff in one pass over the game's employees, not one pass a business
+            try
             {
-                ContractRules.NoteWorth(_state, ServicesGame.Place(_regs[i]), day, Value(_regs[i]).Value);
+                for (int i = 0; i < _regs.Count; i++)
+                {
+                    ContractRules.NoteWorth(_state, ServicesGame.Place(_regs[i]), day, Value(_regs[i]).Value);
+                }
+            }
+            finally
+            {
+                ServicesGame.StaffRun(false);
             }
             _regs.Clear();
             // A listing no longer the player's, or past its days, comes off; the rest may draw an offer.

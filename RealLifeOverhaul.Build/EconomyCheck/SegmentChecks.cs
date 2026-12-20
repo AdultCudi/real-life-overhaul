@@ -160,9 +160,9 @@ internal static partial class Program
         foreach (string record in (stop < 0 ? text.Substring(part + 3) : text.Substring(part + 3, stop - part - 3)).Split(';'))
         {
             string kept = record;
-            for (int k = 0; k < 3; k++)
+            for (int k = 0; k < 4; k++)
             {
-                kept = kept.Substring(0, kept.LastIndexOf('|'));   // without the last three figures: the move's day, its work and the day it was withdrawn
+                kept = kept.Substring(0, kept.LastIndexOf('|'));   // without the last four figures: the move's day, its work, the day it was withdrawn and the whole-market choice
             }
             records.Add(kept);
         }
@@ -194,7 +194,7 @@ internal static partial class Program
         // the niche's warning is the 1.0.17 line
         string lines = MemberText(dir, "internal List<ViewLine> MoveLines(");
         Check(lines.Contains("reallife_tech_mkt_product_niche_off") && lines.Contains("NicheOff(p, to, out int niche)") && MemberText(dir, "internal bool NicheOff(").Contains("NicheServes(f, SectorRules.MarketOf(p.K, to))")
-              && founding.Contains("private static bool NicheServes(FoundedFirm f, Product p) => NicheServes(f, SectorRules.MarketOf(p));"), "segment: a move to a segment the founded firm's niche does not buy in says the niche will not count, by the line a product on sale already has");
+              && founding.Contains("private static bool NicheServes(FoundedFirm f, Product p) => !p.Wide && NicheServes(f, SectorRules.MarketOf(p));"), "segment: a move to a segment the founded firm's niche does not buy in says the niche will not count, by the line a product on sale already has");
         string change = MemberText(dir, "internal bool ChangeSegment(");
         Check(change.Contains("SegmentRules.Can(p, Save.Day)") && change.Contains("SegmentRules.Differs(p, to)") && change.Contains("_sector.ProductFor(p.Id)") && change.Contains("FirmOf(p.Place) == null"),
             "segment: the re-launch is refused for a product that cannot be moved, the same segment or a firm that is gone, and sets awareness through the sector's record");

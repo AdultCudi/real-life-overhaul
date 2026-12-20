@@ -409,6 +409,20 @@ namespace RealLifeOverhaul.Family
             return count;
         }
 
+        /// <summary>Those of the children at home who are of school age or older.</summary>
+        public static int SchoolAgeAtHome()
+        {
+            int count = 0;
+            for (int i = 0; i < S.Children.Count; i++)
+            {
+                if (!S.Children[i].Grown && !S.Children[i].Away && S.Children[i].Age >= FamilyBalance.SchoolFrom)
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
         /// <summary>The youngest child of pushchair age, or null.</summary>
         public static ChildRecord Smallest()
         {

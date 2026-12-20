@@ -81,6 +81,17 @@ namespace RealLifeOverhaul.Flare
         private static readonly string[] AdoptKeys = {
             "reallife_flare_post_adopted_1", "reallife_flare_post_adopted_2", "reallife_flare_post_adopted_3", "reallife_flare_post_adopted_4"
         };   // a child adopted (Parent, Arg 1)
+
+        /// <summary>The first of a pet's moments in a draft's Arg (Parent, with the pet's name): it came home, its dog won the show (+1), its goodbye (+2).</summary>
+        public const int PetArg = 2;
+        private static readonly string[] PetDraftKeys = { "reallife_flare_draft_pet_home", "reallife_flare_draft_pet_show", "reallife_flare_draft_pet_goodbye" };
+        private static readonly string[][] PetPostKeys =
+        {
+            new[] { "reallife_flare_post_pet_home_1", "reallife_flare_post_pet_home_2" },
+            new[] { "reallife_flare_post_pet_show_1", "reallife_flare_post_pet_show_2" },
+            new[] { "reallife_flare_post_pet_goodbye_1", "reallife_flare_post_pet_goodbye_2" }
+        };
+
         private static readonly string[] RoadsKeys = { "reallife_flare_post_issue_roads_1", "reallife_flare_post_issue_roads_2" };
         private static readonly string[] PaidPostKeys = { "reallife_flare_post_deal_1", "reallife_flare_post_deal_2" };   // a paid post about a business of the city's
         private static readonly string[][] ToneLineKeys =
@@ -193,6 +204,7 @@ namespace RealLifeOverhaul.Flare
             bool with = d.Person >= 0 && !string.IsNullOrEmpty(friend) && (d.Source == FlareSource.Selfie || d.Source == FlareSource.Photo);
             string key = with ? (d.Source == FlareSource.Selfie ? "reallife_flare_draft_selfie_with" : "reallife_flare_draft_photo_with")
                 : d.Source == FlareSource.Issue && d.Arg == (int)FlareIssue.Roads ? "reallife_flare_draft_issue_roads"
+                : d.Source == FlareSource.Parent && d.Arg >= PetArg ? PetDraftKeys[FlareRules.Clamp(d.Arg - PetArg, 0, PetDraftKeys.Length - 1)]
                 : d.Source == FlareSource.Parent && d.Arg == 1 ? "reallife_flare_draft_adopted" : Of(DraftKeys, (int)d.Source);
             return Fill(key, "name", d.Name, "friend", friend, "kind", Outing(d.Arg));
         }
@@ -211,7 +223,9 @@ namespace RealLifeOverhaul.Flare
                 Words.Append(Fill(topic[p.Arg % 10 % topic.Length], "job", job, "district", district));
                 return Words.ToString();
             }
+            bool pet = p.Source == FlareSource.Parent && p.Arg >= PetArg;
             string[] post = p.Source == FlareSource.Issue && p.Arg == (int)FlareIssue.Roads ? RoadsKeys
+                : pet ? PetPostKeys[FlareRules.Clamp(p.Arg - PetArg, 0, PetPostKeys.Length - 1)]
                 : p.Source == FlareSource.Parent && p.Arg == 1 ? AdoptKeys
                 : p.Source == FlareSource.Sponsored && p.Arg == FlareCityRules.DealArg ? PaidPostKeys
                 : PostKeys[FlareRules.Clamp((int)p.Source, 0, PostKeys.Length - 1)] ?? PostKeys[1];
@@ -223,6 +237,10 @@ namespace RealLifeOverhaul.Flare
             if (!string.IsNullOrEmpty(tagged))
             {
                 Words.Append(' ').Append(Fill("reallife_flare_with", "friend", tagged));
+            }
+            if (pet && p.Arg == PetArg + 2)
+            {
+                return Words.ToString();   // a pet's goodbye stands alone: no line of the tone after it
             }
             string[] tone = ToneLineKeys[FlareRules.Clamp((int)p.Tone, 0, ToneLineKeys.Length - 1)];
             Words.Append(' ').Append(T(tone[Pick(p.Seed, 2, tone.Length) - 1]));

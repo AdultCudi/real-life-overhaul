@@ -36,7 +36,8 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Household staff](household.md): a cleaner, a cook, a live-in butler and a mobile mechanic for the home.
 - [Wealth](wealth.md): gifts from flowers to a ridiculous one for the people the player knows, each answered by who the person is, with a window that caps the warmth, a quarrel mended, a greedy person who leans for more; money offered to somebody who says no to plans, and to somebody who knows of a night the player would rather nobody did, with refusals, offence, talk and people who come back for more; the rival tycoons' secrets that sometimes get out; a fee at the hospital's desk to skip a real wait; paid guests and a VIP table at parties; and a cash giveaway on Flare, which a rival tycoon gives too.
 - [Giving](giving.md): gifts to the city's seven causes, with names on halls for big gifts, the deduction on the tax return and its carry forward, help for people (money, rent, debts, a business, a course, a car, a home) and the people who ask.
-- [Insurance](insurance.md): a tier for each car's policy, a policy for each home, and one app for those, the health plan and the business cover, with claims taken off the bill.
+- [Insurance](insurance.md): a tier for each car's policy, a policy for each home, and one app for those, the health plan, the business cover and the pets' policy, with claims taken off the bill.
+- [Pets](pets.md): a dog, a cat, a hamster or a bird adopted or bought, named and kept at home in sight, looked after by hand, walked past the city's other dogs, seen by the vet, insured and shown, and a pet counter in a shop of the player's.
 - [Health](health.md): illnesses and injuries that can turn serious, the doctor's appointment, hospital stays, health plans, medical debt and sick leave, for the player, their staff, the rivals and the city.
 - [The rivals' buildings and their fortune](rivals-property.md): the game's rivals own buildings by their place in the Rivals app, dealt at once in a new game and moved gently in one under way, and their pages count what they own.
 - [A seat on a rival's board](rivals-board.md): hold a twentieth of a rival tycoon's holding for a week and take a seat on its board, and that tycoon starts nothing against you while you keep it.
@@ -66,6 +67,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Careers](careers.md): the employers' ranks, and education and the professions.
 - [The police career](careers-police.md): the academy, the station's front desk, a patrol in uniform, incidents near you with their danger and odds, and ranks from cadet to lieutenant.
 - [Products at work for clients](tech-deployments.md): a software, AI or security product taken on by a city company or department: four marks, offers, the meeting at the desk, three ways to be paid, the engineers it takes, the result, and what happens when it is hacked: an incident call at the desk and a suit in the Legal file.
+- [Support companies](tech-support.md): a kind of tech firm that answers customers for the player's other firms and for outside clients: support agents, team leads, support engineers and account managers, a product's support handed over or taken back, support only, three service levels with a support charge, one queue shared out by customer type, contracts signed at the desk, and the city's four providers that the rivals' products buy from.
 - [Desk sessions](desk-sessions.md): management work held at the owner's own desk on the game's activity panel, or by a manager the player hired.
 - [Hiring professionals](tech-hiring.md): the jobs board, applicants and offers in Open Roles, a search firm's search for senior people and for a data centre's crew, and paying to bring a hire's start forward: a search rushed, a notice bought out.
 - [Building trades](trades.md): the trades at the city's works sites, each with a game of its own, the architects' practice on a floor (the floor plan, the facade and the frame), the trades' courses and three ladders.
@@ -85,7 +87,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Investors](economy-investors.md): investors, pitches and the lettings page.
 - [The stock market, your listed company and trading bots](economy-markets.md).
 - [Running a business](economy-company.md).
-- [The holding company](economy-holding.md): the Group app, a pool of the businesses' daily results that covers a weak one, a head office and a monthly board, mergers and demergers of its companies, five synergies between linked businesses, and a rival's business or a startup of the city bought and kept apart, held or merged in, signed at the HQ's desk.
+- [The holding company](economy-holding.md): the Group app, a pool of the businesses' daily results that covers a weak one, a head office and a monthly board, mergers and demergers of its companies, the boards' talks over a merger where a tech firm has outside owners, five synergies between linked businesses, and a rival's business or a startup of the city bought and kept apart, held or merged in, signed at the HQ's desk.
 - [Selling a business](economy-sale.md): its value and quality, named buyers with the game's rivals among them, and the rivals' own sales.
 - [The game studio](game-studio.md): games from a concept pitched at your desk to a life after launch, sold to a real audience with no cap, against rival studios.
 - [The tech firms' markets](tech-firms.md): software, AI, consultancy, security, web, design and data centres in markets sized from the city, against rivals by the same rules, with desk sessions for each kind.
@@ -97,6 +99,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Startup exits](startup-exits.md): an offer for the firm, the way to the market through bankers, and the owner's shares sold at a later round.
 - [Parties and company events](parties.md): host the people you know at home or in the city, hold a lunch, an evening out or a team day for a business's staff, and be asked to a friend's party, with gains capped by the week and the month, and rival shops holding theirs by the same rule.
 - [Delivery trips and food spoilage](delivery-trips.md): logistics routes run as delivery trips with departure times, vehicles, drivers, drive time and fuel, and fresh food spoils by its kind, longer in a fridge or a freezer.
+- [Cold store and delivery days](cold-store.md): cold rooms fitted out at warehouses and factories, a planner of what will spoil before it is used with the presses that prevent it, and the days of the week the game's orders and the logistics routes are delivered.
 - [Morning deliveries kept whole](hour-watch.md): the game's 08:00 wholesale and import deliveries watched, what a stopped hour missed brought the same morning, orders stuck when a save loads given a new day without being brought or charged, and the pricing plans done first so one bad plan no longer ends the hour.
 - [Suppliers and contracts](suppliers.md): a choice of suppliers that are firms of the city, fixed price contracts under take or pay, late or short deliveries with a remedy, and the rivals buying by the same rules.
 - [The staff rota planner](economy-rota.md).
@@ -106,6 +109,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Interiors and decor](interiors.md).
 - [Ready-made designs](designs.md): the interior installation firms' designs for the mod's own businesses.
 - [New kinds of shop](shops.md): an ice cream parlour, a tea bar and a tobacconist to start in BizMan.
+- [Gym goods and flowers](goods.md): protein shakes, bars, supplements and shaker bottles for the gym, and fourteen potted flowers for florists, gift shops and the home, with seasons and holidays.
 - [Districts](districts.md): the district view on the city map.
 - [A landlord's duties](landlord.md): tenants' satisfaction, repair calls, the city's inspections, rent owed, lettings agencies and property managers, for the buildings you let.
 - [Parking spaces](parking-spaces.md): a single space bought or rented in a building's car park, the hourly charge paid back, the tycoons' and the city's spaces.

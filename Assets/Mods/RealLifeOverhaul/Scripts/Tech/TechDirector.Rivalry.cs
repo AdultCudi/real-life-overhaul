@@ -176,7 +176,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     served |= NicheRules.Serves(NicheCatalogue.Def(f.Expanded[e].Niche), market) ? 1 << f.Expanded[e].Niche : 0;
                 }
-                Cap cap = _venture.CapOf(f.Place);
+                Cap cap = JointCap(f.Place);   // a firm merged into another has that table's investors behind it
                 long invested = 0;
                 for (int h = 0; cap != null && h < cap.Holders.Count; h++)
                 {
@@ -338,7 +338,9 @@ namespace RealLifeOverhaul.Tech
                 into.Add(new RivalryLine
                 {
                     Id = r.Id, Name = r.Name, Title = r.Title, Company = rec != null && rec.Backer >= 0 ? HiringCatalogue.RivalFirms[rec.Backer] : r.Startups ? string.Empty : r.Name,
-                    Listed = !r.Startups, Tier = r.Tier, Price = Level(FirmsCatalogue.Price[seg] * FirmsCatalogue.PriceTiers[Math.Max(0, Math.Min(2, r.Tier))] / 1000),
+                    Listed = !r.Startups, Tier = r.Tier,
+                    Price = Level(TechProfitRules.Scale(FirmsCatalogue.Price[seg] * FirmsCatalogue.PriceTiers[Math.Max(0, Math.Min(2, r.Tier))] / 1000,
+                        NicheRules.IsAi(r.Market) ? TechProfitRules.Ai : TechProfitRules.Other)),   // a rival takes by the same figure as the player (SectorRules.RivalMonthly)
                     Share = buyers > 0 ? (int)Math.Min(1000L, Math.Max(0L, r.Customers) * 1000 / buyers) : 0, Customers = r.Customers, Cash = s != null && s.Alive ? Level(s.Cash) : -1,
                     Funded = RivalryRules.Funded(_world, r, rec)
                 });

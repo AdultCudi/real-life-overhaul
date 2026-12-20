@@ -19,6 +19,9 @@ namespace RealLifeOverhaul.Economy.Holding
     ///   p  the pool's ring: index of today|thirty daily results divided by ','
     ///   k  the startups held outright: id|paid|day|last dividend|name
     ///   l  the log: day|kind|name|a|b
+    ///   b  the boards' talks (stage D; absent with none): id|a|b|firm that runs it|firm that joins|premium|cash|seat|staff|lines|opened|expires|opinion|sittings|next|state|vote day|last result|
+    ///      last kind|last who|last want|last day
+    ///      (a company's record in e carries the day its talks rest to at its end)
     ///
     /// A newer version adds fields at the end of a record, or parts with a new letter: this reader skips what it does not know, so a later save still loads. A figure out of bounds
     /// is put inside them. The line is written only while the group is signed or a draft of it stands. <see cref="HoldingCatalogue.TestKey"/> holds the line as it was before the
@@ -94,7 +97,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 }
                 t.Append('|');
                 Join(t, e.ClashUntil, e.ClashSteps, e.IntegrationEnd, e.LastMerge, e.DemergeRest, e.TownHall ? 1 : 0, e.ClashDistance);
-                t.Append('|').Append(e.IntegrationDay.ToString(Inv));
+                t.Append('|').Append(e.IntegrationDay.ToString(Inv)).Append('|').Append(e.TalksRest.ToString(Inv));
             }
             t.Append("^d:");
             HoldingDraft d = f.Draft;
@@ -123,6 +126,15 @@ namespace RealLifeOverhaul.Economy.Holding
                 t.Append('|').Append(h.Paid.ToString(Inv)).Append('|');
                 Join(t, h.Day, h.LastDividend);
                 t.Append('|').Append(Clean(h.Name));
+            }
+            if (f.Talks != null)
+            {
+                BoardTalks k = f.Talks;
+                t.Append("^b:");
+                Join(t, k.Id, k.A, k.B);
+                t.Append('|').Append(Clean(k.PlaceS)).Append('|').Append(Clean(k.PlaceO)).Append('|');
+                Join(t, k.PremiumBp, k.CashBp, k.Seat ? 1 : 0, k.Staff, k.Lines, k.Opened, k.Expires, k.Opinion, k.Sittings, k.Next, (int)k.State, k.VoteDay,
+                    (int)k.Last, k.LastKind, k.LastWho, k.LastWant, k.LastDay);
             }
             t.Append("^l:");
             for (int i = 0; i < f.Log.Count && i < HoldingCatalogue.LogMost; i++)
@@ -200,6 +212,9 @@ namespace RealLifeOverhaul.Economy.Holding
                                 }
                             }
                             break;
+                        case 'b':
+                            ReadTalks(f, body.Split('|'));
+                            break;
                         case 'l':
                             foreach (string record in Records(body))
                             {
@@ -218,6 +233,10 @@ namespace RealLifeOverhaul.Economy.Holding
                     return null;
                 }
                 Repair(f);
+                if (f.Talks != null && (f.Entity(f.Talks.A) == null || f.Entity(f.Talks.B) == null || f.Talks.A == f.Talks.B))
+                {
+                    f.Talks = null;   // the companies it was about are not there any more
+                }
                 return f;
             }
             catch (Exception)
@@ -279,7 +298,7 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 Id = id, Name = c[1], Created = Math.Max(0, I(c, 2)), ClashUntil = Math.Max(0, I(c, 4)), ClashSteps = Math.Max(0, I(c, 5)), IntegrationEnd = Math.Max(0, I(c, 6)),
                 LastMerge = Math.Max(0, I(c, 7)), DemergeRest = Math.Max(0, I(c, 8)), TownHall = I(c, 9) != 0, ClashDistance = HoldingCatalogue.Clamp(I(c, 10), 0, 2),
-                IntegrationDay = Math.Max(0, L(c, 11))
+                IntegrationDay = Math.Max(0, L(c, 11)), TalksRest = Math.Max(0, I(c, 12))
             };
             string[] members = c[3].Length == 0 ? Array.Empty<string>() : c[3].Split(',');
             for (int i = 0; i < members.Length && e.Members.Count < HoldingCatalogue.EntityMost; i++)
@@ -314,6 +333,26 @@ namespace RealLifeOverhaul.Economy.Holding
             d.Extra = I(c, 12);
             d.Seller = c.Length > 13 ? c[13] : string.Empty;
             d.Business = c.Length > 14 ? c[14] : string.Empty;
+        }
+
+        private static void ReadTalks(HoldingFile f, string[] c)
+        {
+            int id = I(c, 0);
+            if (c.Length < 5 || id <= 0 || c[3].Length == 0 || c[4].Length == 0)
+            {
+                return;
+            }
+            f.Talks = new BoardTalks
+            {
+                Id = id, A = I(c, 1), B = I(c, 2), PlaceS = c[3], PlaceO = c[4],
+                PremiumBp = HoldingCatalogue.Clamp(I(c, 5), HoldingCatalogue.PremiumLeastBp, HoldingCatalogue.PremiumMostBp), CashBp = HoldingCatalogue.Clamp(I(c, 6), 0, HoldingCatalogue.CashMostBp),
+                Seat = I(c, 7) != 0, Staff = HoldingCatalogue.Clamp(I(c, 8), 0, 1), Lines = HoldingCatalogue.Clamp(I(c, 9), 0, 1), Opened = Math.Max(0, I(c, 10)), Expires = Math.Max(0, I(c, 11)),
+                Opinion = Math.Max(0, I(c, 12)), Sittings = HoldingCatalogue.Clamp(I(c, 13), 0, HoldingCatalogue.TalksSittingsMost), Next = Math.Max(0, I(c, 14)),
+                State = (TalksState)HoldingCatalogue.Clamp(I(c, 15), 0, (int)TalksState.Notice), VoteDay = Math.Max(0, I(c, 16)),
+                Last = (SittingResult)HoldingCatalogue.Clamp(I(c, 17), 0, (int)SittingResult.Adjourned), LastKind = Math.Max(0, I(c, 18)), LastWho = Math.Max(0, I(c, 19)),
+                LastWant = HoldingCatalogue.Clamp(I(c, 20), -1, (int)BoardWant.Count - 1), LastDay = Math.Max(0, I(c, 21))
+            };
+            f.NextId = Math.Max(f.NextId, id + 1);
         }
 
         private static void ReadRing(HoldingFile f, string body)

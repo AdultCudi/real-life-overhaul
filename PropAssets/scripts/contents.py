@@ -43,6 +43,7 @@ def main():
         "textures": [t["name"] for t in catalogue["textures"]],
         "props": [dict({"id": i["id"], "mesh": i["mesh"], "triangles": i["triangles"], "material": i["material"], "size": i["size"]},
                        **({"alias_of": i["alias_of"]} if "alias_of" in i else {}),
+                       **({"bones": i["bones"]} if i.get("bones") else {}),
                        **({"parts": [{"game": p.get("game"), "triangles": p["triangles"]} for p in i["parts"]]} if i.get("parts") else {})) for i in catalogue["items"]],
     }
     target = sys.argv[3] if len(sys.argv) > 3 else sets.contents_path(entry)

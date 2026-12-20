@@ -57,7 +57,9 @@
 11 reallife_ev_mn18
 11 reallife_ev_tr21
 11 reallife_garage_wheels_mesh
+11 reallife_guide_coldstore
 11 reallife_guide_endscale
+11 reallife_guide_goods
 11 reallife_guide_jobs
 11 reallife_guide_leisure
 11 reallife_guide_shops
@@ -256,6 +258,7 @@
 11 reallife_hold_plan_strain_what
 11 reallife_guide_economy_holding_about
 11 reallife_guide_economy_holding
+11 reallife_guide_economy_boards
 11 reallife_hold_row_pool_state
 11 reallife_hold_merge_list_intro
 11 reallife_hold_merge_why_pool
@@ -270,3 +273,30 @@
 11 reallife_hold_test_lab
 11 reallife_hold_test_lab_done
 11 reallife_hold_test_no_labs
+
+# 11: A support agent is the person who answers customers at a support company: the role's own name (Tech/Support).
+11 reallife_tech_mkt_roles_first_support
+11 reallife_tech_mkt_team_builders_support
+11 reallife_talent_role_support_agent
+11 reallife_staff_sup_agent_count
+11 reallife_staff_sup_agent_lack
+11 reallife_staff_sup_lead_does
+11 reallife_staff_sup_lead_count
+11 reallife_staff_sup_lead_lack
+11 reallife_sup_mode_1_trade
+11 reallife_sup_mode_2_trade
+11 reallife_sup_card_none
+11 reallife_sup_card_noagents
+11 reallife_sup_card_needs
+11 reallife_sup_firm_nobody
+11 reallife_sup_next_short
+11 reallife_sup_firm_team
+11 reallife_sup_note_product
+11 reallife_sup_plan_fixers
+11 reallife_sup_plan_thumb
+11 reallife_sup_why_nobody
+11 reallife_sup_talks_level_1_trade
+11 reallife_sup_talks_level_2_trade
+11 reallife_sup_test_noproduct
+11 reallife_sup_test_pool_said
+11 reallife_guide_tech_support

@@ -52,6 +52,27 @@ namespace RealLifeOverhaul.Economy
         /// <summary>Units the supply contracts brought a business of a product since a day and hour (Suppliers). Null: none.</summary>
         public static Func<BuildingRegistration, string, int, int, int> SupplyBrought;
 
+        /// <summary>
+        /// The days of the week the game's own orders come to a place on, in force there on a day, a mask with Monday the lowest bit (Economy/Logistics, delivery
+        /// days). Null: the game's Monday alone.
+        /// </summary>
+        public static Func<BuildingRegistration, int, int> OrderDays;
+
+        internal static int OrderMaskAt(BuildingRegistration reg, int day)
+        {
+            try
+            {
+                return DeliveryDayRules.MaskFor(OrderDays != null && reg != null ? OrderDays(reg, day) : 0);
+            }
+            catch (Exception)
+            {
+                return DeliveryDayRules.Weekly;
+            }
+        }
+
+        /// <summary>The deliveries a week those days make: 1 for the game's Monday.</summary>
+        internal static int OrderDaysAt(BuildingRegistration reg, int day) => DeliveryDayRules.Count(OrderMaskAt(reg, day));
+
         internal static int SupplyComingAt(BuildingRegistration reg, string item, int fromDay, int toDay)
         {
             try

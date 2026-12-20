@@ -103,6 +103,18 @@ internal static partial class Program
                 });
             }
         }
+        if (def.Id == "pets")
+        {
+            foreach (string state in UiSamples.PetsStates)
+            {
+                string st = state;
+                cases.Add(new UiScreenCase
+                {
+                    Def = def, Name = "pets (" + st + ")", Title = "Pets", Commands = VentFace.Commands,
+                    Lay = (s, f, dark, k, t) => VentFace.Lay(s, UiSamples.Pets(t, st), f, dark, k)
+                });
+            }
+        }
         if (def.Id == "ventures")
         {
             foreach (string state in UiSamples.VenturesStates)

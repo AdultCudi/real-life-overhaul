@@ -97,6 +97,27 @@ namespace RealLifeOverhaul
         public CityPeople People => _people;
         public CityProps Props => _props;
 
+        /// <summary>
+        /// Asks for an entry of the catalogue to be the next site tried near the player (somebody the player is about to meet): it still needs its hour, its people and
+        /// room out of view, as any site does. False for no such entry or one that is out already.
+        /// </summary>
+        public bool Want(string entryId)
+        {
+            foreach (CityEntry entry in CityCatalogue.All)
+            {
+                if (entry.Id == entryId)
+                {
+                    if (Out(entry))
+                    {
+                        return false;
+                    }
+                    _retry = entry;
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public bool IsOut(string entryId)
         {
             for (int i = 0; i < _running.Count; i++)

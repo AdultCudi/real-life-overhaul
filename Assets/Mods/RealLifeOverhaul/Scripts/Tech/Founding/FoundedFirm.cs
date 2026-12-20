@@ -106,5 +106,21 @@ namespace RealLifeOverhaul.Tech
             }
             return null;
         }
+
+        /// <summary>A co-founder by their number alone, at whichever firm: the numbers are given once for the whole file, so a line of a joint cap table still finds its person.</summary>
+        public CoFounder CofounderNo(int no)
+        {
+            for (int i = 0; no > 0 && i < Items.Count; i++)
+            {
+                for (int k = 0; k < Items[i].Cofounders.Count; k++)
+                {
+                    if (Items[i].Cofounders[k].No == no)
+                    {
+                        return Items[i].Cofounders[k];
+                    }
+                }
+            }
+            return null;
+        }
     }
 }

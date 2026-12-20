@@ -317,7 +317,7 @@ internal static partial class Program
         int[] bonus = ResearchCatalogue.KindBonus;
         Check(bonus.Length == (int)FirmKind.Count && bonus[(int)FirmKind.AiLab] > bonus[(int)FirmKind.Software] && bonus[(int)FirmKind.Software] == bonus[(int)FirmKind.Games]
               && bonus[(int)FirmKind.Software] > bonus[(int)FirmKind.Consultancy] && bonus[(int)FirmKind.Consultancy] == bonus[(int)FirmKind.Security] && bonus[(int)FirmKind.Security] == bonus[(int)FirmKind.WebAgency]
-              && bonus[(int)FirmKind.WebAgency] == bonus[(int)FirmKind.Design] && bonus[(int)FirmKind.Consultancy] > 0,
+              && bonus[(int)FirmKind.WebAgency] == bonus[(int)FirmKind.Design] && bonus[(int)FirmKind.Design] == bonus[(int)FirmKind.Support] && bonus[(int)FirmKind.Consultancy] > 0,
             "research points: an AI lab researches best, a software studio and a game studio a little better than the rest (" + bonus[(int)FirmKind.AiLab] + ", " + bonus[(int)FirmKind.Software] + " and "
             + bonus[(int)FirmKind.Consultancy] + " thousandths of a point for each point of work)");
         // a holding's pooled labs add up to half the firm's own, never more, and nothing when there is none

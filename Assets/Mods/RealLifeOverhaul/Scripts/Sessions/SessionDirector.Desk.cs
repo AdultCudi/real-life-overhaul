@@ -366,6 +366,24 @@ namespace RealLifeOverhaul.Sessions
             }
         }
 
+        /// <summary>A kind's own words under a page here (the first page is step -1), or none.</summary>
+        internal string[] LinesOf(SessionDef def, int step, int[] choices)
+        {
+            if (def.Lines == null || _here == null)
+            {
+                return null;
+            }
+            try
+            {
+                return def.Lines(Ask(_here, SessionGame.Day, SessionGame.Hour, false, null, 100), step, choices);
+            }
+            catch (Exception e)
+            {
+                Note("a session's own lines failed: " + e.Message);
+                return null;
+            }
+        }
+
         /// <summary>Hands a kind here to the business's manager, or takes it back; said in a notice.</summary>
         internal void Hand(SessionDef def)
         {
@@ -500,7 +518,7 @@ namespace RealLifeOverhaul.Sessions
             }
             var data = SessionGame.Data(o.Pairs);
             data["session"] = SessionText.T(def.TitleKey);
-            SessionGame.Tell(NotificationType.Success, o.Key, data, 12f);
+            SessionGame.Tell(o.Bad ? NotificationType.Warning : NotificationType.Success, o.Key, data, 12f);
             if (Verbose)
             {
                 Logger?.Info("Sessions check (held): " + def.Id + " at " + _here.Name + " with the choices " + string.Join(",", choices) + ": held on day " + ask.Day

@@ -1,0 +1,8 @@
+{
+ "budget": 3000,
+ "material": "lit",
+ "pivot": "see the note",
+ "note": "A green and yellow budgie, 0.17 m tall on its feet, one skin moved by five bones (make_pets.py). Origin: the perch under its feet.",
+ "bones": "budgie",
+ "triangles": 2346
+}

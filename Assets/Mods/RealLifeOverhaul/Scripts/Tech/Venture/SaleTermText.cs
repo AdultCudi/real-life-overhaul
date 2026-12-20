@@ -122,10 +122,29 @@ namespace RealLifeOverhaul.Tech
             return lines;
         }
 
+        /// <summary>What a sale pays the co-founders and the staff with options for their shares, in a sentence; null when there are none to pay.</summary>
+        public static string Partners(TechDirector dir, in SaleResult r)
+        {
+            return r.OthersPaid > 0 ? TechText.Fill("reallife_exit_holders_partners", "amount", TechText.Cents(dir.Level(r.OthersPaid))) : null;
+        }
+
+        /// <summary>The body of the game's confirm box for a sale paid in cash: the sale, and who else is paid out of it.</summary>
+        public static string CashBody(TechDirector dir, string firm, ExitOffer o, in SaleResult r)
+        {
+            string partners = Partners(dir, r);
+            return TechText.Fill(o.Hire ? "reallife_exit_confirm_hire_body" : "reallife_exit_confirm_accept_body", "firm", firm, "buyer", o.Name, "amount", TechText.Cents(dir.Level(o.Price)))
+                + (partners != null ? " " + partners : string.Empty);
+        }
+
         /// <summary>The body of the game's confirm box: the sale, then every line of its terms.</summary>
         public static string ConfirmBody(TechDirector dir, string firm, ExitOffer o, TermPlan p, SaleResult r, int day)
         {
             List<string> lines = Lines(dir, p, r, o, day, false);
+            string partners = Partners(dir, r);
+            if (partners != null)
+            {
+                lines.Add(partners);
+            }
             return TechText.Fill("reallife_terms_confirm_body", "firm", firm, "buyer", o.Name, "amount", TechText.Cents(dir.Level(o.Price)), "terms", string.Join("\n", lines.ToArray()));
         }
 

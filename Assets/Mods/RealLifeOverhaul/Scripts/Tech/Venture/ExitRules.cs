@@ -24,7 +24,9 @@ namespace RealLifeOverhaul.Tech
         public long Paid;      // out of the price and the wallet
         public long Gap;       // owed and not paid: the investors' claim
         public long Taken;     // what was counted as taken at the sale
-        public long Player;    // what the wallet gains by the sale: the price less what was paid to the investors (negative: their money comes out of the wallet)
+        public long Others;    // the co-founders' and the staff options' lines of the waterfall: their own shares of the firm, not an investor's claim
+        public long OthersPaid;   // ...as far as the price and the wallet reach once the investors are paid
+        public long Player;    // what the wallet gains by the sale: the price less what was paid to the other holders (negative: their money comes out of the wallet)
         public bool Fraud;     // a gap with the clear pattern of misuse
     }
 
@@ -307,14 +309,30 @@ namespace RealLifeOverhaul.Tech
         /// <summary>Who is owed from a sale or a wind down: the venture firms and the public, which put money into the firm.</summary>
         public static bool Investor(Holder h) => StartupMoney.IsInvestor(h.Kind);
 
+        /// <summary>Who is paid from a sale for shares of their own beside the player: the co-founders and the staff with options. They put no money in, so they are paid after the
+        /// investors and what is missing is no claim of theirs.</summary>
+        public static bool Partner(Holder h) => h.Kind == (int)HolderKind.Founders || h.Kind == (int)HolderKind.Pool;
+
+        /// <summary>True while anyone but the player holds shares of the firm or is owed its bridge loan: a sale of it is then not the player's alone.</summary>
+        public static bool Shared(Cap c)
+        {
+            for (int i = 0; c != null && i < c.Holders.Count; i++)
+            {
+                if (!c.Holders[i].Players && c.Holders[i].Shares > 0)
+                {
+                    return true;
+                }
+            }
+            return c != null && c.Bridge > 0;
+        }
+
         /// <summary>
-        /// A firm sold for <paramref name="price"/> while the player's wallet holds <paramref name="wallet"/>. The price joins what the firm's account holds
-        /// and a director's loan still out; the bridge loan is paid first and the rest goes through the cap table's waterfall (VentureRules.Waterfall, whatever
-        /// terms it knows). The investors' lines are paid before the player gets a cent, first out of the price, then out of the wallet; what neither
-        /// covers is their claim. Money counted as taken is therefore never the player's: it sits in the account's cash the investors share, and is paid
-        /// out of the player's proceeds first. A firm with no cap table has no one to pay. Game-free.
+        /// A firm sold for <paramref name="price"/> while the wallet holds <paramref name="wallet"/>: the one set of sums for an offer on the Exits page and a private sale in Services.
+        /// The price, the firm's account and a director's loan make the pot; the bridge loan is paid first and VentureRules.Waterfall shares the rest. The investors are paid before anyone,
+        /// out of the price and then the wallet, and what neither covers is their claim, so money counted as taken is never the player's. The co-founders and the staff with options are
+        /// paid next, as far as the money reaches. Of the staff's pool only the options somebody holds (<paramref name="held"/>, all unless told) are paid; nobody's stay with the player.
         /// </summary>
-        public static SaleResult Settle(Cap c, long price, long wallet, int day)
+        public static SaleResult Settle(Cap c, long price, long wallet, int day, long held = long.MaxValue)
         {
             var r = new SaleResult { Price = Math.Max(0L, price) };
             if (c == null)
@@ -334,12 +352,20 @@ namespace RealLifeOverhaul.Tech
             for (int i = 0; i < c.Holders.Count; i++)
             {
                 r.Owed += Investor(c.Holders[i]) ? lines[i] : 0L;
+                r.Others += Partner(c.Holders[i]) ? Held(c.Holders[i], lines[i], held) : 0L;
             }
             r.Paid = Math.Min(r.Owed, Math.Max(0L, wallet) + r.Price);
             r.Gap = r.Owed - r.Paid;
-            r.Player = r.Price - r.Paid;
+            r.OthersPaid = Math.Min(r.Others, Math.Max(0L, wallet) + r.Price - r.Paid);
+            r.Player = r.Price - r.Paid - r.OthersPaid;
             r.Fraud = r.Gap > 0 && StartupMoney.Clear(c, MoneyCatalogue.ClearPercent);
             return r;
+        }
+
+        // The part of a partner's line that is somebody's: a co-founder's whole, the staff pool's by the options its people hold.
+        private static long Held(Holder h, long line, long held)
+        {
+            return h.Kind != (int)HolderKind.Pool || held >= h.Shares ? line : (long)((double)line * Math.Max(0L, held) / h.Shares);
         }
 
         // ---------------------------------------------------------------- the way to the market

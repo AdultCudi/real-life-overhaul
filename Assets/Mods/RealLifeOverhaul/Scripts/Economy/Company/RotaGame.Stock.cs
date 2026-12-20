@@ -268,11 +268,12 @@ namespace RealLifeOverhaul.Economy
                    && !item.HasTag(TagRef.Itemtag.isticket);
         }
 
-        // The delivery contracts that repeat: what each brings on a Monday, the wholesaler's weekly limit, and what the
-        // wholesaler is short of this week (shown, not counted).
+        // The delivery contracts that repeat: what each brings in a week and on which days of it, the wholesaler's weekly
+        // limit, and what the wholesaler is short of this week (shown, not counted).
         private static void ReadDeliveries(RotaSheet sheet, BuildingRegistration reg)
         {
             RotaStock stock = sheet.Shop.Stock;
+            stock.OrderDays = OrderDays(reg);
             List<DeliveryContract> contracts = Save.DeliveryContracts;
             bool limits = !DeliveryHelper.AreWholesaleAndImportLimitsDisabled();
             sheet.UrgentPercent = Mathf.Max(0, Mathf.RoundToInt((DeliveryHelper.GetWholesaleUrgentFeeMultiplier() - 1f) * 100f));
@@ -302,6 +303,9 @@ namespace RealLifeOverhaul.Economy
                 }
             }
         }
+
+        // The days of a whole week the orders come here on: those of the next Monday's week, from which a new choice counts.
+        private static int OrderDays(BuildingRegistration reg) => CompanyBridges.OrderMaskAt(reg, DeliveryDayRules.NextMonday(Save.Day));
 
         // The logistics managers' rounds to here: each target and the warehouse's stock, counted only where the game
         // would run the round (LogisticsManagerPlan.GetPlannedDeliveries): a manager at work, a destination served. A
@@ -413,6 +417,7 @@ namespace RealLifeOverhaul.Economy
         private static long StockStamp(long h, BuildingRegistration reg)
         {
             List<DeliveryContract> contracts = Save != null ? Save.DeliveryContracts : null;
+            h = RotaLedger.Mix(h, Save != null ? OrderDays(reg) : 0);
             for (int i = 0; contracts != null && i < contracts.Count; i++)
             {
                 DeliveryContract c = contracts[i];

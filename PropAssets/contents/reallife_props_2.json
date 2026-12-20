@@ -1,14 +1,14 @@
 {
  "bundle": "reallife_props_2",
  "set": "second",
- "sha256": "8c3748ddd4024451446a9fa730ede6145f72bddd4a8a6ed9d8d50af171194253",
- "bytes": 2043840,
- "triangles": 84752,
+ "sha256": "a0ced5894b85ab3a9dc3d149e78278757417653c796de591272493b338a2b662",
+ "bytes": 2273201,
+ "triangles": 89610,
  "triangle_limit": 100000,
  "atlas": {
-  "width": 512,
+  "width": 1024,
   "height": 512,
-  "used": 76
+  "used": 59
  },
  "textures": [
   "props_base",
@@ -300,6 +300,204 @@
      "game": "glass",
      "triangles": 1836
     }
+   ]
+  },
+  {
+   "id": "goods_daisy",
+   "mesh": "goods_daisy",
+   "triangles": 336,
+   "material": "lit",
+   "size": [
+    0.1144,
+    0.1835,
+    0.1048
+   ]
+  },
+  {
+   "id": "goods_lavender",
+   "mesh": "goods_lavender",
+   "triangles": 418,
+   "material": "lit",
+   "size": [
+    0.1102,
+    0.261,
+    0.1048
+   ]
+  },
+  {
+   "id": "goods_lily_orange",
+   "mesh": "goods_lily_orange",
+   "triangles": 210,
+   "material": "lit",
+   "size": [
+    0.1499,
+    0.222,
+    0.1184
+   ]
+  },
+  {
+   "id": "goods_lily_white",
+   "mesh": "goods_lily_white",
+   "triangles": 210,
+   "material": "lit",
+   "size": [
+    0.1499,
+    0.222,
+    0.1184
+   ]
+  },
+  {
+   "id": "goods_orchid_purple",
+   "mesh": "goods_orchid_purple",
+   "triangles": 362,
+   "material": "lit",
+   "size": [
+    0.1492,
+    0.2296,
+    0.1174
+   ]
+  },
+  {
+   "id": "goods_orchid_white",
+   "mesh": "goods_orchid_white",
+   "triangles": 362,
+   "material": "lit",
+   "size": [
+    0.1492,
+    0.2296,
+    0.1174
+   ]
+  },
+  {
+   "id": "goods_protein_bar",
+   "mesh": "goods_protein_bar",
+   "triangles": 156,
+   "material": "lit",
+   "size": [
+    0.16,
+    0.15,
+    0.06
+   ]
+  },
+  {
+   "id": "goods_protein_shake",
+   "mesh": "goods_protein_shake",
+   "triangles": 112,
+   "material": "lit",
+   "size": [
+    0.067,
+    0.177,
+    0.0637
+   ]
+  },
+  {
+   "id": "goods_rose_pink",
+   "mesh": "goods_rose_pink",
+   "triangles": 402,
+   "material": "lit",
+   "size": [
+    0.1143,
+    0.242,
+    0.1048
+   ]
+  },
+  {
+   "id": "goods_rose_red",
+   "mesh": "goods_rose_red",
+   "triangles": 402,
+   "material": "lit",
+   "size": [
+    0.1143,
+    0.242,
+    0.1048
+   ]
+  },
+  {
+   "id": "goods_rose_white",
+   "mesh": "goods_rose_white",
+   "triangles": 402,
+   "material": "lit",
+   "size": [
+    0.1143,
+    0.242,
+    0.1048
+   ]
+  },
+  {
+   "id": "goods_shaker",
+   "mesh": "goods_shaker",
+   "triangles": 96,
+   "material": "lit",
+   "size": [
+    0.084,
+    0.2,
+    0.0919
+   ]
+  },
+  {
+   "id": "goods_succulent",
+   "mesh": "goods_succulent",
+   "triangles": 172,
+   "material": "lit",
+   "size": [
+    0.1145,
+    0.1302,
+    0.1089
+   ]
+  },
+  {
+   "id": "goods_sunflower",
+   "mesh": "goods_sunflower",
+   "triangles": 252,
+   "material": "lit",
+   "size": [
+    0.1233,
+    0.2632,
+    0.1129
+   ]
+  },
+  {
+   "id": "goods_supplement_tub",
+   "mesh": "goods_supplement_tub",
+   "triangles": 102,
+   "material": "lit",
+   "size": [
+    0.128,
+    0.184,
+    0.128
+   ]
+  },
+  {
+   "id": "goods_tulip_purple",
+   "mesh": "goods_tulip_purple",
+   "triangles": 288,
+   "material": "lit",
+   "size": [
+    0.1102,
+    0.243,
+    0.1048
+   ]
+  },
+  {
+   "id": "goods_tulip_red",
+   "mesh": "goods_tulip_red",
+   "triangles": 288,
+   "material": "lit",
+   "size": [
+    0.1102,
+    0.243,
+    0.1048
+   ]
+  },
+  {
+   "id": "goods_tulip_yellow",
+   "mesh": "goods_tulip_yellow",
+   "triangles": 288,
+   "material": "lit",
+   "size": [
+    0.1102,
+    0.243,
+    0.1048
    ]
   }
  ]

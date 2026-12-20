@@ -37,6 +37,9 @@ namespace RealLifeOverhaul.Ui
         /// <summary>The mod's own Loyalty tab (Loyalty/LoyaltyTab.Id), a child of the tab bar the mod made; drawn as the Interior tab is, a page written as lines.</summary>
         public const string Loyalty = "RealLifeLoyalty";
 
+        /// <summary>The mod's own Cold store tab (Economy/Logistics/ColdTab.Id), drawn as the Interior tab is, a page written as lines.</summary>
+        public const string Cold = "RealLifeCold";
+
         /// <summary>The names the game gives the children of BizMan's tab bar: anything else there is another mod's.</summary>
         public static readonly string[] GameTabs =
         {
@@ -66,7 +69,7 @@ namespace RealLifeOverhaul.Ui
                 case Marketing: return BizManPart.Marketing;
                 case Settings: return BizManPart.Settings;
                 case RealEstate: return BizManPart.Estate;
-                case Interiors: case Loyalty: return BizManPart.Interior;
+                case Interiors: case Loyalty: case Cold: return BizManPart.Interior;
                 default: return BizManPart.Classic;
             }
         }
@@ -97,6 +100,7 @@ namespace RealLifeOverhaul.Ui
                 case Headhunters: return UiIcon.IdBadge;
                 case Interiors: return UiIcon.Sofa;
                 case Loyalty: return UiIcon.IdCard;
+                case Cold: return UiIcon.Thermometer;
                 default: return UiIcon.Code;
             }
         }

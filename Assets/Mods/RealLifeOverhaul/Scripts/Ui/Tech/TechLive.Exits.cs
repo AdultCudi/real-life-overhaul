@@ -76,6 +76,11 @@ namespace RealLifeOverhaul.Ui
                         : r.Gap > 0 ? TechText.Fill("reallife_exit_offer_gap", "owed", Cents(_d.Level(r.Owed)), "paid", Cents(_d.Level(r.Paid)), "gap", Cents(_d.Level(r.Gap)))
                         : TechText.Fill("reallife_exit_offer_after", "investors", Cents(_d.Level(r.Paid)), "you", Cents(_d.Level(Math.Max(0L, r.Player))));
                     card.Say(after, r.Gap > 0 ? UiRole.WarnText : UiRole.None);
+                    string partners = SaleTermText.Partners(_d, r);
+                    if (partners != null)
+                    {
+                        card.Say(partners);
+                    }
                     if (ExitRules.IsAgreed(e, id))
                     {
                         // The player gave their word at a desk inside the firm, on the terms they chose there: the sale completes on them when they step outside, until then they may call it off.
@@ -92,7 +97,7 @@ namespace RealLifeOverhaul.Ui
                     Lawyer(card, firm, o, choice);
                     string title = TechText.Fill("reallife_exit_confirm_accept_title", "firm", firm.File.Name);
                     string body = choice.Kind != TermKind.Cash && plan.Ok ? SaleTermText.ConfirmBody(_d, firm.File.Name, o, plan, r, _day)
-                        : TechText.Fill(o.Hire ? "reallife_exit_confirm_hire_body" : "reallife_exit_confirm_accept_body", "firm", firm.File.Name, "buyer", o.Name, "amount", Cents(_d.Level(o.Price)));
+                        : SaleTermText.CashBody(_d, firm.File.Name, o, r);
                     card.Button(TechText.T("reallife_exit_button_accept"), o == lead ? UiButtonKind.Primary : UiButtonKind.Secondary, UiAction.Count, Ask(title, body,
                         () => _d.ExitAccept(place, id, choice)));
                     card.Button(TechText.T("reallife_exit_button_decline"), UiButtonKind.Secondary, UiAction.Count, Do(() => _d.ExitDecline(place, id)));

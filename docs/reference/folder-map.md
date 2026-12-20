@@ -15,6 +15,7 @@ This is the mod, and the single source of truth: the Unity project and the comma
 | `Bundles/reallife_props` | the modelled street props and their texture atlas (built by `PropAssets`; closed: it takes no new prop) |
 | `Bundles/reallife_props_2` | the props added since, modelled in Blender (Birchwood School's three buildings and the seven corner buildings), with an atlas of their own (built by `PropAssets` from `PropAssets/models`) |
 | `Bundles/reallife_props_site` | the building sites' props and Uptown's stadium, with an atlas of their own (built by `PropAssets`, the set `site`; closed) |
+| `Bundles/reallife_props_pets` | the nine pets, moved by bones, and the things of their homes, with an atlas of their own (built by `PropAssets`, the set `pets`; closed) |
 | `Bundles/reallife_anim` | the mod's own Humanoid animation clips and how each tool sits in the hand (built by `CityAssets`) |
 | `Scripts/` | the code, one folder per feature |
 | `thumbnail.jpg` | the Workshop picture, installed with the mod |

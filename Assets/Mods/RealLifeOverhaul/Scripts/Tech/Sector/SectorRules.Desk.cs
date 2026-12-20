@@ -197,7 +197,7 @@ namespace RealLifeOverhaul.Tech
             switch (Clamp(choice, 0, 2))
             {
                 case BigBuild:
-                    r.Income = (long)SectorCatalogue.BigDeal * FirmsCatalogue.Price[(int)Segment.Enterprise];
+                    r.Income = TechProfitRules.Of(p.K, (long)SectorCatalogue.BigDeal * FirmsCatalogue.Price[(int)Segment.Enterprise]);   // a taking like any other: at the profit option
                     sf.DivertUntil = day + SectorCatalogue.BigDivertDays;
                     break;
                 case BigDiscount:

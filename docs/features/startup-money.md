@@ -73,7 +73,7 @@ Nothing per frame. The money hook does a string compare and a float compare for 
 
 ## The save line
 
-`reallife:tech_ventures`, version 2, with three new parts that an older RLO does not read: `x` (the account of each firm with investors), `m` (what was counted as taken) and `r` (the deals with the player's other businesses). The parts it had keep their fields.
+`reallife:tech_ventures`, version 2, with three new parts that an older RLO does not read: `x` (the account of each firm with investors), `m` (what was counted as taken) and `r` (the deals with the player's other businesses). The parts it had keep their fields. A further part, `z`, is written only when the boards of two of the player's firms agreed a merger ([The boards' talks](economy-holding.md#the-boards-talks)): the cap table's place, the place of a firm merged into it and the day it joined. The two firm accounts are then one, the wallet's floor is the joint account's, and the pack, the target and the questions are the joint firm's. An older RLO skips the part and sees the joining firm as one with no cap table.
 
 ## Terms
 

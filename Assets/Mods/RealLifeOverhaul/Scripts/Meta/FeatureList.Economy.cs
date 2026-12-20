@@ -389,6 +389,8 @@ namespace RealLifeOverhaul.Meta
                 .About("reallife_guide_tech_sector_about").Help("reallife_guide_tech_sector")
                 .Owns(Settings.TechSectorId, Settings.TechOfferNotesId, Settings.TechInfraOfferId)
                 .Owns(Settings.TechDealKindsId).Test("reallife_deal_test_kinds")
+                .Preset(Settings.TechProfitAiId, 200, 100, 80)       // what the AI labs' products earn, per cent
+                .Preset(Settings.TechProfitOtherId, 150, 100, 80)    // ...and the other tech companies', per cent
                 .Test("reallife_tech_test_offer", "reallife_tech_test_tender", "reallife_tech_test_outage", "reallife_tech_test_breach", "reallife_infra_test_down",
                     "reallife_infra_test_price_war", "reallife_infra_test_offer", "reallife_tech_test_net", "reallife_tech_test_own_desk", "reallife_tech_test_desk_seat")
                 .Data(Tech.FirmsStore.Key, Tech.InfraStore.Key, Tech.FirmsKeep.BackupKey, Tech.FirmsRepair.Key)
@@ -402,6 +404,7 @@ namespace RealLifeOverhaul.Meta
                 .Cleanup(() => Tech.TechDirector.Instance?.StopAll(), -2)
                 .ResetData(() => Tech.TechDirector.Instance?.Forget()));
             Tech.DeployGuide.Register();
+            Tech.SupportGuide.Register();
             Features.Add("tech_sites", "reallife_meta_title_tech_sites")
                 .About("reallife_guide_tech_sites_about").Help("reallife_guide_tech_sites")
                 .Fact("sites_most", () => Guide.Number(Tech.ServerRoomPlan.MostShown))
@@ -466,6 +469,11 @@ namespace RealLifeOverhaul.Meta
                 .Data(Economy.Holding.HoldingCatalogue.Key, Economy.Holding.HoldingCatalogue.TestKey)
                 .Cleanup(() => Economy.Holding.HoldingDirector.Instance?.StopAll(), -3)
                 .ResetData(() => Economy.Holding.HoldingDirector.Instance?.Forget()));   // the director opens the feature afresh from the (now empty) save on its next second
+            // The boards' talks keep their state in the group's own line: no data, no clean-up and no reset of their own.
+            Economy.Holding.BoardsGuide.AddFacts(Features.Add("economy_boards", "reallife_meta_title_economy_boards")
+                .Group("reallife_hold_header")
+                .About("reallife_guide_economy_boards_about").Help("reallife_guide_economy_boards")
+                .Owns(Settings.EconomyHoldingBoardsId));
         }
 
         // The companies listed when a market opens.

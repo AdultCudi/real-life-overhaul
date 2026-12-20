@@ -563,10 +563,16 @@ internal static partial class Program
         Check(back != null && HoldingStore.Write(back) == line && e != null && e.IntegrationDay == 9876 && e.IntegrationEnd == 120 + 60 && e.ClashDistance == 2 && e.TownHall && e.LastMerge == 120 && e.Members.Count == 2,
             "holding merger save: a merged company, its integration, its clash and its paper come back as they went in, written twice the same");
         Check(back.Draft.Kind == DraftKind.Merge && back.Draft.A == f.Subs[0].Entity && back.Draft.B == f.Subs[2].Entity && back.Log[back.Log.Count - 1].Kind == LogKind.Clash, "holding merger save: the merger paper and the new kinds of the log read back");
-        // An old line: an entity with ten fields, and no integration a day.
-        string old = Regex.Replace(line, @"\|9876(?=[;\^])", string.Empty);
+        // An old line: an entity with ten fields, and no integration a day (nor the day its boards' talks rest to, which came after it).
+        string old = Regex.Replace(line, @"\|9876\|0(?=[;\^])", string.Empty);
         HoldingFile older = HoldingStore.Read(old, out _);
-        Check(older != null && older.Entity(f.Subs[0].Entity).IntegrationDay == 0 && older.Entity(f.Subs[0].Entity).ClashDistance == 2 && older.Subs.Count == 3, "holding merger save: a line from before the integration's daily cost loads, with nothing owed");
+        Check(old != line && older != null && older.Entity(f.Subs[0].Entity).IntegrationDay == 0 && older.Entity(f.Subs[0].Entity).ClashDistance == 2 && older.Subs.Count == 3,
+            "holding merger save: a line from before the integration's daily cost loads, with nothing owed");
+        // A line from before the boards' talks: the integration a day is there, the talks' rest is not.
+        string before = Regex.Replace(line, @"(\|9876)\|0(?=[;\^])", "$1");
+        HoldingFile earlier = HoldingStore.Read(before, out _);
+        Check(before != line && earlier != null && earlier.Entity(f.Subs[0].Entity).IntegrationDay == 9876 && earlier.Entity(f.Subs[0].Entity).TalksRest == 0 && earlier.Talks == null
+              && earlier.Subs.Count == 3, "holding merger save: a line from before the boards' talks loads, with the integration owed, no rest and no talks");
         // Damaged numbers and a company that disagrees with its businesses.
         string torn = line.Replace("|9876", "|-5");
         HoldingFile clamped = HoldingStore.Read(torn, out _);

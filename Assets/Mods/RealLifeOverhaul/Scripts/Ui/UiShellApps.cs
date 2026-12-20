@@ -220,6 +220,7 @@ namespace RealLifeOverhaul.Ui
                 case "RealLifeInsurance": return UiIcon.Lock;
                 case "RealLifeHealth": return UiIcon.Thermometer;
                 case "RealLifeDynasty": return UiIcon.Key;
+                case "RealLifePets": return UiIcon.TennisBall;
                 case "RealLifeCompany": return UiIcon.Presentation;
                 case "RealLifeSuppliers": return UiIcon.Truck;
                 case "RealLifeBrands": return UiIcon.Trophy;

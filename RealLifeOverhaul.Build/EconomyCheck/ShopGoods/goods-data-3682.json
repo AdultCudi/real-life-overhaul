@@ -1,0 +1,578 @@
+{
+ "build": "3682",
+ "types": {
+  "ba:businesstype_bookstore": {
+   "max": 1.0,
+   "sources": [
+    "ba:businessproductsource_importer"
+   ],
+   "requirements": [
+    "AnyPrimaryProduct",
+    "PointsOfSale",
+    "StackOfShoppingBaskets"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_novel": 1.0,
+    "ba:itemname_youngnovel": 1.0,
+    "ba:itemname_motivationalbook": 1.0,
+    "ba:itemname_technicalmanual": 1.0,
+    "ba:itemname_picturebook": 1.0,
+    "ba:itemname_limitededitionbook": 1.0,
+    "ba:itemname_cheapgift": 0.25,
+    "ba:itemname_cheapflower": 0.25,
+    "ba:itemname_earbuds01": 0.33,
+    "ba:itemname_umbrella": 0.75
+   }
+  },
+  "ba:businesstype_cinema": {
+   "max": 3.0,
+   "sources": [
+    "ba:businessproductsource_wholesaler"
+   ],
+   "requirements": [
+    "TicketKiosk",
+    "CinemaScreen",
+    "ProjectionBooth",
+    "PaidLicensingFees",
+    "ConcessionsStandRegister"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_cinematicket": 1.0,
+    "ba:itemname_sodacan": 1.0,
+    "ba:itemname_slushi": 0.9,
+    "ba:itemname_popcorn": 1.0,
+    "ba:itemname_cottoncandy": 0.9
+   }
+  },
+  "ba:businesstype_clothingstore": {
+   "max": 1.0,
+   "sources": [
+    "ba:businessproductsource_importer",
+    "ba:businessproductsource_factory"
+   ],
+   "requirements": [
+    "AnyPrimaryProduct",
+    "PointsOfSale",
+    "StackOfShoppingBaskets",
+    "ChangingRoom"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_classiccheapmaleclothing": 1.0,
+    "ba:itemname_classiccheapfemaleclothing": 1.0,
+    "ba:itemname_moderncheapmaleclothing": 1.0,
+    "ba:itemname_moderncheapfemaleclothing": 1.0,
+    "ba:itemname_classicexpensivemaleclothing": 1.0,
+    "ba:itemname_classicexpensivefemaleclothing": 1.0,
+    "ba:itemname_modernexpensivemaleclothing": 1.0,
+    "ba:itemname_modernexpensivefemaleclothing": 1.0,
+    "ba:itemname_cheapjewelry": 0.2,
+    "ba:itemname_expensivejewelry": 0.15
+   }
+  },
+  "ba:businesstype_coffeeshop": {
+   "max": 5.0,
+   "sources": [
+    "ba:businessproductsource_wholesaler"
+   ],
+   "requirements": [
+    "AnyPrimaryProduct",
+    "CashRegister"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_cupofcoffee": 1.0,
+    "ba:itemname_cupoftea": 1.0,
+    "ba:itemname_croissant": 1.0,
+    "ba:itemname_cupcake": 1.0,
+    "ba:itemname_donut": 1.0,
+    "ba:itemname_sodacan": 0.95,
+    "ba:itemname_icecream": 0.9,
+    "ba:itemname_salad": 0.3,
+    "ba:itemname_apple": 0.3,
+    "ba:itemname_banana": 0.3
+   }
+  },
+  "ba:businesstype_electronicsstore": {
+   "max": 1.0,
+   "sources": [
+    "ba:businessproductsource_importer",
+    "ba:businessproductsource_factory"
+   ],
+   "requirements": [
+    "AnyPrimaryProduct",
+    "PointsOfSale",
+    "StackOfShoppingBaskets"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_smartphone1": 1.0,
+    "ba:itemname_smartphone2": 1.0,
+    "ba:itemname_smartwatch1": 1.0,
+    "ba:itemname_smartwatch2": 1.0,
+    "ba:itemname_earbuds01": 1.0,
+    "ba:itemname_headphones01": 1.0,
+    "ba:itemname_sodacan": 0.75,
+    "ba:itemname_energydrink": 0.75
+   }
+  },
+  "ba:businesstype_eventplanningagency": {
+   "max": 1.0,
+   "sources": [],
+   "requirements": [
+    "WorkComputers",
+    "ToiletStalls",
+    "Sinks"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_hourlyeventplanningfee": 1.0
+   }
+  },
+  "ba:businesstype_fastfoodrestaurant": {
+   "max": 3.0,
+   "sources": [
+    "ba:businessproductsource_wholesaler"
+   ],
+   "requirements": [
+    "AnyPrimaryProduct",
+    "CashRegister"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_burger": 1.0,
+    "ba:itemname_frenchfries": 1.0,
+    "ba:itemname_hotdog": 1.0,
+    "ba:itemname_pizza": 1.0,
+    "ba:itemname_salad": 1.0,
+    "ba:itemname_sodacan": 1.0,
+    "ba:itemname_icecream": 1.0,
+    "ba:itemname_apple": 0.7,
+    "ba:itemname_banana": 0.4,
+    "ba:itemname_kabob": 1.0
+   }
+  },
+  "ba:businesstype_florist": {
+   "max": 1.0,
+   "sources": [
+    "ba:businessproductsource_wholesaler"
+   ],
+   "requirements": [
+    "AnyPrimaryProduct",
+    "PointsOfSale",
+    "StackOfShoppingBaskets"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_cheapflower": 1.0,
+    "ba:itemname_expensiveflower": 1.0,
+    "ba:itemname_sodacan": 0.8,
+    "ba:itemname_energydrink": 0.8,
+    "ba:itemname_cheapgift": 0.6,
+    "ba:itemname_expensivegift": 0.6,
+    "ba:itemname_umbrella": 0.75
+   }
+  },
+  "ba:businesstype_fruitandvegetablestore": {
+   "max": 5.0,
+   "sources": [
+    "ba:businessproductsource_wholesaler"
+   ],
+   "requirements": [
+    "AnyPrimaryProduct",
+    "PointsOfSale",
+    "StackOfShoppingBaskets",
+    "Scale"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_apple": 1.0,
+    "ba:itemname_banana": 1.0,
+    "ba:itemname_carrot": 1.0,
+    "ba:itemname_lettuce": 1.0,
+    "ba:itemname_pear": 1.0,
+    "ba:itemname_tomato": 1.0,
+    "ba:itemname_salad": 0.7
+   }
+  },
+  "ba:businesstype_giftshop": {
+   "max": 1.0,
+   "sources": [
+    "ba:businessproductsource_wholesaler",
+    "ba:businessproductsource_importer"
+   ],
+   "requirements": [
+    "AnyPrimaryProduct",
+    "PointsOfSale",
+    "StackOfShoppingBaskets"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_cheapgift": 1.0,
+    "ba:itemname_expensivegift": 1.0,
+    "ba:itemname_cheapflower": 0.6,
+    "ba:itemname_expensiveflower": 0.6,
+    "ba:itemname_umbrella": 1.0,
+    "ba:itemname_sodacan": 0.9,
+    "ba:itemname_energydrink": 0.9,
+    "ba:itemname_smartwatch1": 0.2,
+    "ba:itemname_smartwatch2": 0.2,
+    "ba:itemname_headphones01": 0.2,
+    "ba:itemname_earbuds01": 0.2
+   }
+  },
+  "ba:businesstype_graphicdesigner": {
+   "max": 1.0,
+   "sources": [],
+   "requirements": [
+    "WorkComputers",
+    "ToiletStalls",
+    "Sinks"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_hourlygraphicdesignerfee": 1.0
+   }
+  },
+  "ba:businesstype_gym": {
+   "max": 1.0,
+   "sources": [
+    "ba:businessproductsource_wholesaler"
+   ],
+   "requirements": [
+    "WorkOutMachine",
+    "GymLockers",
+    "PublicShower",
+    "FitnessTrainingBoard",
+    "DrinksFridge"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_gymcovercharge": 1.0,
+    "ba:itemname_energydrink": 1.0,
+    "ba:itemname_sodacan": 1.0
+   }
+  },
+  "ba:businesstype_hairdresser": {
+   "max": 1.0,
+   "sources": [
+    "ba:businessproductsource_wholesaler"
+   ],
+   "requirements": [
+    "CashRegister",
+    "HairdresserChair",
+    "HeadWasher",
+    "HairCareProduct"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_hairshampooingfee": 1.0,
+    "ba:itemname_hairchemicalfee": 1.0,
+    "ba:itemname_haircuttingfee": 1.0,
+    "ba:itemname_hairstylingfee": 1.0,
+    "ba:itemname_haircareproduct": 1.0
+   }
+  },
+  "ba:businesstype_jewelrystore": {
+   "max": 1.0,
+   "sources": [
+    "ba:businessproductsource_importer",
+    "ba:businessproductsource_factory"
+   ],
+   "requirements": [
+    "AnyPrimaryProduct",
+    "PointsOfSale",
+    "StackOfShoppingBaskets"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_cheapjewelry": 1.0,
+    "ba:itemname_expensivejewelry": 1.0,
+    "ba:itemname_smartwatch1": 0.5,
+    "ba:itemname_smartwatch2": 0.5
+   }
+  },
+  "ba:businesstype_lawfirm": {
+   "max": 1.0,
+   "sources": [],
+   "requirements": [
+    "WorkComputers",
+    "ToiletStalls",
+    "Sinks"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_hourlylawyerfee": 1.0
+   }
+  },
+  "ba:businesstype_liquorstore": {
+   "max": 1.0,
+   "sources": [
+    "ba:businessproductsource_importer"
+   ],
+   "requirements": [
+    "AnyPrimaryProduct",
+    "PointsOfSale",
+    "StackOfShoppingBaskets"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_bottleofwine": 1.0,
+    "ba:itemname_beer": 1.0,
+    "ba:itemname_whisky": 1.0,
+    "ba:itemname_cigar": 1.0,
+    "ba:itemname_cigarette": 1.0,
+    "ba:itemname_margarita": 0.7,
+    "ba:itemname_martini": 0.7,
+    "ba:itemname_sodacan": 0.85,
+    "ba:itemname_energydrink": 0.85
+   }
+  },
+  "ba:businesstype_nightclub": {
+   "max": 2.0,
+   "sources": [
+    "ba:businessproductsource_importer"
+   ],
+   "requirements": [
+    "Loudspeakers",
+    "DjBooth",
+    "CoatCheck"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_nightclubweekdaycovercharge": 1.0,
+    "ba:itemname_nightclubweekendcovercharge": 1.0,
+    "ba:itemname_coatcheckfee": 1.0,
+    "ba:itemname_beer": 1.0,
+    "ba:itemname_martini": 1.0,
+    "ba:itemname_margarita": 1.0,
+    "ba:itemname_whisky": 1.0,
+    "ba:itemname_sodacan": 0.33,
+    "ba:itemname_energydrink": 0.6
+   }
+  },
+  "ba:businesstype_supermarket": {
+   "max": 3.0,
+   "sources": [
+    "ba:businessproductsource_wholesaler"
+   ],
+   "requirements": [
+    "AnyPrimaryProduct",
+    "PointsOfSale",
+    "StackOfShoppingBaskets"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_freshfood": 1.0,
+    "ba:itemname_frozenfood": 1.0,
+    "ba:itemname_sodacan": 1.0,
+    "ba:itemname_energydrink": 1.0,
+    "ba:itemname_icecream": 1.0,
+    "ba:itemname_apple": 0.7,
+    "ba:itemname_banana": 0.7,
+    "ba:itemname_carrot": 0.7,
+    "ba:itemname_lettuce": 0.7,
+    "ba:itemname_pear": 0.7,
+    "ba:itemname_tomato": 0.7,
+    "ba:itemname_bottleofwine": 0.2,
+    "ba:itemname_croissant": 0.2,
+    "ba:itemname_cupcake": 0.2,
+    "ba:itemname_donut": 0.2
+   }
+  },
+  "ba:businesstype_theater": {
+   "max": 1.0,
+   "sources": [
+    "ba:businessproductsource_wholesaler",
+    "ba:businessproductsource_importer"
+   ],
+   "requirements": [
+    "TicketBooth",
+    "DressingRoom",
+    "LightingBooth",
+    "SoundBooth",
+    "CostumeBooth",
+    "PaidLicensingFees",
+    "ConcessionsStandRegister"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_theaterticket": 1.0,
+    "ba:itemname_martini": 0.9,
+    "ba:itemname_whisky": 0.9,
+    "ba:itemname_cheeseplatter": 0.95,
+    "ba:itemname_popcorn": 0.85
+   }
+  },
+  "ba:businesstype_travelagency": {
+   "max": 1.0,
+   "sources": [],
+   "requirements": [
+    "WorkComputers",
+    "ToiletStalls",
+    "Sinks"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_hourlytravelconsultantfee": 1.0
+   }
+  },
+  "ba:businesstype_webdevelopmentagency": {
+   "max": 1.0,
+   "sources": [],
+   "requirements": [
+    "WorkComputers",
+    "ToiletStalls",
+    "Sinks"
+   ],
+   "player": true,
+   "products": {
+    "ba:itemname_hourlyprogrammerfee": 1.0
+   }
+  }
+ },
+ "importers": {
+  "Aquatic Bay Cargo Settings": [
+   "ba:itemname_barley",
+   "ba:itemname_blueagave",
+   "ba:itemname_caffeineextract",
+   "ba:itemname_carbondioxide",
+   "ba:itemname_colaflavoring",
+   "ba:itemname_flavorsyrup",
+   "ba:itemname_grapes",
+   "ba:itemname_groundcoffeebeans",
+   "ba:itemname_haircareformula",
+   "ba:itemname_hops",
+   "ba:itemname_juniperberries",
+   "ba:itemname_limejuice",
+   "ba:itemname_sugar",
+   "ba:itemname_tealeaves",
+   "ba:itemname_vermouth",
+   "ba:itemname_water",
+   "ba:itemname_yeast"
+  ],
+  "BlueStone Imports Settings": [
+   "ba:itemname_paperbag",
+   "ba:itemname_cheapgift",
+   "ba:itemname_expensivegift",
+   "ba:itemname_cheapjewelry",
+   "ba:itemname_limitededitionbook",
+   "ba:itemname_motivationalbook",
+   "ba:itemname_earbuds01",
+   "ba:itemname_novel",
+   "ba:itemname_picturebook",
+   "ba:itemname_headphones01",
+   "ba:itemname_sodacan",
+   "ba:itemname_technicalmanual",
+   "ba:itemname_umbrella",
+   "ba:itemname_youngnovel"
+  ],
+  "Global Harvest Traders Settings": [
+   "ba:itemname_appleseeds",
+   "ba:itemname_bananaseeds",
+   "ba:itemname_carrotseeds",
+   "ba:itemname_clay",
+   "ba:itemname_cigarpaper",
+   "ba:itemname_cigarettepaper",
+   "ba:itemname_flowercheapseeds",
+   "ba:itemname_flowerexpensiveseeds",
+   "ba:itemname_glass",
+   "ba:itemname_lettuceseeds",
+   "ba:itemname_metalwire",
+   "ba:itemname_paper",
+   "ba:itemname_pearseeds",
+   "ba:itemname_plastic",
+   "ba:itemname_cornkernels",
+   "ba:itemname_tobacco",
+   "ba:itemname_tomatoseeds",
+   "ba:itemname_water"
+  ],
+  "JetCargoImportsSettings": [
+   "ba:itemname_paperbag",
+   "ba:itemname_burger",
+   "ba:itemname_kabob",
+   "ba:itemname_croissant",
+   "ba:itemname_cupofcoffee",
+   "ba:itemname_cupoftea",
+   "ba:itemname_cupcake",
+   "ba:itemname_donut",
+   "ba:itemname_energydrink",
+   "ba:itemname_frenchfries",
+   "ba:itemname_hotdog",
+   "ba:itemname_icecream",
+   "ba:itemname_pizza",
+   "ba:itemname_salad",
+   "ba:itemname_sodacan"
+  ],
+  "Lunar Tide Shipments Settings": [
+   "ba:itemname_lettuce",
+   "ba:itemname_tomato",
+   "ba:itemname_bakingmix",
+   "ba:itemname_butter",
+   "ba:itemname_cheese",
+   "ba:itemname_chickenbreast",
+   "ba:itemname_dough",
+   "ba:itemname_groundbeef",
+   "ba:itemname_milk",
+   "ba:itemname_onion",
+   "ba:itemname_pepper",
+   "ba:itemname_rawsausage",
+   "ba:itemname_russetpotatoes",
+   "ba:itemname_sugar",
+   "ba:itemname_vinaigrette"
+  ],
+  "Maritime Freight Line Settings": [
+   "ba:itemname_battery",
+   "ba:itemname_capacitors",
+   "ba:itemname_coppercladlaminate",
+   "ba:itemname_fabriccheap",
+   "ba:itemname_fabricexpensive",
+   "ba:itemname_glass",
+   "ba:itemname_integratedcircuits",
+   "ba:itemname_metalband",
+   "ba:itemname_microphone",
+   "ba:itemname_plastic",
+   "ba:itemname_resistors",
+   "ba:itemname_speaker",
+   "ba:itemname_transistors",
+   "ba:itemname_uncutgemscheap",
+   "ba:itemname_uncutgemsexpensive"
+  ],
+  "SeaSideInternationalsSettings": [
+   "ba:itemname_paperbag",
+   "ba:itemname_apple",
+   "ba:itemname_banana",
+   "ba:itemname_carrot",
+   "ba:itemname_lettuce",
+   "ba:itemname_pear",
+   "ba:itemname_tomato",
+   "ba:itemname_cottoncandy",
+   "ba:itemname_cheapflower",
+   "ba:itemname_expensiveflower",
+   "ba:itemname_freshfood",
+   "ba:itemname_frozenfood",
+   "ba:itemname_haircareproduct",
+   "ba:itemname_popcorn",
+   "ba:itemname_slushi",
+   "ba:itemname_sodacan"
+  ],
+  "UnitedOceanImportSettings": [
+   "ba:itemname_paperbag",
+   "ba:itemname_beer",
+   "ba:itemname_bottleofwine",
+   "ba:itemname_cheeseplatter",
+   "ba:itemname_cigar",
+   "ba:itemname_cigarette",
+   "ba:itemname_classiccheapmaleclothing",
+   "ba:itemname_classiccheapfemaleclothing",
+   "ba:itemname_moderncheapmaleclothing",
+   "ba:itemname_moderncheapfemaleclothing",
+   "ba:itemname_margarita",
+   "ba:itemname_martini",
+   "ba:itemname_sodacan",
+   "ba:itemname_whisky"
+  ]
+ }
+}

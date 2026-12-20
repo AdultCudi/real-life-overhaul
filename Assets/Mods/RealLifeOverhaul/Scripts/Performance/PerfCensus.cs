@@ -905,6 +905,7 @@ namespace RealLifeOverhaul
             MonoBehaviour[] all = UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None);
             var counts = new Dictionary<Type, int>();
             var quiet = new Dictionary<Type, int>();
+            var byMod = new Dictionary<string, int[]>(StringComparer.Ordinal);   // an assembly's components with an Update, a LateUpdate, a FixedUpdate, and all of them
             int enabled = 0, updates = 0, lates = 0, fixeds = 0, guis = 0, renders = 0;
             foreach (MonoBehaviour behaviour in all)
             {
@@ -923,6 +924,15 @@ namespace RealLifeOverhaul
                 }
                 counts.TryGetValue(type, out int count);
                 counts[type] = count + 1;
+                string mod = type.Assembly.GetName().Name;
+                if (!byMod.TryGetValue(mod, out int[] calls))
+                {
+                    byMod[mod] = calls = new int[4];
+                }
+                calls[0] += (flags & HasUpdate) != 0 ? 1 : 0;
+                calls[1] += (flags & HasLate) != 0 ? 1 : 0;
+                calls[2] += (flags & HasFixed) != 0 ? 1 : 0;
+                calls[3]++;
                 renders += (flags & HasRender) != 0 ? 1 : 0;
                 updates += (flags & HasUpdate) != 0 ? 1 : 0;
                 lates += (flags & HasLate) != 0 ? 1 : 0;
@@ -934,6 +944,21 @@ namespace RealLifeOverhaul
             text.AppendLine("  components with a rendering message (OnWillRenderObject, OnBecameVisible...: called per visible object or per camera) " + renders);
             text.AppendLine("  (each call crosses from the engine into script code whether or not the method then does anything;"
                             + " U = Update, L = LateUpdate, F = FixedUpdate, G = OnGUI, R = a rendering message)");
+            var mods = new List<KeyValuePair<string, int[]>>(byMod);
+            mods.Sort((a, b) => (b.Value[0] + b.Value[1] + b.Value[2]).CompareTo(a.Value[0] + a.Value[1] + a.Value[2]));
+            text.AppendLine("  by assembly, which is the game (Assembly-CSharp), its libraries or a mod: calls every frame, largest first."
+                            + " A mod with no row here has no script the engine calls each frame; what it does, it does from the game's events.");
+            for (int i = 0; i < mods.Count && i < 40; i++)
+            {
+                int[] calls = mods[i].Value;
+                text.AppendLine("    Update " + calls[0].ToString().PadLeft(5) + "  LateUpdate " + calls[1].ToString().PadLeft(5) + "  FixedUpdate " + calls[2].ToString().PadLeft(5)
+                                + "  components " + calls[3].ToString().PadLeft(5) + "  [" + mods[i].Key + "]");
+            }
+            if (mods.Count > 40)
+            {
+                text.AppendLine("     ...  and " + (mods.Count - 40) + " more assemblies");
+            }
+            text.AppendLine("  by type:");
             var rows = new List<KeyValuePair<Type, int>>(counts);
             rows.Sort((a, b) => b.Value.CompareTo(a.Value));
             for (int i = 0; i < rows.Count && i < 60; i++)

@@ -153,7 +153,7 @@ namespace RealLifeOverhaul.Utilities
         {
             "ba:businesstype_graphicdesigner", "ba:businesstype_webdevelopmentagency", "ba:businesstype_headquarters",
             "reallife:businesstype_softwarestudio", "reallife:businesstype_gamestudio", "reallife:businesstype_itconsultancy", "reallife:businesstype_cybersecurity",
-            "reallife:businesstype_ailab"
+            "reallife:businesstype_ailab", "reallife:businesstype_supportcompany"
         };
     }
 }

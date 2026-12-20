@@ -73,7 +73,7 @@ namespace RealLifeOverhaul.Ui
                     Startup s = v.Startups[i];
                     long mine = VentureRules.PlayerValue(s, out int share, out long put);
                     bool known = s.Diligence || (s.Revealed & 1) != 0;
-                    long revenue = known ? s.Mrr : VentureRules.Claimed(s);
+                    long revenue = VentureRules.Shown(s, known);
                     UiDataRow row = Row(8);
                     row.Cells[0] = s.Name;
                     row.Sub = s.Founder;
@@ -154,7 +154,7 @@ namespace RealLifeOverhaul.Ui
                 };
                 _m.Figures = new[]
                 {
-                    new UiFigureModel { Label = TechText.T("reallife_vc_col_revenue"), Value = Cents(_d.Level(known ? s.Mrr : VentureRules.Claimed(s))) },
+                    new UiFigureModel { Label = TechText.T("reallife_vc_col_revenue"), Value = Cents(_d.Level(VentureRules.Shown(s, known))) },
                     new UiFigureModel { Label = TechText.T("reallife_vc_col_value"), Value = Cents(_d.Level(s.Post)) },
                     new UiFigureModel { Label = TechText.T("reallife_vc_col_stage"), Value = TechText.RoundName((RoundStage)s.Stage) },
                     new UiFigureModel { Label = TechText.T("reallife_vc_col_yours"), Value = put > 0 ? Cents(_d.Level(mine)) : "-" }
@@ -171,14 +171,14 @@ namespace RealLifeOverhaul.Ui
                     card.Say(TechText.Fill("reallife_vc_startup_yours", "share", TechText.Mille(share), "value", Cents(_d.Level(mine)), "invested", Cents(_d.Level(put))));
                 }
                 card.Say(TechText.Fill("reallife_vc_startup_line", "founder", s.Founder, "stage", TechText.RoundName((RoundStage)s.Stage), "founded", s.Founded.ToString(Inv),
-                    "revenue", Cents(_d.Level(known ? s.Mrr : VentureRules.Claimed(s))), "said", TechText.T(known ? "reallife_vc_startup_true" : "reallife_vc_startup_claimed"),
+                    "revenue", Cents(_d.Level(VentureRules.Shown(s, known))), "said", TechText.T(known ? "reallife_vc_startup_true" : "reallife_vc_startup_claimed"),
                         "value", Cents(_d.Level(s.Post))));
                 int niche = _d.NicheOfStartup(s);
                 if (niche >= 0)
                 {
                     card.Say(TechText.Fill("reallife_niche_startup", "niche", TechText.T(NicheCatalogue.NameKey(niche))));
                 }
-                int runway = VentureRules.Runway(s.Cash, s.Burn, s.Mrr);
+                int runway = VentureRules.Runway(s.Cash, s.Burn, VentureRules.Takes(s));   // as the classic page: the cash moves by what the startup takes in
                 card.Say(s.Diligence
                     ? TechText.Fill("reallife_vc_startup_diligence", "quality",
                         TechText.T(s.Quality >= 700 ? "reallife_vc_quality_strong" : s.Quality >= 400 ? "reallife_vc_quality_fair" : "reallife_vc_quality_weak"),
@@ -229,6 +229,10 @@ namespace RealLifeOverhaul.Ui
                     {
                         GtmPage(picked);
                     }
+                    else if (_d.IsSite(picked.File.Place))
+                    {
+                        CapPage(picked);   // its owners are on another firm's cap table: it has no raise, account or exits of its own
+                    }
                     else if (_v.Page == PageRaise)
                     {
                         RaisePage(picked);
@@ -261,6 +265,7 @@ namespace RealLifeOverhaul.Ui
                     row.Sub = TechText.FirmName(firm.File.K);
                     row.Values[0] = (int)TechGlyphs.Of(TechGlyphs.Firm, firm.File.Kind);
                     row.Cells[1] = _d.ContractOf(firm.File.Place) != null ? TechText.T("reallife_terms_row_contract")
+                        : _d.IsSite(firm.File.Place) ? TechText.T("reallife_board_row_merged")
                         : c != null && c.Stage >= 0 ? TechText.RoundName((RoundStage)c.Stage) : TechText.T("reallife_vc_bootstrapped");
                     int share = _d.OwnShare(firm.File.Place);
                     row.Cells[2] = TechText.Mille(share);
@@ -326,6 +331,18 @@ namespace RealLifeOverhaul.Ui
                     _m.Left = new[] { card.Build() };
                     return;
                 }
+                string main = _d.MainOf(place);
+                if (main != null)
+                {
+                    // the owners of a firm that merged into another are on that firm's cap table, and what is done with them is done on its page
+                    card.Row(TechText.T("reallife_vc_col_share"), TechText.Mille(_d.OwnShare(place)));
+                    card.Say(TechText.Fill("reallife_board_why_site", "firm", firm.File.Name, "main", _d.SiteName(main)));
+                    UiActionModel open = Button(TechText.T("reallife_board_btn_main"), UiButtonKind.Primary, UiAction.Alt, Go(v => v.Open("cap:" + main)));
+                    _m.HeadActions = _d.FoundingOf(place) != null
+                        ? new[] { Button(TechText.T("reallife_gtm_button_open"), UiButtonKind.Secondary, UiAction.Count, Go(v => v.Page = PageGtm)), open } : new[] { open };
+                    _m.Left = new[] { card.Build() };
+                    return;
+                }
                 if (c != null)
                 {
                     long total = Math.Max(1, c.Total);
@@ -334,6 +351,11 @@ namespace RealLifeOverhaul.Ui
                         Holder h = c.Holders[i];
                         string who = h.Kind == (int)HolderKind.Public ? TechText.T("reallife_exit_holder_public") : FoundText.HolderName(h, _d.Foundings, place);
                         card.Row(who, TechText.Mille(VentureRules.ShareOf(h, total)));
+                    }
+                    string joined = _d.SiteNames(place);
+                    if (joined.Length > 0)
+                    {
+                        card.Say(TechText.T("reallife_board_cap_sites", "firms", joined));
                     }
                     if (stock.Live)
                     {

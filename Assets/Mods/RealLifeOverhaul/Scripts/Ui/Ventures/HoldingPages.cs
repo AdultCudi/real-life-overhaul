@@ -36,6 +36,12 @@ namespace RealLifeOverhaul.Ui
 
         /// <summary>Drafts the demerger of a merged company (asks first when a paper is in the tray).</summary>
         void DraftDemerge(int entity);
+
+        /// <summary>Opens the boards' talks between two companies (a notice says why when they cannot talk).</summary>
+        void OpenTalks(int a, int b);
+
+        /// <summary>A button of the Boards page by its number (BoardView.BtnPremium and the others): a term changed, the opinion, the way to the desk, the vote, or the way out.</summary>
+        void Board(int button);
     }
 
     /// <summary>
@@ -45,8 +51,9 @@ namespace RealLifeOverhaul.Ui
     /// </summary>
     public static class HoldingPages
     {
-        public const int TabOverview = 0, TabCompanies = 1, TabDeals = 2, TabSynergies = 3, TabLog = 4;
-        public const string SubKey = "s:", DealKey = "d:";
+        public const int TabOverview = 0, TabCompanies = 1, TabDeals = 2, TabSynergies = 3, TabLog = 4, TabBoards = 5;
+        public const int TabLast = TabBoards;
+        public const string SubKey = "s:", DealKey = "d:", PairKey = "b:", OwnerKey = "o:";
 
         /// <summary>The key of the company page of a picked business and, after a bar, of the partner picked on it: the partner list is asked for while the first part is picked.</summary>
         public static int PartnerEntity(VentView v, HoldingFacts f)
@@ -83,9 +90,10 @@ namespace RealLifeOverhaul.Ui
                 new UiNavEntry { Icon = UiIcon.Building, Label = T(w, "reallife_hold_tab_companies"), Count = f.SubList.Count > 0 ? f.SubList.Count.ToString() : null },
                 new UiNavEntry { Icon = UiIcon.Handshake, Label = T(w, "reallife_hold_tab_deals"), Count = f.Ready && f.HasDraft ? "1" : null },
                 new UiNavEntry { Icon = UiIcon.Percent, Label = T(w, "reallife_hold_tab_synergies") },
-                new UiNavEntry { Icon = UiIcon.Receipt, Label = T(w, "reallife_hold_tab_log") }
+                new UiNavEntry { Icon = UiIcon.Receipt, Label = T(w, "reallife_hold_tab_log") },
+                new UiNavEntry { Icon = UiIcon.People, Label = T(w, "reallife_board_tab"), Count = f.Ready && f.TalksStand ? "1" : null }
             };
-            m.Tab = Math.Max(0, Math.Min(4, v.Tab));
+            m.Tab = Math.Max(0, Math.Min(TabLast, v.Tab));
             if (!f.Ready)
             {
                 m.Shape = VentShape.Off;
@@ -117,6 +125,7 @@ namespace RealLifeOverhaul.Ui
                 case TabDeals: Deals(m, v, f, act, w, hw, runs); break;
                 case TabSynergies: Synergies(m, f, w, hw); break;
                 case TabLog: Log(m, f, w, hw); break;
+                case TabBoards: Boards(m, v, f, act, w, hw, runs); break;
                 default: Overview(m, f, act, w, hw, runs); break;
             }
             m.Runs = runs.ToArray();
@@ -366,8 +375,25 @@ namespace RealLifeOverhaul.Ui
                     string no = HoldingView.MergeWhyWord(p, hw);
                     right.Add(VentBlock.Note(no ?? T(w, "reallife_hold_merge_ready"), no != null ? UiRole.Warn : UiRole.Ok));
                     int a = s.Entity, b = p.Entity;
-                    int draft = runs.Add(() => { act.DraftMerge(a, b); return true; });
-                    right.Add(VentBlock.Buttons(Button(w, "reallife_hold_merge_draft", UiButtonKind.Primary, UiIcon.Receipt, draft, p.Why != MergeWhy.Ok)));
+                    string boards = BoardView.PartnerWord(p, hw);
+                    if (boards != null)
+                    {
+                        // a firm's investors refuse the plain merger: the two boards can talk instead, or the reason they cannot
+                        right.Add(VentBlock.Note(boards, p.Board == BoardWhy.Ok ? UiRole.Ok : UiRole.Warn));
+                        int talk = runs.Add(() =>
+                        {
+                            act.OpenTalks(a, b);
+                            v.Tab = TabBoards;
+                            v.Pick = null;
+                            return true;
+                        });
+                        right.Add(VentBlock.Buttons(Button(w, "reallife_board_open_button", UiButtonKind.Primary, UiIcon.People, talk, p.Board != BoardWhy.Ok)));
+                    }
+                    else
+                    {
+                        int draft = runs.Add(() => { act.DraftMerge(a, b); return true; });
+                        right.Add(VentBlock.Buttons(Button(w, "reallife_hold_merge_draft", UiButtonKind.Primary, UiIcon.Receipt, draft, p.Why != MergeWhy.Ok)));
+                    }
                 }
             }
             var actions = new List<UiActionModel>(2);
@@ -569,6 +595,148 @@ namespace RealLifeOverhaul.Ui
 
         // Which list an offer is in: a rival's business 0, a startup 1, anything another feature lists 2.
         private static int OfferGroup(HoldingTarget t) => t.Kind == (int)DraftKind.BuyBusiness ? 0 : t.Kind == (int)DraftKind.BuyStartup ? 1 : 2;
+
+        // ------------------------------------------------------------------------------------------------- Boards
+
+        private static UiRole NoteInk(HoldingTone tone) => tone == HoldingTone.Plain ? UiRole.None : Ink(tone);
+
+        private static void Put(List<VentBlock> into, List<BoardBlock> blocks)
+        {
+            for (int i = 0; i < blocks.Count; i++)
+            {
+                BoardBlock k = blocks[i];
+                into.Add(k.Kind == BoardBlockKind.Section ? VentBlock.Section(k.Label)
+                    : k.Kind == BoardBlockKind.Row ? VentBlock.Row(k.Label, k.Value, Ink(k.Tone)) : VentBlock.Note(k.Label, NoteInk(k.Tone)));
+            }
+            blocks.Clear();
+        }
+
+        private static UiIcon BoardIcon(int button)
+        {
+            switch (button)
+            {
+                case BoardView.BtnPremium: return UiIcon.Percent;
+                case BoardView.BtnCash: return UiIcon.Coin;
+                case BoardView.BtnSeat: return UiIcon.Person;
+                case BoardView.BtnSwap: return UiIcon.Handshake;
+                case BoardView.BtnStaff: return UiIcon.People;
+                case BoardView.BtnLines: return UiIcon.Grid;
+                case BoardView.BtnOpinion: return UiIcon.Receipt;
+                case BoardView.BtnHq: return UiIcon.MapPin;
+                case BoardView.BtnVote: return UiIcon.Check;
+                default: return UiIcon.Close;
+            }
+        }
+
+        // The boards' talks. None stand: the pairs of companies whose boards could talk, with the reason or the button, and how the talks go. Talks stand: at the left the terms,
+        // what the merger costs and the buttons that change a term; at the right what comes next with the way to the desk or the vote, then every body of owners with its chance,
+        // and under them what the one picked gets and says.
+        private static void Boards(VentModel m, VentView v, HoldingFacts f, IHoldingActions act, VentWords w, HoldingWords hw, VentRuns runs)
+        {
+            BoardFacts b = f.Boards;
+            var left = new List<VentBlock>(24);
+            var right = new List<VentBlock>(20);
+            var blocks = new List<BoardBlock>(24);
+            if (!b.Stand)
+            {
+                left.Add(VentBlock.Section(T(w, "reallife_board_sec_pairs")));
+                string off = !f.Signed ? T(w, "reallife_hold_row_not_signed") : BoardView.PairsOff(b, hw);
+                BoardPairFacts picked = null;
+                if (off != null)
+                {
+                    left.Add(VentBlock.Note(off, UiRole.Warn));
+                }
+                else if (b.Pairs.Count == 0)
+                {
+                    left.Add(VentBlock.Note(T(w, "reallife_board_pairs_none")));
+                }
+                else
+                {
+                    var items = new VentItem[b.Pairs.Count];
+                    for (int i = 0; i < items.Length; i++)
+                    {
+                        BoardPairFacts p = b.Pairs[i];
+                        string key = PairKey + p.A + ":" + p.B;
+                        picked = v.Pick == key ? p : picked;
+                        items[i] = new VentItem
+                        {
+                            Icon = UiIcon.People, Title = BoardView.PairName(p, hw), Chip = BoardView.PairState(p, hw), ChipTone = p.Why == BoardWhy.Ok ? UiRole.Ok : UiRole.Warn,
+                            Run = runs.Add(() => { v.Pick = key; return true; })
+                        };
+                    }
+                    picked = picked ?? b.Pairs[0];   // the page shows the first pair while none is picked
+                    left.Add(new VentBlock { Kind = VentBlockKind.Items, Items = items });
+                }
+                if (picked != null)
+                {
+                    BoardPairFacts p = picked;
+                    left.Add(VentBlock.Section(BoardView.PairName(p, hw)));
+                    left.Add(VentBlock.Note(BoardView.PairSays(p, hw), p.Why == BoardWhy.Ok ? UiRole.Ok : UiRole.Warn));
+                    int x = p.A, y = p.B;
+                    left.Add(VentBlock.Buttons(Button(w, "reallife_board_open_button", UiButtonKind.Primary, UiIcon.People, runs.Add(() => { act.OpenTalks(x, y); return true; }),
+                        p.Why != BoardWhy.Ok || f.InSession, true)));
+                }
+                BoardView.About(hw, blocks);
+                Put(right, blocks);
+                m.Left = left.ToArray();
+                m.Right = right.ToArray();
+                return;
+            }
+            var buttons = new List<BoardButton>(10);
+            BoardView.Buttons(b, buttons);
+            BoardView.Terms(b, hw, w.Money, blocks);
+            Put(left, blocks);
+            var terms = new List<UiActionModel>(7);
+            var main = new List<UiActionModel>(3);
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                BoardButton k = buttons[i];
+                int id = k.Id;
+                UiActionModel a = Button(w, k.Key, k.Weight == 0 ? UiButtonKind.Primary : UiButtonKind.Secondary, BoardIcon(id), runs.Add(() => { act.Board(id); return true; }),
+                    k.Disabled || f.InSession, k.Weight == 0);
+                (k.Weight == 1 ? terms : main).Add(a);
+            }
+            if (terms.Count > 0)
+            {
+                left.Add(VentBlock.Buttons(terms.ToArray()));
+            }
+            BoardView.Next(b, hw, day => w.F("reallife_econ_day", "reallife_econ_day", "day", day.ToString()), blocks);
+            Put(right, blocks);
+            if (main.Count > 0)
+            {
+                right.Add(VentBlock.Buttons(main.ToArray()));
+            }
+            if (b.Owners.Count > 0)
+            {
+                BoardView.Owners(b, hw, w.Money, blocks, false);
+                Put(right, blocks);
+                int at = -1;
+                var items = new VentItem[b.Owners.Count];
+                for (int i = 0; i < items.Length; i++)
+                {
+                    BoardOwnerFacts o = b.Owners[i];
+                    string key = OwnerKey + o.Kind + ":" + o.Who;
+                    at = v.Pick == key ? i : at;
+                    items[i] = new VentItem
+                    {
+                        Icon = o.Kind == BoardRules.KindPlayer ? UiIcon.Person : o.Kind == BoardRules.KindPublic ? UiIcon.Chart : o.Kind == BoardRules.KindVc ? UiIcon.Briefcase : UiIcon.People,
+                        Title = BoardView.OwnerName(o.Kind, o.Name, hw), Sub = BoardView.ShareChange(o, hw), Chip = BoardView.RoleWord(o, hw), ChipTone = NoteInk(BoardView.OwnerTone(o)),
+                        Amount = w.Money(o.ValueAfter + o.CashIn), Run = runs.Add(() => { v.Pick = key; return true; })
+                    };
+                }
+                right.Add(new VentBlock { Kind = VentBlockKind.Items, Items = items });
+                at = at < 0 ? BoardView.Hardest(b) : at;
+                if (at >= 0)
+                {
+                    BoardOwnerFacts o = b.Owners[at];
+                    right.Add(VentBlock.Note(BoardView.OwnerLine(o, hw, w.Money)));
+                    string says = BoardView.SaysAndAct(o, hw, out bool unmet);
+                    right.Add(VentBlock.Note(says, unmet && (o.Required || o.Votes) ? UiRole.Warn : UiRole.None));
+                }
+            }
+            m.Left = left.ToArray();
+            m.Right = right.ToArray();
+        }
 
         // ------------------------------------------------------------------------------------------------- Log
 

@@ -1,0 +1,561 @@
+{
+ "build": "3682",
+ "recipes": {
+  "Apple": {
+   "takes": {
+    "ba:itemname_appleseeds": 50,
+    "ba:itemname_water": 50
+   },
+   "makes": "ba:itemname_apple",
+   "amount": 250
+  },
+  "Banana": {
+   "takes": {
+    "ba:itemname_bananaseeds": 50,
+    "ba:itemname_water": 50
+   },
+   "makes": "ba:itemname_banana",
+   "amount": 250
+  },
+  "Beer": {
+   "takes": {
+    "ba:itemname_barley": 50,
+    "ba:itemname_carbondioxide": 50,
+    "ba:itemname_hops": 50,
+    "ba:itemname_water": 50,
+    "ba:itemname_yeast": 50
+   },
+   "makes": "ba:itemname_beer",
+   "amount": 50
+  },
+  "BottleOfWine": {
+   "takes": {
+    "ba:itemname_grapes": 100,
+    "ba:itemname_sugar": 50,
+    "ba:itemname_yeast": 50
+   },
+   "makes": "ba:itemname_bottleofwine",
+   "amount": 50
+  },
+  "Burger": {
+   "takes": {
+    "ba:itemname_cheese": 40,
+    "ba:itemname_dough": 200,
+    "ba:itemname_groundbeef": 200
+   },
+   "makes": "ba:itemname_burger",
+   "amount": 200
+  },
+  "Carrot": {
+   "takes": {
+    "ba:itemname_carrotseeds": 50,
+    "ba:itemname_water": 50
+   },
+   "makes": "ba:itemname_carrot",
+   "amount": 250
+  },
+  "CheapFlower": {
+   "takes": {
+    "ba:itemname_flowercheapseeds": 100,
+    "ba:itemname_water": 100
+   },
+   "makes": "ba:itemname_cheapflower",
+   "amount": 100
+  },
+  "CheapGift": {
+   "takes": {
+    "ba:itemname_clay": 50
+   },
+   "makes": "ba:itemname_cheapgift",
+   "amount": 100
+  },
+  "CheapJewelry": {
+   "takes": {
+    "ba:itemname_metalband": 60,
+    "ba:itemname_uncutgemscheap": 60
+   },
+   "makes": "ba:itemname_cheapjewelry",
+   "amount": 60
+  },
+  "CheesePlatter": {
+   "takes": {
+    "ba:itemname_cheese": 200
+   },
+   "makes": "ba:itemname_cheeseplatter",
+   "amount": 200
+  },
+  "Cigar": {
+   "takes": {
+    "ba:itemname_cigarpaper": 20,
+    "ba:itemname_tobacco": 100
+   },
+   "makes": "ba:itemname_cigar",
+   "amount": 100
+  },
+  "Cigarette": {
+   "takes": {
+    "ba:itemname_cigarettepaper": 20,
+    "ba:itemname_tobacco": 100
+   },
+   "makes": "ba:itemname_cigarette",
+   "amount": 100
+  },
+  "ClassicCheapFemaleClothing": {
+   "takes": {
+    "ba:itemname_fabriccheap": 120
+   },
+   "makes": "ba:itemname_classiccheapfemaleclothing",
+   "amount": 60
+  },
+  "ClassicCheapMaleClothing": {
+   "takes": {
+    "ba:itemname_fabriccheap": 120
+   },
+   "makes": "ba:itemname_classiccheapmaleclothing",
+   "amount": 60
+  },
+  "ClassicExpensiveFemaleClothing": {
+   "takes": {
+    "ba:itemname_fabricexpensive": 60
+   },
+   "makes": "ba:itemname_classicexpensivefemaleclothing",
+   "amount": 30
+  },
+  "ClassicExpensiveMaleClothing": {
+   "takes": {
+    "ba:itemname_fabricexpensive": 60
+   },
+   "makes": "ba:itemname_classicexpensivemaleclothing",
+   "amount": 30
+  },
+  "CottonCandy": {
+   "takes": {
+    "ba:itemname_sugar": 200
+   },
+   "makes": "ba:itemname_cottoncandy",
+   "amount": 200
+  },
+  "Croissant": {
+   "takes": {
+    "ba:itemname_butter": 100,
+    "ba:itemname_dough": 200
+   },
+   "makes": "ba:itemname_croissant",
+   "amount": 200
+  },
+  "CupOfCoffee": {
+   "takes": {
+    "ba:itemname_groundcoffeebeans": 250,
+    "ba:itemname_water": 250
+   },
+   "makes": "ba:itemname_cupofcoffee",
+   "amount": 250
+  },
+  "CupOfTea": {
+   "takes": {
+    "ba:itemname_tealeaves": 250,
+    "ba:itemname_water": 250
+   },
+   "makes": "ba:itemname_cupoftea",
+   "amount": 250
+  },
+  "Cupcake": {
+   "takes": {
+    "ba:itemname_bakingmix": 200,
+    "ba:itemname_milk": 100,
+    "ba:itemname_sugar": 100
+   },
+   "makes": "ba:itemname_cupcake",
+   "amount": 200
+  },
+  "Donut": {
+   "takes": {
+    "ba:itemname_dough": 200,
+    "ba:itemname_milk": 100,
+    "ba:itemname_sugar": 100
+   },
+   "makes": "ba:itemname_donut",
+   "amount": 200
+  },
+  "Earbuds01": {
+   "takes": {
+    "ba:itemname_capacitors": 60,
+    "ba:itemname_coppercladlaminate": 10,
+    "ba:itemname_integratedcircuits": 60,
+    "ba:itemname_microphone": 60,
+    "ba:itemname_plastic": 10,
+    "ba:itemname_resistors": 60,
+    "ba:itemname_speaker": 120,
+    "ba:itemname_transistors": 60
+   },
+   "makes": "ba:itemname_earbuds01",
+   "amount": 60
+  },
+  "EnergyDrink": {
+   "takes": {
+    "ba:itemname_caffeineextract": 250,
+    "ba:itemname_carbondioxide": 250,
+    "ba:itemname_sugar": 250,
+    "ba:itemname_water": 250
+   },
+   "makes": "ba:itemname_energydrink",
+   "amount": 250
+  },
+  "ExpensiveFlower": {
+   "takes": {
+    "ba:itemname_flowerexpensiveseeds": 100,
+    "ba:itemname_water": 100
+   },
+   "makes": "ba:itemname_expensiveflower",
+   "amount": 100
+  },
+  "ExpensiveGift": {
+   "takes": {
+    "ba:itemname_glass": 100,
+    "ba:itemname_plastic": 250,
+    "ba:itemname_water": 100
+   },
+   "makes": "ba:itemname_expensivegift",
+   "amount": 100
+  },
+  "ExpensiveJewelry": {
+   "takes": {
+    "ba:itemname_metalband": 30,
+    "ba:itemname_uncutgemsexpensive": 30
+   },
+   "makes": "ba:itemname_expensivejewelry",
+   "amount": 30
+  },
+  "FrenchFries": {
+   "takes": {
+    "ba:itemname_russetpotatoes": 200,
+    "ba:itemname_tomato": 50
+   },
+   "makes": "ba:itemname_frenchfries",
+   "amount": 200
+  },
+  "FreshFood": {
+   "takes": {
+    "ba:itemname_groundbeef": 200,
+    "ba:itemname_russetpotatoes": 200,
+    "ba:itemname_tomato": 100
+   },
+   "makes": "ba:itemname_freshfood",
+   "amount": 200
+  },
+  "FrozenFood": {
+   "takes": {
+    "ba:itemname_chickenbreast": 200,
+    "ba:itemname_vinaigrette": 100
+   },
+   "makes": "ba:itemname_frozenfood",
+   "amount": 200
+  },
+  "HairCareProduct": {
+   "takes": {
+    "ba:itemname_haircareformula": 150,
+    "ba:itemname_water": 150
+   },
+   "makes": "ba:itemname_haircareproduct",
+   "amount": 150
+  },
+  "Headphones01": {
+   "takes": {
+    "ba:itemname_capacitors": 120,
+    "ba:itemname_coppercladlaminate": 20,
+    "ba:itemname_integratedcircuits": 60,
+    "ba:itemname_microphone": 60,
+    "ba:itemname_plastic": 20,
+    "ba:itemname_resistors": 120,
+    "ba:itemname_speaker": 120,
+    "ba:itemname_transistors": 120
+   },
+   "makes": "ba:itemname_headphones01",
+   "amount": 60
+  },
+  "Hotdog": {
+   "takes": {
+    "ba:itemname_dough": 200,
+    "ba:itemname_rawsausage": 200,
+    "ba:itemname_tomato": 50
+   },
+   "makes": "ba:itemname_hotdog",
+   "amount": 200
+  },
+  "IceCream": {
+   "takes": {
+    "ba:itemname_milk": 200,
+    "ba:itemname_sugar": 200
+   },
+   "makes": "ba:itemname_icecream",
+   "amount": 200
+  },
+  "Kabob": {
+   "takes": {
+    "ba:itemname_chickenbreast": 200,
+    "ba:itemname_onion": 100,
+    "ba:itemname_pepper": 100,
+    "ba:itemname_vinaigrette": 100
+   },
+   "makes": "ba:itemname_kabob",
+   "amount": 200
+  },
+  "Lettuce": {
+   "takes": {
+    "ba:itemname_lettuceseeds": 50,
+    "ba:itemname_water": 50
+   },
+   "makes": "ba:itemname_lettuce",
+   "amount": 250
+  },
+  "LimitedEditionBook": {
+   "takes": {
+    "ba:itemname_fabricexpensive": 100,
+    "ba:itemname_paper": 2
+   },
+   "makes": "ba:itemname_limitededitionbook",
+   "amount": 100
+  },
+  "Margarita": {
+   "takes": {
+    "ba:itemname_barley": 50,
+    "ba:itemname_blueagave": 100,
+    "ba:itemname_limejuice": 50,
+    "ba:itemname_water": 50,
+    "ba:itemname_yeast": 50
+   },
+   "makes": "ba:itemname_margarita",
+   "amount": 50
+  },
+  "Martini": {
+   "takes": {
+    "ba:itemname_barley": 50,
+    "ba:itemname_juniperberries": 100,
+    "ba:itemname_vermouth": 50,
+    "ba:itemname_water": 50,
+    "ba:itemname_yeast": 50
+   },
+   "makes": "ba:itemname_martini",
+   "amount": 50
+  },
+  "ModernCheapFemaleClothing": {
+   "takes": {
+    "ba:itemname_fabriccheap": 120
+   },
+   "makes": "ba:itemname_moderncheapfemaleclothing",
+   "amount": 60
+  },
+  "ModernCheapMaleClothing": {
+   "takes": {
+    "ba:itemname_fabriccheap": 120
+   },
+   "makes": "ba:itemname_moderncheapmaleclothing",
+   "amount": 60
+  },
+  "ModernExpensiveFemaleClothing": {
+   "takes": {
+    "ba:itemname_fabricexpensive": 60
+   },
+   "makes": "ba:itemname_modernexpensivefemaleclothing",
+   "amount": 30
+  },
+  "ModernExpensiveMaleClothing": {
+   "takes": {
+    "ba:itemname_fabricexpensive": 60
+   },
+   "makes": "ba:itemname_modernexpensivemaleclothing",
+   "amount": 30
+  },
+  "MotivationalBook": {
+   "takes": {
+    "ba:itemname_fabriccheap": 50,
+    "ba:itemname_paper": 3
+   },
+   "makes": "ba:itemname_motivationalbook",
+   "amount": 100
+  },
+  "Novel": {
+   "takes": {
+    "ba:itemname_fabriccheap": 50,
+    "ba:itemname_paper": 3
+   },
+   "makes": "ba:itemname_novel",
+   "amount": 100
+  },
+  "PaperBag": {
+   "takes": {
+    "ba:itemname_paper": 2
+   },
+   "makes": "ba:itemname_paperbag",
+   "amount": 500
+  },
+  "Pear": {
+   "takes": {
+    "ba:itemname_pearseeds": 50,
+    "ba:itemname_water": 50
+   },
+   "makes": "ba:itemname_pear",
+   "amount": 250
+  },
+  "PictureBook": {
+   "takes": {
+    "ba:itemname_fabriccheap": 20,
+    "ba:itemname_paper": 1
+   },
+   "makes": "ba:itemname_picturebook",
+   "amount": 100
+  },
+  "Pizza": {
+   "takes": {
+    "ba:itemname_cheese": 200,
+    "ba:itemname_dough": 200,
+    "ba:itemname_tomato": 100
+   },
+   "makes": "ba:itemname_pizza",
+   "amount": 200
+  },
+  "Popcorn": {
+   "takes": {
+    "ba:itemname_butter": 10,
+    "ba:itemname_cornkernels": 200
+   },
+   "makes": "ba:itemname_popcorn",
+   "amount": 200
+  },
+  "Salad": {
+   "takes": {
+    "ba:itemname_lettuce": 200,
+    "ba:itemname_onion": 100,
+    "ba:itemname_pepper": 100,
+    "ba:itemname_tomato": 100,
+    "ba:itemname_vinaigrette": 100
+   },
+   "makes": "ba:itemname_salad",
+   "amount": 200
+  },
+  "Slushie": {
+   "takes": {
+    "ba:itemname_flavorsyrup": 250,
+    "ba:itemname_sugar": 250,
+    "ba:itemname_water": 250
+   },
+   "makes": "ba:itemname_slushi",
+   "amount": 250
+  },
+  "Smartphone1": {
+   "takes": {
+    "ba:itemname_battery": 30,
+    "ba:itemname_capacitors": 300,
+    "ba:itemname_coppercladlaminate": 30,
+    "ba:itemname_glass": 30,
+    "ba:itemname_integratedcircuits": 60,
+    "ba:itemname_microphone": 30,
+    "ba:itemname_plastic": 30,
+    "ba:itemname_resistors": 300,
+    "ba:itemname_speaker": 30,
+    "ba:itemname_transistors": 300
+   },
+   "makes": "ba:itemname_smartphone1",
+   "amount": 30
+  },
+  "Smartphone2": {
+   "takes": {
+    "ba:itemname_battery": 30,
+    "ba:itemname_capacitors": 300,
+    "ba:itemname_coppercladlaminate": 30,
+    "ba:itemname_glass": 30,
+    "ba:itemname_integratedcircuits": 60,
+    "ba:itemname_microphone": 30,
+    "ba:itemname_plastic": 30,
+    "ba:itemname_resistors": 300,
+    "ba:itemname_speaker": 30,
+    "ba:itemname_transistors": 300
+   },
+   "makes": "ba:itemname_smartphone2",
+   "amount": 30
+  },
+  "Smartwatch1": {
+   "takes": {
+    "ba:itemname_battery": 30,
+    "ba:itemname_capacitors": 60,
+    "ba:itemname_coppercladlaminate": 30,
+    "ba:itemname_glass": 5,
+    "ba:itemname_integratedcircuits": 30,
+    "ba:itemname_microphone": 30,
+    "ba:itemname_plastic": 5,
+    "ba:itemname_resistors": 60,
+    "ba:itemname_speaker": 30,
+    "ba:itemname_transistors": 60
+   },
+   "makes": "ba:itemname_smartwatch1",
+   "amount": 30
+  },
+  "Smartwatch2": {
+   "takes": {
+    "ba:itemname_battery": 30,
+    "ba:itemname_capacitors": 60,
+    "ba:itemname_coppercladlaminate": 30,
+    "ba:itemname_glass": 5,
+    "ba:itemname_integratedcircuits": 30,
+    "ba:itemname_microphone": 30,
+    "ba:itemname_plastic": 5,
+    "ba:itemname_resistors": 60,
+    "ba:itemname_speaker": 30,
+    "ba:itemname_transistors": 60
+   },
+   "makes": "ba:itemname_smartwatch2",
+   "amount": 30
+  },
+  "SodaCan": {
+   "takes": {
+    "ba:itemname_carbondioxide": 250,
+    "ba:itemname_colaflavoring": 250,
+    "ba:itemname_sugar": 250,
+    "ba:itemname_water": 250
+   },
+   "makes": "ba:itemname_sodacan",
+   "amount": 250
+  },
+  "TechnicalManual": {
+   "takes": {
+    "ba:itemname_fabricexpensive": 50,
+    "ba:itemname_paper": 5
+   },
+   "makes": "ba:itemname_technicalmanual",
+   "amount": 100
+  },
+  "Tomato": {
+   "takes": {
+    "ba:itemname_tomatoseeds": 50,
+    "ba:itemname_water": 50
+   },
+   "makes": "ba:itemname_tomato",
+   "amount": 250
+  },
+  "Umbrella": {
+   "takes": {
+    "ba:itemname_metalwire": 100,
+    "ba:itemname_plastic": 50
+   },
+   "makes": "ba:itemname_umbrella",
+   "amount": 100
+  },
+  "Whisky": {
+   "takes": {
+    "ba:itemname_barley": 100,
+    "ba:itemname_water": 50,
+    "ba:itemname_yeast": 50
+   },
+   "makes": "ba:itemname_whisky",
+   "amount": 50
+  },
+  "YoungNovel": {
+   "takes": {
+    "ba:itemname_fabriccheap": 20,
+    "ba:itemname_paper": 1
+   },
+   "makes": "ba:itemname_youngnovel",
+   "amount": 100
+  }
+ }
+}

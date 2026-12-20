@@ -12,7 +12,8 @@ namespace RealLifeOverhaul
     /// The one hook for a business the game's moving company moved to another building (MovingServiceHelper.MoveBusiness with BizManTransfer: the name, type, staff and settings go; the building's own
     /// things stay). Each feature that keeps records under a business's place has a typed <c>Moved(from, to, replaced)</c> in its own state class,
     /// naming each record it moves (business pressure, loyalty,
-    /// sessions, company events, brands, suppliers, schemes, the company's files, policies and managers); this class calls them directly and nothing else. A feature whose records cannot be moved
+    /// sessions, company events, brands, suppliers, schemes, the company's files, policies and managers, delivery days); this class calls them directly and nothing else.
+    /// A feature whose records cannot be moved
     /// soundly is left out (docs/features/startup-exits.md). The tech sector and the markets follow a move by their own rules (Tech/Firms/MoveRules, Markets).
     /// How a move is learned, once: a move booked with a moving company is seen in the bookings (<see cref="Watch"/>, once a second from <see cref="FoundingWatch"/>, and at the start of every pass of
     /// a feature that lets go of a business's records when the business is gone: <see cref="Settle"/>). When the booking is gone, with the game's own "move done" message naming both buildings and the
@@ -56,7 +57,8 @@ namespace RealLifeOverhaul
                         + Follow("suppliers", () => Suppliers.SupplierDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)
                         + Follow("schemes", () => Schemes.SchemeDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)
                         + Follow("universities", () => Universities.UniversityDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)
-                        + Follow("company", () => CompanyDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0);
+                        + Follow("company", () => CompanyDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)
+                        + Follow("delivery days", () => LogisticsDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0);
             Logger?.Info("Business moves: " + from + " moved to " + to + (replaced ? " over another business of the player's" : string.Empty) + "; " + total + " record(s) of the features followed.");
             return total;
         }

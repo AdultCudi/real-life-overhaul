@@ -108,6 +108,14 @@ namespace RealLifeOverhaul.Tech
                     w.Record().Place(c.Place).Add(r.Day).Add(r.Paid).Add(r.Fair).Add(r.Name);
                 }
             }
+            w.Part('z');   // the firms a board merger folded into a cap table: the cap's place, the firm's place, the day it joined
+            foreach (Cap c in f.Caps)
+            {
+                for (int i = 0; i < c.Sites.Count; i++)
+                {
+                    w.Record().Place(c.Place).Place(c.Sites[i]).Add(i < c.SiteDays.Count ? c.SiteDays[i] : 0);
+                }
+            }
             return w.ToString();
         }
 
@@ -258,6 +266,17 @@ namespace RealLifeOverhaul.Tech
                 if (c != null && c.Acc.Open && c.Acc.Related.Count < MoneyCatalogue.RelatedKept)
                 {
                     c.Acc.Related.Add(d);
+                }
+            }
+            foreach (Fields x in r.Records('z'))
+            {
+                Cap c = f.CapOf(x.Place());
+                string site = x.Place();
+                int joined = x.Int();
+                if (c != null && !string.IsNullOrEmpty(site) && c.Sites.Count < 16 && !c.Sites.Contains(site) && site != c.Place)
+                {
+                    c.Sites.Add(site);
+                    c.SiteDays.Add(joined);
                 }
             }
             return f;

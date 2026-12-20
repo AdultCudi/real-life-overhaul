@@ -137,6 +137,9 @@ namespace RealLifeOverhaul.BizPace
                 Root(warm, typeof(Loyalty.LoyaltyTab), "Write", "Rewrite", "Fix", "Written");
                 Root(warm, typeof(Loyalty.LoyaltyTabKeeper), "OnLateUpdate");
                 Root(warm, typeof(Loyalty.LoyaltyPageWatch), "OnEnable");
+                Root(warm, typeof(Economy.ColdTab), "Write", "Rewrite", "Fix", "Written");
+                Root(warm, typeof(Economy.ColdTabKeeper), "OnLateUpdate");
+                Root(warm, typeof(Economy.ColdPageWatch), "OnEnable");
                 Root(warm, typeof(ClaimedPresentation), "Look", "Hold", "OnLateUpdate");
                 Root(warm, typeof(Tech.StartCards), "Write");
                 Root(warm, typeof(Tech.StartCardsWrite), "OnLateUpdate");

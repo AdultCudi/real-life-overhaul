@@ -35,6 +35,9 @@
         public const string MouseSensitivityId = "camera_sensitivity";
         public const string EnterWithKeyId = "enter_with_key";
         public const string WalkToggleId = "walk_toggle";
+        public const string PetsId = "pets";
+        public const string PetsAgelessId = "pets_ageless";
+        public const string PetsCityId = "pets_city";
         public const string MealsSeatedId = "meals_seated";
         public const string MealsCookedId = "meals_cooked";
         public const string MealsDanceId = "meals_dance";
@@ -273,6 +276,7 @@
         public const string TechInfraOfferId = "tech_infra_offer";
         public const string TechStartupsId = "tech_startups";
         public const string TechDeployId = "tech_deployments";
+        public const string TechSupportId = "tech_support";
         public const string TechResearchId = "tech_research";
         public const string TechSiteRoomsId = "tech_site_rooms";
         public const string TechSiteHqId = "tech_site_hq";
@@ -299,6 +303,8 @@
         public const string UiNeedsPlaceId = "ui_needs_place";   // ...and where they stand: in the bar, or a row of their own along the top
         public const string LivingStudioId = "living_studio";
         public const string TechGamePaceId = "tech_game_pace";   // how fast a studio builds a game: 0 normal, 1 brisk (a third shorter), 2 fast (half)
+        public const string TechProfitAiId = "tech_profit_ai";   // what the AI labs' products earn, per cent of the rules' figure (Tech/Firms/TechProfitRules)
+        public const string TechProfitOtherId = "tech_profit_other";   // ...and what every other tech company's earn
         public const string LivingFlareId = "living_flare";
         public const string LivingFirmsId = "living_firms";
         public const string TechPartnersId = "tech_partners";   // partnerships between a tech firm's product and a listed company or a startup (Tech/Partners)
@@ -308,11 +314,15 @@
         public const string LivingSpoilageId = "living_spoilage";
         public const string LivingSpoilagePaceId = "living_spoilage_pace";
         public const string LivingSpoilageGiveId = "living_spoilage_give";
+        public const string LivingColdRoomsId = "living_cold_rooms";
+        public const string LivingColdFridgesId = "living_cold_fridges";
+        public const string LivingDeliveryDaysId = "living_delivery_days";
         public const string LivingPartiesId = "living_parties";
         public const string WealthPartyId = "wealth_party";
         public const string LivingSuppliersId = "living_suppliers";
         public const string EconomyBrandsId = "economy_brands";
         public const string EconomyHoldingId = "economy_holding";
+        public const string EconomyHoldingBoardsId = "economy_holding_boards";
         public const string EconomyBanksId = "economy_banks";
         public const string EconomyPocketId = "economy_pocket";
         public const string MinimapId = "nav_minimap";
@@ -494,6 +504,7 @@
         public const string InteriorsStaffId = "interiors_staff";
         public const string DesignsId = "designs";
         public const string NewShopsId = "new_shops";
+        public const string GoodsId = "goods";
         public const string LoyaltyId = "loyalty";
         public const string PermadeathId = "permadeath";
         public const string NewGroundTestRoadId = "newground_test_road";   // NewGround: a developer's test road, read at each load
@@ -534,6 +545,9 @@
         public static bool MouseLook = true;     // GTA-style: mouse steers the camera, cursor locked
         public static int MouseSensitivity = 6;
         public static bool EnterWithKey = true;  // E/F near a door enters the building
+        public static bool Pets = true;          // pets in the family: adoption, care at home, walks, the vet, shows (Pets)
+        public static bool PetsAgeless;          // ...no pet grows old or dies
+        public static bool PetsCity = true;      // ...the city's people walk dogs
         public static bool WalkToggle = true;    // on foot, the walk key walks and gives back the game's own pace
         public static bool MealsSeated = true;   // a meal is eaten at a free seat nearby, with the food in front
         public static bool MealsCooked = true;   // a meal cooked at home is carried to a seat and eaten there
@@ -767,6 +781,8 @@
         public static bool TechSiteCloud = true;         // the player's data centres signed with the cloud's name, a booth and a barrier, "Your cloud" on the map
         public static bool TechSiteOffices = true;       // a few tech fittings in an office a tech firm of the player's runs in, where there is room
         public static bool TechStartups = true;          // startups and venture capital (off: no startup is founded or pitches; holdings are kept)
+        // support companies: a firm that answers customers for the player's other firms and for outside clients (off: nothing is handed over, offered or changed; the saved lines stay inert)
+        public static bool TechSupport = true;
         public static bool TechDeploy = true;            // products at work for clients (off: nothing is offered, shown or changed; deals kept in the save stay inert)
         public static bool TechResearch = true;          // tech research: the firms' labs and the rivals' (off: nothing is earned, spent or applied and the clocks stand still)
         public static bool EconomyOnline = true;         // online shops (off: no orders come, nothing is charged or paid)
@@ -791,6 +807,8 @@
         public static int UiMotion = 0;                  // the RLO interface's motion: 0 full, 1 calm (slower, half the distance), 2 off
         public static bool LivingDesks = true;           // ...hands-on management sessions at a firm's own office desk, and managers who take them (Desks)
         public static int TechGamePace = 1;              // ...how fast its games are built: 0 as before, 1 brisk (the default), 2 fast (Tech/Studio/StudioPace)
+        public static int TechProfitAi = 100;            // ...what AI labs' products earn: per cent of the rules' figure, 50 to 400 (100: exactly as the rules give it; Tech/Firms/TechProfitRules)
+        public static int TechProfitOther = 100;         // ...and what the other tech companies' earn, the rivals' too
         public static bool LivingStudio = true;          // ...the game studio rebuilt: genres, platforms, production at the desk, hype, reviews, sales from a real audience (Studio)
         public static bool LivingFlare = true;           // ...Flare in the city: residents follow, hear and go where they heard good things; reviews from real customers, ads (Social/Flare/City)
         public static bool LivingSchemes = true;         // ...schemes that pay until they are found out: invented claims and expenses, dressed books, a sham club, washed cash, bought favour (Schemes)
@@ -800,12 +818,16 @@
         public static bool LivingRivalsSeen = true;      // ...rivals seen around the city: at the places their week has them, their cars, the sightings (RivalsSeen)
         public static bool LivingSpoilage = true;        // ...food spoils: shelf life by kind, longer in a fridge or freezer, oldest sold first (Economy/Logistics)
         public static bool LivingSpoilageGive = false;   // ...food that would be thrown out tomorrow is given to charity this evening (Economy/Logistics, FoodGiftRules); off by default
+        public static bool LivingColdRooms = true;       // ...a warehouse's or factory's floor as a cold room, counted with its fridges and freezers, and the stock page's planner (ColdRoomRules)
+        public static bool LivingColdFridges = true;     // ...an industrial fridge or freezer keeps four times as much at a warehouse or a factory as at a shop (ColdRoomRules.FridgeFactor)
+        public static bool LivingDeliveryDays = true;    // ...the days of the week orders from the importers and wholesalers are delivered, and the days a route departs (DeliveryDayRules)
         public static int LivingSpoilagePace = 100;      // per cent of the usual shelf life, 25 to 400; 100 in a Going Public session (SpoilRules)
         public static bool LivingParties = true;         // ...parties with friends and company events for a business's staff, the rivals' too (Parties)
         public static bool WealthParty = true;           // ...people paid to come to a party, a hired crowd and a VIP table, and the lavish party that buys a contact's favour (Parties, Wealth)
         public static bool LivingSuppliers = true;       // ...a choice of wholesalers, fixed price contracts under take or pay, late or short deliveries, the rivals by the same rules (Suppliers)
         public static bool EconomyBrands = true;         // brands and franchises (off: none of it runs, nothing is paid and footfall is without it)
         public static bool EconomyHolding = true;        // the holding company: the group, its pool and its head office (off: none of it runs, nothing is charged and no hook changes a number)
+        public static bool EconomyHoldingBoards = true;  // the boards' talks: two companies merge where a tech firm has outside owners (off: such a merger is refused, as it was)
         public static bool EconomyBanks = true;          // the Banks app
         public static bool EconomyPocket = false;        // cash on you: part of the account is carried, street stalls take only that, thieves take only that (off: the game as it is)
         public static bool Minimap = true;               // the minimap on the HUD while out in the city
@@ -1000,6 +1022,7 @@
         public static bool InteriorsStanding = true;        // a well kept place lifts its brand's standards and Standing's customers, and makes the news; a shabby one the other way
         public static bool Designs = true;                  // the interior installation firms offer the mod's business types ready-made designs
         public static bool Loyalty = true;                  // loyalty cards for the player's shops (off: no scheme runs, none costs or brings anything, and the tab is gone)
+        public static bool Goods = true;                    // the gym goods and the new flowers are sold in the game's shops, wholesale stores and importers (the items stay either way)
         public static bool NewShops = true;                 // the ice cream parlour, tea bar and tobacconist are offered when a business is started
         public static bool InteriorsStaff = true;           // plants, good light and a rest corner lift staff; a good office helps hiring and a firm's bids
         public static bool Permadeath = false;           // what the options page shows; the switch itself is kept per save, off unless switched on
@@ -1087,6 +1110,9 @@
             MouseLook = Bool(modId, MouseLookId, MouseLook);
             MouseSensitivity = Int(modId, MouseSensitivityId, MouseSensitivity);
             EnterWithKey = Bool(modId, EnterWithKeyId, EnterWithKey);
+            Pets = Bool(modId, PetsId, Pets);
+            PetsAgeless = Bool(modId, PetsAgelessId, PetsAgeless);
+            PetsCity = Bool(modId, PetsCityId, PetsCity);
             WalkToggle = Bool(modId, WalkToggleId, WalkToggle);
             MealsSeated = Bool(modId, MealsSeatedId, MealsSeated);
             MealsCooked = Bool(modId, MealsCookedId, MealsCooked);
@@ -1324,6 +1350,7 @@
             TechInfraOffer = Bool(modId, TechInfraOfferId, TechInfraOffer);
             TechStartups = Bool(modId, TechStartupsId, TechStartups);
             TechDeploy = Bool(modId, TechDeployId, TechDeploy);
+            TechSupport = Bool(modId, TechSupportId, TechSupport);
             TechResearch = Bool(modId, TechResearchId, TechResearch);
             TechSiteRooms = Bool(modId, TechSiteRoomsId, TechSiteRooms);
             TechSiteHq = Bool(modId, TechSiteHqId, TechSiteHq);
@@ -1352,6 +1379,8 @@
             Ui.UiScreenSwitches.Load((id, on) => Bool(modId, id, on));   // each screen's own switch, declared in its entry (Ui/UiScreenSwitches)
             LivingStudio = Bool(modId, LivingStudioId, LivingStudio);
             TechGamePace = System.Math.Max(0, System.Math.Min(2, Int(modId, TechGamePaceId, TechGamePace)));
+            TechProfitAi = System.Math.Max(Tech.TechProfitRules.Least, System.Math.Min(Tech.TechProfitRules.Most, Int(modId, TechProfitAiId, TechProfitAi)));
+            TechProfitOther = System.Math.Max(Tech.TechProfitRules.Least, System.Math.Min(Tech.TechProfitRules.Most, Int(modId, TechProfitOtherId, TechProfitOther)));
             LivingFlare = Bool(modId, LivingFlareId, LivingFlare);
             LivingFirms = Bool(modId, LivingFirmsId, LivingFirms);
             TechPartners = Bool(modId, TechPartnersId, TechPartners);
@@ -1361,12 +1390,16 @@
             LivingSpoilage = Bool(modId, LivingSpoilageId, LivingSpoilage);
             LivingSpoilagePace = global::RealLifeOverhaul.Economy.SpoilRules.ClampPace(Int(modId, LivingSpoilagePaceId, LivingSpoilagePace));
             LivingSpoilageGive = Bool(modId, LivingSpoilageGiveId, LivingSpoilageGive);
+            LivingColdRooms = Bool(modId, LivingColdRoomsId, LivingColdRooms);
+            LivingColdFridges = Bool(modId, LivingColdFridgesId, LivingColdFridges);
+            LivingDeliveryDays = Bool(modId, LivingDeliveryDaysId, LivingDeliveryDays);
             global::RealLifeOverhaul.Economy.SpoilRules.PaceSource = SpoilPaceNow;
             LivingParties = Bool(modId, LivingPartiesId, LivingParties);
             WealthParty = Bool(modId, WealthPartyId, WealthParty);
             LivingSuppliers = Bool(modId, LivingSuppliersId, LivingSuppliers);
             EconomyBrands = Bool(modId, EconomyBrandsId, EconomyBrands);
             EconomyHolding = Bool(modId, EconomyHoldingId, EconomyHolding);
+            EconomyHoldingBoards = Bool(modId, EconomyHoldingBoardsId, EconomyHoldingBoards);
             EconomyBanks = Bool(modId, EconomyBanksId, EconomyBanks);
             EconomyPocket = Bool(modId, EconomyPocketId, EconomyPocket);
             Minimap = Bool(modId, MinimapId, Minimap);
@@ -1552,6 +1585,7 @@
             UptownHeights = Bool(modId, UptownHeightsId, UptownHeights);
             UptownAmenities = Bool(modId, UptownAmenitiesId, UptownAmenities);
             NewShops = Bool(modId, NewShopsId, NewShops);
+            Goods = Bool(modId, GoodsId, Goods);
             Loyalty = Bool(modId, LoyaltyId, Loyalty);
         }
 

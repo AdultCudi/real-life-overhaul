@@ -61,6 +61,9 @@ namespace RealLifeOverhaul.Economy
         private static readonly int[] Ambient = { 0, 6, 5, 4, 3, 4, 3 };
         private static readonly int[] Cold = { 0, 12, 14, 7, 8, 8, 90 };
 
+        // ...and in a frozen cold room (ColdRoomRules): never shorter than the fridge's.
+        private static readonly int[] Deep = { 0, 30, 45, 30, 90, 45, 90 };
+
         private static readonly Dictionary<string, SpoilClass> Named = new Dictionary<string, SpoilClass>(StringComparer.Ordinal)
         {
             { "ba:itemname_apple", SpoilClass.Produce }, { "ba:itemname_banana", SpoilClass.Produce }, { "ba:itemname_grapes", SpoilClass.Produce },
@@ -120,6 +123,13 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>Days a product keeps at the usual pace; 0 for never.</summary>
         public static int UsualLife(string item, bool weighed, bool cold) => UsualLife(Of(item, weighed), cold);
+
+        /// <summary>Days a product keeps at the usual pace in a frozen cold room; 0 for never, never under its life in a fridge.</summary>
+        public static int UsualFrozen(string item, bool weighed)
+        {
+            SpoilClass c = Of(item, weighed);
+            return c == SpoilClass.Packaged ? 0 : Math.Max(Cold[(int)c], Deep[(int)c]);
+        }
 
         /// <summary>Days a class keeps now, out of or in cold storage; 0 for never spoils.</summary>
         public static int Life(SpoilClass c, bool cold) => Scale(UsualLife(c, cold), Pace);
@@ -411,6 +421,16 @@ namespace RealLifeOverhaul.Economy
                 return int.MaxValue;
             }
             return (int)Math.Min(int.MaxValue, ((long)usePerDayMille * life + 999) / 1000);
+        }
+
+        /// <summary>
+        /// The same for a week's order that comes in several deliveries (delivery days): each part is to sell in the days the goods keep, so the week's order
+        /// may be that many times as much.
+        /// </summary>
+        public static int OrderCap(int usePerDayMille, int life, int deliveries)
+        {
+            int one = OrderCap(usePerDayMille, life);
+            return one == int.MaxValue ? one : (int)Math.Min(int.MaxValue, (long)one * Math.Max(1, deliveries));
         }
 
         /// <summary>A rival shop's fresh share of its sales, thousandths, by its kind of business; 0 for one that sells no fresh goods.</summary>

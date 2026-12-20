@@ -53,6 +53,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public const string DemergeKey = "reallife_transaction_holding_demerge";
         public const string DealKey = "reallife_transaction_holding_deal";
         public const string StartupKey = "reallife_transaction_holding_startup";
+        public const string OpinionKey = "reallife_transaction_holding_opinion";
         private const string DeductibleKey = "reallife_hold_deduct";
         private const string HqType = "ba:businesstype_headquarters", EmptyType = "ba:businesstype_empty", Cleaning = "ba:skill_cleaning";
 

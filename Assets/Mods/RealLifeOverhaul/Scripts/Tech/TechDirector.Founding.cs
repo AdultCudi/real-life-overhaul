@@ -94,7 +94,7 @@ namespace RealLifeOverhaul.Tech
                     }
                     continue;
                 }
-                CofoundersDay(f, firm, c, day);
+                CofoundersDay(f, firm, c ?? SiteCap(f.Place), day);   // a co-founder of a firm folded into another's cap table holds their line there
                 Mentoring(f, day);
                 DemoDay(f, firm, c, day);
                 GoToMarketDay(f, firm, day);
@@ -163,7 +163,7 @@ namespace RealLifeOverhaul.Tech
                 }
                 building |= p.Stage == 0;
                 int market = SectorRules.MarketOf(p);
-                if (!p.Live || (niche >= 0 && !NicheRules.Serves(NicheCatalogue.Def(niche), market)))
+                if (!p.Live || (niche >= 0 && (p.Wide || !NicheRules.Serves(NicheCatalogue.Def(niche), market))))
                 {
                     continue;
                 }
@@ -221,7 +221,7 @@ namespace RealLifeOverhaul.Tech
                 _niches[n] = new NicheFacts
                 {
                     Exists = _census.Exists[n], Businesses = _census.Businesses[n], Staff = _census.Staff[n], Buyers = _nicheSoft[n], Going = going, Share = share, Mood = soft,
-                    Ceiling = NicheRules.Ceiling(d, _nicheSoft[n], going), Rivals = md != null ? Math.Max(md.Rivals > 0 ? 1 : 0, (int)((long)md.Rivals * share / 1000)) : 0
+                    Ceiling = TechProfitRules.OfOther(NicheRules.Ceiling(d, _nicheSoft[n], going)), Rivals = md != null ? Math.Max(md.Rivals > 0 ? 1 : 0, (int)((long)md.Rivals * share / 1000)) : 0
                 };
             }
         }
@@ -303,7 +303,7 @@ namespace RealLifeOverhaul.Tech
             return NicheCatalogue.Def(f.Niche).Buyers == (int)SectorBuyers.Enterprises ? (int)Segment.Enterprise : (int)Segment.Business;
         }
 
-        private static bool NicheServes(FoundedFirm f, Product p) => NicheServes(f, SectorRules.MarketOf(p));
+        private static bool NicheServes(FoundedFirm f, Product p) => !p.Wide && NicheServes(f, SectorRules.MarketOf(p));
 
         private static bool NicheServes(FoundedFirm f, int market)
         {
@@ -458,7 +458,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
-            Cap c = _venture.CapOf(place);
+            Cap c = JointCap(place);
             if (_talent != null && _talent.Of(co.Profile) != null)
             {
                 LetGo(co.Profile, false);
@@ -555,7 +555,8 @@ namespace RealLifeOverhaul.Tech
             {
                 FirmPlace firm = _firms[i];
                 Cap c = _venture.CapOf(firm.File.Place);
-                if (_founding.Of(firm.File.Place) == null && (c == null || c.Stage < 0) && FirmsCatalogue.MakesProducts[firm.File.Kind] != 0 && firm.File.Kind != (int)FirmKind.Games)
+                if (_founding.Of(firm.File.Place) == null && (c == null || c.Stage < 0) && FirmsCatalogue.MakesProducts[firm.File.Kind] != 0 && firm.File.Kind != (int)FirmKind.Games
+                    && !IsSite(firm.File.Place))
                 {
                     into.Add(firm);
                 }
@@ -573,7 +574,7 @@ namespace RealLifeOverhaul.Tech
         internal bool FoundStartup(FoundDraft d)
         {
             FirmPlace firm = FirmOf(d.Place);
-            if (!_ventureOn || _founding == null || firm == null || Save == null || _founding.Of(d.Place) != null || _venture.CapOf(d.Place) != null)
+            if (!_ventureOn || _founding == null || firm == null || Save == null || _founding.Of(d.Place) != null || _venture.CapOf(d.Place) != null || IsSite(d.Place))
             {
                 Notifications.ShowError("reallife_found_why_state");
                 return false;

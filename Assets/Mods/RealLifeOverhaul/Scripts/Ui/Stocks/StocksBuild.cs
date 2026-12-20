@@ -239,7 +239,9 @@ namespace RealLifeOverhaul.Ui
         {
             if (k.BidCents > 0)
             {
-                return MarketText.Fill("reallife_mkt_status_bid", "price", MarketText.Price(k.BidCents), "day", k.BidEndDay.ToString());
+                // a bid for it, or the merger its shareholders are to vote on (Markets/Extras/MergerRules)
+                return MarketText.Fill(MergerRules.IsMergerOf(k) ? "reallife_mkt_status_merger" : "reallife_mkt_status_bid", "price", MarketText.Price(k.BidCents),
+                    "day", k.BidEndDay.ToString());
             }
             if (k.SplitDay > 0)
             {

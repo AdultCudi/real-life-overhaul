@@ -10,6 +10,7 @@ namespace RealLifeOverhaul.Ui
     {
         // What a new product has chosen and not yet started: the kind, the segment and the size, kept over the page's writing.
         private static int _newKind = -1, _newSegment = 1, _newScope;
+        private static bool _newWide;   // a new product made for the whole market, not the niche its firm was founded in
         private static int _moveTo = -1, _moveFor;   // the segment an AI model's page offers to move it to (SegmentRules), for the product _moveFor
         private static string _newName;   // the name typed for it; none: the one the page offers
         private static int _newTurn;      // which of the offered names the page shows: "suggest" moves to the next
@@ -228,6 +229,7 @@ namespace RealLifeOverhaul.Ui
                 _m.Left = new[] { now.Build() };
                 UiFactCardModel move = p.K == ProductKind.Model ? MoveCard(p) : null, partner = PartnerCard(p);
                 UiFactCardModel clients = DeployCard(p);   // what clients see of it, while the part runs
+                UiFactCardModel support = SupportProductCard(p);   // who answers its customers and at what service level, while the part runs
                 var right = new List<UiFactCardModel>(4) { ProductSettings(p) };
                 if (move != null)
                 {
@@ -240,6 +242,16 @@ namespace RealLifeOverhaul.Ui
                 if (partner != null)
                 {
                     right.Add(partner);
+                }
+                if (support != null)
+                {
+                    right.Add(support);
+                }
+                // a game of the firms' own rules has a plan while it is built; a studio's game has its own page
+                UiFactCardModel plan = p.Stage < (p.K == ProductKind.Game ? 1 : 2) ? PlanCard(firm, p.K, p, p.Scope) : null;
+                if (plan != null)
+                {
+                    right.Add(plan);
                 }
                 _m.Right = right.ToArray();
             }
@@ -293,6 +305,10 @@ namespace RealLifeOverhaul.Ui
             // The lines the old page wrote for a product, in the order it wrote them.
             private void ProductLines(TechCard card, Product p, FirmPlace firm)
             {
+                if (p.Wide)
+                {
+                    card.Say(TechText.T("reallife_tech_product_wide"), UiRole.Text2);   // made for the whole market, where its firm's other products sell to the industry
+                }
                 if (p.K == ProductKind.Game)
                 {
                     int scope = FirmsCatalogue.GameScope[TalentCatalogue.Clamp(p.Scope, 0, 2)];
@@ -303,7 +319,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     string support = TechText.Fill("reallife_tech_product_sales", "customers", TechText.Whole(p.Users), "free", TechText.Whole(p.Free), "monthly",
                         Cents(Level(_d.MonthOf(p))),
-                        "support", FirmsRules.SupportNeeded(p).ToString(Inv), "have", firm != null ? firm.Crew.Support.ToString(Inv) : "0");
+                        "support", _d.SupportNeed(p).ToString(Inv), "have", firm != null ? firm.Crew.Support.ToString(Inv) : "0");
                     if (_d.SectorOn)
                     {
                         card.Say(TechText.NextFeature(p, true));
@@ -457,6 +473,22 @@ namespace RealLifeOverhaul.Ui
                         Go(v => _newKind = kinds[(at + 1) % kinds.Count]));
                 }
                 int forced = _d.NicheSegment(place, kind, out int niche), shown = forced >= 0 ? forced : _newSegment;
+                bool wide = forced >= 0 && _newWide;   // the firm has a niche and the player chose the whole market over it: the segment is theirs to pick
+                if (wide)
+                {
+                    forced = -1;
+                    shown = _newSegment;
+                }
+                if (niche >= 0)
+                {
+                    card.Step(TechText.T("reallife_tech_new_made_for"),
+                        wide ? TechText.T("reallife_tech_new_made_wide") : TechText.Fill("reallife_tech_new_made_niche", "niche", TechText.T(NicheCatalogue.NameKey(niche))), null, true, true,
+                        Go(v => _newWide = !wide), Go(v => _newWide = !wide));
+                    if (wide)
+                    {
+                        card.Say(TechText.T("reallife_tech_new_wide_note"), UiRole.Text2);
+                    }
+                }
                 if (forced >= 0)
                 {
                     card.Row(TechText.T("reallife_ui_tech_segment"), TechText.SegmentName((Segment)forced));
@@ -470,8 +502,9 @@ namespace RealLifeOverhaul.Ui
                     // who it is sold to fixes its list price, its churn and its support: the three are written out before the choice is made, the chosen one first in ink
                     for (int k = 0; k < n; k++)
                     {
-                        card.Say(TechText.SegmentMeans((Segment)k, Cents(_d.Level(FirmsCatalogue.Price[k]))), k == s ? UiRole.None : UiRole.Text2);
+                        card.Say(TechText.SegmentMeans((Segment)k, Cents(_d.Level(FirmsRules.SegmentPrice(kind, k))), _d.BuyersToday(kind, k)), k == s ? UiRole.None : UiRole.Text2);
                     }
+                    card.Say(TechText.SegmentLimit((Segment)s, _d.BuyersToday(kind, s)), UiRole.Text2);
                     if (kind == ProductKind.Model)
                     {
                         card.Say(TechText.T("reallife_tech_new_segment_model"), UiRole.Text2);
@@ -518,12 +551,13 @@ namespace RealLifeOverhaul.Ui
                         {
                             UiClone.Safe(() =>
                             {
-                                Product made = _d.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek);
+                                Product made = _d.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek, wide);
                                 if (made != null)
                                 {
                                     _newName = null;
                                     _newTurn = 0;
                                     _newSeek = false;
+                                    _newWide = false;   // the next product starts in the firm's industry again unless the whole market is chosen again
                                     _v.Pick = "prod:" + made.Id;
                                     _v.From = null;
                                     if (_firm == null)
@@ -537,7 +571,8 @@ namespace RealLifeOverhaul.Ui
                         })
                     };
                 }
-                _m.Left = new[] { card.Build() };
+                UiFactCardModel plan = PlanCard(firm, kind, null, _newScope);
+                _m.Left = plan != null ? new[] { card.Build(), plan } : new[] { card.Build() };
             }
 
             private static string Need(ProductKind kind)
@@ -547,7 +582,8 @@ namespace RealLifeOverhaul.Ui
                 {
                     case ProductKind.Saas: return TechText.T("reallife_tech_needs_saas", "features", features);
                     case ProductKind.App: return TechText.T("reallife_tech_needs_app", "features", features);
-                    case ProductKind.Licence: return TechText.T("reallife_tech_needs_licence", "features", features, "price", TechText.Money(Prices.At(FirmsCatalogue.LicenceDeal / 100)));
+                    case ProductKind.Licence: return TechText.T("reallife_tech_needs_licence", "features", features, "price",
+                        TechText.Money(Prices.At((int)(TechProfitRules.Of(ProductKind.Licence, FirmsCatalogue.LicenceDeal) / 100))));
                     case ProductKind.Game: return TechText.T("reallife_tech_needs_game", "points", FirmsCatalogue.GameScope[0].ToString());
                     default: return TechText.T("reallife_tech_needs_model");
                 }

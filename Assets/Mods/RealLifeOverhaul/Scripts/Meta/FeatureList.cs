@@ -52,7 +52,9 @@ namespace RealLifeOverhaul.Meta
             Meals.MealsGuide.Register();
             Networking.NetworkGuide.Register();
             Shops.ShopsGuide.Register();
+            Goods.GoodsGuide.Register();
             Loyalty.LoyaltyGuide.Register();
+            Economy.ColdGuide.Register();
             Outlook.OutlookGuide.Register();
             Population.PopulationGuide.Register();
             Population.PopDemandGuide.Register();
@@ -67,6 +69,7 @@ namespace RealLifeOverhaul.Meta
             Economy.LogisticsGuide.Register();
             Parties.PartyGuide.Register();
             Schemes.SchemeGuide.Register();
+            Pets.PetGuide.Register();
         }
 
         private static void RegisterGameplay()

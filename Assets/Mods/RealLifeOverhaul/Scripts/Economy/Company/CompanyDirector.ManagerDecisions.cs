@@ -229,6 +229,8 @@ namespace RealLifeOverhaul.Economy
             int toDelivery = ManagerRules.HoursToDelivery(day, hour), floor = ManagerCatalogue.Step(ManagerCatalogue.StockDays, m.StockDays);
             int hours = m.SnapDay > 0 ? (day - m.SnapDay) * 24 + hour - m.SnapHour : 0;
             int turns = m.SnapDay > 0 ? ManagerRules.Turns(m.SnapDay, m.SnapHour, day, hour) : 9;
+            // The days the place's orders come on (Economy/Logistics, delivery days): those of the week now ending, and those of the week the order is for.
+            int partsNow = CompanyBridges.OrderDaysAt(reg, day), partsNext = CompanyBridges.OrderDaysAt(reg, day + 1);
             for (int i = 0; i < _contracts.Count; i++)
             {
                 DeliveryContract c = _contracts[i];
@@ -246,7 +248,7 @@ namespace RealLifeOverhaul.Economy
                     }
                     int now = ManagerGame.OnSite(reg, name), use = -1;
                     StockSnap snap = m.Snap(name);
-                    if (snap != null && m.SnapDay > 0)
+                    if (snap != null && m.SnapDay > 0 && ManagerRules.Counted(turns, partsNow))
                     {
                         // What a supply contract brought since the look came in too (Suppliers), so the use is not read too low.
                         use = ManagerRules.Use(snap.Stock, ManagerRules.WithSupply(ManagerRules.Delivered(turns, snap.Week, line.amountOrderedLastWeek, line.amountOrderedThisWeek),
@@ -274,8 +276,9 @@ namespace RealLifeOverhaul.Economy
                     int keeps = ShelfLife(name);
                     if (keeps > 0)
                     {
-                        // Goods that keep a week or less: no more than sells before they spoil, so the order is smaller (Economy/Logistics).
-                        int cap = SpoilRules.OrderCap(use, keeps);
+                        // Goods that keep a week or less: no more than sells before they spoil, so the order is smaller (Economy/Logistics). The week's
+                        // order that comes in several deliveries may be as many times that: each part is to sell before it spoils.
+                        int cap = SpoilRules.OrderCap(use, keeps, partsNext);
                         fair = Math.Min(fair, cap);
                         amount = Math.Min(amount, cap);
                     }

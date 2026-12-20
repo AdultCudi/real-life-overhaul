@@ -740,10 +740,25 @@ namespace RealLifeOverhaul.Meta
             return (path ?? string.Empty).Replace('\\', '/').TrimEnd('/');
         }
 
+        /// <summary>
+        /// A path with backslashes only. Application.persistentDataPath has forward slashes on Windows and Path.Combine adds backslashes,
+        /// so a path built from it is mixed; the explorer reads a mixed path as nothing and opens Documents instead.
+        /// </summary>
+        public static string WindowsPath(string path)
+        {
+            return (path ?? string.Empty).Replace('/', '\\');
+        }
+
         /// <summary>What the file explorer is given to open a folder with the report picked.</summary>
         public static string ExplorerSelect(string path)
         {
-            return "/select,\"" + path + "\"";
+            return "/select,\"" + WindowsPath(path) + "\"";
+        }
+
+        /// <summary>What the file explorer is given to open a folder.</summary>
+        public static string ExplorerOpen(string folder)
+        {
+            return "\"" + WindowsPath(folder).TrimEnd('\\') + "\"";
         }
 
         /// <summary>

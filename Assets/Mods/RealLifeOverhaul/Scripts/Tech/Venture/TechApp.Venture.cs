@@ -34,7 +34,7 @@ namespace RealLifeOverhaul.Tech
                 long put;
                 long mine = VentureRules.PlayerValue(s, out share, out put);
                 bool known = s.Diligence || (s.Revealed & 1) != 0;
-                long revenue = known ? s.Mrr : VentureRules.Claimed(s);
+                long revenue = VentureRules.Shown(s, known);
                 TableRow row = Row(StartupRow + s.Id);
                 row.Set(0, s.Name);
                 row.Set(1, TechText.VentureName((Venture)s.Sector));
@@ -151,12 +151,13 @@ namespace RealLifeOverhaul.Tech
                 box.Line(TechText.Fill("reallife_vc_startup_yours", "share", TechText.Mille(share), "value", TechText.Cents(_director.Level(mine)), "invested", TechText.Cents(_director.Level(put))));
             }
             box.Line(TechText.Fill("reallife_vc_startup_line", "founder", s.Founder, "stage", TechText.RoundName((RoundStage)s.Stage), "founded", s.Founded.ToString(),
-                "revenue", TechText.Cents(_director.Level(known ? s.Mrr : VentureRules.Claimed(s))), "said", TechText.T(known ? "reallife_vc_startup_true" : "reallife_vc_startup_claimed"),
+                "revenue", TechText.Cents(_director.Level(VentureRules.Shown(s, known))), "said", TechText.T(known ? "reallife_vc_startup_true" : "reallife_vc_startup_claimed"),
                 "value", TechText.Cents(_director.Level(s.Post))));
+            int runway = VentureRules.Runway(s.Cash, s.Burn, VentureRules.Takes(s));   // the cash moves by what the startup takes in, at the profit option
             box.Line(s.Diligence
                 ? TechText.Fill("reallife_vc_startup_diligence", "quality",
                     TechText.T(s.Quality >= 700 ? "reallife_vc_quality_strong" : s.Quality >= 400 ? "reallife_vc_quality_fair" : "reallife_vc_quality_weak"),
-                    "claim", TechText.Bp(s.ClaimBp), "runway", VentureRules.Runway(s.Cash, s.Burn, s.Mrr) == int.MaxValue ? "-" : VentureRules.Runway(s.Cash, s.Burn, s.Mrr).ToString())
+                    "claim", TechText.Bp(s.ClaimBp), "runway", runway == int.MaxValue ? "-" : runway.ToString())
                 : TechText.T("reallife_vc_startup_no_diligence", "fee", TechText.Cents(_director.Level(VentureCatalogue.DiligenceFee))));
             WriteStartupTerms(box, s);
             bool followOn = put > 0 && VentureRules.FollowOnOpen(s, day);   // once a round: gone when taken
@@ -214,7 +215,8 @@ namespace RealLifeOverhaul.Tech
                 TableRow row = Row(CapRow + firm.File.Place);
                 row.Set(0, firm.File.Name);
                 TermDeal held = _director.ContractOf(firm.File.Place);
-                row.Set(1, held != null ? TechText.T("reallife_terms_row_contract") : c != null && c.Stage >= 0 ? TechText.RoundName((RoundStage)c.Stage) : TechText.T("reallife_vc_bootstrapped"),
+                row.Set(1, held != null ? TechText.T("reallife_terms_row_contract") : _director.IsSite(firm.File.Place) ? TechText.T("reallife_board_row_merged")
+                    : c != null && c.Stage >= 0 ? TechText.RoundName((RoundStage)c.Stage) : TechText.T("reallife_vc_bootstrapped"),
                     c != null ? c.Stage : -1);
                 int share = _director.OwnShare(firm.File.Place);
                 row.Set(2, TechText.Mille(share), share);
@@ -235,7 +237,11 @@ namespace RealLifeOverhaul.Tech
             }
             if (picked != null)
             {
-                if (_page == PageRaise)
+                if (_director.IsSite(picked.File.Place))
+                {
+                    WriteCap(box, picked, day);   // its owners are on another firm's cap table: it has no raise, account or exits of its own
+                }
+                else if (_page == PageRaise)
                 {
                     WriteRaise(box, picked, day);
                 }
@@ -287,6 +293,23 @@ namespace RealLifeOverhaul.Tech
                 Meta.Guide.Point(box, StartupsGuide);
                 return;
             }
+            string main = _director.MainOf(place);
+            if (main != null)
+            {
+                // the owners of a firm that merged into another are on that firm's cap table, and what is done with them is done on its page
+                box.Row("reallife_vc_col_share", TechText.Mille(_director.OwnShare(place)));
+                box.Line(TechText.Fill("reallife_board_why_site", "firm", firm.File.Name, "main", _director.SiteName(main)));
+                Transform joint = box.ButtonRow();
+                InfoBox.Button(joint, InfoBox.Positive, "reallife_board_btn_main", () =>
+                {
+                    _page = 0;
+                    _picked = CapRow + main;
+                    Refresh();
+                });
+                InfoBox.Button(joint, InfoBox.Additional, "common_close", ClosePick);
+                Meta.Guide.Point(box, StartupsGuide);
+                return;
+            }
             if (c != null)
             {
                 long total = System.Math.Max(1, c.Total);
@@ -301,6 +324,11 @@ namespace RealLifeOverhaul.Tech
                     words.Append(FoundText.HolderName(h, _director.Foundings, place)).Append(' ').Append(TechText.Mille(VentureRules.ShareOf(h, total)));
                 }
                 box.Row("reallife_vc_cap_holders", words.ToString());
+                string joined = _director.SiteNames(place);
+                if (joined.Length > 0)
+                {
+                    box.Line(TechText.T("reallife_board_cap_sites", "firms", joined));
+                }
                 box.Line(TechText.Fill("reallife_vc_cap_board", "seats", c.BoardSeats.ToString(), "theirs", c.VcSeats.ToString(),
                     "target", TechText.Cents(_director.Level(c.TargetMrr)), "day", c.TargetDay.ToString(),
                     "now", TechText.Cents(_director.FirmMrr(place)), "misses", c.Misses.ToString()));

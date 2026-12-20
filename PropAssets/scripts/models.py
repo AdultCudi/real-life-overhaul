@@ -22,6 +22,7 @@ import json
 import os
 import re
 import sys
+from functools import partial
 
 import bmesh
 import bpy
@@ -29,6 +30,7 @@ import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import sets  # noqa: E402
+import skins  # noqa: E402
 from prop_kit import Paint, Prop  # noqa: E402
 
 FORMATS = (".glb", ".gltf", ".fbx")
@@ -196,6 +198,10 @@ def scan():
     pictures = os.path.join(sets.BUILD, "models")
     os.makedirs(pictures, exist_ok=True)
     for model in folders():
+        if skins.has(model):                 # moved by bones (a set with "skinned"): its arrays and its picture are made already
+            out.append(skins.entry(model))
+            print("model %-22s %s.npz, skinned, 1 picture(s)" % (model, model))
+            continue
         path, settings = source(model)
         new, meshes = imported(path)
         try:
@@ -325,7 +331,7 @@ def maker(model):
 
 def PROPS():
     """(maker, budget) for every model of the set."""
-    return [(maker(model), source(model)[1]["budget"]) for model in folders()]
+    return [(partial(skins.Skin, model), skins.settings(model)["budget"]) if skins.has(model) else (maker(model), source(model)[1]["budget"]) for model in folders()]
 
 
 if __name__ == "__main__" and "--scan" in sys.argv:

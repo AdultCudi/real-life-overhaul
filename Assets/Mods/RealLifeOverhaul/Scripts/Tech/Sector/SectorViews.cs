@@ -137,7 +137,7 @@ namespace RealLifeOverhaul.Tech
                 primary = new ViewAction { Key = P + "button_roles", Act = SectorAct.OpenRoles };
                 return Words(P + "next_hire_first", ViewTone.Bad, "roles", fmt.Text(FirstRoles(kind)));
             }
-            if (s.Team.Builders + s.Team.Designers + s.Team.Ml == 0)
+            if ((kind == (int)FirmKind.Support ? s.Crew.Agents : s.Team.Builders + s.Team.Designers + s.Team.Ml) == 0)   // a support company's work is its agents' (Tech/Support)
             {
                 primary = new ViewAction { Key = P + "button_roles", Act = SectorAct.OpenRoles };
                 return Words(P + "next_hire_builder", ViewTone.Bad, "roles", fmt.Text(FirstRoles(kind)));
@@ -244,6 +244,12 @@ namespace RealLifeOverhaul.Tech
             SectorTeam t = s.Team;
             int kind = SectorRules.Clamp(s.Kind, 0, (int)FirmKind.Count - 1);
             bool makes = FirmsCatalogue.MakesProducts[kind] != 0;
+            if (kind == (int)FirmKind.Support)
+            {
+                // a support company's team is the people who answer customers: it builds nothing, sells nothing of the sector's and has no posture of its own to keep (Tech/Support)
+                Line(sec, P + "team_builders_support", s.Crew.Agents == 0 ? ViewTone.Bad : ViewTone.Plain, "count", fmt.Whole(s.Crew.Agents), "points", fmt.Whole(0));
+                return;
+            }
             int builders = kind == (int)FirmKind.Design ? t.Designers : kind == (int)FirmKind.AiLab ? t.Builders + t.Ml : t.Builders;
             Line(sec, P + "team_builders_" + ((FirmKind)kind).ToString().ToLowerInvariant(), builders == 0 ? ViewTone.Bad : ViewTone.Plain, "count", fmt.Whole(builders),
                 "points", fmt.Whole(kind == (int)FirmKind.Design ? s.Crew.Design : s.Crew.Engineering));

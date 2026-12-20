@@ -40,6 +40,12 @@ namespace RealLifeOverhaul
         /// </summary>
         public static Func<BuildingRegistration, int, int, int, bool> Levers;
 
+        /// <summary>
+        /// Told when a delivery was put off by <see cref="Delay"/>: the contract, and the day it had before (set by Wiring/LogisticsLinks: where a place's orders
+        /// come on chosen days, the delivery days keep the order on its late day). It does not throw.
+        /// </summary>
+        public static Action<DeliveryContract, int> Delayed;
+
         /// <summary>The last business <see cref="Footfall"/> wrote: its own promotion figure and what was written.</summary>
         public static int LastOwn, LastWritten;
 
@@ -736,7 +742,9 @@ namespace RealLifeOverhaul
         {
             if (contract != null)
             {
+                int was = contract.nextDeliveryDay;
                 contract.nextDeliveryDay += 1;
+                Delayed?.Invoke(contract, was);
                 Logger?.Info("Business: the delivery to " + Name(reg) + " now comes on day " + contract.nextDeliveryDay + ".");
             }
         }

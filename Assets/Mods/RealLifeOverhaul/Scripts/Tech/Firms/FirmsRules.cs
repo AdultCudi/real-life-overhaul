@@ -51,6 +51,10 @@ namespace RealLifeOverhaul.Tech
         /// <summary>True for a role that does any of a firm's work: its products, or a kind of contract it takes.</summary>
         public static bool WorksFor(RoleDef r, FirmKind firm)
         {
+            if (firm == FirmKind.Support)
+            {
+                return r != null && (r.Family == Family.Support || r.Id == TalentCatalogue.AccountManager);   // answers customers: no product, no contract (Tech/Support)
+            }
             if (FirmsCatalogue.MakesProducts[(int)firm] != 0 && Builds(r))
             {
                 return true;
@@ -104,9 +108,16 @@ namespace RealLifeOverhaul.Tech
                     return true;
                 case Family.Commercial:
                     c.Selling += points;
+                    c.AccountMgrs += r.Id == TalentCatalogue.AccountManager && hours > 0 ? 1 : 0;
                     return false;
                 case Family.Support:
                     c.Support += hours > 0 ? 1 : 0;
+                    if (hours > 0)
+                    {
+                        c.Leads += r.Id == TalentCatalogue.SupportLead ? 1 : 0;
+                        c.Fixers += r.Id == TalentCatalogue.SupportEngineer ? 1 : 0;
+                        c.Agents += r.Id != TalentCatalogue.SupportLead && r.Id != TalentCatalogue.SupportEngineer ? 1 : 0;
+                    }
                     return false;
                 default:
                     return false;
@@ -164,6 +175,11 @@ namespace RealLifeOverhaul.Tech
                 case (int)FirmKind.AiLab:
                     into[n++] = TalentCatalogue.MlEngineer;
                     into[n++] = TalentCatalogue.CustomerSuccess;
+                    break;
+                case (int)FirmKind.Support:
+                    into[n++] = TalentCatalogue.SupportAgent;
+                    into[n++] = TalentCatalogue.SupportEngineer;
+                    into[n++] = TalentCatalogue.AccountManager;
                     break;
             }
             return n;
@@ -397,16 +413,25 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>
         /// The price the tier selector shows for a product at a tier, cents: a licence's price for one sale to a company (its upkeep a month is a share of the standard price,
-        /// <see cref="MonthlyRevenue"/>), any other product's price a month for one customer.
+        /// <see cref="MonthlyRevenue"/>), any other product's price a month for one customer. At the income option, as the takings are, so customers times the price is the month.
         /// </summary>
         public static long TierPrice(Product p, int tier)
         {
             long basis = p.K == ProductKind.Licence ? FirmsCatalogue.LicenceDeal : FirmsCatalogue.Price[TalentCatalogue.Clamp(p.Segment, 0, 2)];
-            return basis * FirmsCatalogue.PriceTiers[TalentCatalogue.Clamp(tier, 0, 2)] / 1000;
+            return TechProfitRules.Of(p.K, basis * FirmsCatalogue.PriceTiers[TalentCatalogue.Clamp(tier, 0, 2)] / 1000);
         }
 
+        /// <summary>
+        /// What one customer of a segment pays a month for a kind of product at the standard tier, cents, at the income option: the figure a page and the Guide name before a
+        /// product is made, so that it is the figure the firm is then paid.
+        /// </summary>
+        public static long SegmentPrice(ProductKind kind, int segment) => TechProfitRules.Of(kind, FirmsCatalogue.Price[TalentCatalogue.Clamp(segment, 0, 2)]);
+
         /// <summary>A product's recurring revenue a month, cents: subscriptions, an app's advertising, a licence's upkeep.</summary>
-        public static long MonthlyRevenue(Product p)
+        public static long MonthlyRevenue(Product p) => TechProfitRules.Of(p.K, RuleRevenue(p));
+
+        // The rules' own figure, before the profit options (Tech/Firms/TechProfitRules).
+        private static long RuleRevenue(Product p)
         {
             switch (p.K)
             {
@@ -429,8 +454,15 @@ namespace RealLifeOverhaul.Tech
             return (int)Math.Min(1000, (tickets + FirmsCatalogue.TicketsPerPerson - 1) / FirmsCatalogue.TicketsPerPerson);
         }
 
+        /// <summary>A product's tickets a day, in thousandths of a ticket (the support companies share these out: Tech/Support).</summary>
+        public static long TicketsMilli(Product p)
+        {
+            long tickets = (p.Users + p.Free / 20) * FirmsCatalogue.Tickets[TalentCatalogue.Clamp(p.Segment, 0, 2)];
+            return ResearchEffect.Scale(tickets, p.Edge.Tickets);
+        }
+
         /// <summary>A day on sale: customers won and lost, the takings and costs, and the risks (an outage, a breach, the rival shipping).</summary>
-        public static ProductDay Sell(FirmsFile f, Firm firm, Product p, in Crew c, int support, int day, int cycle, int hostingRate)
+        public static ProductDay Sell(FirmsFile f, Firm firm, Product p, in Crew c, int support, int day, int cycle, int hostingRate, in Handled handled = default)
         {
             var r = new ProductDay();
             int seg = TalentCatalogue.Clamp(p.Segment, 0, 2);
@@ -450,7 +482,7 @@ namespace RealLifeOverhaul.Tech
                 p.Carry %= 1000000;
                 r.Won = whole;
                 p.Users += whole;
-                r.Takings = whole * FirmsCatalogue.GamePrice[TalentCatalogue.Clamp(p.Scope, 0, 2)] * (1000 - FirmsCatalogue.AppStoreCut) / 1000;
+                r.Takings = TechProfitRules.Of(p.K, whole * FirmsCatalogue.GamePrice[TalentCatalogue.Clamp(p.Scope, 0, 2)] * (1000 - FirmsCatalogue.AppStoreCut) / 1000);
                 p.Revenue += r.Takings;
                 return r;
             }
@@ -464,7 +496,7 @@ namespace RealLifeOverhaul.Tech
                 long deals = Math.Min(open, p.Carry / 1000000);
                 p.Carry -= deals * 1000000;
                 r.Won = deals;
-                r.Takings += deals * FirmsCatalogue.LicenceDeal * FirmsCatalogue.PriceTiers[TalentCatalogue.Clamp(p.Tier, 0, 2)] / 1000;
+                r.Takings += TechProfitRules.Of(p.K, deals * FirmsCatalogue.LicenceDeal * FirmsCatalogue.PriceTiers[TalentCatalogue.Clamp(p.Tier, 0, 2)] / 1000);
             }
             else
             {
@@ -498,7 +530,11 @@ namespace RealLifeOverhaul.Tech
             }
             churn = churn * (2000 - Quality(p)) / 1000;
             int needed = SupportNeeded(p);
-            if (needed > support)
+            if (handled.Active)
+            {
+                churn = SupportRules.Churn(churn, handled);   // the support companies' rules: its tickets answered, how pleased its customers are, the charge, support only
+            }
+            else if (needed > support)
             {
                 churn = churn * (1000 + Math.Min(FirmsCatalogue.SupportChurnMost, (needed - support) * 1000 / Math.Max(1, needed))) / 1000;
             }

@@ -90,9 +90,14 @@ namespace RealLifeOverhaul.Population
             }
         }
 
+        // The game asks an hour's customers of a business many times over where the mod cannot see it (168 times a business as it
+        // values the rivals' businesses in the frames after a midnight): timed by itself, so a record or a probe shows the mod's share.
+        private static readonly int HotScaled = HotSpots.Slot("Population: an hour's customers for the game (PopulationGame.Scaled)");
+
         // The initial customers of an hour as the population moves them: the game's own while it has no figure.
         private static float Scaled(BuildingRegistration reg, float initial, float promotionNow, bool usesPromotion)
         {
+            using var hotSpot = HotSpots.Time(HotScaled);
             if (!PopulationCustomers.On || reg == null || CountGuard.Off)
             {
                 return initial;   // the game's own count: no figure, or the guard switched the population's count off

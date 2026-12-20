@@ -29,14 +29,17 @@ namespace RealLifeOverhaul.Insurance
     }
 
     /// <summary>
-    /// The Insurance app in the game's frame (GameUi.AppShell), for a player with the RLO interface off: Cars, Health, Homes, Businesses and Claims tabs over a table,
+    /// The Insurance app in the game's frame (GameUi.AppShell), for a player with the RLO interface off: Cars, Health, Homes, Businesses, Claims and Pets tabs over a table,
     /// and the white box for what is picked, with its tier, its terms and the buttons. The same facts and the same calls as the kit's page (Ui/Ventures/InsuranceLive).
     /// Nothing runs while it is closed.
     /// </summary>
     public sealed class InsuranceApp
     {
         private const string GuideTitle = "reallife_meta_title_insurance";
-        private static readonly string[] TabKeys = { "reallife_ins_tab_cars", "reallife_ins_tab_health", "reallife_ins_tab_homes", "reallife_ins_tab_business", "reallife_ins_tab_claims" };
+        private static readonly string[] TabKeys =
+        {
+            "reallife_ins_tab_cars", "reallife_ins_tab_health", "reallife_ins_tab_homes", "reallife_ins_tab_business", "reallife_ins_tab_claims", "reallife_ins_tab_pets"
+        };
 
         private readonly InsuranceFacts _facts = new InsuranceFacts();
         private readonly List<TableRow> _rows = new List<TableRow>(12);
@@ -168,6 +171,7 @@ namespace RealLifeOverhaul.Insurance
                         case RealLifeOverhaul.Ui.InsurePages.TabHomes: spec = Homes(box); break;
                         case RealLifeOverhaul.Ui.InsurePages.TabBusiness: spec = Business(box); break;
                         case RealLifeOverhaul.Ui.InsurePages.TabClaims: spec = Claims(box); break;
+                        case RealLifeOverhaul.Ui.InsurePages.TabPets: spec = Pets(box); break;
                         default: spec = Cars(box); break;
                     }
                     Meta.Guide.Point(box, GuideTitle);
@@ -284,6 +288,59 @@ namespace RealLifeOverhaul.Insurance
                 InfoBox.Button(buttons, InfoBox.Negative, "reallife_ins_btn_cancel_plan", () => { RealLifeOverhaul.Ui.InsuranceLive.Instance.CancelHealth(); Refresh(); });
             }
             box.Note(T("reallife_ins_health_foot"));
+            return InsuranceColumns.Covers;
+        }
+
+        private TableSpec Pets(InfoBox box)
+        {
+            PetCoverFact p = _facts.Pets;
+            if (!p.On)
+            {
+                box.Title(T("reallife_ins_sec_pets"));
+                box.Note(T("reallife_ins_pets_off"));
+                return InsuranceColumns.Covers;
+            }
+            for (int i = 0; i < PetCoverFact.Plans; i++)
+            {
+                TableRow row = Row("p" + i);
+                row.Set(0, p.Names[i]);
+                row.Set(1, InsuranceText.Fill("reallife_ins_pet_plan_sub", "terms", Terms(p.Share[i], p.Excess[i])));
+                row.Set(2, p.Plan == i + 1 ? T("reallife_ins_plan_yours") : string.Empty, p.Plan == i + 1 ? TableRow.Green : TableRow.Plain);
+                row.Set(3, InsuranceGame.Money(p.Premium[i]), p.Plan == i + 1 ? p.Premium[i] : 0);
+            }
+            int k = Mathf.Clamp(_pick, 0, PetCoverFact.Plans - 1);
+            bool yours = p.Plan == k + 1;
+            box.Title(p.Names[k]);
+            box.RowWords(T("reallife_ins_row_p_premium"), InsuranceGame.Money(p.Premium[k]));
+            box.RowWords(T("reallife_ins_row_p_animals"), p.Animals.ToString());
+            box.RowWords(T("reallife_ins_row_p_vet"), Terms(p.Share[k], p.Excess[k]));
+            box.RowWords(T("reallife_ins_row_cap"), InsuranceGame.Money(p.YearCap[k]));
+            if (yours)
+            {
+                box.RowWords(T("reallife_ins_row_next"), InsuranceText.Fill("reallife_ins_day_value", "day", p.NextDue.ToString()));
+                box.RowWords(T("reallife_ins_row_paid_year"), InsuranceGame.Money(p.PaidYear));
+                if (p.WaitUntil > 0)
+                {
+                    box.Line(InsuranceText.Fill("reallife_ins_status_wait", "day", (p.WaitUntil + 1).ToString()), CellTone.Yellow);
+                }
+            }
+            if (p.Animals == 0)
+            {
+                box.Line(T("reallife_ins_pets_none"), CellTone.Yellow);
+            }
+            if ((!yours && p.Animals > 0) || p.Plan > 0)
+            {
+                Transform buttons = box.ButtonRow();
+                if (!yours && p.Animals > 0)
+                {
+                    InfoBox.Button(buttons, InfoBox.Positive, "reallife_ins_btn_take_pets", () => { RealLifeOverhaul.Ui.InsuranceLive.Instance.TakePets(k + 1); Refresh(); });
+                }
+                if (p.Plan > 0)
+                {
+                    InfoBox.Button(buttons, InfoBox.Negative, "reallife_ins_btn_end_pets", () => { RealLifeOverhaul.Ui.InsuranceLive.Instance.TakePets(0); Refresh(); });
+                }
+            }
+            box.Note(T("reallife_ins_pets_foot"));
             return InsuranceColumns.Covers;
         }
 

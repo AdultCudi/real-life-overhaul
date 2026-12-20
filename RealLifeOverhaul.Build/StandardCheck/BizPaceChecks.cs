@@ -39,6 +39,18 @@ internal static partial class Program
         ("Loyalty/LoyaltyTab.Pages.cs", "WriteWeek", false, false),
         ("Loyalty/LoyaltyTab.Pages.cs", "WriteScheme", false, false),
         ("Loyalty/LoyaltyTab.Pages.cs", "WriteTerms", false, false),
+        ("Economy/Logistics/ColdTab.cs", "Fix", true, true),
+        ("Economy/Logistics/ColdTab.cs", "OnLateUpdate", false, true),
+        ("Economy/Logistics/ColdTab.cs", "OnEnable", false, true),
+        ("Economy/Logistics/ColdTab.cs", "Clicked", false, false),
+        ("Economy/Logistics/ColdTab.cs", "Write", true, false),
+        ("Economy/Logistics/ColdTab.cs", "Revision", false, true),
+        ("Economy/Logistics/ColdTab.cs", "Rewrite", false, false),
+        ("Economy/Logistics/ColdPage.cs", "Lines", false, false),
+        ("Economy/Logistics/ColdPage.cs", "Plan", false, false),
+        ("Economy/Logistics/ColdPage.cs", "Room", false, false),
+        ("Economy/Logistics/ColdPage.cs", "RoomLines", false, false),
+        ("Economy/Logistics/ColdPage.cs", "Days", false, false),
         ("Core/ClaimedOffers.cs", "OnLateUpdate", false, true),
         ("Core/ClaimedOffers.cs", "Look", true, false),
         ("Core/ClaimedOffers.cs", "Hold", false, true),
@@ -77,11 +89,11 @@ internal static partial class Program
         "Core/SpecialNames.cs", "Corners/CornerSigns.cs", "Offices/Conversions.cs", "Tech/TechDirector.Infra.cs"
     };
 
-    // The first four put components on BizMan's pages. The last two only name BizMan (to open it, to read its unsaved changes) and put components on
+    // The first five put components on BizMan's pages. The last two only name BizMan (to open it, to read its unsaved changes) and put components on
     // objects of their own: the city map's plots, the phone's apps.
     private static readonly string[] BizPageFiles =
     {
-        "Core/ClaimedOffers.cs", "Interiors/InteriorTab.cs", "Loyalty/LoyaltyTab.cs", "Tech/Firms/StartCards.cs", "BizPace/BizPaceGame.cs",
+        "Core/ClaimedOffers.cs", "Interiors/InteriorTab.cs", "Loyalty/LoyaltyTab.cs", "Economy/Logistics/ColdTab.cs", "Tech/Firms/StartCards.cs", "BizPace/BizPaceGame.cs",
         "Construction/BuildModeGame.Plots.cs", "Core/GameUi/PhoneApps.cs"
     };
 

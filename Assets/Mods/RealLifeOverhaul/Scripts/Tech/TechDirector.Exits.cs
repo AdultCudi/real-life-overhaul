@@ -248,7 +248,7 @@ namespace RealLifeOverhaul.Tech
                     ChangedTech();
                 }
                 long mrr = ArrNet(place) / 12;
-                if (Contracted(place) || (mrr < ExitCatalogue.OfferMrrLeast && !ExitRules.Failing(c, BurnOf(firm), Base(TechBridges.GroupCoverAt(place)))))
+                if (Contracted(place) || HasSites(place) || (mrr < ExitCatalogue.OfferMrrLeast && !ExitRules.Failing(c, BurnOf(firm), Base(TechBridges.GroupCoverAt(place)))))
                 {
                     continue;   // a firm held by a contract is its owner's: no one else bids for it
                 }
@@ -287,6 +287,7 @@ namespace RealLifeOverhaul.Tech
             growthBp = FirmsRules.Growth(firm.File);   // over three months, so one spike buys none
             long arr = ArrNet(firm.File.Place);   // a partner's share is its own: a buyer pays for the firm's part
             value = FirmsRules.Value(firm.File, arr, growthBp);
+            SitesWorth(firm.File.Place, ref value, ref growthBp);   // the firms a board merger folded into its cap table, each by its own books
         }
 
         private void GatherBuyers()
@@ -313,12 +314,13 @@ namespace RealLifeOverhaul.Tech
         /// <summary>What a sale at an offer's price would come to now: the pot, the investors' lines and what the wallet gains.</summary>
         internal SaleResult ExitPreview(string place, ExitOffer o)
         {
-            return ExitRules.Settle(_ventureOn ? _venture.CapOf(place) : null, o != null ? o.Price : 0, Base(VentureGame.Cash), Save != null ? Save.Day : 0);
+            Cap c = _ventureOn ? _venture.CapOf(place) : null;
+            return ExitRules.Settle(c, o != null ? o.Price : 0, Base(VentureGame.Cash), Save != null ? Save.Day : 0, c != null ? HeldIn(c) : 0L);
         }
 
         /// <summary>
         /// An offer taken: the business passes to its buyer as the game's sale of a business ends one (the staff go along), the buyer's money comes in, and the
-        /// investors' lines of the waterfall are paid out of it before the player has anything. Refused while the business cannot be handed over.
+        /// investors' lines of the waterfall, then the co-founders' and the staff options', are paid out of it before the player has anything. Refused while the business cannot be handed over.
         /// </summary>
         internal bool ExitAccept(string place, int offerId, TermChoice choice = default(TermChoice))
         {
@@ -333,6 +335,14 @@ namespace RealLifeOverhaul.Tech
             {
                 e.Offers.Clear();   // a firm already sold on a contract is sold once: any offer left standing for it goes
                 e.Agreed = null;
+                ChangedTech();
+                return false;
+            }
+            if (HasSites(place))
+            {
+                e.Offers.Clear();   // the firm's cap table holds the firms a board merger folded in: it is sold whole or not at all, and not by one offer
+                e.Agreed = null;
+                Notifications.Show(NotificationType.Warning, "reallife_board_why_sold_sites", Data("firm", firm.File.Name), 8f, null, null, true, false);
                 ChangedTech();
                 return false;
             }
@@ -368,6 +378,7 @@ namespace RealLifeOverhaul.Tech
             Cap c = _venture.CapOf(place);
             StockSyncFor(place, c, day);   // a firm whose shares trade: the cap table is what the stock says before the sale works out who is paid what
             bool funded = c != null && c.Acc.Open;
+            long held = c != null ? HeldIn(c) : 0L;   // read while the staff are still the firm's
             int fixtures = ExitBridges.Fixtures != null ? Math.Max(0, ExitBridges.Fixtures(place)) : 0;   // read while the business is still the player's
             TermPlan terms = TermPlanFor(place, o, choice, out _);
             if (choice.Kind != TermKind.Cash)
@@ -398,7 +409,7 @@ namespace RealLifeOverhaul.Tech
                 return false;
             }
             long mrr = ArrNet(place) / 12;
-            SaleResult r = ExitRules.Settle(c, o.Price, Base(VentureGame.Cash), day);
+            SaleResult r = ExitRules.Settle(c, o.Price, Base(VentureGame.Cash), day, held);
             if (choice.Kind != TermKind.Cash)
             {
                 // as the money will be: the same figures
@@ -418,6 +429,10 @@ namespace RealLifeOverhaul.Tech
             if (r.Paid > 0)
             {
                 VentureGame.Pay(Level(r.Paid), VentureGame.WindKey, name, null, true);
+            }
+            if (r.OthersPaid > 0)
+            {
+                VentureGame.Pay(Level(r.OthersPaid), VentureGame.PartnersKey, name, null, true);   // the co-founders and the staff with options, for their own shares
             }
             if (buyer != null)
             {
@@ -456,12 +471,13 @@ namespace RealLifeOverhaul.Tech
             {
                 TermsBegin(terms, choice, o, place, name, day, takingsNow, customersNow, Prices.Level);
             }
-            string key = r.Gap > 0 ? (r.Fraud ? "reallife_exit_note_sold_fraud" : "reallife_exit_note_sold_claim") : o.Hire ? "reallife_exit_note_hired" : "reallife_exit_note_sold";
+            string key = r.Gap > 0 ? (r.Fraud ? "reallife_exit_note_sold_fraud" : "reallife_exit_note_sold_claim") : r.OthersPaid > 0 ? "reallife_exit_note_sold_partners"
+                : o.Hire ? "reallife_exit_note_hired" : "reallife_exit_note_sold";
             if (!onTerms || r.Gap > 0)
             {
                 Notifications.Show(r.Gap > 0 ? NotificationType.Error : NotificationType.Success, key,
                     Data("firm", name, "buyer", o.Name, "amount", TechText.Cents(Level(r.Price)), "investors", TechText.Cents(Level(r.Paid)), "you", TechText.Cents(Level(Math.Max(0L, r.Player))),
-                        "gap", TechText.Cents(Level(r.Gap))), 12f, null, null, true, false);
+                        "gap", TechText.Cents(Level(r.Gap)), "partners", TechText.Cents(Level(r.OthersPaid))), 12f, null, null, true, false);
             }
             GainNotice(name, gain);
             Logger?.Info("Tech: " + name + " " + (o.Hire ? "(its team) " : string.Empty) + "sold to " + o.Name + " on day " + day + " for " + TechText.Cents(Level(r.Price))
@@ -469,7 +485,7 @@ namespace RealLifeOverhaul.Tech
                          + TechText.Cents(Level(r.Cash)) + ", a director's loan " + TechText.Cents(Level(r.Loan)) + ", the bridge " + TechText.Cents(Level(r.Bridge))
                              + "; the investors were owed "
                          + TechText.Cents(Level(r.Owed)) + " and paid " + TechText.Cents(Level(r.Paid)) + ", claim " + TechText.Cents(Level(r.Gap)) + " (suit " + suit
-                             + ", fraud case " + fraud + "); the wallet "
+                             + ", fraud case " + fraud + "); the co-founders and the staff with options were paid " + TechText.Cents(Level(r.OthersPaid)) + "; the wallet "
                          + (r.Player >= 0 ? "gained " : "gave ") + TechText.Cents(Level(Math.Abs(r.Player))) + GainLog(gain) + ".");
             if (o.Hire)
             {
@@ -553,7 +569,7 @@ namespace RealLifeOverhaul.Tech
         /// </summary>
         internal long ListMonthOf(FirmPlace firm)
         {
-            return firm == null ? 0L : ExitRules.ListMonth(ArrNet(firm.File.Place), FirmsRules.Steady(firm.File));
+            return firm == null ? 0L : ExitRules.ListMonth(ArrNet(firm.File.Place), FirmsRules.Steady(firm.File)) + SitesMonth(firm.File.Place);
         }
 
         /// <summary>
@@ -566,8 +582,8 @@ namespace RealLifeOverhaul.Tech
             {
                 return 0L;
             }
-            FirmValue(firm, out _, out int growthBp);
-            long value = FirmsRules.Value(firm.File, ArrNet(firm.File.Place), growthBp, FirmsRules.Steady(firm.File));
+            int growthBp = FirmsRules.Growth(firm.File);
+            long value = FirmsRules.Value(firm.File, ArrNet(firm.File.Place), growthBp, FirmsRules.Steady(firm.File)) + SitesValue(firm.File.Place, true);
             Func<string, long> books = ExitBridges.BooksWorth;
             return ExitRules.ListValue(value, books != null ? books(firm.File.Place) : 0L);
         }
@@ -778,6 +794,10 @@ namespace RealLifeOverhaul.Tech
             if (e == null || FirmOf(place) == null)
             {
                 return "reallife_tech_desk_exit_why_none";
+            }
+            if (IsSite(place) && ContractOf(place) == null)
+            {
+                return "reallife_board_why_site_desk";   // a firm folded into another's cap table has no offer to hear and no listing to hold
             }
             if (Contracted(place))
             {

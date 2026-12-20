@@ -227,14 +227,17 @@ namespace RealLifeOverhaul.Tech
             return (int)Math.Min(int.MaxValue / 4, units);
         }
 
-        /// <summary>A day's rent of the racks let, cents at the start's prices: the old kind (let first) at the old rent, the new at the scale's.</summary>
+        /// <summary>
+        /// A day's rent of the racks let, cents at the start's prices: the old kind (let first) at the old rent, the new at the scale's. At the income option of the tech companies
+        /// that are not AI labs, like every taking of theirs.
+        /// </summary>
         public static long ColoDay(DataCentre d, int share)
         {
             int dense = Math.Min(d.Dense, d.Racks), legacy = d.Racks - dense;
             int letOld = Math.Min(Math.Max(0, d.Colo), legacy), letNew = Math.Min(dense, Math.Max(0, d.Colo - letOld));
             long month = (long)letOld * InfraCatalogue.ColoMonth
                          + (long)letNew * EndScaleRules.Mix(InfraCatalogue.ColoMonth, (long)InfraCatalogue.ColoMonthScale * InfraCatalogue.IncomeAtScale / 1000, share);
-            return month / FirmsCatalogue.MonthDays;
+            return TechProfitRules.OfOther(month) / FirmsCatalogue.MonthDays;
         }
 
         /// <summary>The compute the city buys from the cloud a day, by the economy, the price against the rivals' and its reputation.</summary>
@@ -248,11 +251,11 @@ namespace RealLifeOverhaul.Tech
             return (int)Math.Max(0, Math.Min(capacity, demand));
         }
 
-        /// <summary>What a day of compute sold to the city brings, cents, at the cloud's price.</summary>
+        /// <summary>What a day of compute sold to the city brings, cents, at the cloud's price and the income option (what the player's own firms pay their cloud is no part of it).</summary>
         public static long Takings(Cloud c, int cityUnits, int gpuUnits)
         {
             long price = (long)InfraCatalogue.UnitDay * c.Price / 1000, gpuPrice = (long)InfraCatalogue.GpuUnitDay * c.Price / 1000;
-            return cityUnits * price + gpuUnits * gpuPrice;
+            return TechProfitRules.OfOther(cityUnits * price + gpuUnits * gpuPrice);
         }
 
         /// <summary>The rival clouds cut their price a step a month while the cloud holds too much of the market. True if they cut today.</summary>

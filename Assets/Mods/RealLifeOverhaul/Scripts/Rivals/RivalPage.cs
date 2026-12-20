@@ -251,6 +251,11 @@ namespace RealLifeOverhaul.Rivals
             {
                 box.Line(supply);
             }
+            string pets = RivalBridges.PetLine != null ? RivalBridges.PetLine(who) : null;
+            if (!string.IsNullOrEmpty(pets))
+            {
+                box.Line(pets);
+            }
             string market = RivalBridges.MarketLine != null ? RivalBridges.MarketLine(who) : null;
             if (!string.IsNullOrEmpty(market))
             {

@@ -90,6 +90,7 @@ namespace RealLifeOverhaul
         public static readonly GamePart PopulationCount = ContractBook.Part("population_customers", "population", "the population's count in the game's customer calculators");
         public static readonly GamePart InteriorTabPart = ContractBook.Part("interior_tab", "interiors", "the Interior tab in BizMan");
         public static readonly GamePart LoyaltyTabPart = ContractBook.Part("loyalty_tab", "loyalty", "the Loyalty tab in BizMan");
+        public static readonly GamePart ColdTabPart = ContractBook.Part("cold_tab", "trips", "the Cold store tab in BizMan");
         public static readonly GamePart PricePagePart = ContractBook.Part("price_page", "price_page", "the lowest market price kept current on the game's own pricing page");
         public static readonly GamePart BizPacePart = ContractBook.Part("bizman_pace", "performance", "the timing of what the mod adds to BizMan's open, switch and tab change");
         public static readonly GamePart BusYield = ContractBook.Part("bus_yield", "transport", "a bus held behind a traffic car that waits for it");
@@ -121,6 +122,10 @@ namespace RealLifeOverhaul
             "stand-ins for the spray and the sound of a car that has none, so the game's car wash in a repair bay ends on it");
         public static readonly GamePart ModCarPrefabs = ContractBook.Part("mod_car_prefabs", "garage",
             "the mod's own cars handed to the game under the names it looks its vehicles up by");
+        public static readonly GamePart GoodsItems = ContractBook.Part("goods_items", "goods",
+            "the market price of the mod's own goods, their pictures in the game's item lists, and what the game remembers of a kind of shop's goods and of a carried item");
+        public static readonly GamePart GoodsPrefabs = ContractBook.Part("goods_prefabs", "goods",
+            "the mod's own goods and the shelves that show them handed to the game under the names it looks its prefabs up by");
         public static readonly GamePart OtherCarMatch = ContractBook.Part("other_car_match", "garage",
             "other mods' cars drawn as the game's own cars are, and offered at the Car Showroom");
         public static readonly GamePart RoofCargo = ContractBook.Part("roof_cargo", "garage",
@@ -458,12 +463,12 @@ namespace RealLifeOverhaul
         // Core/CustomerDraw: the game's list of a day's customers at each business
         public static readonly GameMember CustomerTable = StaticField(On(CustomersKept, InteriorCustomers), Game, "AI.Customers.CustomerEntries.CustomerEntriesHelper", "BusinessCustomerEntries", "Dictionary<Address,List<CustomerEntry>>");
 
-        // Interiors/InteriorTab and Loyalty/LoyaltyTab: BizMan's business page, its tabs and their containers (without the details, no scroll of them)
-        public static readonly GameMember BizManMenu = Field(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "menu", "Transform");
-        public static readonly GameMember BizManContainers = Field(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "containers", "Transform");
-        public static readonly GameMember BizManTabs = Field(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "_tabs", "List<String>");
-        public static readonly GameMember BizManSetTab = Method(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "SetTab", "Void", "String");
-        public static readonly GameMember BizManDetails = Optional(Field(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "businessInfo", "Transform"));
+        // Interiors/InteriorTab, Loyalty/LoyaltyTab and Economy/Logistics/ColdTab: BizMan's business page, its tabs and their containers (without the details, no scroll of them)
+        public static readonly GameMember BizManMenu = Field(On(InteriorTabPart, LoyaltyTabPart, ColdTabPart), Game, "BizManBusiness", "menu", "Transform");
+        public static readonly GameMember BizManContainers = Field(On(InteriorTabPart, LoyaltyTabPart, ColdTabPart), Game, "BizManBusiness", "containers", "Transform");
+        public static readonly GameMember BizManTabs = Field(On(InteriorTabPart, LoyaltyTabPart, ColdTabPart), Game, "BizManBusiness", "_tabs", "List<String>");
+        public static readonly GameMember BizManSetTab = Method(On(InteriorTabPart, LoyaltyTabPart, ColdTabPart), Game, "BizManBusiness", "SetTab", "Void", "String");
+        public static readonly GameMember BizManDetails = Optional(Field(On(InteriorTabPart, LoyaltyTabPart, ColdTabPart), Game, "BizManBusiness", "businessInfo", "Transform"));
 
         // Economy/PricePage/PricePageGame: the game's pricing page, its cache of lowest prices and its rows
         public static readonly GameMember PriceLowestCache = StaticField(PricePagePart, Game, "ItemHelper", "LmpDictionary", "Dictionary<ValueTuple<String,String>,Single>");
@@ -583,6 +588,13 @@ namespace RealLifeOverhaul
         public static readonly GameMember RoofInstanceName = Optional(Field(RoofCargo, Game, "VehicleInstance", "vehicleTypeName", "String"));
         public static readonly GameMember RoofTypeLookup = Optional(StaticMethod(RoofCargo, Game, "Vehicles.VehicleTypes.VehicleTypeHelper", "GetVehicleType", "VehicleType", "String"));
         public static readonly GameMember PrefabCache = Optional(StaticField(ModCarPrefabs, Game, "Helpers.PrefabHelper", "PrefabCache", "Dictionary<String,Object>"));
+        public static readonly GameMember ItemMarketPrice = Optional(Field(GoodsItems, "BigAmbitions.Items", "BigAmbitions.Items.Item", "defaultMarketPrice", "Single"));
+        public static readonly GameMember ItemIcons = Optional(StaticField(GoodsItems, Game, "ItemHelper", "ItemIconsCache", "Dictionary<String,Sprite>"));
+        public static readonly GameMember GoodsPrefabCache = Optional(StaticField(GoodsPrefabs, Game, "Helpers.PrefabHelper", "PrefabCache", "Dictionary<String,Object>"));
+        public static readonly GameMember GoodsIconKeys = Optional(StaticField(GoodsItems, Game, "BigAmbitions.SaveSystem.AddressableResolver", "CachedAddressLookups",
+            "Dictionary<String,String>"));
+        public static readonly GameMember GoodsTypeProducts = Optional(Field(GoodsItems, Game, "BusinessType", "_cachedAllProducts", "HashSet<String>"));
+        public static readonly GameMember GoodsItemCache = Optional(Field(GoodsItems, "BigAmbitions.Items", "BigAmbitions.Items.ItemInstance", "_itemCached", "Item"));
         public static readonly GameMember WashSpray = Optional(Field(CarWash, Game, "CarController", "washVfx", "GameObject"));
         public static readonly GameMember WashSound = Optional(Field(CarWash, Game, "CarController", "washAudioSource", "AudioSource"));
 

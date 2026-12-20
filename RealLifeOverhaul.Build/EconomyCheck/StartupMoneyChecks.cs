@@ -387,8 +387,8 @@ internal static partial class Program
         }
         string cPart = Regex.Match(line, "~c:([^~]*)").Groups[1].Value;
         string first = cPart.Split(';')[0];
-        Check(parts.SetEquals(new HashSet<char>("hfvsackt" + "xmr")) && first.Split('|').Length == 18 && Regex.Match(line, "~k:([^~]*)").Success,
-            "startup money: the new state is in parts of its own (x, m, r) and the old parts keep their fields, so an older RLO reads the line and leaves them out");
+        Check(parts.SetEquals(new HashSet<char>("hfvsackt" + "xmr" + "z")) && first.Split('|').Length == 18 && Regex.Match(line, "~k:([^~]*)").Success,
+            "startup money: the new state is in parts of its own (x, m, r, and z for the firms a boards' merger folded in) and the old parts keep their fields, so an older RLO reads the line and leaves them out");
         VentureFile empty = new VentureFile { Seed = 3 };
         Cap none = VentureRules.NewCap("Solo~1");
         empty.Caps.Add(none);

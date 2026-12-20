@@ -117,7 +117,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     kind = CompetitorRules.Academy;
                 }
-                if (!CompetitorRules.InCity(kind) || (kind != CompetitorRules.Academy && !tech))
+                if (!CompetitorRules.InCity(kind) || (kind != CompetitorRules.Academy && !tech) || (kind == (int)FirmKind.Support && !Settings.TechSupport))
                 {
                     game++;
                     continue;

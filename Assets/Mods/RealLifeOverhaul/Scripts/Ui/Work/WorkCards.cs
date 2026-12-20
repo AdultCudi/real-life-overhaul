@@ -8,6 +8,8 @@ namespace RealLifeOverhaul.Ui
     {
         public UiActionModel[] Chips = new UiActionModel[0];
         public int ChosenChip;
+        public UiActionModel Switch;                   // the page's own switch, a chip after the filters (a tick while on)
+        public bool HasSwitch, SwitchOn;
         public string SearchHint, Query;
         public WorkRow[] Cards = new WorkRow[0];
         public int Chosen = -1;
@@ -95,6 +97,10 @@ namespace RealLifeOverhaul.Ui
             for (int i = 0; i < m.Chips.Length; i++)
             {
                 cx += WorkTable.Chip(s, at, m.Chips[i], i == m.ChosenChip, cx, y + UiDraw.SnapDown((UiTokens.Control - h) / 2f), h) + UiTokens.S2;
+            }
+            if (m.HasSwitch)
+            {
+                cx += WorkTable.Chip(s, at, m.Switch, m.SwitchOn, cx, y + UiDraw.SnapDown((UiTokens.Control - h) / 2f), h) + UiTokens.S2;
             }
             if (!string.IsNullOrEmpty(m.SearchHint))
             {

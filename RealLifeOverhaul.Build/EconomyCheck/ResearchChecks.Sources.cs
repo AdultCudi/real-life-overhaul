@@ -83,7 +83,8 @@ internal static partial class Program
               && edge.Contains("if (!_researchOn || p.Stage >= 2)") && edge.Contains("return default(ResearchEffect);") && director.Contains("day - _research.LastDay > 1") && sector.Contains("_sector.Research = _researchOn;"),
             "research off: the part starts and stops with its option and the markets, writes its line when it stops and never removes it, clears every product's and rival's edge, and gives the days it stood still back");
         Check(firms.Contains("if (_researchOn)\n            {\n                ResearchBegin(day);") && firms.Contains("int taken = ResearchFirmDay(firm, engineering, day, out learned);") && firms.Contains("engineering -= taken;")
-              && firms.Contains("rndPoints += taken;") && firms.IndexOf("ResearchFirmDay(", StringComparison.Ordinal) < firms.IndexOf("int points = shares > 0 ? (int)((long)engineering * Math.Max(0, p.Share) / shares) : 0;", StringComparison.Ordinal),
+              && firms.Contains("rndPoints += taken;") && firms.IndexOf("ResearchFirmDay(", StringComparison.Ordinal) < firms.IndexOf("int points = shares > 0 && !supportOnly ? (int)((long)engineering * Math.Max(0, p.Share) / shares) : 0;", StringComparison.Ordinal)
+              && firms.Contains("int points = shares > 0 && !supportOnly ? (int)((long)engineering * Math.Max(0, p.Share) / shares) : 0;"),   // (a product on support only is given no time: Tech/Support)
             "research off: with the part off the firms' day is not touched, and with it on the lab takes its engineers before the products share the rest, the points counted as research and development");
     }
 
@@ -135,7 +136,8 @@ internal static partial class Program
         }
         Check(readers.Count == ResearchCatalogue.ProductChannels && missing.Length == 0, "research sources: every channel of the products is read by the rule the design names, in the file that works the figure" + (missing.Length > 0 ? " (not read: " + missing + ")" : string.Empty));
         // no rule changed its signature: the lines of the listed rules carry only the new factor
-        Check(rules.Contains("public static ProductDay SellDay(FirmsFile f, Firm firm, Product p, in Crew c, int support, int day, SectorMarketDay m, int appeal, int awareness, int hostingRate, long former = 0)")
+        // (the sale's last argument is the support companies': what a product's day is handed of its support, nothing by default)
+        Check(Regex.IsMatch(rules, @"public static ProductDay SellDay\(FirmsFile f, Firm firm, Product p, in Crew c, int support, int day, SectorMarketDay m, int appeal, int awareness, int hostingRate, long former = 0,\s+in Handled handled = default\)")
               && rules.Contains("public static int Appeal(Product p, Firm firm, in Crew c, SectorMarketDay m)") && rules.Contains("public static int Awareness(long marketingDay, long buyers, long customers, int who, int boost)")
               && rivals.Contains("public static void RivalDay(SectorFile f, int day, List<RivalNote> notes)") && rivals.Contains("public static int RivalAppeal(SectorFile f, RivalProduct r, SectorMarketDay m)")
               && firmsRules.Contains("public static long MonthlyRevenue(Product p)") && firmsRules.Contains("public static int SupportNeeded(Product p)")

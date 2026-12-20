@@ -567,8 +567,9 @@ namespace RealLifeOverhaul.Economy
                     continue;
                 }
                 was += entry.Amount;
-                float wanted = rows != null && rows.TryGetValue(entry.ItemName, out float spent) ? spent : 0f;
-                if (wanted <= 0f)
+                // a cost as it was spent; nothing for refunds past the costs; under nothing only for a credit row (what another business of the player's was billed: BizLines.CreditRows)
+                float wanted = rows != null && rows.TryGetValue(entry.ItemName, out float spent) ? BizLines.RowAmount(entry.ItemName, spent) : 0f;
+                if (wanted == 0f)
                 {
                     list.RemoveAt(i);
                 }
@@ -582,10 +583,11 @@ namespace RealLifeOverhaul.Economy
             {
                 foreach (KeyValuePair<string, float> row in rows)
                 {
-                    if (row.Value > 0f && list.FindIndex(x => x != null && x.ItemName == row.Key) < 0)
+                    float amount = BizLines.RowAmount(row.Key, row.Value);
+                    if (amount != 0f && list.FindIndex(x => x != null && x.ItemName == row.Key) < 0)
                     {
-                        list.Add(new FinancialSummary.BusinessIncomeStatement.TransactionGroupEntry { ItemName = row.Key, Amount = row.Value });
-                        now += row.Value;
+                        list.Add(new FinancialSummary.BusinessIncomeStatement.TransactionGroupEntry { ItemName = row.Key, Amount = amount });
+                        now += amount;
                     }
                 }
             }

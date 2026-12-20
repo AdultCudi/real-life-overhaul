@@ -29,6 +29,10 @@ namespace RealLifeOverhaul.Economy
 
         private static readonly List<AiBusinessDefault> Fitting = new List<AiBusinessDefault>(8);
         private static readonly List<EmployeeInstance> Workers = new List<EmployeeInstance>(16);
+        private static readonly KeyedTotals<Address> StaffTotals = new KeyedTotals<Address>();   // a run's staff by the business they work at: skills summed, heads counted
+        private static bool _staffRun;     // a run of valuations made at once is under way (StaffRun)
+        private static bool _staffRead;    // the employees were read for it
+        private static bool _staffWhole;   // and every place in the game's list held one
 
         /// <summary>True while the game's rivals play (its own difficulty setting).</summary>
         public static bool RivalsOn
@@ -91,6 +95,54 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
+        /// <summary>
+        /// A run of valuations made at once begins or ends (the day's worth of every business the player has): in it the
+        /// staff are counted in one pass over the game's employees, in place of the game's query for each business, which
+        /// goes through every employee each time (271 businesses and 6,400 employees: 1.7 million looks in a player's
+        /// midnight). Each business's skill and number are the ones the query gives. Ended in a finally; nothing is kept
+        /// after the run.
+        /// </summary>
+        public static void StaffRun(bool on)
+        {
+            _staffRun = on;
+            _staffRead = _staffWhole = false;
+            StaffTotals.Clear();
+        }
+
+        // The run's one pass: every employee the game's query would hand a business (assigned there; nobody is assigned
+        // to "no address", which StaffSkill never asks for), less those StaffSkill passes over. With an empty place in
+        // the game's list its query throws: the pass is then left out and the query is made as before.
+        private static void ReadStaff()
+        {
+            _staffRead = true;
+            _staffWhole = false;
+            StaffTotals.Clear();
+            List<EmployeeInstance> all = EmployeeHelper.GetEmployeeInstances();
+            if (all == null)
+            {
+                return;
+            }
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (all[i] == null)
+                {
+                    return;
+                }
+            }
+            EmployeeInstance self = Self();
+            for (int i = 0; i < all.Count; i++)
+            {
+                EmployeeInstance e = all[i];
+                Address at = e.assignedAddress;
+                if (ReferenceEquals(at, null) || e.IsCandidate || ReferenceEquals(e, self))
+                {
+                    continue;
+                }
+                StaffTotals.Add(at, SkillOf(e));
+            }
+            _staffWhole = true;
+        }
+
         // The staff's mean main skill and their number (the player not among them).
         private static void StaffSkill(BuildingRegistration reg, out int skill, out int count)
         {
@@ -98,6 +150,19 @@ namespace RealLifeOverhaul.Economy
             if (reg.Address == null)
             {
                 return;
+            }
+            if (_staffRun)
+            {
+                if (!_staffRead)
+                {
+                    ReadStaff();
+                }
+                if (_staffWhole)
+                {
+                    StaffTotals.Of(reg.Address, out int total, out count);
+                    skill = count > 0 ? Mathf.RoundToInt(total / (float)count) : 0;
+                    return;
+                }
             }
             EmployeeHelper.GetEmployeeInstances(new EmployeeInstancesQueryInfo { withAssignedAddress = reg.Address }, Workers);
             EmployeeInstance self = Self();

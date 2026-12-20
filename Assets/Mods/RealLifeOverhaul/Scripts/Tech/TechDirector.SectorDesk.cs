@@ -517,7 +517,7 @@ namespace RealLifeOverhaul.Tech
                     s.ReadyId = p.Id;
                 }
                 s.Customers += SectorRules.Have(p);
-                s.SupportNeeded += FirmsRules.SupportNeeded(p);
+                s.SupportNeeded += SupportNeed(p);   // none for a product a support company answers (Tech/Support)
             }
             for (int i = 0; i < _firmsFile.Contracts.Count; i++)
             {
@@ -627,7 +627,7 @@ namespace RealLifeOverhaul.Tech
             long former = p.K == ProductKind.Licence && p.Stage < 2 ? SectorRules.Former(_firmsFile, p, Save.Day, _sector.YearDays) : 0L;
             ViewSection section = SectorViews.Market(_sector, p, appeal, aware, fmt, selling, frame, former);
             FoundedFirm founded = firm != null && _founding != null ? _founding.Of(p.Place) : null;
-            if (founded != null && founded.Counts && founded.Niche >= 0 && p.Live && (p.K == ProductKind.Saas || p.K == ProductKind.Model) && !NicheServes(founded, p))
+            if (founded != null && founded.Counts && founded.Niche >= 0 && !p.Wide && p.Live && (p.K == ProductKind.Saas || p.K == ProductKind.Model) && !NicheServes(founded, p))
             {
                 // a product made for the other segment is never sold into the niche the firm was founded in: say so where its takings are read, instead of leaving the niche to look idle
                 section.Lines.Insert(0, new ViewLine

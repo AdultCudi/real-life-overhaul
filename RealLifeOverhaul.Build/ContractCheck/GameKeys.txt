@@ -220,6 +220,7 @@ ba:itemname_water
 ba:itemname_whisky
 ba:itemname_yeast
 ba:itemname_youngnovel
+ba:itemtag_decoration
 ba:jobdemand_cleanworkplace
 ba:jobdemand_coffeemachine
 ba:jobdemand_freeweekends

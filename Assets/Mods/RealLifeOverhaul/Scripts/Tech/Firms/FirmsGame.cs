@@ -43,11 +43,11 @@ namespace RealLifeOverhaul.Tech
         private static GameInstance Save => SaveGameManager.Current;
 
         /// <summary>True for a transaction type that is the tech sector's takings (for the economy's books).</summary>
-        public static bool IsTakings(string type) => type == TakingsKey || type == InfraGame.TakingsKey || type == BakeGame.BakeKey || type == PartnerGame.CostsKey;
+        public static bool IsTakings(string type) => type == TakingsKey || type == InfraGame.TakingsKey || type == BakeGame.BakeKey || type == PartnerGame.CostsKey || SupportGame.IsTakings(type);
 
         /// <summary>The row of a business's costs a transaction type of the tech sector's belongs to; null for none.</summary>
         public static string RowOf(string type) => type == HostingKey || type == SoftwareKey || type == InfraGame.ComputeKey ? CostRow
-            : type == InfraGame.PowerKey || type == InfraGame.WaterKey ? PowerRow : null;
+            : type == InfraGame.PowerKey || type == InfraGame.WaterKey ? PowerRow : SupportGame.RowOf(type);
 
         /// <summary>The firm kind of a business's type, or -1 for a business that is no tech firm.</summary>
         public static int KindOf(string type)

@@ -32,9 +32,22 @@ namespace RealLifeOverhaul.Markets
                         "consensus", MarketText.PerShare(news.B));
                     break;
                 case MarketNewsKind.Bid:
+                    if (MergerRules.IsMerger(s, k))
+                    {
+                        // a merger with a rival's holding, of a company the player holds or watches: the market's own sentence for it
+                        string mergerKey = MarketText.NewsKey(news, s, out string[] mergerData);
+                        Queue(NotificationType.Info, mergerKey, mergerData);
+                        break;
+                    }
                     Queue(NotificationType.Info, "reallife_mkt_note_bid", "name", name, "price", MarketText.Price(news.A), "day", news.B.ToString());
                     break;
                 case MarketNewsKind.BidFailed:
+                    if (news.C > 0)
+                    {
+                        string refusedKey = MarketText.NewsKey(news, s, out string[] refusedData);   // the holders voted a merger down: why, and how long the holding rests
+                        Queue(NotificationType.Warning, refusedKey, refusedData);
+                        break;
+                    }
                     Queue(NotificationType.Warning, "reallife_mkt_note_bid_failed", "name", name);
                     break;
                 case MarketNewsKind.Crisis:

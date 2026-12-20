@@ -45,9 +45,13 @@ namespace RealLifeOverhaul.Ui
                     keys.Add("sec:" + section);
                 }
                 Add(TechSection.Overview, UiIcon.Grid, TechText.T("reallife_ui_tech_sec_overview"), 0);
-                Add(TechSection.Products, studio ? UiIcon.GameController : UiIcon.Package, TechText.T(studio ? "reallife_ui_tech_sec_games" : "reallife_tech_tab_products"), products);
+                if (m.K != FirmKind.Support)   // a support company makes none: those it answers for stand on its own pages
+                {
+                    Add(TechSection.Products, studio ? UiIcon.GameController : UiIcon.Package, TechText.T(studio ? "reallife_ui_tech_sec_games" : "reallife_tech_tab_products"), products);
+                }
                 Add(TechSection.Team, UiIcon.People, TechText.T("reallife_ui_tech_sec_team"), _firm.People);
-                Add(TechSection.Market, UiIcon.Globe, TechText.T("reallife_ui_tech_sec_market"), 0);
+                Add(TechSection.Market, _d.SupportPageFor(_firm) ? UiIcon.Headset : UiIcon.Globe, TechText.T(_d.SupportPageFor(_firm) ? "reallife_sup_nav" : "reallife_ui_tech_sec_market"),
+                    _d.SupportPageFor(_firm) ? _d.SupportWaitingAt(m.Place) : 0);
                 Add(TechSection.Rivals, UiIcon.Flag, TechText.T("reallife_ui_tech_sec_rivals"), rivals);
                 Add(TechSection.Money, UiIcon.Coin, TechText.T("reallife_ui_tech_sec_money"), 0);
                 if (_d.ResearchHas(_firm))
@@ -135,6 +139,11 @@ namespace RealLifeOverhaul.Ui
 
             private void Overview()
             {
+                if (_d.SupportPageFor(_firm))
+                {
+                    SupportOverview();   // a support company builds no product: its overview is its own (Tech/Support)
+                    return;
+                }
                 Firm m = _firm.File;
                 string place = m.Place;
                 bool studio = Studio;
@@ -533,10 +542,18 @@ namespace RealLifeOverhaul.Ui
                 var left = new List<UiFactCardModel>(4);
                 var right = new List<UiFactCardModel>(4);
                 string place = _firm.File.Place;
-                StudioScreen v = Studio ? _d.StudioFirmScreen(_firm, W) : _d.SectorOn ? _d.SectorFirmScreen(_firm, W) : null;
+                bool support = _d.SupportPageFor(_firm);
+                StudioScreen v = support ? null : Studio ? _d.StudioFirmScreen(_firm, W) : _d.SectorOn ? _d.SectorFirmScreen(_firm, W) : null;
                 _m.Shape = TechShape.Sheet;
-                _m.Head = new UiHeadModel { Name = TechText.T("reallife_ui_tech_sec_market"), Icon = UiIcon.Globe, Role = _firm.File.Name };
-                if (v != null)
+                _m.Head = new UiHeadModel
+                {
+                    Name = TechText.T(support ? "reallife_sup_nav" : "reallife_ui_tech_sec_market"), Icon = support ? UiIcon.Headset : UiIcon.Globe, Role = _firm.File.Name
+                };
+                if (support)
+                {
+                    SupportSection(left, right, place);   // a support company's pool, products, contracts and offers, and the city's other providers (Tech/Support)
+                }
+                else if (v != null)
                 {
                     for (int i = 0; i < v.Sections.Count; i++)
                     {
@@ -593,6 +610,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     Cap cap = venture.CapOf(place);
                     raise.Row(TechText.T("reallife_vc_col_stage"), _d.ContractOf(place) != null ? TechText.T("reallife_terms_row_contract")
+                        : _d.IsSite(place) ? TechText.T("reallife_board_row_merged")
                         : cap != null && cap.Stage >= 0 ? TechText.RoundName((RoundStage)cap.Stage) : TechText.T("reallife_vc_bootstrapped"));
                     raise.Row(TechText.T("reallife_vc_col_share"), TechText.Mille(_d.OwnShare(place)));
                     raise.Go(TechText.T("reallife_ui_tech_open_funding"), Go(v => v.Open("tab:" + TabFunding)));
@@ -696,6 +714,10 @@ namespace RealLifeOverhaul.Ui
             // One section of a studio's or a sector's screen as a card: its title, its lines, its choices as steps with what they mean, and a button on a choice.
             private UiFactCardModel SectionCard(ViewSection section, string place, int id)
             {
+                if (PlanViews.Is(section))
+                {
+                    return PlanCard(section, place);   // the plan's pace has a stepper and a typed number of its own (TechLive.Plan)
+                }
                 var card = new TechCard(_runs, TechText.T(section.TitleKey));
                 for (int i = 0; i < section.Lines.Count; i++)
                 {

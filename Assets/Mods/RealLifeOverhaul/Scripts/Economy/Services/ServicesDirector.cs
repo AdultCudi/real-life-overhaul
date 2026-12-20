@@ -270,6 +270,7 @@ namespace RealLifeOverhaul.Economy
         private void SaleFault(string where, Exception e)
         {
             _saleBroken = true;
+            HoldShares(_holding, false);   // a sale that broke half way leaves no firm's investors without their floor
             _parts = (CleaningOn ? 1 : 0) | (SaleOn ? 2 : 0);
             Logger?.Error(e);
             Logger?.Warn("Services: selling a business is switched off for this session after an error in " + where
@@ -549,12 +550,32 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
+        // Why a business is nobody's to sell by itself, as a text key, or null: a contract the player signed on its sale holds it until it ends, or its owners are another firm's
+        // since a merger of the two firms' boards, or it is the one whose cap table carries the other.
+        private static string HeldWhy(BuildingRegistration reg)
+        {
+            if (Held(reg))
+            {
+                return "reallife_svc_refuse_contract";
+            }
+            try
+            {
+                string place = ServicesGame.Place(reg);
+                return ServicesBridges.Merged != null && ServicesBridges.Merged(place) ? "reallife_board_why_site_desk"
+                    : ServicesBridges.Survivor != null && ServicesBridges.Survivor(place) ? "reallife_svc_refuse_sites" : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         /// <summary>True when the business can be sold now; otherwise the text key of why not.</summary>
         public static bool SaleRefusal(BuildingRegistration reg, out string reasonKey)
         {
-            if (reg != null && Held(reg))
+            reasonKey = reg != null ? HeldWhy(reg) : null;
+            if (reasonKey != null)
             {
-                reasonKey = "reallife_svc_refuse_contract";   // a contract the player signed on its sale holds it until it ends
                 return false;
             }
             SaleBlock block = ServicesGame.Blocked(reg);

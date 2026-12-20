@@ -20,7 +20,7 @@ namespace RealLifeOverhaul
             private static readonly string[] Offices =
             {
                 TechTypes.SoftwareStudio, TechTypes.GameStudio, TechTypes.Consultancy, TechTypes.Security, TechTypes.AiLab, FirmsGame.WebAgency, FirmsGame.GraphicDesigner,
-                "ba:businesstype_headquarters", "ba:businesstype_lawfirm"
+                "ba:businesstype_headquarters", "ba:businesstype_lawfirm", TechTypes.SupportCompany
             };
 
             private static SessionDef _kind;

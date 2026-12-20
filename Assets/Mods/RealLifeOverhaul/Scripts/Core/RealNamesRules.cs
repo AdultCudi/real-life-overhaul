@@ -186,6 +186,190 @@ namespace RealLifeOverhaul
         }
 
         /// <summary>
+        /// A .json names file of the plain shape {"Original": "New"} (the value may end in | TICKER as a line does) as the lines of a [Names]
+        /// part, Original = New. <paramref name="pairs"/> counts the pairs made; <paramref name="left"/> the entries that cannot be one (a value that
+        /// is no text, a name with an equals sign, a bar, a bracket or a hash at its start). Returns null when the text is no object of that shape at all.
+        /// A byte order mark is skipped; the same text always gives the same lines.
+        /// </summary>
+        public static string FromJson(string json, out int pairs, out int left)
+        {
+            pairs = 0;
+            left = 0;
+            if (json == null)
+            {
+                return null;
+            }
+            int at = 0;
+            if (json.Length > 0 && json[0] == '\uFEFF')
+            {
+                at = 1;
+            }
+            Blanks(json, ref at);
+            if (at >= json.Length || json[at] != '{')
+            {
+                return null;
+            }
+            at++;
+            var lines = new StringBuilder(json.Length);
+            bool first = true;
+            while (true)
+            {
+                Blanks(json, ref at);
+                if (at >= json.Length)
+                {
+                    return null;
+                }
+                if (json[at] == '}')
+                {
+                    return lines.ToString();
+                }
+                if (!first)
+                {
+                    if (json[at] != ',')
+                    {
+                        return null;
+                    }
+                    at++;
+                    Blanks(json, ref at);
+                }
+                first = false;
+                string key;
+                if (!JsonText(json, ref at, out key))
+                {
+                    return null;
+                }
+                Blanks(json, ref at);
+                if (at >= json.Length || json[at] != ':')
+                {
+                    return null;
+                }
+                at++;
+                Blanks(json, ref at);
+                string value;
+                if (at < json.Length && json[at] == '"')
+                {
+                    if (!JsonText(json, ref at, out value))
+                    {
+                        return null;
+                    }
+                }
+                else
+                {
+                    value = null;
+                    if (!JsonSkip(json, ref at))
+                    {
+                        return null;
+                    }
+                }
+                key = key.Trim();
+                if (value == null || key.Length == 0 || key[0] == '#' || key[0] == '[' || key.IndexOf('=') >= 0 || key.IndexOf('|') >= 0
+                    || key.IndexOf('\n') >= 0 || (value.IndexOf('\n') >= 0) || (value.IndexOf('\r') >= 0))
+                {
+                    left++;
+                    continue;
+                }
+                lines.Append(key).Append(" = ").Append(value).Append('\n');
+                pairs++;
+            }
+        }
+
+        private static void Blanks(string s, ref int at)
+        {
+            while (at < s.Length && (s[at] == ' ' || s[at] == '\t' || s[at] == '\r' || s[at] == '\n'))
+            {
+                at++;
+            }
+        }
+
+        // A JSON string at at (its opening quote), unescaped; false when it does not end.
+        private static bool JsonText(string s, ref int at, out string text)
+        {
+            text = null;
+            if (at >= s.Length || s[at] != '"')
+            {
+                return false;
+            }
+            at++;
+            var b = new StringBuilder(32);
+            while (at < s.Length)
+            {
+                char c = s[at++];
+                if (c == '"')
+                {
+                    text = b.ToString();
+                    return true;
+                }
+                if (c != '\\')
+                {
+                    b.Append(c);
+                    continue;
+                }
+                if (at >= s.Length)
+                {
+                    return false;
+                }
+                char e = s[at++];
+                switch (e)
+                {
+                    case 'n': b.Append('\n'); break;
+                    case 'r': b.Append('\r'); break;
+                    case 't': b.Append('\t'); break;
+                    case 'b': b.Append('\b'); break;
+                    case 'f': b.Append('\f'); break;
+                    case 'u':
+                        int code;
+                        if (at + 4 > s.Length || !int.TryParse(s.Substring(at, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out code))
+                        {
+                            return false;
+                        }
+                        b.Append((char)code);
+                        at += 4;
+                        break;
+                    default: b.Append(e); break;   // \" \\ and \/
+                }
+            }
+            return false;
+        }
+
+        // A value that is no text (a number, true, null, a list or an object), stepped over; false when it is not well formed enough to find its end.
+        private static bool JsonSkip(string s, ref int at)
+        {
+            int depth = 0;
+            int start = at;
+            while (at < s.Length)
+            {
+                char c = s[at];
+                if (c == '"')
+                {
+                    string ignored;
+                    if (!JsonText(s, ref at, out ignored))
+                    {
+                        return false;
+                    }
+                    continue;
+                }
+                if (c == '{' || c == '[')
+                {
+                    depth++;
+                }
+                else if (c == '}' || c == ']')
+                {
+                    if (depth == 0)
+                    {
+                        return at > start;
+                    }
+                    depth--;
+                }
+                else if (c == ',' && depth == 0)
+                {
+                    return at > start;
+                }
+                at++;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// A refused line as a notice may quote it: cut short, and with anything the game's rich text or its {placeholders} could read
         /// (angle brackets, braces, control characters) written as a question mark, so the line that explains a mistake cannot break its notice.
         /// </summary>

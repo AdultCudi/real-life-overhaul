@@ -343,7 +343,7 @@ namespace RealLifeOverhaul.Ui
                 if (f.Cofounders.Count > 0)
                 {
                     var team = new TechCard(_runs, TechText.T("reallife_gtm_card_cofounders"));
-                    Cap cap = _d.CapFor(place, false);
+                    Cap cap = _d.JointCap(place);   // the co-founders of a firm that merged into another hold their shares on that firm's table
                     for (int i = 0; i < f.Cofounders.Count; i++)
                     {
                         CoFounder co = f.Cofounders[i];

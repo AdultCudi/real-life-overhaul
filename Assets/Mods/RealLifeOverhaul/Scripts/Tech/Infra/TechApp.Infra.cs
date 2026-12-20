@@ -271,7 +271,7 @@ namespace RealLifeOverhaul.Tech
             {
                 box.Selector(CloudPrices.Length, at,
                     i => TechText.Fill("reallife_infra_cloud_price", "share", TechText.Mille(CloudPrices[i]),
-                    "unit", TechText.Rate((int)_director.Level(InfraCatalogue.UnitDay * (long)CloudPrices[i] / 1000))),
+                    "unit", TechText.Rate((int)_director.Level(TechProfitRules.OfOther(InfraCatalogue.UnitDay * (long)CloudPrices[i] / 1000)))),
                     i => Do(() => _director.SetCloudPrice(CloudPrices[i])));
             }
             Transform row = box.ButtonRow();

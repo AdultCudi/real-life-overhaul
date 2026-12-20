@@ -38,6 +38,12 @@ namespace RealLifeOverhaul.Markets
         /// <summary>A tycoon's worth moved by a gain or a loss they took on the market, in money.</summary>
         public static Action<int, long> RivalGain;
 
+        /// <summary>
+        /// True while the boards' talks are switched on (the group's own option): only then does a tycoon's holding propose a merger (Extras/MergerRules). Default: none is
+        /// proposed. A merger already put to the holders is voted on whatever this says, on every machine alike.
+        /// </summary>
+        public static Func<bool> MergersOn;
+
         public static void Reset()
         {
             Bank = null;
@@ -48,6 +54,7 @@ namespace RealLifeOverhaul.Markets
             BankRelease = null;
             Rival = null;
             RivalGain = null;
+            MergersOn = null;
         }
     }
 }

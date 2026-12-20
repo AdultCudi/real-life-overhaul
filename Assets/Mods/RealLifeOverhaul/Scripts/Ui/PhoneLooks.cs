@@ -16,7 +16,8 @@ namespace RealLifeOverhaul.Ui
         public static readonly string[] Ids =
         {
             "Persona", "Contacts", "MyEmployees", "BizMan", "EconoView", "VoogleMaps", "MarketInsider", "Rivals",
-            "RealLifePlanner", "RealLifeFlare", "RealLifeCalendar", "RealLifeCamera", "RealLifeGallery", "RealLifeHealth", "RealLifeDynasty", "RealLifeNewsstand", "RealLifeLedger",
+            "RealLifePlanner", "RealLifeFlare", "RealLifeCalendar", "RealLifeCamera", "RealLifeGallery", "RealLifeHealth", "RealLifeDynasty", "RealLifePets", "RealLifeNewsstand",
+            "RealLifeLedger",
             "RealLifeCareer", "RealLifeCampus", "RealLifeOpenRoles", "RealLifeMarketplace",
             "RealLifeFinance", "RealLifeBanks", "RealLifeGiving", "RealLifeOwnBank", "RealLifeStocks", "RealLifeEconomy",
             "RealLifeCompany", "RealLifeBrands", "RealLifeServices", "RealLifeVentures", "RealLifeOnline", "RealLifeEstate", "RealLifeDealer",
@@ -29,7 +30,8 @@ namespace RealLifeOverhaul.Ui
         public static readonly UiIcon[] Glyphs =
         {
             UiIcon.IdCard, UiIcon.AddressBook, UiIcon.People, UiIcon.Briefcase, UiIcon.ChartPie, UiIcon.MapTrifold, UiIcon.Store, UiIcon.Flag,
-            UiIcon.Clock, UiIcon.Fire, UiIcon.Calendar, UiIcon.Camera, UiIcon.Image, UiIcon.Thermometer, UiIcon.Key, UiIcon.Newspaper, UiIcon.Receipt,
+            UiIcon.Clock, UiIcon.Fire, UiIcon.Calendar, UiIcon.Camera, UiIcon.Image, UiIcon.Thermometer, UiIcon.Key, UiIcon.TennisBall, UiIcon.Newspaper,
+            UiIcon.Receipt,
             UiIcon.Trophy, UiIcon.Cap, UiIcon.Handshake, UiIcon.Package,
             UiIcon.Wallet, UiIcon.Bank, UiIcon.Percent, UiIcon.PiggyBank, UiIcon.ChartLineUp, UiIcon.Globe,
             UiIcon.Building, UiIcon.Tag, UiIcon.Headset, UiIcon.Rocket, UiIcon.ShoppingCart, UiIcon.Home, UiIcon.Car,

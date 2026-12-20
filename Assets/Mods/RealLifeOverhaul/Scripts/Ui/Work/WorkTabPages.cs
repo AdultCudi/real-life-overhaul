@@ -306,6 +306,13 @@ namespace RealLifeOverhaul.Ui
             var m = new WorkCardsModel { SearchHint = t.Search, Query = v.Query, Cards = shown.ToArray(), Chosen = at, Offset = v.Offset, Reveal = v.Reveal, EmptyTitle = t.EmptyTitle,
                 EmptyBody = t.EmptyBody, EmptyIcon = t.EmptyIcon, SortLabel = byOrder ? t.SortByOrder : t.SortWord, Sorts = t.SortByOrder != null };
             m.Chips = Chips(b, t, v, w, out m.ChosenChip);
+            if (t.SwitchLabel != null)
+            {
+                b.Chip(t.SwitchLabel, t.SwitchOn, WorkBuilder.Do(t.SwitchKind, 0, null, true));   // the page's switch stands after the filters in the same list of buttons
+                m.Switch = b.ModelAt(b.Count - 1);
+                m.HasSwitch = true;
+                m.SwitchOn = t.SwitchOn;
+            }
             m.Below = BelowOf(t, shown);
             m.Scroll.Offset = v.DetailOffset;
             m.Scroll.Place = v.Tab * 1000 + at;
