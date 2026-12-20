@@ -48,7 +48,8 @@ namespace RealLifeOverhaul.Economy
             _what = () => "the cold store at " + _name;
         }
 
-        public bool TakesKey => _door.TakesKey;
+        /// <summary>True in the frame its button ran, and no longer: the interact key stays the door's own (the player goes in here every day).</summary>
+        public bool TookKey => _door.TookKey;
 
         /// <summary>Once a second: the panel at the door of the store the player stands at, or none.</summary>
         public void Second(LogisticsDirector d)
@@ -140,7 +141,7 @@ namespace RealLifeOverhaul.Economy
             }
             WorldPanel panel = _door.Panel;
             panel.Lines(_name, _state, _fault, _fault.Length == 0 ? WorldPanel.White() : WorldPanel.Red());
-            panel.Button(0, "reallife_cold_door_button", _onPress, true, true);
+            panel.Button(1, "reallife_cold_door_button", _onPress, true, true);   // the second key: the interact key goes in, as at every door
             _door.Show(front, here, 1.4f, _what);
         }
 

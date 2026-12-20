@@ -497,6 +497,7 @@ namespace RealLifeOverhaul.Goods
                 ProductMarketEntry entry = EntryOf(save, Made[i].itemName);
                 if (entry != null && Whole(entry, districts))
                 {
+                    Known(entry, save.Day);
                     continue;
                 }
                 float index = entry != null ? entry.importPriceIndex : 0f;
@@ -505,7 +506,21 @@ namespace RealLifeOverhaul.Goods
                 {
                     entry.importPriceIndex = index;
                 }
+                Known(entry ?? EntryOf(save, Made[i].itemName), save.Day);
                 EntriesMade++;
+            }
+        }
+
+        // A good new to a save counts as on sale until today: the game makes a hype event for a product that was sold nowhere in a district for three weeks and then is,
+        // and would make one for every good in every district in the first night. It guards its own older saves the same way (InitLastDaySold).
+        private static void Known(ProductMarketEntry entry, int day)
+        {
+            for (int v = 0; entry != null && entry.demandValues != null && v < entry.demandValues.Count; v++)
+            {
+                if (entry.demandValues[v] != null && entry.demandValues[v].lastDaySold <= 0)
+                {
+                    entry.demandValues[v].lastDaySold = day;
+                }
             }
         }
 

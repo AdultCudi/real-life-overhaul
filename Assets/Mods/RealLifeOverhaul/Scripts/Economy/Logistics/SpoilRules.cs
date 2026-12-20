@@ -258,6 +258,38 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
+        /// Goods a trip takes out of a cold room or the fridges' room: the pieces kept cold there (all but the <paramref name="warm"/> oldest) come to a place where they keep
+        /// <paramref name="life"/> days and not <paramref name="coldLife"/>, so each batch keeps the share of its life it has used, and one not yet due is not due on
+        /// arrival. Both lives at the pace the batches are read at. The ordinary pieces keep their day. Every piece is kept.
+        /// </summary>
+        public static void OutOfCold(List<Cohort> taken, int warm, int coldLife, int life, int today)
+        {
+            if (life <= 0 || coldLife <= life)
+            {
+                return;
+            }
+            Cohort[] old = taken.ToArray();
+            taken.Clear();
+            int left = Math.Max(0, warm);
+            for (int i = 0; i < old.Length; i++)
+            {
+                int ordinary = Math.Min(left, old[i].Count);
+                left -= ordinary;
+                if (ordinary > 0)
+                {
+                    taken.Add(new Cohort(old[i].Day, ordinary));
+                }
+                if (ordinary < old[i].Count)
+                {
+                    long age = Math.Max(0, today - old[i].Day);
+                    long aged = (2 * age * life + coldLife) / (2L * coldLife);
+                    aged = age < coldLife ? Math.Min(aged, life - 1) : Math.Max(aged, life);
+                    taken.Add(new Cohort(today - (int)aged, old[i].Count - ordinary));
+                }
+            }
+        }
+
+        /// <summary>
         /// Goods moved between two places that last read their batches at different paces: each batch of <paramref name="taken"/> read as
         /// the place it comes to reads age, by that place's own usual life of the product (<paramref name="usual"/>), so the guard of
         /// <see cref="Rebase"/> holds at the life the place will judge it by: goods not yet due where they were are not due on arrival.

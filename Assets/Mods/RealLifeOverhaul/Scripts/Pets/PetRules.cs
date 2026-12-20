@@ -769,6 +769,9 @@ namespace RealLifeOverhaul.Pets
 
         public static bool ShowOn(int day) => day > 0 && day % PetCatalogue.ShowEvery == PetCatalogue.ShowDayOfCycle;
 
+        /// <summary>The show a dog can still be entered for or walked in: today's until its ring closes, and one entry a show (<paramref name="last"/>: the day of the last one judged).</summary>
+        public static int ShowDay(int day, int hour, int last) => NextShow(ShowOn(day) && (hour >= PetCatalogue.ShowHour || last == day) ? day + 1 : day);
+
         /// <summary>The day of the next show on or after a day.</summary>
         public static int NextShow(int day)
         {

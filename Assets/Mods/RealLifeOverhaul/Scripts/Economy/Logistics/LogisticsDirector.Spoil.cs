@@ -287,9 +287,11 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             _taken.Clear();
-            int fromPace = SpoilRules.PaceUsual;
+            int fromPace = SpoilRules.PaceUsual, warm = 0, coldLife = 0;
             if (_spoil.Places.TryGetValue(fromKey, out SpoilPlace from) && from.Batches.TryGetValue(item, out List<Cohort> b))
             {
+                coldLife = from.ColdLives.TryGetValue(item, out int cold) ? cold : 0;
+                warm = Math.Max(0, SpoilRules.Total(b) - (from.Chilled.TryGetValue(item, out int chilled) ? chilled : 0));
                 SpoilRules.Take(b, count, _taken);
                 from.UsedRing(item).Add(LogisticsGame.Day, count);   // sent on: use, to the planner
                 fromPace = from.Pace;
@@ -298,6 +300,12 @@ namespace RealLifeOverhaul.Economy
             if (to.Turned < 0)
             {
                 to.Turned = LogisticsGame.Day;
+            }
+            bool coldThere = to.Chilled.TryGetValue(item, out int there) && there > 0 && to.ColdLives.TryGetValue(item, out int keeps) && keeps >= coldLife;
+            if (_taken.Count > 0 && coldLife > 0 && !coldThere)
+            {
+                // Out of the cold into a place that keeps them less long: the share of their life used goes with them, not the bare day.
+                SpoilRules.OutOfCold(_taken, warm, coldLife, SpoilRules.Scale(DestinationLife(toKey, item), fromPace), LogisticsGame.Day);
             }
             if (_taken.Count > 0 && fromPace != to.Pace)
             {

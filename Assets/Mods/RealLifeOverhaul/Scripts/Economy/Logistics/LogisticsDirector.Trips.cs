@@ -634,6 +634,7 @@ namespace RealLifeOverhaul.Economy
             }
             RouteTimes r = Times(plan);
             r.Days = DeliveryDayRules.Clean(mask);
+            r.Last = Math.Max(r.Last, LogisticsGame.Now);   // from now on: never a trip for a chosen day that has passed
             _changes++;
             Logger?.Info("Delivery trips: a route's departures set to days " + r.Days + " (a mask, Monday the lowest bit).");
         }

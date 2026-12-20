@@ -174,6 +174,12 @@ namespace RealLifeOverhaul.Economy
         public static bool Broken(ColdRoom r, int day) => r != null && r.BrokenUntil > day;
 
         /// <summary>
+        /// Whether the goods in the room are still cold on a day: not once it has failed, but the day it fails on counts as kept. The failure is rolled in the same
+        /// seconds after midnight as the stock past its life is thrown out, so the player has that day to have it serviced before the next midnight.
+        /// </summary>
+        public static bool Keeps(ColdRoom r, int day) => r != null && (!Broken(r, day) || r.Failed == day);
+
+        /// <summary>
         /// Whether the room ran on a day, for that day's electricity: fitted by then, and the day not one of those from its last failure until it worked again
         /// (<see cref="ColdRoom.Failed"/> to <see cref="ColdRoom.BrokenUntil"/>, which a service brings forward to the day it is made).
         /// </summary>
