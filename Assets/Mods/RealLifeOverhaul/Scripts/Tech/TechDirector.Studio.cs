@@ -23,7 +23,7 @@ namespace RealLifeOverhaul.Tech
         private readonly StudioCrew[] _crewOf = new StudioCrew[(int)Genre.Count];
         private readonly bool[] _crewRead = new bool[(int)Genre.Count];
         private readonly List<RivalGame> _released = new List<RivalGame>(4);
-        private readonly Dictionary<string, long> _studioPoints = new Dictionary<string, long>(4);   // a studio's points a day for its games, as its last day gave them
+        private readonly Dictionary<string, long> _studioPoints = new Dictionary<string, long>(4);   // a studio's points a day for its games, as its last day at work gave them
         private readonly Dictionary<string, long> _studioTickets = new Dictionary<string, long>(4);  // a studio's support tickets a day, as its last day gave them
         private StudioHand[] _hands = new StudioHand[32];
 
@@ -346,7 +346,7 @@ namespace RealLifeOverhaul.Tech
             int g = StudioRules.Clamp(genre, 0, (int)Genre.Count - 1);
             if (!_crewRead[g])
             {
-                StudioCrew c = StudioRules.CrewOf(_hands, hands, _studio, g, firmCrew.Faults, firmCrew.Support);
+                StudioCrew c = StudioRules.CrewOf(_hands, hands, _studio, g, firmCrew.Faults, firmCrew.SupportDays);
                 c.Engineering = c.Engineering * (1000 - engineCut) / 1000;
                 c = ResearchRules.StudioCrewOf(c, edge);   // what the studio's lab has learned: craft, pace and faults (the crew itself with research off)
                 _crewOf[g] = c;
@@ -383,7 +383,10 @@ namespace RealLifeOverhaul.Tech
             {
                 points += _hands[i].Points;
             }
-            _studioPoints[file.Place] = points;
+            if (!firm.DayOff)
+            {
+                _studioPoints[file.Place] = points;   // what its pages, its managers and its deals reckon with: a day off says nothing of it
+            }
             int engineCut = ResearchStudioCut(file.Place, EngineDay(file.Place, hands, building));   // the engine's share and the lab's research share of the engineers
             int spend = FirmsRules.CycleSpend[TalentCatalogue.Clamp(cycle, 0, 3)], season = StudioRules.Season(day, year);
             long wages = firm.Crew.Wages * 1000 / Math.Max(1, level);   // the builders' day of pay at the start's prices
@@ -405,6 +408,7 @@ namespace RealLifeOverhaul.Tech
                 if (_partnersOn)
                 {
                     crew = PartnerCrew(p, g, crew, points, share, day, out partnerPoints);
+                    p.Usual = firm.DayOff ? p.Usual : p.Put;
                 }
                 long built = 0, ownBuilt = 0;
                 long sold = 0, servers = 0;   // what the game kept today and what its servers cost: the partner's share and part of the costs
@@ -489,7 +493,7 @@ namespace RealLifeOverhaul.Tech
             }
             // the players' tickets: what the support people leave unanswered costs the studio's name
             _studioTickets[file.Place] = tickets;
-            file.Reputation = Math.Max(0, file.Reputation - StudioRules.TicketToll(tickets, StudioRules.Answers(firm.Crew.Support)));
+            file.Reputation = Math.Max(0, file.Reputation - StudioRules.TicketToll(tickets, StudioRules.Answers(firm.Crew.SupportDays)));
             SyncProducts();
         }
 
@@ -750,7 +754,7 @@ namespace RealLifeOverhaul.Tech
             return g == null ? -1 : g.Score >= 0 ? g.Quality : StudioRules.Quality(g);
         }
 
-        /// <summary>The studio's points a day for its games, as its last day gave them; 0 before its first day since loading.</summary>
+        /// <summary>The studio's points a day for its games, as its last day at work gave them; 0 before its first day since loading.</summary>
         internal long StudioPointsAt(string place) => place != null && _studioPoints.TryGetValue(place, out long p) ? p : 0;
     }
 }

@@ -43,7 +43,7 @@ namespace RealLifeOverhaul.Tech
             return new LabFacts
             {
                 Firm = file.Name, Kind = file.Kind, People = firm.People, Day = Save != null ? Save.Day : 0, PriceLevel = Prices.Level,
-                Engineering = Math.Max(0, firm.Crew.Engineering - firm.Contracted), CrewMilli = firm.Crew.Lab, Pooled = TechBridges.LabPoolAt(file.Place), Cash = ResearchGame.Cash,
+                Engineering = Math.Max(0, firm.Team.Engineering - firm.Contracted), CrewMilli = firm.Team.Lab, Pooled = TechBridges.LabPoolAt(file.Place), Cash = ResearchGame.Cash,
                 Trees = trees, Debt = file.Debt, NoEngine = !ResearchEngineReady(file.Place), FirstDay = _research != null ? _research.FirstDay : 0
             };
         }

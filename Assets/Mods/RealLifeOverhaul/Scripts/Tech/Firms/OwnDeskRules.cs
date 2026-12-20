@@ -115,12 +115,12 @@ namespace RealLifeOverhaul.Tech
                 return 0;
             }
             Profile p = AsProfile(s);
-            FirmsRules.Join(ref own, r, points, (minutes + 59) / 60, p.Level >= TalentCatalogue.Senior, TalentRules.Faults(p, TalentCatalogue.Clamp(s.Main, 0, 100)), ref seniors,
+            FirmsRules.Join(ref own, r, points, minutes, p.Level >= TalentCatalogue.Senior, TalentRules.Faults(p, TalentCatalogue.Clamp(s.Main, 0, 100)), ref seniors,
                 ref faultWeighted);
             return points;
         }
 
-        /// <summary>The owner's crew joined to the firm's: their points and a support hour, nothing to wages, seats, security or reliability.</summary>
+        /// <summary>The owner's crew joined to the firm's: their points and their time as a support person, nothing to wages, seats, security or reliability.</summary>
         public static void Add(ref Crew c, in Crew own)
         {
             c.Engineering += own.Engineering;
@@ -129,11 +129,11 @@ namespace RealLifeOverhaul.Tech
             c.Web += own.Web;
             c.Product += own.Product;
             c.Selling += own.Selling;
-            c.Support += own.Support;
-            c.Agents += own.Agents;
-            c.Leads += own.Leads;
-            c.Fixers += own.Fixers;
-            c.AccountMgrs += own.AccountMgrs;
+            c.SupportDays += own.SupportDays;
+            c.AgentDays += own.AgentDays;
+            c.LeadDays += own.LeadDays;
+            c.FixerDays += own.FixerDays;
+            c.ManagerDays += own.ManagerDays;
             c.Lab += own.Lab;
         }
 

@@ -70,12 +70,29 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// One person's day in a firm's crew by their role: builders' points to engineering (testers' to testing), designers'
-        /// to design, product people's, sellers', and a support person who worked counted once. The same for the firm's
-        /// professionals and for the owner at a desk of their own (OwnDeskRules), so the two can never part. True when the
-        /// pay of that work counts for the research and development relief.
+        /// Minutes at work as a support person's part of a day, thousandths of a full working day: half a shift answers half as much, as half a shift of a builder's builds half as much.
         /// </summary>
-        public static bool Join(ref Crew c, RoleDef r, int points, int hours, bool senior, int faults, ref int seniors, ref long faultWeighted)
+        public static int DayMille(int minutes) => (int)(Math.Max(0, minutes) * 1000L / (TalentCatalogue.DayHours * 60));
+
+        /// <summary>
+        /// Support people's time (thousandths of full days) as a page writes it, in people: "4", or "4.5" where somebody worked part of a day. Cut to a tenth, and never to nothing for
+        /// somebody who worked.
+        /// </summary>
+        public static string PeopleText(int days)
+        {
+            int tenths = days <= 0 ? 0 : Math.Max(1, days / 100);
+            string whole = (tenths / 10).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return tenths % 10 == 0 ? whole : whole + "." + (tenths % 10).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// One person's day in a firm's crew by their role: builders' points to engineering (testers' to testing), designers'
+        /// to design, product people's, sellers', and the time of a support person or an account manager by the minutes they
+        /// worked (<see cref="DayMille"/>). The same for the firm's professionals and for the owner at a desk of their own
+        /// (OwnDeskRules), so the two can never part. True when the pay of that work counts for the research and development
+        /// relief.
+        /// </summary>
+        public static bool Join(ref Crew c, RoleDef r, int points, int minutes, bool senior, int faults, ref int seniors, ref long faultWeighted)
         {
             switch (r.Family)
             {
@@ -108,16 +125,13 @@ namespace RealLifeOverhaul.Tech
                     return true;
                 case Family.Commercial:
                     c.Selling += points;
-                    c.AccountMgrs += r.Id == TalentCatalogue.AccountManager && hours > 0 ? 1 : 0;
+                    c.ManagerDays += r.Id == TalentCatalogue.AccountManager ? DayMille(minutes) : 0;
                     return false;
                 case Family.Support:
-                    c.Support += hours > 0 ? 1 : 0;
-                    if (hours > 0)
-                    {
-                        c.Leads += r.Id == TalentCatalogue.SupportLead ? 1 : 0;
-                        c.Fixers += r.Id == TalentCatalogue.SupportEngineer ? 1 : 0;
-                        c.Agents += r.Id != TalentCatalogue.SupportLead && r.Id != TalentCatalogue.SupportEngineer ? 1 : 0;
-                    }
+                    c.SupportDays += DayMille(minutes);
+                    c.LeadDays += r.Id == TalentCatalogue.SupportLead ? DayMille(minutes) : 0;
+                    c.FixerDays += r.Id == TalentCatalogue.SupportEngineer ? DayMille(minutes) : 0;
+                    c.AgentDays += r.Id != TalentCatalogue.SupportLead && r.Id != TalentCatalogue.SupportEngineer ? DayMille(minutes) : 0;
                     return false;
                 default:
                     return false;
@@ -146,6 +160,105 @@ namespace RealLifeOverhaul.Tech
                     return false;
             }
         }
+
+        /// <summary>
+        /// A firm's days at work with one more counted: <paramref name="c"/> is what its people did on the day before <paramref name="day"/>. Those who build and those who answer customers are told
+        /// apart. A day off (nobody there, or under half of the last day's work: the one agent who came in on a Saturday), and a day with fewer people, go by the group's last day at work
+        /// (<see cref="Standing"/>): a client, a plan and a page judge a team by the days it works and not by its weekend, and a weekend with half the team is judged no worse than one with nobody.
+        /// Only so far: <see cref="FirmsCatalogue.WeekOff"/> of each in seven days, and a day off only for a team away on no more than <see cref="FirmsCatalogue.WeekAway"/> of them, so one that
+        /// comes in one day in three is judged as it is, and so is a firm closed for a while, whose team is forgotten after a week. A day already counted changes nothing. COST: a few sums a firm a
+        /// day.
+        /// </summary>
+        public static TeamDays Counted(TeamDays t, in Crew c, int day)
+        {
+            int passed = day - t.Day;
+            if (passed <= 0)
+            {
+                return t;
+            }
+            t.Day = day;
+            if (AtWork(ref t.BuildAway, ref t.BuildOff, (long)c.Engineering + c.Design + c.Product + c.Testing, (long)t.Engineering + t.Design + t.Product + t.Testing, passed))
+            {
+                t.Engineering = c.Engineering;
+                t.Design = c.Design;
+                t.Product = c.Product;
+                t.Testing = c.Testing;
+                t.Faults = c.Faults;
+                t.Lab = c.Lab;
+            }
+            if (AtWork(ref t.AnswerAway, ref t.AnswerOff, (long)c.SupportDays + c.ManagerDays, (long)t.SupportDays + t.ManagerDays, passed))
+            {
+                t.SupportDays = c.SupportDays;
+                t.AgentDays = c.AgentDays;
+                t.LeadDays = c.LeadDays;
+                t.FixerDays = c.FixerDays;
+                t.ManagerDays = c.ManagerDays;
+            }
+            return t;
+        }
+
+        // One group's week, a day on. True when what it did today is what to keep: a day at work, a smaller team's once the larger one's days off are used up, or the end of a week with nobody.
+        private static bool AtWork(ref int away, ref int off, long today, long last, int passed)
+        {
+            const int Week = (1 << FirmsCatalogue.WeekDays) - 1;
+            int days = Math.Min(FirmsCatalogue.WeekDays, passed);
+            away = (away << days) & Week;
+            off = (off << days) & Week;
+            if (last <= 0)
+            {
+                away = off = 0;   // nothing kept to judge a day by: its week starts with its first day at work
+                return today > 0;
+            }
+            if (today * 1000 >= last * FirmsCatalogue.WeekFull)
+            {
+                return true;
+            }
+            bool gone = today * 2 < last;   // a day off; else one with fewer people, which takes no day off from a team that has both
+            if (gone ? Bits(off & away) < FirmsCatalogue.WeekOff && Bits(away | 1) <= FirmsCatalogue.WeekAway : Bits(off) < FirmsCatalogue.WeekOff)
+            {
+                away |= gone ? 1 : 0;
+                off |= 1;
+                return false;
+            }
+            away |= today > 0 ? 0 : 1;
+            return today > 0 || away == Week;
+        }
+
+        private static int Bits(int week)
+        {
+            int n = 0;
+            for (; week != 0; week &= week - 1)
+            {
+                n++;
+            }
+            return n;
+        }
+
+        /// <summary>The crew a firm is judged by on the day last counted: its own, with what a group's last day at work brought in the place of its day off.</summary>
+        public static Crew Standing(in TeamDays t, Crew c)
+        {
+            if ((t.BuildOff & 1) != 0)
+            {
+                c.Engineering = t.Engineering;
+                c.Design = t.Design;
+                c.Product = t.Product;
+                c.Testing = t.Testing;
+                c.Faults = t.Faults;
+                c.Lab = t.Lab;
+            }
+            if ((t.AnswerOff & 1) != 0)
+            {
+                c.SupportDays = t.SupportDays;
+                c.AgentDays = t.AgentDays;
+                c.LeadDays = t.LeadDays;
+                c.FixerDays = t.FixerDays;
+                c.ManagerDays = t.ManagerDays;
+            }
+            return c;
+        }
+
+        /// <summary>The days of the last seven that those who build were at work, all seven while nothing is known: what turns days of work into days on the calendar (PlanRules.OnCalendar).</summary>
+        public static int DaysAWeek(in TeamDays t) => Math.Max(1, FirmsCatalogue.WeekDays - Bits(t.BuildAway));
 
         /// <summary>The roles a firm of a kind wants first, a newcomer's role when their skill fits. Returns how many; none for other kinds.</summary>
         public static int Wanted(int kind, int[] into)
@@ -324,6 +437,23 @@ namespace RealLifeOverhaul.Tech
             return mbps == 0 ? 1000 : NetSpeedRules.Factor(mbps, FirmsCatalogue.NetLean[TalentCatalogue.Clamp(kind, 0, FirmsCatalogue.NetLean.Length - 1)]);
         }
 
+        /// <summary>
+        /// The least speed of a plan that would bring a kind of firm to more work than a speed does, for its page; with no connection, the least sold that gives it its usual work. 0 where no plan
+        /// would: the fastest line, or a firm whose work goes by no speed.
+        /// </summary>
+        public static int LiftFrom(int kind, int mbps)
+        {
+            for (int t = mbps == 0 ? 0 : NetSpeedRules.Tier(mbps) + 1; mbps >= 0 && t < NetSpeedRules.Floors.Length; t++)
+            {
+                int work = Connection(kind, NetSpeedRules.Floors[t]);
+                if (mbps == 0 ? work >= 1000 : work > Connection(kind, mbps))
+                {
+                    return Math.Max(NetSpeedRules.Slowest, NetSpeedRules.Floors[t]);
+                }
+            }
+            return 0;
+        }
+
         /// <summary>The day's work points at a connection's share: the same points the office's spare hours share, not selling or support.</summary>
         public static void Connected(ref Crew c, int net)
         {
@@ -461,8 +591,11 @@ namespace RealLifeOverhaul.Tech
             return ResearchEffect.Scale(tickets, p.Edge.Tickets);
         }
 
-        /// <summary>A day on sale: customers won and lost, the takings and costs, and the risks (an outage, a breach, the rival shipping).</summary>
-        public static ProductDay Sell(FirmsFile f, Firm firm, Product p, in Crew c, int support, int day, int cycle, int hostingRate, in Handled handled = default)
+        /// <summary>
+        /// A day on sale: customers won and lost, the takings and costs, and the risks (an outage, a breach, the rival shipping). <paramref name="supportDays"/>: the firm's support people by
+        /// their time, thousandths of full days.
+        /// </summary>
+        public static ProductDay Sell(FirmsFile f, Firm firm, Product p, in Crew c, int supportDays, int day, int cycle, int hostingRate, in Handled handled = default)
         {
             var r = new ProductDay();
             int seg = TalentCatalogue.Clamp(p.Segment, 0, 2);
@@ -534,9 +667,9 @@ namespace RealLifeOverhaul.Tech
             {
                 churn = SupportRules.Churn(churn, handled);   // the support companies' rules: its tickets answered, how pleased its customers are, the charge, support only
             }
-            else if (needed > support)
+            else if (needed * 1000L > supportDays)
             {
-                churn = churn * (1000 + Math.Min(FirmsCatalogue.SupportChurnMost, (needed - support) * 1000 / Math.Max(1, needed))) / 1000;
+                churn = churn * (1000 + Math.Min((long)FirmsCatalogue.SupportChurnMost, (needed * 1000L - supportDays) / Math.Max(1, needed))) / 1000;
             }
             churn = churn * (p.Tier == 0 ? 900 : p.Tier == 2 ? 1150 : 1000) / 1000;
             if (p.RivalFeatures > p.Features)
@@ -549,7 +682,7 @@ namespace RealLifeOverhaul.Tech
             {
                 lostWhole++;
             }
-            r.Lost = Math.Min(p.Users, lostWhole);
+            r.Lost = r.LostChurn = Math.Min(p.Users, lostWhole);
             p.Free -= Math.Min(p.Free, p.Free * churn * 2 / 1000 / FirmsCatalogue.MonthDays);
             p.Users = Math.Max(0, p.Users + r.Won - r.Lost);
             r.Takings += MonthlyRevenue(p) / FirmsCatalogue.MonthDays;
@@ -564,6 +697,7 @@ namespace RealLifeOverhaul.Tech
                     long gone = Math.Min(p.Users, p.Users * FirmsCatalogue.OutageChurn / 1000);
                     p.Users -= gone;
                     r.Lost += gone;
+                    r.LostIncident += gone;
                     if (seg == (int)Segment.Enterprise)
                     {
                         r.Takings = Math.Max(0, r.Takings - MonthlyRevenue(p) * FirmsCatalogue.SlaCredit / 1000);
@@ -580,6 +714,7 @@ namespace RealLifeOverhaul.Tech
                     long gone = Math.Min(p.Users, p.Users * 50 / 1000);
                     p.Users -= gone;
                     r.Lost += gone;
+                    r.LostIncident += gone;
                     firm.Breaches++;
                     firm.Reputation = Math.Max(0, firm.Reputation - 100);
                 }

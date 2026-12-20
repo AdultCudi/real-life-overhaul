@@ -52,7 +52,7 @@ internal static partial class Program
         int people = engineers + designers + support + sellers + sres, market = SectorRules.MarketOf(p);
         var c = new Crew
         {
-            Engineering = engineers * FirmsCatalogue.PointsPerDay, Design = designers * FirmsCatalogue.PointsPerDay, Selling = sellers * FirmsCatalogue.PointsPerDay, Support = support,
+            Engineering = engineers * FirmsCatalogue.PointsPerDay, Design = designers * FirmsCatalogue.PointsPerDay, Selling = sellers * FirmsCatalogue.PointsPerDay, SupportDays = support * 1000,
             Seats = people, Faults = 150, SeniorShare = 300,
             Reliability = SectorRules.Posture(FirmsCatalogue.ReliabilityBase, sres * 150L, SectorCatalogue.ReliabilityHalf),
             Security = SectorRules.Posture(FirmsCatalogue.SecurityBase, 0, SectorCatalogue.SecurityHalf)
@@ -96,7 +96,7 @@ internal static partial class Program
             }
             if (p.Live)
             {
-                ProductDay r = SectorRules.SellDay(ff, firm, p, c, support, day, md, appeal, aware, 1000);
+                ProductDay r = SectorRules.SellDay(ff, firm, p, c, support * 1000, day, md, appeal, aware, 1000);
                 takings = r.Takings;
                 costs += r.Hosting + r.Marketing + r.Fine;
                 SectorRules.Reputation(firm, SectorRules.Soundness(p.Bugs, FirmsRules.Allowance(p)));
@@ -529,7 +529,7 @@ internal static partial class Program
                 Product p = ff.Products[i];
                 SectorMarketDay md = f.Markets[SectorRules.MarketOf(p)];
                 int appeal = SectorRules.Appeal(p, firm, c, md), aware = SectorRules.Awareness(FirmsCatalogue.MarketingDay[2], md.Buyers, SectorRules.Have(p), md.Who, 0);
-                SectorRules.SellDay(ff, firm, p, c, 20, day, md, appeal, aware, 1000);
+                SectorRules.SellDay(ff, firm, p, c, 20000, day, md, appeal, aware, 1000);
             }
         }
     }

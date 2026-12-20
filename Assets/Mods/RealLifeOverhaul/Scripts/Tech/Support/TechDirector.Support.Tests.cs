@@ -68,9 +68,9 @@ namespace RealLifeOverhaul.Tech
             }
             _supFresh = false;   // worked out again from the teams as they were just read
             SupportPool pool = SupportPoolAt(f.File.Place);
-            long capacity = pool != null ? pool.Capacity : SupportRules.Capacity(f.Crew, SupportCatalogue.ModeSteady), demand = pool != null ? pool.Demand : 0;
+            long capacity = pool != null ? pool.Capacity : SupportRules.Capacity(f.Team, SupportCatalogue.ModeSteady), demand = pool != null ? pool.Demand : 0;
             SupportTestSay("reallife_sup_test_pool_said", "firm", f.File.Name, "capacity", TechText.Whole(capacity / 1000), "demand", TechText.Whole(demand / 1000),
-                           "cover", TechText.Mille(pool != null ? pool.Cover : 1000), "agents", TechText.Whole(f.Crew.Agents));
+                           "cover", TechText.Mille(pool != null ? pool.Cover : 1000), "agents", FirmsRules.PeopleText(f.Team.AgentDays));
         }
 
         /// <summary>An offer for the first support company with a team, now, told as the day tells it.</summary>

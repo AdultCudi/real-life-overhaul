@@ -346,7 +346,8 @@ namespace RealLifeOverhaul.Tech
             d.Perf0 = Perf0(input.Marks, b);
             d.Perf = d.Perf0;
             d.Uplift = UpliftOf(b, d.Perf);
-            d.Value = TechProfitRules.Of(p.K, ValueOf(cls, d.Size, p.Tier, d.Perf0, b));
+            long worth = ValueOf(cls, d.Size, p.Tier, d.Perf0, b);
+            d.Value = cls == DeployClass.Own ? worth : TechProfitRules.Of(p.K, worth);   // the player's own business pays the plain price: a transfer, which the income option leaves
             f.Deals.Add(d);
             return d;
         }

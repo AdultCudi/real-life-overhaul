@@ -116,7 +116,7 @@ namespace RealLifeOverhaul.Tech
             for (int pi = 0; pi < providers.Count; pi++)
             {
                 SupportProvider pv = providers[pi];
-                if (!pv.Support || pv.Crew.Agents == 0)
+                if (!pv.Support || pv.Crew.AgentDays == 0)
                 {
                     continue;
                 }
@@ -160,16 +160,25 @@ namespace RealLifeOverhaul.Tech
                     c.OfferEnd = Math.Min(c.OfferEnd, day);
                     continue;
                 }
-                if (c.Owed > 0)
-                {
-                    into.Bills.Add(new SupportDay.Bill { Contract = c.Id, Place = c.Place, Cents = c.Owed });
-                    c.Earned += c.Owed;
-                    c.Owed = 0;
-                }
-                c.LastBill = day;
-                c.Stage = (int)SupportStage.Ended;
-                c.End = day;
+                EndEarly(c, day);
                 into.Notes.Add(new SupportDay.Note { Kind = SupportDay.NoteGone, Contract = c.Id, Place = c.Place });
+            }
+        }
+
+        // What an ended contract still owes for the days served (the owner ended it, or its client is sold no more) goes on the bills of the first day its firm is read: a day's bills are the
+        // only way a client's money is booked, and until then the sum is on the contract, in the save too.
+        private static void Settle(SupportFile f, IReadOnlyList<SupportProvider> providers, int day, SupportDay into)
+        {
+            for (int i = 0; i < f.Contracts.Count; i++)
+            {
+                SupportContract c = f.Contracts[i];
+                for (int pi = 0; pi < providers.Count && c.Stage == (int)SupportStage.Ended && c.Owed > 0; pi++)
+                {
+                    if (providers[pi].Place == c.Place)
+                    {
+                        Bill(c, day, into);
+                    }
+                }
             }
         }
 
@@ -295,8 +304,8 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- the table
 
-        /// <summary>The reason a contract cannot be signed now (the end of a text key), or null. <paramref name="agents"/>: the firm's agents who worked yesterday.</summary>
-        public static string CannotSign(SupportFile f, SupportContract c, int agents, int day)
+        /// <summary>The reason a contract cannot be signed now (the end of a text key), or null. <paramref name="agentDays"/>: the time of the firm's agents (Crew.AgentDays).</summary>
+        public static string CannotSign(SupportFile f, SupportContract c, int agentDays, int day)
         {
             if (c == null || !c.Open)
             {
@@ -311,7 +320,20 @@ namespace RealLifeOverhaul.Tech
             {
                 return "full";
             }
-            return agents <= 0 ? "nobody" : null;
+            return agentDays <= 0 ? "nobody" : null;
+        }
+
+        /// <summary>
+        /// True when a team has the time for a client beside what is asked of it already: with the client's tickets in the pool it still answers the share the client's level promises.
+        /// </summary>
+        public static bool Keeps(SupportPool pool, SupportContract c)
+        {
+            if (pool == null || c == null)
+            {
+                return false;
+            }
+            long demand = pool.Demand + Demand(c.Volume * 1000L, c.Level, pool.Cut);
+            return demand <= 0 || pool.Capacity * 1000 / demand >= SupportCatalogue.ServiceFloor[TalentCatalogue.Clamp(c.Level, 0, SupportCatalogue.Levels - 1)];
         }
 
         /// <summary>The level a contract is signed at by the talks' choice: 0 as the client asked, 1 a level up, 2 a level down, held to the levels there are.</summary>
@@ -341,15 +363,11 @@ namespace RealLifeOverhaul.Tech
             c.LostTo = ProviderOf(c.Kind, c.Client, day);
         }
 
-        /// <summary>The owner ends a contract at work early: what it owed is paid for the days served, the client leaves.</summary>
-        public static long EndEarly(SupportContract c, int day)
+        /// <summary>A contract at work ends before its term and the client leaves. What it owes for the days served stays on it, and the firm's next day bills it (<see cref="Settle"/>).</summary>
+        public static void EndEarly(SupportContract c, int day)
         {
-            long owed = c.Owed;
-            c.Earned += owed;
-            c.Owed = 0;
             c.Stage = (int)SupportStage.Ended;
             c.End = day;
-            return owed;
         }
 
         /// <summary>The name a firm gains or loses by how a contract ended, thousandths: a good term run out, a client lost, one ended early.</summary>

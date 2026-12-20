@@ -37,7 +37,10 @@ internal static partial class Program
         SupSave();
         SupBooks();
         SupRoles();
+        SupHours();
         SupPlan();
+        SupWeek();
+        SupFeelings();
         SupCost();
         SupSectorPage();
         SupTexts();
@@ -48,7 +51,7 @@ internal static partial class Program
     private const int SupMonth = FirmsCatalogue.MonthDays;
 
     private static Crew SupCrew(int agents, int leads = 0, int fixers = 0, int managers = 0) =>
-        new Crew { Agents = agents, Leads = leads, Fixers = fixers, AccountMgrs = managers, Support = agents + leads + fixers };
+        new Crew { AgentDays = agents * 1000, LeadDays = leads * 1000, FixerDays = fixers * 1000, ManagerDays = managers * 1000, SupportDays = (agents + leads + fixers) * 1000 };
 
     private static SupportProvider SupCompany(string place, Crew crew, int name = 500) => new SupportProvider { Place = place, Support = true, Crew = crew, Name = name };
 
@@ -326,7 +329,7 @@ internal static partial class Program
         long lost = 0;
         for (int d = 1; d <= 90; d++)
         {
-            lost += FirmsRules.Sell(f, firm, p, Team(16), support, 100 + d, 1, 1000, handled).Lost;
+            lost += FirmsRules.Sell(f, firm, p, Team(16), support * 1000, 100 + d, 1, 1000, handled).Lost;
         }
         return lost;
     }
@@ -342,7 +345,7 @@ internal static partial class Program
         why = 0;
         for (int d = 1; d <= 90; d++)
         {
-            ProductDay r = SectorRules.SellDay(f, firm, p, Team(16), support, 100 + d, m, 600, 600, 1000, 0, handled);
+            ProductDay r = SectorRules.SellDay(f, firm, p, Team(16), support * 1000, 100 + d, m, 600, 600, 1000, 0, handled);
             lost += r.LostChurn;
             why |= r.ChurnWhy;
         }

@@ -108,7 +108,7 @@ internal static partial class Program
         StudioCrew with = PartnerRules.Crew(team, 100, 500);
         Check(with.Engineering - team.Engineering == 120 && with.Design - team.Design == 50 && with.Testing - team.Testing == 30 && with.Product == team.Product
               && with.CraftEngineering == team.CraftEngineering && with.CraftDesign == team.CraftDesign && with.CraftProduct == team.CraftProduct && with.CraftTesting == team.CraftTesting
-              && with.Faults == team.Faults && with.Support == team.Support,
+              && with.Faults == team.Faults && with.SupportDays == team.SupportDays,
             "partner crew: the points join the engineers, designers and testers 60, 25 and 15 per cent, divided by the game's share, and the crafts and the faults stay the studio's");
         StudioCrew again = Crew(3, 2, 1, 1, 60);
         Check(team.Engineering == again.Engineering && team.Design == again.Design && team.Testing == again.Testing, "partner crew: the studio's own crew is a copy that is never written");

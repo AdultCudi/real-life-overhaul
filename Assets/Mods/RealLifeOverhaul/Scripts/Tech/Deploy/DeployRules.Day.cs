@@ -106,7 +106,7 @@ namespace RealLifeOverhaul.Tech
                 && Kept(f, d.Place) < DeployCatalogue.Most * 2)
             {
                 d.Told |= Deployment.ToldRenewal;
-                Deployment again = Renewal(f, d, input.Marks, b, day);
+                Deployment again = Renewal(f, d, input, b, day);
                 notes?.Add(new DeployNote { Deal = again.Id, Kind = NoteRenewal, Day = day });
             }
         }
@@ -140,14 +140,17 @@ namespace RealLifeOverhaul.Tech
             d.MonthDays = 0;
         }
 
-        // The renewal offer of a good deal, made in its last month: the same client and brief, a little more, open until the term ends.
-        private static Deployment Renewal(DeployFile f, Deployment d, in DeployMarks marks, DeployBrief b, int day)
+        // The renewal offer of a good deal, made in its last month: the same client and brief, a little more, open until the term ends. A little more than the deal pays; for a business of the
+        // player's, than the product is worth to it now at the plain price (a deal signed before that was its price may have the income option in it).
+        private static Deployment Renewal(DeployFile f, Deployment d, DeployInput input, DeployBrief b, int day)
         {
+            DeployMarks marks = input.Marks;
+            long worth = d.K == DeployClass.Own ? ValueOf(d.K, d.Size, input.P.Tier, Perf0(marks, b), b) : d.Value;
             var again = new Deployment
             {
                 Id = f.Next(), Place = d.Place, ProductId = d.ProductId, Class = d.Class, Size = d.Size, Client = d.Client, ClientPlace = d.ClientPlace, ClientName = d.ClientName,
                 Brief = d.Brief, Stage = (int)DeployStage.Offered, Offered = day, OfferEnd = d.End, Lag = d.Lag, Renews = d.Id, Marks0 = marks, Perf0 = Perf0(marks, b),
-                Value = d.Value * (1000 + DeployCatalogue.RenewalMore) / 1000
+                Value = worth * (1000 + DeployCatalogue.RenewalMore) / 1000
             };
             again.Perf = again.Perf0;
             again.Uplift = UpliftOf(b, again.Perf);

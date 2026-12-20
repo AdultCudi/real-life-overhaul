@@ -33,8 +33,9 @@ namespace RealLifeOverhaul.Tech
         private int _supMoneyDay = -1;                        // ...and the day it was booked on
         private readonly SupportCard _supCard = new SupportCard();
         private int _supPickFor = -1, _supPickAt;             // the provider the product card offers: not saved
-        private string _supOfferFor = string.Empty;           // the firm the offer, the term and the contract picked belong to
-        private int _supOfferAt, _supTermAt = 1, _supRunAt, _supLevelAt;   // ...and the level step of the talks held on the page (0 as asked, 1 a level up, 2 a level down)
+        private int _supOfferPick;                            // the offer the player picked on a firm's page, by its number: the talks are about it while it is open; 0 for none. Not saved
+        private string _supOfferFor = string.Empty;           // the firm the term and the contract picked belong to
+        private int _supTermAt = 1, _supRunAt, _supLevelAt;   // ...and the level step of the talks held on the page (0 as asked, 1 a level up, 2 a level down)
 
         /// <summary>What the support companies keep; null while the part is off.</summary>
         public SupportFile Support => _supportOn ? _support : null;
@@ -130,13 +131,20 @@ namespace RealLifeOverhaul.Tech
         internal Handled SupportHandled(int product) => _supportOn && _supDay.Handled.TryGetValue(product, out Handled h) ? h : default(Handled);
 
         /// <summary>
-        /// The support people a product asks of its own firm's team: what its tickets need (FirmsRules.SupportNeeded), and none once a support company answers it, so the maker's pages
-        /// and its roles stop asking for people it no longer needs.
+        /// The support people a product asks of its own firm's team: what its tickets need at the service level it is sold at (SupportRules.PeopleFor), and none once a support company answers
+        /// it, so the maker's pages and its roles stop asking for people it no longer needs. What the firm's support engineers take out is read from its last day at work, as its file keeps it:
+        /// the morning's roles are assigned before the day's crew is counted.
         /// </summary>
         internal int SupportNeed(Product p)
         {
             SupportRec r = _supportOn && p != null ? _support.RecOf(p.Id) : null;
-            return p == null ? 0 : r != null && r.Place.Length > 0 ? 0 : FirmsRules.SupportNeeded(p);
+            if (p == null || r != null && r.Place.Length > 0)
+            {
+                return 0;
+            }
+            Firm maker = r != null ? _firmsFile.FirmAt(p.Place) : null;
+            return r == null ? FirmsRules.SupportNeeded(p)
+                : SupportRules.PeopleFor(FirmsRules.TicketsMilli(p), r.Level, maker != null ? SupportRules.Cut(new Crew { FixerDays = maker.AtWork.FixerDays }, false) : 0);
         }
 
         /// <summary>
@@ -159,7 +167,8 @@ namespace RealLifeOverhaul.Tech
             return r != null && r.Only;
         }
 
-        // The firms that can answer customers today: every support company, and every maker with a product at a service level of its own team's.
+        // The firms that can answer customers today: every support company, and every maker with a product at a service level of its own team's. Each with the team it is judged by, so a
+        // weekend is answered as the last day at work was: no client is told it was let down, and no fee is cut, because nobody works on a Sunday.
         private void SupportProviders()
         {
             _supProviders.Clear();
@@ -168,7 +177,7 @@ namespace RealLifeOverhaul.Tech
                 FirmPlace f = _firms[i];
                 if (f.File.K == FirmKind.Support)
                 {
-                    _supProviders.Add(new SupportProvider { Place = f.File.Place, Support = true, Crew = f.Crew, Name = f.File.Reputation });
+                    _supProviders.Add(new SupportProvider { Place = f.File.Place, Support = true, Crew = f.Team, Name = f.File.Reputation });
                 }
             }
             for (int i = 0; i < _support.Recs.Count; i++)
@@ -180,7 +189,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     continue;
                 }
-                _supProviders.Add(new SupportProvider { Place = f.File.Place, Support = false, Crew = f.Crew, Name = f.File.Reputation });
+                _supProviders.Add(new SupportProvider { Place = f.File.Place, Support = false, Crew = f.Team, Name = f.File.Reputation });
             }
         }
 
@@ -455,7 +464,7 @@ namespace RealLifeOverhaul.Tech
         {
             Product p = _supportOn ? _firmsFile.ProductOf(product) : null;
             FirmPlace to = FirmOf(place);
-            if (!SupportTakes(p) || to == null || to.File.K != FirmKind.Support || to.Crew.Agents == 0)
+            if (!SupportTakes(p) || to == null || to.File.K != FirmKind.Support || to.Team.AgentDays == 0)
             {
                 return false;
             }
@@ -589,7 +598,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
-            string why = SupportRules.CannotSign(_support, c, f.Crew.Agents, Save.Day);
+            string why = SupportRules.CannotSign(_support, c, f.Team.AgentDays, Save.Day);
             if (why != null)
             {
                 key = WhyKey(why);
@@ -625,8 +634,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
-            long owed = SupportRules.EndEarly(c, Save.Day);
-            f.Today += Level(owed);   // the days served: booked with the firm's takings when its day closes
+            SupportRules.EndEarly(c, Save.Day);   // the days served are billed by the firm's next day, booked with the rest of its takings
             f.File.Reputation = TalentCatalogue.Clamp(f.File.Reputation - SupportCatalogue.NameEnded, 0, 1000);
             SupportChanged();
             return true;
@@ -634,10 +642,15 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- the desk
 
-        // The offer a desk session is about at a support company: its oldest open offer.
+        // The offer a desk session is about at a support company: the one the player picked on the firm's page while it is open, else the one that runs out first.
         private SupportContract SupportLead(string place)
         {
-            SupportContract lead = null;
+            SupportContract lead = _supportOn ? _support.ContractOf(_supOfferPick) : null;
+            if (lead != null && lead.Open && lead.Place == place)
+            {
+                return lead;
+            }
+            lead = null;
             for (int i = 0; _supportOn && i < _support.Contracts.Count; i++)
             {
                 SupportContract c = _support.Contracts[i];
@@ -656,6 +669,32 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>Why the contract talks cannot be held (a text key), or null while an offer waits.</summary>
         internal string SupportTalksBlocked(string place) => !IsSupportAt(place) ? "reallife_sup_desk_why_none" : SupportLead(place) != null ? null : "reallife_sup_desk_why_offer";
+
+        /// <summary>Why the contract talks cannot begin with the choices made (a text key), or null: what the firm cannot sign is refused before the time is sat, not at its end.</summary>
+        internal string SupportTalksRefuses(string place, int[] choices)
+        {
+            SupportContract c = IsSupportAt(place) ? SupportLead(place) : null;
+            if (c == null || choices == null || choices.Length < 3 || choices[2] != 0)
+            {
+                return null;
+            }
+            string why = SupportRules.CannotSign(_support, c, FirmOf(place).Team.AgentDays, Save.Day);
+            return why != null ? WhyKey(why) : null;
+        }
+
+        /// <summary>
+        /// The sound choice of the talks' steps, taken for the player where the panel cannot be shown (a Going Public session): a year at the level the client asked, signed where the firm can
+        /// sign it and its team has the time to keep to the level beside its other work, else left waiting.
+        /// </summary>
+        internal int SupportTalksPick(string place, int step)
+        {
+            if (step < 2)
+            {
+                return step == 0 ? 1 : 0;
+            }
+            SupportContract c = IsSupportAt(place) ? SupportLead(place) : null;
+            return c != null && SupportRules.CannotSign(_support, c, FirmOf(place).Team.AgentDays, Save.Day) == null && SupportRules.Keeps(SupportPoolAt(place), c) ? 0 : 2;
+        }
 
         internal string SupportTalksSubject(string place)
         {
@@ -681,7 +720,7 @@ namespace RealLifeOverhaul.Tech
             }
             SupportFreshen();
             FirmPlace f = FirmOf(place);
-            return SupportRules.ModeFor(_supDay.Pools.TryGetValue(place, out SupportPool pool) ? pool : null, f.Crew);
+            return SupportRules.ModeFor(_supDay.Pools.TryGetValue(place, out SupportPool pool) ? pool : null, f.Team);
         }
 
         /// <summary>

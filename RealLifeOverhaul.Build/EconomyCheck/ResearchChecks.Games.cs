@@ -133,7 +133,7 @@ internal static partial class Program
         StudioCrew high = ResearchRules.StudioCrewOf(Crew(5, 2, 1, 1, 98), new ResearchEffect { CraftEng = 6000, CraftDesign = 1900, CraftProduct = 6000 });
         Check(same.Engineering == crew.Engineering && same.CraftEngineering == 60 && same.Faults == crew.Faults && same.Design == crew.Design && better.CraftEngineering == 64 && better.ExtraEngineering == 500 && better.CraftDesign == 63 && better.ExtraDesign == 0
               && better.CraftProduct == 59 && better.ExtraProduct == 0 && better.CraftTesting == 60 && better.Engineering == crew.Engineering * 1100 / 1000 && better.Design == crew.Design * 1100 / 1000
-              && better.Testing == crew.Testing && better.Support == crew.Support && better.Faults == crew.Faults * 750 / 1000 && high.CraftEngineering == 100 && high.ExtraEngineering == 0 && high.CraftDesign == 99 && high.ExtraDesign == 900 && same.ExtraEngineering == 0,
+              && better.Testing == crew.Testing && better.SupportDays == crew.SupportDays && better.Faults == crew.Faults * 750 / 1000 && high.CraftEngineering == 100 && high.ExtraEngineering == 0 && high.CraftDesign == 99 && high.ExtraDesign == 900 && same.ExtraEngineering == 0,
             "research games: a crew's craft is raised by the thousandths of a point the lab learned, the whole points into the craft and the rest beside it, and never past 100, its points by the build pace, its faults by the bugs, and its testers and support people are not touched; with nothing learned it is the crew itself");
         // a better craft builds a better game, by exactly the craft it was built with
         GameDev plain = BuildAll(ScaleCatalogue.BudgetTypical[0], StudioRules.AsPlanned, crew, true, 0, out int days0, out _);

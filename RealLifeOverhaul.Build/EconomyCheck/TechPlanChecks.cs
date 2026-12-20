@@ -63,7 +63,7 @@ internal static partial class Program
         list.Add(new TechPlanCase
         {
             Name = "the thread's lab",
-            C = new Crew { Engineering = 1923, Design = 32, Product = 0, Selling = 72, Testing = 8, Faults = 150, Support = 16, ReliabilityBrought = 150, ReliabilityWorking = 1, SecurityBrought = 0, SecurityWorking = 0 },
+            C = new Crew { Engineering = 1923, Design = 32, Product = 0, Selling = 72, Testing = 8, Faults = 150, SupportDays = 16000, ReliabilityBrought = 150, ReliabilityWorking = 1, SecurityBrought = 0, SecurityWorking = 0 },
             T = new SectorTeam { People = 160, Builders = 121, Designers = 4, Product = 0, Sellers = 9, Reliability = 1, Security = 0, Testers = 1, Support = 16 }
         });
         // nobody at all

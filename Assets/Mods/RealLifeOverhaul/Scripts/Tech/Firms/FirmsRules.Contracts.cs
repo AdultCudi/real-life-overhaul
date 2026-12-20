@@ -6,12 +6,16 @@ namespace RealLifeOverhaul.Tech
     /// <summary>The contracts part of the firms' rules: offers, the council's tenders, the work and the money.</summary>
     public static partial class FirmsRules
     {
-        /// <summary>What a contract of so many points is worth, cents: the point rate (security work dearer), a council job bigger.</summary>
-        public static long ValueOf(WorkKind kind, int points, bool council)
+        /// <summary>
+        /// What a contract of so many points is worth, cents: the point rate (security work dearer), a council job bigger, at the income option. Work for a business of the player's own
+        /// (<paramref name="own"/>) is at the plain rate: the option is on what the firms take in, and what one business of the player's pays another is a transfer.
+        /// </summary>
+        public static long ValueOf(WorkKind kind, int points, bool council, bool own = false)
         {
             long v = kind == WorkKind.Managed ? FirmsCatalogue.ManagedMonth
                 : (long)points * (kind == WorkKind.Audit || kind == WorkKind.PenTest || kind == WorkKind.Incident ? FirmsCatalogue.SecurityRate : FirmsCatalogue.PointRate);
-            return TechProfitRules.OfOther(council ? v * FirmsCatalogue.CouncilShare / 1000 : v);
+            v = council ? v * FirmsCatalogue.CouncilShare / 1000 : v;
+            return own ? v : TechProfitRules.OfOther(v);
         }
 
         /// <summary>The day's offers to the firms that take contracts, from the city or the player's own businesses, and a council tender now and then.</summary>
@@ -52,7 +56,7 @@ namespace RealLifeOverhaul.Tech
                     w.Client = FirmsCatalogue.Clients[TechRandom.Range(f.Seed, day, 75, i, 0, FirmsCatalogue.Clients.Length - 1)];
                 }
                 w.Points = kind == WorkKind.Managed ? 0 : TechRandom.Range(f.Seed, day, 76, i, FirmsCatalogue.WorkLeast[(int)kind], FirmsCatalogue.WorkMost[(int)kind]);
-                w.Value = ValueOf(kind, w.Points, false);
+                w.Value = ValueOf(kind, w.Points, false, mine);
                 w.Place = firm.Place;   // the firm it was offered to does the work if it is taken
                 f.Contracts.Add(w);
                 offered++;

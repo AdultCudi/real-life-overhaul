@@ -137,7 +137,7 @@ internal static partial class Program
             var crew = new StudioCrew
             {
                 Engineering = points * 4 / 10, Design = points * 25 / 100, Product = points * 2 / 10, Testing = points * 15 / 100, CraftEngineering = mean, CraftDesign = mean, CraftProduct = mean,
-                CraftTesting = mean, Faults = 120, Support = 1, ExtraEngineering = (shift + 12) * 40 % 1000, ExtraDesign = (shift + 12) * 70 % 1000, ExtraProduct = (shift + 12) * 90 % 1000
+                CraftTesting = mean, Faults = 120, SupportDays = 1000, ExtraEngineering = (shift + 12) * 40 % 1000, ExtraDesign = (shift + 12) * 70 % 1000, ExtraProduct = (shift + 12) * 90 % 1000
             };
             int ScoreOf(StudioCrew c)
             {

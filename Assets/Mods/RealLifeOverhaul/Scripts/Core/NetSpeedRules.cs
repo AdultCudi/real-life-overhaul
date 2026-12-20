@@ -20,6 +20,8 @@ namespace RealLifeOverhaul
         public static readonly int[] Floors = { 1, 50, 100, 300, 1000, 2000 };       // Mbps from which each tier counts
         public static readonly int[] Work = { 700, 800, 900, 1000, 1050, 1080 };     // thousandths of the usual work at each tier, at the usual lean
 
+        public const int Slowest = 25;     // Mbps of the slowest plan a provider sells (InternetCatalogue): what a firm whose work goes by no speed is told it needs
+        public const int None = 0;         // work no speed lifts: a support company's people answer as many customers on any line, so a connection is only there or not
         public const int Light = 500;      // thousandths of the curve's pull: work done mostly away from the line (consultancy, design)
         public const int Usual = 1000;     // software, security, web agencies
         public const int Heavy = 1500;     // game studios: builds and assets sent back and forth

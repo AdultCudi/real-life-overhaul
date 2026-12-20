@@ -23,6 +23,24 @@ namespace RealLifeOverhaul.Tech
     }
 
     /// <summary>
+    /// A partner as the pages of a product or a game reckon with it. The points it puts in go by the firm's own that reach the work (<see cref="PartnerRules.Points"/>), so a plan with more of
+    /// the firm's own has more of the partner's too, up to its cap. No partner by default.
+    /// </summary>
+    public struct PartnerHand
+    {
+        public int Cap;          // the most points a day it puts in; 0: no partner
+        public int Help;         // the help agreed
+        public int Lift;         // what a point put into a game is worth in its build (the pace, the day's boost), thousandths; 0: a point
+
+        /// <summary>The partner's points a day beside so many of the firm's own, both as the work counts them.</summary>
+        public long Beside(long own)
+        {
+            long one = Lift > 0 ? Lift : 1000;
+            return Cap <= 0 ? 0 : PartnerRules.Points(Cap, (int)Math.Min(int.MaxValue, Math.Max(0L, own) * 1000 / one), Help) * one / 1000;
+        }
+    }
+
+    /// <summary>
     /// The rules of partnerships between a tech firm's product and a listed company or a startup (the plan's section 4.1): how many points a partner puts on a product, the ledger of
     /// effort and the share of the takings it earns, who carries the costs, what the advance is and how it is earned back, the fee, the partner's yes, and how a deal ends. Whole
     /// numbers and seeded rolls only, so every machine decides the same. COST: arithmetic once a product's day; nothing per frame. Game-free: EconomyCheck's PartnerChecks hold it.
