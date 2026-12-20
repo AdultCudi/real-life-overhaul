@@ -396,8 +396,8 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // What each stop of a slot's share needs of each product, with what the warehouse holds of it not already on the road shared by the
-        // stops: one entry for each stop's product, in the order of the stops, and one pool for each product.
+        // What each stop of a slot's share needs of each product and no trip is bringing it yet, with what the warehouse holds of it not already on the road shared by
+        // the stops: one entry for each stop's product, in the order of the stops, and one pool for each product.
         private void Wants(Trip t, Warehouse from, int first, int stops)
         {
             _entryStop.Clear();
@@ -409,10 +409,16 @@ namespace RealLifeOverhaul.Economy
             _poolLeft.Clear();
             for (int k = 0; k < stops; k++)
             {
-                LogisticsGame.Needs(_stops[first + k], _items, _wanted);
+                LogisticsManagerPlanDestination d = _stops[first + k];
+                LogisticsGame.Needs(d, _items, _wanted);
+                string place = d.IsTargetExporter ? null : LogisticsGame.Key(d.deliveryTargetAddress);   // (an exporter takes its target with every run, whatever else comes)
                 for (int g = 0; g < _items.Count; g++)
                 {
-                    int pool = _poolItem.IndexOf(_items[g]);
+                    int want = _wanted[g] - (place != null ? _trips.Coming(place, _items[g]) + Asked(d, _items[g], first) : 0), pool = _poolItem.IndexOf(_items[g]);
+                    if (want <= 0)
+                    {
+                        continue;   // on its way already, from this warehouse or another one
+                    }
                     if (pool < 0)
                     {
                         pool = _poolItem.Count;
@@ -421,11 +427,22 @@ namespace RealLifeOverhaul.Economy
                     }
                     _entryStop.Add(k);
                     _entryPool.Add(pool);
-                    _entryWant.Add(_wanted[g]);
+                    _entryWant.Add(want);
                     _entrySize.Add(LogisticsGame.BoxSize(_items[g]));
                     _entryItem.Add(_items[g]);
                 }
             }
+        }
+
+        // Pieces of a product that the stops before it in this same trip ask for at the same place (a route can list a place twice).
+        private int Asked(LogisticsManagerPlanDestination d, string item, int first)
+        {
+            int n = 0;
+            for (int e = 0; e < _entryItem.Count; e++)
+            {
+                n += _entryItem[e] == item && _stops[first + _entryStop[e]].deliveryTargetAddress == d.deliveryTargetAddress ? _entryWant[e] : 0;
+            }
+            return n;
         }
 
         // The first of the route's stops a slot serves and how many: the stops shared over the slots that drive, in their order.

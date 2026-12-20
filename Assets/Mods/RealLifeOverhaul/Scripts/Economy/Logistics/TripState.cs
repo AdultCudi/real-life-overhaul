@@ -129,6 +129,25 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
+        /// Pieces of a product on the road to a place, from every warehouse, not delivered yet. Two routes that list the same place so bring it together what it lacks, as the
+        /// game's own runs do, the second of which finds the first one's goods there.
+        /// </summary>
+        public int Coming(string place, string item)
+        {
+            int n = 0;
+            for (int i = 0; i < Trips.Count; i++)
+            {
+                for (int k = 0; Trips[i].Out && k < Trips[i].Stops.Count; k++)
+                {
+                    TripStop stop = Trips[i].Stops[k];
+                    int g = stop.Done || stop.Place != place ? -1 : stop.Items.IndexOf(item);
+                    n += g >= 0 ? stop.Pieces[g] : 0;
+                }
+            }
+            return n;
+        }
+
+        /// <summary>
         /// The trip of a warehouse's vehicle slot on the road, else the one waiting (every route from it shares its vehicles); null when free. A slot can hold one
         /// trip out and one waiting behind it, and the vehicle is where the one out is, so that one is found first whatever the order of the list.
         /// </summary>
