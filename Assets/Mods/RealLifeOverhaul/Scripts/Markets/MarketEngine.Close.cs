@@ -184,7 +184,14 @@ namespace RealLifeOverhaul.Markets
             else if (due.Cents < 0)
             {
                 long money = (-due.Cents + 99) / 100;   // rounded up: what a short owes the lender
-                State.Account.Cash -= money;
+                if (State.Account.Margin)
+                {
+                    State.Account.Cash -= money;
+                }
+                else
+                {
+                    Wallet.Force(money, MarketMoney.DividendOwed, s != null ? s.Name : string.Empty);   // the shares bought back and the account closed since its record day: it is owed all the same
+                }
                 State.Account.DividendsPaid += money;
                 if (p != null)
                 {

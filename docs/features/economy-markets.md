@@ -175,6 +175,8 @@ A closing order is placed only on what is held (`OrderWhy.NothingHeld`, `NoShare
 Each lasts the day or until cancelled (60 market days), and the Orders tab lists them with the cancel button as before.
 A plain stop (a version before closing orders, or a stop to open a position) now fills the same way: at the next price, not at its own.
 
+**A short over a record day** owes the dividend on the payment day, whatever became of it since: out of the margin account, or, with the shares bought back and the account closed by then, out of the player's cash (`MarketMoney.DividendOwed`, `MarketEngine.PayDue`).
+
 ### Bots
 
 | File | What it is |

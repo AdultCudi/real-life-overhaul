@@ -23,6 +23,7 @@ namespace RealLifeOverhaul.Markets
         public const string Sold = "reallife_transaction_shares_sold";
         public const string Commission = "reallife_transaction_shares_commission";
         public const string Dividend = "reallife_transaction_shares_dividend";
+        public const string DividendOwed = "reallife_transaction_shares_dividend_owed";   // on a short, once its margin account is closed
         public const string Payout = "reallife_transaction_shares_payout";
         public const string Interest = "reallife_transaction_shares_margin_interest";
         public const string BorrowFee = "reallife_transaction_shares_borrow_fee";
