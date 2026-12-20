@@ -192,7 +192,7 @@ A key the game itself has bound is allowed and named beside the button (read fro
 |---|---|---|
 | `CameraToggle` | V | `Camera/ThirdPersonCamera` |
 | `Interact` | F | `World/NearbyInteraction`, `Jobs/JobDirector`, `Crime/CrimeDirector`, `CityLife/CityLifeDirector`, `Civic/CivicDirector` (vote, take a leaflet, read a site notice, offer a leaflet) |
-| `InteractAlt` | E | the same, and only while the game shows no interaction of its own |
+| `InteractAlt` | E | the same, and only while the game shows no interaction of its own (a panel of the mod's own that leaves the interact key to the door leaves it this one too) |
 | `FreeCursor` | Left Alt | `Camera/ThirdPersonCamera` |
 | `LookBehind` | Right mouse (held) | `Camera/ThirdPersonCamera` |
 | `GentleThrottle` | G (held) | `Driving/CarTuning`: the pedal goes no further than half |

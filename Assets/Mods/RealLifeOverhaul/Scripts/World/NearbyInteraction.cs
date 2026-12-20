@@ -1,7 +1,6 @@
 ﻿using System.Collections;
 using BAModAPI;
 using Helpers;
-using UI.Overlays;
 using UnityEngine;
 
 namespace RealLifeOverhaul
@@ -55,7 +54,7 @@ namespace RealLifeOverhaul
 
             // The second key (E) is one the game uses too: left alone while the game shows an interaction prompt.
             bool pressed = Keys.Down(KeyAction.Interact)
-                           || (Keys.Down(KeyAction.InteractAlt) && !OverlayUI.IsVisible);
+                           || (Keys.Down(KeyAction.InteractAlt) && GameUi.WorldPanel.SecondInteractFree());
             if (!pressed)
             {
                 return;

@@ -158,6 +158,9 @@ internal static partial class Program
         Check(!PanelPickRules.KeyFree(true, true), "panel key: the mod's own key does nothing while the box shows a button on it");
         Check(PanelPickRules.KeyFree(true, false) && PanelPickRules.KeyFree(false, false) && PanelPickRules.KeyFree(false, true),
             "panel key: the mod's own key is free with nothing in the box, or a box with no button on the key (a subway entrance's line of times)");
+        Check(PanelPickRules.SecondKeyFree(false, false, false) && PanelPickRules.SecondKeyFree(true, true, false) && !PanelPickRules.SecondKeyFree(true, true, true)
+              && !PanelPickRules.SecondKeyFree(true, false, false) && !PanelPickRules.SecondKeyFree(true, false, true),
+            "panel key: the second key goes in at the player's own warehouse though the Cold store's panel is up there, and is left alone while a panel of the game's is");
 
         // One press near a subway entrance's panel, a person met and a door: exactly one thing runs, the one in the box.
         PanelClaim subway = Ahead(2f, 0f), friend = Ahead(3f, 60f, true);
@@ -289,6 +292,7 @@ internal static partial class Program
 
         // The key: the mod's own interact key yields to a button in the box.
         Check(Read(@"World\NearbyInteraction.cs").Contains("WorldPanel.InteractFree()"), "panel sources: the mod's own interact key yields to the button the box shows");
+        Check(Read(@"World\NearbyInteraction.cs").Contains("Keys.Down(KeyAction.InteractAlt) && GameUi.WorldPanel.SecondInteractFree()"), "panel sources: the second key asks whose panel is up");
 
         // The text and What's new, in every row (the release moves the next row's lines into a numbered one).
         string locales = Path.GetFullPath(Path.Combine(root, @"..\Locales"));

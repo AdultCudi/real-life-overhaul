@@ -86,6 +86,15 @@ namespace RealLifeOverhaul.GameUi
             return !(boxUp && boxHasButtonOnKey);
         }
 
+        /// <summary>
+        /// The mod's second interact key may act: it is one the game uses too, so never while the box shows a panel of the game's (or another mod's). A panel of this mod's
+        /// own that leaves the interact key to the door (the Cold store's, at the player's own warehouse) leaves it the second one as well.
+        /// </summary>
+        public static bool SecondKeyFree(bool boxUp, bool own, bool boxHasButtonOnKey)
+        {
+            return !boxUp || (own && !boxHasButtonOnKey);
+        }
+
         /// <summary>Metres a point stands outside the nearest reach (circles on the flat), negative inside; very large with none.</summary>
         public static float Room(float x, float z, float[] busyX, float[] busyZ, float[] busyReach, int busy)
         {
