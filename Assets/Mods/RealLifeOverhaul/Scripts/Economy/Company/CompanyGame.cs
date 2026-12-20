@@ -70,6 +70,24 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
+        /// <summary>
+        /// Pieces of a product that the parts of a wholesaler's order have brought since the last Monday at 8, where it comes in parts (Economy/Logistics, delivery days): they
+        /// are in neither of the game's counts of the order. Null: none.
+        /// </summary>
+        public static Func<DeliveryContract, string, int> PartsCame;
+
+        internal static int PartsCameOf(DeliveryContract order, string item)
+        {
+            try
+            {
+                return PartsCame != null && order != null ? Math.Max(0, PartsCame(order, item)) : 0;
+            }
+            catch (Exception)
+            {
+                return 0;
+            }
+        }
+
         /// <summary>The deliveries a week those days make: 1 for the game's Monday.</summary>
         internal static int OrderDaysAt(BuildingRegistration reg, int day) => DeliveryDayRules.Count(OrderMaskAt(reg, day));
 

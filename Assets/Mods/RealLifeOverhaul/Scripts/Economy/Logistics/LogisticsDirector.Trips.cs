@@ -29,7 +29,8 @@ namespace RealLifeOverhaul.Economy
         private readonly List<string> _entryItem = new List<string>(32), _poolItem = new List<string>(16);
         private readonly List<int> _poolLeft = new List<int>(16);
 
-        private void TripsStart(int now)
+        // Trips begin to run: at a load, or with the option switched on in the middle of play (the feature itself may have stood all along, for the spoilage or the delivery days).
+        private void TripsStart(int now, bool inPlay)
         {
             for (int i = _trips.Trips.Count - 1; i >= 0; i--)
             {
@@ -43,10 +44,7 @@ namespace RealLifeOverhaul.Economy
             }
             foreach (RouteTimes r in _trips.Routes.Values)
             {
-                if (r.Last < now - TripRules.DayMinutes)
-                {
-                    r.Last = now;   // departures missed while the trips were not running are not made up
-                }
+                TripRules.Resume(r, now, inPlay);
             }
             TripRules.Trim(_trips.Log, LogisticsGame.Day);
         }
@@ -74,7 +72,7 @@ namespace RealLifeOverhaul.Economy
 
         // ------------------------------------------------------------------------------------------------- departures
 
-        // Each route the trips run: its departures due since the last begun, each a trip for every slot of its warehouse that drives.
+        // Each route the trips run: its departures due since the last look, each a trip for every slot of its warehouse that drives.
         private void Schedule(int now)
         {
             List<LogisticsManagerPlan> plans = LogisticsGame.Plans;
@@ -87,20 +85,14 @@ namespace RealLifeOverhaul.Economy
                     continue;
                 }
                 RouteTimes r = Times(plan);
-                if (r.Last == int.MinValue)
-                {
-                    r.Last = now;   // a route first seen: its next departure is its first
-                    continue;
-                }
                 for (int k = 0; k < CatchUpRuns; k++)
                 {
-                    int next = TripRules.Next(r.Last, r.First, r.Runs, r.Gap, _hours, RouteDays(r));
-                    if (next > now)
+                    int due = TripRules.Due(r, now, RouteDays(r), _hours);
+                    if (due < 0)
                     {
                         break;
                     }
-                    r.Last = next;
-                    Depart(plan, from, next);
+                    Depart(plan, from, due);
                 }
             }
         }
@@ -140,10 +132,10 @@ namespace RealLifeOverhaul.Economy
         }
 
         // A departure of the route: one trip waiting for each slot that drives, leaving now or as soon as its vehicle is back.
-        private int Depart(LogisticsManagerPlan plan, Warehouse from, int at)
+        private void Depart(LogisticsManagerPlan plan, Warehouse from, int at)
         {
             string fromKey = LogisticsGame.Key(from.Address);
-            int count = LogisticsGame.Slots(from, _slots), made = 0;
+            int count = LogisticsGame.Slots(from, _slots);
             for (int s = 0; s < count; s++)
             {
                 if (_slots[s].Stops <= 0)
@@ -156,13 +148,14 @@ namespace RealLifeOverhaul.Economy
                 }
                 Trip road = _trips.OutTrip(fromKey, s);
                 _trips.Trips.Add(new Trip { Plan = plan.id, From = fromKey, Slot = s, Depart = road != null ? Math.Max(at, road.Back) : at });
-                made++;
                 _changes++;
             }
-            return made;
         }
 
-        /// <summary>Send now: every free vehicle of the route leaves at once with what its stops need. Returns the trips begun.</summary>
+        /// <summary>
+        /// Send now: every free vehicle of the route leaves at once with what its stops need. Whether one can (its driver at work, something its stops lack in the warehouse)
+        /// is found out in the press itself and not by the next second's look, so the answer is what happened; one on the road is not free. Returns the vehicles that left.
+        /// </summary>
         public int SendNow(LogisticsManagerPlan plan)
         {
             Warehouse from = TripsOn ? LogisticsGame.From(plan) : null;
@@ -170,17 +163,32 @@ namespace RealLifeOverhaul.Economy
             {
                 return 0;
             }
-            int made = Depart(plan, from, LogisticsGame.Now);
-            if (made > 0)
+            string fromKey = LogisticsGame.Key(from.Address);
+            int count = LogisticsGame.Slots(from, _slots), left = 0;
+            for (int s = 0; s < count; s++)
             {
-                Logger?.Info("Delivery trips: " + made + " trip(s) sent now on a route from " + LogisticsGame.NameOf(from) + ".");
+                Trip t = _trips.Waiting(fromKey, s);   // a departure of this very second, else one of its own
+                if (_slots[s].Stops <= 0 || _trips.OutTrip(fromKey, s) != null || (t != null && t.Plan != plan.id))
+                {
+                    continue;   // no vehicle with a driver, or it is out, or about to leave on another route's trip
+                }
+                if (t == null)
+                {
+                    t = new Trip { Plan = plan.id, From = fromKey, Slot = s };
+                    _trips.Trips.Add(t);
+                }
+                t.Depart = LogisticsGame.Now;
+                _changes++;
+                Leave(t);   // (it reads the slots again, which are the same)
+                left += t.Out ? 1 : 0;
             }
-            return made;
+            Logger?.Info("Delivery trips: " + left + " vehicle(s) sent now on a route from " + LogisticsGame.NameOf(from) + ".");
+            return left;
         }
 
         /// <summary>
-        /// Send now as trips for the route with this id, once a game day for each route (SendNowLimit): -1 when it was sent today already, else the trips begun
-        /// (0 when the route is gone or no vehicle could leave). The one call both interfaces' Send now runs once the game's question is answered.
+        /// Send now as trips for the route with this id, once a game day for each route (SendNowLimit): -1 when it was sent today already, else the vehicles that left
+        /// (0 when the route is gone or no vehicle could leave, which does not use up the day). The one call both interfaces' Send now runs once the game's question is answered.
         /// </summary>
         public int SendNowOnce(string id)
         {
@@ -388,8 +396,8 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // What each stop of a slot's share needs of each product, with what the warehouse holds of it not already on the road shared by the
-        // stops: one entry for each stop's product, in the order of the stops, and one pool for each product.
+        // What each stop of a slot's share needs of each product and no trip is bringing it yet, with what the warehouse holds of it not already on the road shared by
+        // the stops: one entry for each stop's product, in the order of the stops, and one pool for each product.
         private void Wants(Trip t, Warehouse from, int first, int stops)
         {
             _entryStop.Clear();
@@ -401,10 +409,16 @@ namespace RealLifeOverhaul.Economy
             _poolLeft.Clear();
             for (int k = 0; k < stops; k++)
             {
-                LogisticsGame.Needs(_stops[first + k], _items, _wanted);
+                LogisticsManagerPlanDestination d = _stops[first + k];
+                LogisticsGame.Needs(d, _items, _wanted);
+                string place = d.IsTargetExporter ? null : LogisticsGame.Key(d.deliveryTargetAddress);   // (an exporter takes its target with every run, whatever else comes)
                 for (int g = 0; g < _items.Count; g++)
                 {
-                    int pool = _poolItem.IndexOf(_items[g]);
+                    int want = _wanted[g] - (place != null ? _trips.Coming(place, _items[g]) + Asked(d, _items[g], first) : 0), pool = _poolItem.IndexOf(_items[g]);
+                    if (want <= 0)
+                    {
+                        continue;   // on its way already, from this warehouse or another one
+                    }
                     if (pool < 0)
                     {
                         pool = _poolItem.Count;
@@ -413,11 +427,22 @@ namespace RealLifeOverhaul.Economy
                     }
                     _entryStop.Add(k);
                     _entryPool.Add(pool);
-                    _entryWant.Add(_wanted[g]);
+                    _entryWant.Add(want);
                     _entrySize.Add(LogisticsGame.BoxSize(_items[g]));
                     _entryItem.Add(_items[g]);
                 }
             }
+        }
+
+        // Pieces of a product that the stops before it in this same trip ask for at the same place (a route can list a place twice).
+        private int Asked(LogisticsManagerPlanDestination d, string item, int first)
+        {
+            int n = 0;
+            for (int e = 0; e < _entryItem.Count; e++)
+            {
+                n += _entryItem[e] == item && _stops[first + _entryStop[e]].deliveryTargetAddress == d.deliveryTargetAddress ? _entryWant[e] : 0;
+            }
+            return n;
         }
 
         // The first of the route's stops a slot serves and how many: the stops shared over the slots that drive, in their order.
@@ -480,6 +505,10 @@ namespace RealLifeOverhaul.Economy
             if (stop.Loaded <= 0)
             {
                 stop.Loaded = loaded;
+            }
+            if (from != null)
+            {
+                Leaving(from, stop);   // what the goods' age is read by, before they go
             }
             if (from == null || !LogisticsGame.Deliver(plan, from, stop, _moved, _credited, _wasHeld))
             {
@@ -625,7 +654,7 @@ namespace RealLifeOverhaul.Economy
             Logger?.Info("Delivery trips: a route's departures set to " + r.Runs + " a day from " + r.First + ":00, every " + r.Gap + " hour(s).");
         }
 
-        /// <summary>Sets the days of the week a route departs from its page (a mask, Monday the lowest bit); kept in the save.</summary>
+        /// <summary>Sets the days of the week a route departs from its page (a mask, Monday the lowest bit), from now on (<see cref="TripRules.Due"/>); kept in the save.</summary>
         public void SetRouteDays(LogisticsManagerPlan plan, int mask)
         {
             if (!TripsOn || !DaysOn || plan == null || string.IsNullOrEmpty(plan.id) || DeliveryDayRules.Clean(mask) == 0)
@@ -634,7 +663,6 @@ namespace RealLifeOverhaul.Economy
             }
             RouteTimes r = Times(plan);
             r.Days = DeliveryDayRules.Clean(mask);
-            r.Last = Math.Max(r.Last, LogisticsGame.Now);   // from now on: never a trip for a chosen day that has passed
             _changes++;
             Logger?.Info("Delivery trips: a route's departures set to days " + r.Days + " (a mask, Monday the lowest bit).");
         }

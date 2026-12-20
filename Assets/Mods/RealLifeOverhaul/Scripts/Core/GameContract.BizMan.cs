@@ -80,6 +80,7 @@ namespace RealLifeOverhaul
         public static readonly GameMember SeeCapacityLimit = Optional(Field(BizManKitPart, Game, "UI.Smartphone.Apps.BizMan.BizManInsight", "buildingLimitLabel", "TextMeshProUGUI"));
         public static readonly GameMember SeeChart = Optional(Field(BizManKitPart, Game, "UI.Smartphone.Apps.BizMan.BizManInsight", "chartController", "ChartController"));
         public static readonly GameMember DealSettings = Optional(Field(BizManKitPart, Game, "UI.Smartphone.Apps.BizMan.BizManDeliveries", "contractSettings", "BizManContractSettings"));
+        public static readonly GameMember DealContract = Optional(Field(BizManKitPart, Game, "UI.Smartphone.Apps.BizMan.BizManContractSettings", "_deliveryContract", "DeliveryContract"));
         public static readonly GameMember DealNone = Optional(Field(BizManKitPart, Game, "UI.Smartphone.Apps.BizMan.BizManDeliveries", "noContractsWarning", "GameObject"));
         public static readonly GameMember DealEntries = Optional(Field(BizManKitPart, Game, "UI.Smartphone.Apps.BizMan.BizManDeliveries", "_instantiatedEntries", "List<DeliveryContractEntry>"));
         public static readonly GameMember DealChosen = Optional(Field(BizManKitPart, Game, "UI.Smartphone.Apps.BizMan.BizManDeliveries", "_selectedContractEntry", "DeliveryContractEntry"));

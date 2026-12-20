@@ -1598,7 +1598,11 @@ namespace RealLifeOverhaul.Ui
                 }
                 case DoBuyEnd: return Click(b.purchasingAgentsPlanList?.purchasingAgentPlanUISettings?.endPartnershipButton, "end the import partnership (the game asks first)");
                 case DoBuyCancel: return Click(b.purchasingAgentsPlanList?.purchasingAgentPlanUISettings?.cancelContractButton, "cancel the order");
-                case DoBuyUrgent: return Click(b.purchasingAgentsPlanList?.purchasingAgentPlanUISettings?.urgentOrderButton, "an urgent order (the game asks first)");
+                case DoBuyUrgent:
+                {
+                    PurchasingAgentPlanUI plan = b.purchasingAgentsPlanList?.purchasingAgentPlanUISettings;   // (as BizManPages.DoUrgent)
+                    return Economy.LogisticsDirector.Urgent(Get<ImportPartnership>(GameContract.BuyPartnership, plan), () => Click(plan?.urgentOrderButton, "an urgent order (the game asks first)"));
+                }
                 case DoBuyOrder: return Click(b.purchasingAgentsPlanList?.purchasingAgentPlanUISettings?.orderButton, "place the order");
                 case DoHrAssign: return Click(Calling(b.hrHrManagerPlanUI, "OpenAssignEmployeesList"), "assign employees");
                 case DoHrFill: return Click(Calling(Get<Transform>(GameContract.HrAssignBox, b.hrHrManagerPlanUI), "Fill"), "fill the plan");

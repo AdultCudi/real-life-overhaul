@@ -86,6 +86,35 @@ namespace RealLifeOverhaul.Economy
             return (day + 9) * DayMinutes + hours[0] * 60;
         }
 
+        /// <summary>
+        /// The first departure of a route due since it was last looked at, up to <paramref name="now"/>, on a day of the mask; -1 when none is. What is kept then is the minute
+        /// of the look and not that of the last departure, so whatever moves the route's times afterwards (its hours or its days chosen anew, its first goods that spoil, an
+        /// option) begins nothing for an hour that has passed. A route first seen has its next departure as its first.
+        /// </summary>
+        public static int Due(RouteTimes r, int now, int days, List<int> hours)
+        {
+            int next = r.Last == int.MinValue ? int.MaxValue : Next(r.Last, r.First, r.Runs, r.Gap, hours, days);
+            if (next > now)
+            {
+                r.Last = now;
+                return -1;
+            }
+            r.Last = next;
+            return next;
+        }
+
+        /// <summary>
+        /// The trips begin to run again: departures missed while they did not are not made up. At a load those of the last day still are (a save made a moment before one);
+        /// with the option switched on in the middle of play (<paramref name="inPlay"/>) none.
+        /// </summary>
+        public static void Resume(RouteTimes r, int now, bool inPlay)
+        {
+            if (r.Last < now - (inPlay ? 0 : DayMinutes))
+            {
+                r.Last = now;
+            }
+        }
+
         /// <summary>The departures a route keeps when the player set none: the game's own 02:00, and 14:00 too for goods that spoil.</summary>
         public static void Default(bool shortLife, out int first, out int runs, out int gap)
         {

@@ -349,7 +349,7 @@ internal static partial class Program
         Check(DeliveryDayRules.Within(700, 5000, 0, false) == 700 && DeliveryDayRules.Within(700, 5000, 4600, false) == 400 && DeliveryDayRules.Within(700, 5000, 5200, false) == 0
               && DeliveryDayRules.Within(700, 5000, 5200, true) == 700 && DeliveryDayRules.Within(700, 0, 99999, false) == 700 && DeliveryDayRules.Within(-5, 5000, 0, false) == 0
               && DeliveryDayRules.Within(700, 5000, -3, false) == 700,
-            "delivery days: a wholesaler's delivery on any day but a Monday is held to what the game's weekly limit of the product has left, never below nothing; "
+            "delivery days: a wholesaler's whole delivery on any day but a Monday is held to what the game's weekly limit of the product has left, never below nothing; "
             + "a Monday's is not counted, as in the game, and no limit holds nothing back");
     }
 
@@ -496,18 +496,45 @@ internal static partial class Program
     }
 
     // The game's own repeating order of one product from a wholesaler, as it runs at 08:00 (BusinessHelper.HandleWholesaleDeliveries and DeliverWholesaleContract, build
-    // 3682): an order due today is given the next Monday and delivered whole; on any day but a Monday the standing amount is then cut to the weekly limit less what the
-    // week's deliveries brought; a Monday ends the week's count after its own delivery.
+    // 3682): an order due today is given the next Monday and delivered whole, or 66 % of the weekly limit at the most in a shortage; on any day but a Monday the standing
+    // amount is then cut to the weekly limit less what the week's deliveries brought; a Monday ends the week's count after its own delivery. An urgent order loses its mark
+    // where its delivery was made, also of nothing in a backorder, and comes again the day after where the money was short. A shortage begins on a Monday at 08:00 just
+    // before its deliveries, so after the mod's hold of them (Morning), and ends at a midnight.
     private sealed class GameOrder
     {
         public int Next, Amount, ThisWeek, LastWeek, Most = 5000;
-        public bool Limits = true, Negative;
+        public bool Limits = true, Negative, Urgent, Short, Backorder, Broke, Morning;
         public string From = Seller;
+
+        public int Whole => Limits && Short ? Math.Min(Amount, (int)Math.Round(Most * 0.66f)) : Amount;   // DeliveryHelper.GetOrderAmount
+
+        // BusinessHelper.DeliverWholesaleContract: the pieces brought, -1 where it was refused for the money
+        public int Bring(int day)
+        {
+            if (Backorder)
+            {
+                return 0;
+            }
+            if (Broke)
+            {
+                Next = Urgent ? day + 1 : Next;
+                return -1;
+            }
+            int got = Whole;
+            ThisWeek += got;
+            if (DeliveryDayRules.Weekday(day) != 0 && Limits)
+            {
+                Amount = Math.Min(Amount, Most - ThisWeek);
+            }
+            return got;
+        }
 
         public int Deliver(int day)
         {
             bool monday = DeliveryDayRules.Weekday(day) == 0;
             int got = 0;
+            Short |= monday && Morning;   // ProductMarketHelper.GenerateShortagesAndBackorders
+            Morning &= !monday;
             if (Next < day)
             {
                 Next = day + 1;   // DeliveryHelper.EnsureDeliveryDayIsNotInPast
@@ -515,15 +542,9 @@ internal static partial class Program
             if (Next == day)
             {
                 Next = DeliveryDayRules.NextMonday(day);   // DeliveryHelper.GetNextDeliveryDay at 08:00
-                if (Amount > 0)
-                {
-                    got = Amount;
-                    ThisWeek += got;
-                    if (!monday && Limits)
-                    {
-                        Amount = Math.Min(Amount, Most - ThisWeek);
-                    }
-                }
+                int came = Amount > 0 ? Bring(day) : -1;
+                Urgent &= came < 0;
+                got = Math.Max(0, came);
             }
             if (monday)
             {
@@ -536,6 +557,7 @@ internal static partial class Program
     }
 
     private const string Seller = "Wholesale~9";   // the wholesaler of the model's order
+    private const string OrderGoods = "ba:itemname_burger";   // ...and its one product
 
     // What stands around one game hour of the model: the hour watch's own hold of an order that comes on another day than a Monday (Core/HourWatchGame.HoldOtherDay and
     // LetGo), which of the two features' handlers of the hour runs first and which of the hour's end, and whether the game's own pass stops before its deliveries, so that
@@ -551,18 +573,10 @@ internal static partial class Program
     // Its hold keeps the line's standing amount (HourWatch.Standing), not the part the line is held to.
     private static int WatchBring(GameOrder o, int standsAt, int day, int hour)
     {
-        bool monday = DeliveryDayRules.Weekday(day) == 0;
+        bool monday = DeliveryDayRules.Weekday(day) == 0, urgent = o.Urgent;
         o.Next = HourRules.RegularDayAfter(o.Next, day, hour, HourRules.NextRegularDay(day, hour));
-        int before = monday ? o.Amount : standsAt, weekBefore = o.ThisWeek, got = 0;
-        if (o.Amount > 0)
-        {
-            got = o.Amount;
-            o.ThisWeek += got;
-            if (!monday && o.Limits)
-            {
-                o.Amount = Math.Min(o.Amount, o.Most - o.ThisWeek);
-            }
-        }
+        int before = monday ? o.Amount : standsAt, weekBefore = o.ThisWeek, came = o.Amount > 0 ? o.Bring(day) : -1, got = Math.Max(0, came);
+        o.Urgent &= came < 0;
         if (monday)
         {
             if (HourRules.Turned(o.ThisWeek, o.LastWeek, true, out int turned))
@@ -571,7 +585,7 @@ internal static partial class Program
                 o.ThisWeek = 0;
             }
         }
-        else if (HourRules.AsMonday(before, weekBefore, o.Amount, o.ThisWeek, o.LastWeek, out int standing, out int week, out int last))
+        else if (!urgent && HourRules.AsMonday(before, weekBefore, o.Amount, o.ThisWeek, o.LastWeek, out int standing, out int week, out int last))
         {
             o.Amount = standing;
             o.ThisWeek = week;
@@ -584,13 +598,62 @@ internal static partial class Program
     private static readonly int[] MasksNow = new int[DeliveryDayRules.Ahead];
     private static int _daysHeld, _daysBack;   // amounts held and amounts counted as put back, over every hour of the model
 
-    // LogisticsGame.ReleaseOrders for the one order: its standing amount back, and whether it counts as put back.
-    private static void DaysRelease(GameOrder o, int part, int standing)
+    // One order as LogisticsGame.HoldContracts holds it.
+    private sealed class OrderHold
     {
-        if (DeliveryDayRules.PutsBack(o.Amount, part, standing, true))
+        public int Part, Standing, Week, Last, Next, On;
+        public bool Apart, Urgent, Rest;
+    }
+
+    // LogisticsGame.HoldContracts for the one order: what comes of it on the day it comes for, with every part it was due since where it was put off, or all that the week still has to
+    // come where it is urgent; whole, it comes within the game's weekly limit. "Last week" stands at nothing until it is put back where it comes in parts.
+    private static OrderHold DaysHold(GameOrder o, ColdState s, string key, int on, int day)
+    {
+        LateOrder note = DeliveryDayRules.LateOf(s.Late, key, o.From);
+        int mask = s.MaskAt(key, on), from = DeliveryDayRules.OwedFrom(note, o.Next, on);
+        OrderKind kind = DeliveryDayRules.KindOf(true, o.Urgent, DeliveryDayRules.Come(note, on), from < on, mask, on);
+        var h = new OrderHold { Standing = o.Amount, Week = o.ThisWeek, Last = o.LastWeek, Next = o.Next, On = on, Urgent = o.Urgent, Rest = kind == OrderKind.Rest };
+        h.Apart = kind != OrderKind.Whole && DeliveryDayRules.InParts(mask);
+        int came = h.Apart && o.Whole < o.Amount ? s.CameIn(key, o.From, OrderGoods, DeliveryDayRules.MondayOf(on)) : 0;
+        int brings = DeliveryDayRules.Brings(kind, o.Amount, o.Whole, came, s.MaskAt, key, from, on);
+        h.Part = h.Apart ? brings : DeliveryDayRules.Within(brings, o.Limits ? o.Most : 0, o.ThisWeek, DeliveryDayRules.Weekday(day) == 0);
+        o.Amount = h.Part;
+        o.LastWeek = h.Apart ? 0 : o.LastWeek;
+        _daysHeld++;
+        return h;
+    }
+
+    // LogisticsGame.ReleaseOrders for the one order: its standing amount back, and whether it counts as put back; then SettleContracts: its two counts, what its parts
+    // brought, and the mark of an urgent one.
+    private static void DaysRelease(GameOrder o, ColdState s, string key, OrderHold h, int day)
+    {
+        if (DeliveryDayRules.PutsBack(o.Amount, h.Part, h.Standing, true))
         {
-            o.Amount = standing;
+            o.Amount = h.Standing;
             _daysBack++;
+        }
+        bool reached = o.Next != h.Next;
+        int came = 0;
+        if (h.Apart && reached)
+        {
+            came = s.WeekFrom(key, o.From, DeliveryDayRules.MondayOf(h.On), out bool first)
+                .Settle(OrderGoods, first, DeliveryDayRules.MondayOf(day) >= h.Next, h.Week, h.Last, ref o.ThisWeek, ref o.LastWeek);
+        }
+        else if (h.Apart)
+        {
+            o.LastWeek += h.Last;
+        }
+        if (reached && h.Urgent && h.Part == 0)
+        {
+            o.Urgent = false;
+        }
+        else if (reached && h.Rest && o.Urgent)
+        {
+            DeliveryDayRules.PutOff(s.Late, key, o.From, h.Next, o.Next);
+        }
+        else if (reached && h.Rest && came > 0)
+        {
+            DeliveryDayRules.Forward(s.Late, key, o.From, day, o.Next);
         }
     }
 
@@ -604,7 +667,7 @@ internal static partial class Program
             MasksNow[i] = s.MaskAt(key, day + i);
             chosen |= MasksNow[i] != 0;
         }
-        if (!chosen)
+        if (!chosen || o.Urgent)
         {
             return;
         }
@@ -620,18 +683,11 @@ internal static partial class Program
         o.Next = DeliveryDayRules.Written(MasksNow, o.Next, day, hour);
     }
 
-    // LogisticsGame.HoldOrders for the one order: the part of the day it comes on, with every part it was due since where it was put off, within the game's weekly limit.
-    private static int DaysPart(GameOrder o, ColdState s, string key, int on, int day)
-    {
-        int from = DeliveryDayRules.OwedFrom(DeliveryDayRules.LateOf(s.Late, key, o.From), o.Next, on);
-        return DeliveryDayRules.Within(DeliveryDayRules.Parts(o.Amount, s.MaskAt, key, from, on), o.Limits ? o.Most : 0, o.ThisWeek, DeliveryDayRules.Weekday(day) == 0);
-    }
-
     // BusinessGame.NextDelivery and Delay with LogisticsDirector.OrderDelayed: a late supplier puts the next delivery still to come, within two days, off by a day.
     private static bool DaysDelay(GameOrder o, ColdState s, string key, int day, int hour)
     {
         bool coming = o.Next > day || (o.Next == day && hour < DeliveryDayRules.DeliveryHour);
-        if (!coming || o.Next > day + 2)
+        if (!coming || o.Urgent || o.Next > day + 2)
         {
             return false;
         }
@@ -647,7 +703,8 @@ internal static partial class Program
     // deliveries and before its end of the hour (BusinessHelper.RunHourly).
     private static int DaysGameHour(GameOrder o, ColdState s, string key, int day, int hour, ref bool whole, HourMode mode = default, string movedTo = null)
     {
-        int standing = o.Amount, part = -1, got = 0, keptWeek = 0;
+        int standing = o.Amount, got = 0, keptWeek = 0;
+        OrderHold held = null;
         bool delivery = hour == DeliveryDayRules.DeliveryHour, monday = DeliveryDayRules.Weekday(day) == 0, watching = false;
         int clock = delivery ? DeliveryDayRules.DeliveryHour - 1 : hour;   // inside the game's hour its deliveries are still to come
         if (hour == 0)
@@ -655,7 +712,7 @@ internal static partial class Program
             return 0;
         }
         s.TidyLate(day, clock);
-        if (mode.Watch && mode.WatchFirst && delivery && !monday && o.Next == day)
+        if (mode.Watch && mode.WatchFirst && delivery && !monday && !o.Urgent && o.Next == day)
         {
             watching = true;   // HourWatchGame.HoldOtherDay, when the watch's handler of the hour runs before the mod's hold
             keptWeek = o.ThisWeek;
@@ -669,12 +726,18 @@ internal static partial class Program
             }
             if (delivery && o.Next == day && s.MaskAt(key, day) != 0 && o.Amount > 0)
             {
-                part = DaysPart(o, s, key, day, day);
-                o.Amount = part;
-                _daysHeld++;
+                held = DaysHold(o, s, key, day, day);
+            }
+            else if (delivery && s.MaskAt(key, day) != 0)
+            {
+                LateOrder note = DeliveryDayRules.LateOf(s.Late, key, o.From);
+                if (DeliveryDayRules.PassedOver(true, o.Urgent, DeliveryDayRules.Come(note, day), DeliveryDayRules.OwedFrom(note, day, day) < day, s.MaskAt(key, day), o.Next, day))
+                {
+                    DeliveryDayRules.PutOff(s.Late, key, o.From, day, o.Next);
+                }
             }
         }
-        if (mode.Watch && !mode.WatchFirst && delivery && !monday && o.Next == day)
+        if (mode.Watch && !mode.WatchFirst && delivery && !monday && !o.Urgent && o.Next == day)
         {
             watching = true;   // ...and when it runs after it: the watch asks for the line's standing amount, for the part is not it
             keptWeek = o.ThisWeek;
@@ -693,9 +756,9 @@ internal static partial class Program
                         o.LastWeek = last;
                     }
                 }
-                else if (part >= 0)
+                else if (held != null)
                 {
-                    DaysRelease(o, part, standing);
+                    DaysRelease(o, s, key, held, day);   // (under the place it was held at: the move is followed after the hour, with what is counted there)
                 }
             }
             if (s.Days.Count > 0)
@@ -708,18 +771,15 @@ internal static partial class Program
             // The game's pass threw before its deliveries, so its end of the hour never came. A second later the mod's timer puts the held amounts back (Slow) and the
             // hour watch looks, in either order; the watch's look brings what was missed between WatchBrings(true), which holds the order to the part of the day it
             // was due (and first puts back what still stood held), and WatchBrings(false).
-            if (part >= 0)
+            if (held != null)
             {
-                DaysRelease(o, part, standing);   // Slow's release, or the one HoldOrders begins with: whichever comes first
+                DaysRelease(o, s, key, held, day);   // Slow's release, or the one HoldOrders begins with: whichever comes first
             }
-            part = -1;
-            bool missed = HourRules.Missed(true, o.Next, day, hour), held = false;
+            held = null;
+            bool missed = HourRules.Missed(true, o.Next, day, hour);
             if (missed && s.Days.Count > 0 && s.MaskAt(key, o.Next) != 0 && o.Amount > 0)
             {
-                part = DaysPart(o, s, key, o.Next, day);
-                o.Amount = part;
-                _daysHeld++;
-                held = true;
+                held = DaysHold(o, s, key, o.Next, day);
             }
             if (missed)
             {
@@ -730,11 +790,11 @@ internal static partial class Program
                 o.LastWeek = turned;   // the watch turns the week's counts the Monday's pass did not (HourRules.Plan)
                 o.ThisWeek = 0;
             }
-            if (part >= 0)
+            if (held != null)
             {
-                DaysRelease(o, part, standing);
+                DaysRelease(o, s, key, held, day);
             }
-            if (held && s.Days.Count > 0)
+            if (held != null && s.Days.Count > 0)
             {
                 DaysRetarget(o, s, key, day, hour);
             }
@@ -845,7 +905,7 @@ internal static partial class Program
         var urgent = new GameOrder { Next = 4, Amount = DeliveryDayRules.Within(4000, 5000, 1143, false), ThisWeek = 1143 };
         int second = urgent.Deliver(4);
         Check(first == 4000 && alone.Negative && alone.Amount == -143 && second == 3857 && !urgent.Negative && urgent.Amount == 0 && urgent.ThisWeek == 5000,
-            "delivery days: an urgent order that comes whole on top of the week's parts would leave the game's standing amount below nothing; held to what the weekly limit has left "
+            "delivery days: an urgent order that comes whole after others of the week would leave the game's standing amount below nothing; held to what the weekly limit has left "
             + "it brings that much and the amount is put back after");
     }
 
@@ -1041,10 +1101,9 @@ internal static partial class Program
         Check(own && DeliveryDayRules.Parts(700, at, place, 8, 9) == 350 && DeliveryDayRules.Parts(700, at, place, 8, 11) == 700 && DeliveryDayRules.Parts(700, at, "Daily~1", 10, 11) == 200
               && DeliveryDayRules.Parts(700, at, "Change~1", 14, 15) == 800 && DeliveryDayRules.Parts(700, at, "None~1", 8, 9) == 700 && DeliveryDayRules.Parts(700, at, "None~1", 9, 10) == 0
               && capped == week && week == 700 && DeliveryDayRules.Parts(0, at, place, 8, 9) == 0 && DeliveryDayRules.Parts(-5, at, place, 8, 9) == 0
-              && DeliveryDayRules.Parts(int.MaxValue, at, "Daily~1", 1, 7) == int.MaxValue
-              && DeliveryDayRules.Within(DeliveryDayRules.Parts(4000, at, "Daily~1", 10, 11), 5000, 4500, false) == 500,
+              && DeliveryDayRules.Parts(int.MaxValue, at, "Daily~1", 1, 7) == int.MaxValue,
             "delivery days, a late supplier: on its own day an order brings that day's part; a Monday's half put off comes on the Tuesday, two days' parts together where "
-            + "both are chosen, each day's by the days in force on it; a week of days at the most, which is the week's amount, and never past the game's weekly limit");
+            + "both are chosen, each day's by the days in force on it; a week of days at the most, which is the week's amount");
     }
 
     // A delivery put off across the Monday a choice counts from, and other days chosen at the place before it has come: the parts it is owed are those of the days in force
@@ -1212,7 +1271,7 @@ internal static partial class Program
         bool exact = true, noted = true, whole = true, ahead = true, positive = true, hours = true, managed = true, late = false, stopped = false, both = false, lateMonday = false;
         bool crossed = false;
         string wrong = "none";
-        int looks = 0;
+        int looks = 0, partLooks = 0;
         _daysHeld = _daysBack = 0;
         for (int run = 0; run < 400; run++)
         {
@@ -1269,11 +1328,17 @@ internal static partial class Program
                     ahead &= order.Next >= day && (hour < DeliveryDayRules.DeliveryHour || order.Next > day);
                     if (DeliveryDayRules.Weekday(day) == 6 && hour == 12)
                     {
-                        // Economy/Company: the manager's look of a Sunday noon reads what came since the last from the game's two counts of the week
+                        // Economy/Company: the manager's look of a Sunday noon reads what came since the last, the parts as they are counted by the week where the orders come in
+                        // parts, the game's two counts of the week where they do not
                         if (look > 0 && quiet)
                         {
+                            int turned = ManagerRules.Turns(look, 12, day, 12);
+                            bool inParts = DeliveryDayRules.Count(DeliveryDayRules.MaskFor(state.MaskAt(place, day))) > 1;
                             looks++;
-                            managed &= ManagerRules.Delivered(ManagerRules.Turns(look, 12, day, 12), lookWeek, order.LastWeek, order.ThisWeek) == since;
+                            partLooks += inParts ? 1 : 0;
+                            managed &= since == (inParts
+                                ? ManagerRules.DeliveredInParts(turned, look, 12, state.CameIn(place, Seller, OrderGoods, HourRules.LatestMonday(day, 12)), order.ThisWeek)
+                                : ManagerRules.Delivered(turned, lookWeek, order.LastWeek, order.ThisWeek));
                         }
                         look = day;
                         lookWeek = Math.Max(0, order.ThisWeek);
@@ -1336,45 +1401,51 @@ internal static partial class Program
             "delivery days with a late supplier and a stopped hour: a part not brought on its day always has its note; parts came late, on a Monday too, were brought by the "
             + "hour watch when the game's hour stopped, late ones among them; nothing comes outside 08:00, no order's day is in the past, and the standing amount is whole "
             + "after every hour with the hour watch's own hold on or off and in either order of the handlers");
-        Check(managed && looks > 2000, "delivery days and the mod's managers: what a manager reads on a Sunday noon as come since the last look (the game's counts of this week "
-                                       + "and last) is what came, parts and late parts included, with the hour watch's hold on or off, in every week whose hours ran (" + looks + " looks)");
+        Check(managed && looks > 2000 && partLooks > 1000,
+            "delivery days and the mod's managers: what a manager reads on a Sunday noon as come since the last look (the parts counted by the week, or the game's counts of this week and last "
+            + "at a place on Monday alone) is what came, late parts included, with the hour watch's hold on or off, in every week whose hours ran (" + looks + " looks, "
+            + partLooks + " of them at a place in parts)");
     }
 
     // The mod's managers set the week's amount of a place's orders (Economy/Company): what they read at a place with chosen days, and how much of goods that spoil
     // soon they may order there.
     private static void DeliveryManagers()
     {
-        Check(ManagerRules.Counted(1, 7) && ManagerRules.Counted(1, 1) && ManagerRules.Counted(0, 1) && !ManagerRules.Counted(0, 2) && !ManagerRules.Counted(0, 7)
-              && ManagerRules.Counted(0, 0) && ManagerRules.Counted(2, 7),
-            "delivery days and the mod's managers: where a place's orders come on several days, what came since a look made after the last Monday's turn cannot be told from "
-            + "the game's counts, so the use is not known until a Monday has turned; at a place on Monday alone, and after a turn, it is read as before");
-        // The case: a manager appointed on a Tuesday at a place with deliveries every day, the hour watch's hold on. Each part since is counted to last week, so
-        // the game's count of this week stands still and the use would read as nothing.
+        Check(ManagerRules.DeliveredInParts(1, 14, 12, 500, 40) == 540 && ManagerRules.DeliveredInParts(1, 14, 8, 500, 0) == 500 && ManagerRules.DeliveredInParts(1, 15, 7, 500, 0) == 500
+              && ManagerRules.DeliveredInParts(1, 14, 7, 500, 0) == -1 && ManagerRules.DeliveredInParts(1, 13, 12, 500, 0) == -1 && ManagerRules.DeliveredInParts(0, 9, 12, 500, 0) == -1
+              && ManagerRules.DeliveredInParts(2, 14, 12, 500, 0) == -1 && ManagerRules.DeliveredInParts(1, 14, 12, -3, -5) == 0,
+            "delivery days and the mod's managers: where a place's orders come on several days, what came since a look is the week's parts and what else was ordered this week, known only where "
+            + "the look was made after the last delivery hour of the week before; else the use is not known until the Sunday after");
+        // The case: a manager appointed on a Tuesday at a place with deliveries every day, the hour watch's hold on. The game's counts of the order have none of the parts, so the use would
+        // read as nothing; the parts counted by the week do not say how many came before the look.
         var order = new GameOrder { Next = 8, Amount = 700 };
         var state = new ColdState();
         state.Days["Main%20St~3"] = new DayPlan { Mask = 127, Old = 127 };
         bool whole = true;
-        int lookWeek = 0, came = 0;
-        for (int day = 8; day <= 14; day++)
+        int lookWeek = 0, came = 0, sunday = 0, read = 0, after = 0;
+        for (int day = 8; day <= 21; day++)
         {
             for (int hour = 0; hour < 24; hour++)
             {
                 int got = DaysGameHour(order, state, "Main%20St~3", day, hour, ref whole, new HourMode { Watch = true });
+                came += day > 9 && day <= 14 ? got : 0;
                 if (day == 9 && hour == 12)
                 {
                     lookWeek = Math.Max(0, order.ThisWeek);
-                    came = 0;
                 }
-                else
+                if ((day == 14 || day == 21) && hour == 12)
                 {
-                    came += day > 9 || (day == 9 && hour > 12) ? got : 0;
+                    int parts = state.CameIn("Main%20St~3", Seller, OrderGoods, HourRules.LatestMonday(day, hour)), from = day == 14 ? 9 : 14;
+                    int told = ManagerRules.DeliveredInParts(ManagerRules.Turns(from, 12, day, hour), from, 12, parts, order.ThisWeek);
+                    read = day == 14 ? ManagerRules.Delivered(ManagerRules.Turns(9, 12, 14, 12), lookWeek, order.LastWeek, order.ThisWeek) : read;
+                    sunday = day == 14 ? told : sunday;
+                    after = told;
                 }
             }
         }
-        int turns = ManagerRules.Turns(9, 12, 14, 12), read = ManagerRules.Delivered(turns, lookWeek, order.LastWeek, order.ThisWeek);
-        Check(turns == 0 && came == 500 && read == 0 && whole && !ManagerRules.Counted(turns, DeliveryDayRules.Count(state.MaskAt("Main%20St~3", 14))),
+        Check(came == 500 && read == 0 && sunday == -1 && after == 700 && whole,
             "delivery days and the mod's managers: five parts of 100 came since a Tuesday's look and the game's counts say none, so that Sunday the manager leaves the "
-            + "order as it is and sets it from the Sunday after");
+            + "order as it is, and the Sunday after it reads the week's 700 and sets it");
         Check(SpoilRules.OrderCap(2000, 4, 1) == SpoilRules.OrderCap(2000, 4) && SpoilRules.OrderCap(2000, 4, 0) == 8 && SpoilRules.OrderCap(2000, 4, 3) == 24
               && SpoilRules.OrderCap(2000, 4, 7) == 56 && SpoilRules.OrderCap(2000, 90, 7) == int.MaxValue && SpoilRules.OrderCap(2000, 0, 7) == int.MaxValue
               && SpoilRules.OrderCap(int.MaxValue, 7, 1000) == int.MaxValue && SpoilRules.OrderCap(-1, 4, 3) == int.MaxValue,
@@ -1382,8 +1453,13 @@ internal static partial class Program
             + "that comes on three days may be three times as much, and goods that keep are not held back, as before");
         string decide = ModSource(@"Economy\Company\CompanyDirector.ManagerDecisions.cs"), bridges = ModSource(@"Economy\Company\CompanyGame.cs");
         string stock = MemberText(decide, "private void DecideStock(ManagedPlace mp, int skill, int review, string who, int day, int hour)");
+        string wired = ModSource(@"Wiring\Wiring.LogisticsLinks.cs");
         Check(stock.Contains("int partsNow = CompanyBridges.OrderDaysAt(reg, day), partsNext = CompanyBridges.OrderDaysAt(reg, day + 1);")
-              && stock.Contains("if (snap != null && m.SnapDay > 0 && ManagerRules.Counted(turns, partsNow))") && stock.Contains("int cap = SpoilRules.OrderCap(use, keeps, partsNext);")
+              && stock.Contains("int came = partsNow > 1 ? ManagerRules.DeliveredInParts(turns, m.SnapDay, m.SnapHour, CompanyBridges.PartsCameOf(c, name), line.amountOrderedThisWeek)")
+              && stock.Contains(": ManagerRules.Delivered(turns, snap.Week, line.amountOrderedLastWeek, line.amountOrderedThisWeek);")
+              && bridges.Contains("public static Func<DeliveryContract, string, int> PartsCame;") && wired.Contains("CompanyBridges.PartsCame = null;")
+              && wired.Contains("CompanyBridges.PartsCame = (order, item) => LogisticsDirector.Instance != null ? LogisticsDirector.Instance.PartsCame(order, item) : 0;")
+              && stock.Contains("int cap = SpoilRules.OrderCap(use, keeps, partsNext);")
               && bridges.Contains("public static Func<BuildingRegistration, int, int> OrderDays;")
               && MemberText(bridges, "internal static int OrderMaskAt(BuildingRegistration reg, int day)").Contains("DeliveryDayRules.MaskFor(OrderDays != null && reg != null ? OrderDays(reg, day) : 0)")
               && bridges.Contains("internal static int OrderDaysAt(BuildingRegistration reg, int day) => DeliveryDayRules.Count(OrderMaskAt(reg, day));")
@@ -1653,7 +1729,7 @@ internal static partial class Program
               && ColdStore.Read("v=1^D|a|9|1|-1") == null && ColdStore.Read("v=1^D|a|9|1") == null && ColdStore.Read("v=1^D|a|9|1|8") != null
               && ColdStore.Read("v=1^D|a|9|1|8|127|1") != null && ColdStore.Read("v=1^D|a|9|1|8|127") == null && ColdStore.Read("v=1^D|a|9|1|8|128|1") == null
               && ColdStore.Read("v=1^D|a|9|1|8|127|0") == null && ColdStore.Read("v=1^O|8") != null && ColdStore.Read("v=1^O|0") == null && ColdStore.Read("v=1^O") == null
-              && ColdStore.Read("v=1^L|a|b|8|9") != null && ColdStore.Read("v=1^L|a|b|9|9") == null && ColdStore.Read("v=1^L|a|b|0|9") == null && ColdStore.Read("v=1^L|a||8|9") == null
+              && ColdStore.Read("v=1^L|a|b|8|9") != null && ColdStore.Read("v=1^L|a|b|9|8") == null && ColdStore.Read("v=1^L|a|b|0|9") == null && ColdStore.Read("v=1^L|a||8|9") == null
               && ColdStore.Read("v=1^L|a|b|8") == null && ColdStore.Read("v=1^D|a|9|1|8").Late.Count == 0,
             "cold store's save: another version, an unknown record, a size, a mask or a day out of range and a record cut short all read as unreadable, so the line is kept as it was; "
             + "a line with no delivery put off reads as it did");
@@ -1860,7 +1936,9 @@ internal static partial class Program
               && MemberText(director, "private void Slow()").Contains("OrdersReleased(\"the second after the hour\");") && director.Contains("_onEvent = Guard.Wrap<string>(OnGameEvent);"),
             "delivery days, wiring: the orders are held in the economy's hour, inside the game's own and before its deliveries, and put back at the game's end of that hour "
             + "(and only then: the game raises other events in the middle of a delivery), at the second after, at the save and at standing down, so no held amount is ever saved");
-        string daysHour = MemberText(cold, "private void DaysHour(int day, int hour, bool before)"), hold = MemberText(game, "public static int HoldOrders(");
+        string parts = ModSource(@"Economy\Logistics\LogisticsGame.Parts.cs"), hold = MemberText(parts, "public static int HoldOrders(");
+        string daysHour = MemberText(cold, "private void DaysHour(int day, int hour, bool before)"), holdWhole = MemberText(parts, "private static void HoldContracts(");
+        string holdImports = MemberText(parts, "private static void HoldImports(") + MemberText(parts, "private static int ReadImports("), release = MemberText(parts, "public static int ReleaseOrders()");
         Check(daysHour.Contains("if (_cold == null || (before && hour == 0))") && Occurs(cold, "DaysHour(") == 2 && Occurs(director, "DaysHour(") == 2,
             "delivery days, wiring: nothing of them is done in the midnight frame, the game's heaviest; the hour after it does the day's tidy");
         string moves = ModSource(@"Core\BusinessMoves.cs"), followed = MemberText(cold, "public int BusinessMoved(string from, string to, bool replaced)");
@@ -1870,19 +1948,19 @@ internal static partial class Program
             "delivery days, wiring: a business the moving company moved has its days follow it before its orders are read at the new place, written by the hour's own look and never in "
             + "the telling (which may come inside the 08:00 hour, before its deliveries), and a place's record goes only after the writing");
         Check(daysHour.Contains("if (_cold.Days.Count == 0)") && daysHour.Contains("before && hour == DeliveryDayRules.DeliveryHour ? DeliveryDayRules.DeliveryHour - 1 : hour")
-              && daysHour.Contains("LogisticsGame.HoldOrders(_maskAt, day, hour, LogisticsGame.HoldDue, _cold.Late)") && hold.Contains("ReleaseOrders();")
-              && hold.Contains("DeliveryDayRules.Part(product.amount, mask, on)") && hold.Contains("if (maskAt(place, on) == 0)")
-              && hold.Contains("DeliveryDayRules.Within(standing ? DeliveryDayRules.Parts(item.amount, maskAt, place, from, on) : item.amount,")
-              && hold.Contains("item.amountOrderedThisWeek, monday") && hold.Contains("!Taken(p.nextDeliveryDay, day, hour, which)") && hold.Contains("!Taken(c.nextDeliveryDay, day, hour, which)")
-              && MemberText(game, "private static bool Taken(int next, int day, int hour, int which)")
+              && daysHour.Contains("LogisticsGame.HoldOrders(_maskAt, day, hour, LogisticsGame.HoldDue, _cold)") && hold.Contains("ReleaseOrders();")
+              && InOrder(holdWhole, "int part = DeliveryDayRules.Brings(kind, line.amount, week, came, maskAt, place, from, on);", "if (!h.Apart)",
+                  "part = DeliveryDayRules.Within(part, item != null ? item.maxWholesaleOrderAmount : 0, line.amountOrderedThisWeek, monday);") && holdWhole.Contains("if (mask == 0)")
+              && holdWhole.Contains("bool taken = Enabled(c) && Taken(c.nextDeliveryDay, _heldDay, hour, _heldWhich);")
+              && holdImports.Contains("bool due = Active(p) && Taken(p.nextDeliveryDay, _heldDay, hour, _heldWhich)") && holdImports.Contains("ImportParts.Hold(ImportLines, n, Shares, monday);")
+              && MemberText(parts, "private static bool Taken(int next, int day, int hour, int which)")
                   .Contains("which == HoldEvery || (which == HoldDue ? next == day : next >= 1 && (next < day || (next == day && hour >= DeliveryDayRules.DeliveryHour)))")
               && MemberText(game, "public static int Retarget(").Contains("Standing(p) && Ahead(p, maskAt, day)")
               && MemberText(game, "private static int Write(ref int next, int day, int hour)").Contains("DeliveryDayRules.Written(MasksAhead, next, day, hour)")
-              && MemberText(game, "public static int ReleaseOrders()").Contains("HeldItems[i].amount = HeldItemAmounts[i];")
-              && MemberText(game, "public static int ReleaseOrders()").Contains("DeliveryDayRules.PutsBack(HeldItems[i].amount, HeldItemParts[i], HeldItemAmounts[i], true)")
-              && MemberText(game, "public static int ReleaseOrders()").Contains("DeliveryDayRules.PutsBack(HeldProducts[i].amount, HeldProductParts[i], HeldProductAmounts[i], false)")
+              && release.Contains("l.Line.amount = l.Amount;") && release.Contains("h.Product.amount = h.Amount;")
+              && release.Contains("DeliveryDayRules.PutsBack(l.Line.amount, l.Part, l.Amount, true)") && release.Contains("DeliveryDayRules.PutsBack(h.Product.amount, h.Part, h.Amount, false)")
               && MemberText(game, "private static bool Standing(DeliveryContract c)").Contains("c.repeatingOrder && !c.isUrgentOrder"),
-            "delivery days, wiring: a save with no chosen days costs the hour nothing; only orders due today are held, each to its part within the game's weekly limit; "
+            "delivery days, wiring: a save with no chosen days costs the hour nothing; only orders due today are held, each to its part, and one that comes whole within the game's weekly limit; "
             + "urgent and one-off orders keep the game's own day; every held amount is put back");
 
         // A late supplier (Business), the hour watch (Core) and a session's guest: the places another feature meets the same orders.
@@ -1894,9 +1972,10 @@ internal static partial class Program
               && business.Contains("public static Action<DeliveryContract, int> Delayed;") && links.Contains("BusinessGame.Delayed = Delayed;") && links.Contains("BusinessGame.Delayed = null;")
               && links.Contains("LogisticsDirector.Instance?.OrderDelayed(contract, was);")
               && delayed.Contains("DeliveryDayRules.PutOff(_cold.Late, place, seller, was, contract.nextDeliveryDay)")
-              && delayed.Contains("!LogisticsGame.Noted(contract, out string place, out string seller)")
-              && retarget.Contains("if (DeliveryDayRules.Stands(note, c.nextDeliveryDay, day, hour))") && retarget.Contains("note.Day = 0;")
-              && hold.Contains("DeliveryDayRules.OwedFrom(LateFor(c, late), c.nextDeliveryDay, on)")
+              && delayed.Contains("!LogisticsGame.Delayable(contract, out string place, out string seller)")
+              && retarget.Contains("!Waits(LateFor(c, late), c.nextDeliveryDay, day, hour)") && retarget.Contains("!Waits(LateFor(p, late), p.nextDeliveryDay, day, hour)")
+              && InOrder(MemberText(game, "private static bool Waits(LateOrder note, int next, int day, int hour)"), "if (DeliveryDayRules.Stands(note, next, day, hour))", "note.Day = 0;")
+              && holdWhole.Contains("LateOrder note = LateFor(c, _heldFor.Late);") && holdWhole.Contains("DeliveryDayRules.OwedFrom(note, c.nextDeliveryDay, on)")
               && tidy > 0 && tidy < daysHour.IndexOf("if (_cold.Days.Count == 0)", StringComparison.Ordinal)
               && delayed.Contains("if (!_running || _broken || GoingPublic.IsGuest ||") && Occurs(cold, "LogisticsGame.Retarget(_maskAt, ") == 4
               && MemberText(cold, "private void DaysTidy(int day)").Contains("_cold.Done(kv.Key, kv.Value, day)")
@@ -1911,10 +1990,11 @@ internal static partial class Program
               && links.Contains("HourWatch.Bringing = Bringing;") && links.Contains("HourWatch.Bringing = null;") && links.Contains("LogisticsDirector.Instance?.WatchBrings(before);")
               && links.Contains("HourWatch.Standing = LogisticsGame.StandingOf;") && links.Contains("HourWatch.Standing = null;")
               && MemberText(ModSource(@"Core\HourWatchGame.cs"), "private static void Hold(DeliveryContract c)").Contains("HourWatch.Standing != null ? HourWatch.Standing(line) : line.amount")
-              && MemberText(game, "public static int StandingOf(DeliveryContractItem line)").Contains("return HeldItemAmounts[i];")
-              && brings.Contains("LogisticsGame.HoldOrders(_maskAt, Save.Day, Save.Hour, LogisticsGame.HoldMissed, _cold.Late)") && brings.Contains("OrdersReleased(\"the hour watch's look\");")
+              && MemberText(parts, "public static int StandingOf(DeliveryContractItem line)").Contains("return HeldLines[i].Amount;")
+              && brings.Contains("LogisticsGame.HoldOrders(_maskAt, Save.Day, Save.Hour, LogisticsGame.HoldMissed, _cold)") && brings.Contains("OrdersReleased(\"the hour watch's look\");")
               && brings.Contains("LogisticsGame.Retarget(_maskAt, Save.Day, Save.Hour, _cold.Late);") && brings.Contains("LogisticsGame.ReleaseOrders();")
-              && hold.Contains("int on = which == HoldMissed ? c.nextDeliveryDay : day;") && hold.Contains("int on = which == HoldMissed && p != null ? p.nextDeliveryDay : day;"),
+              && parts.Contains("private static int ComesFor(int next) => _heldWhich == HoldMissed ? next : _heldDay;")
+              && holdWhole.Contains("int on = taken ? ComesFor(c.nextDeliveryDay) : _heldDay") && holdImports.Contains("int on = due ? ComesFor(p.nextDeliveryDay) : _heldDay;"),
             "delivery days, wiring: the hour watch tells before and after it brings deliveries the game's hour did not reach; the orders of places with chosen days are held "
             + "to the part of the day they were due around it and put back, so a stopped hour brings a part and not the week's amount");
         Check(cold.Contains("public static bool DaysWanted => Settings.Economy && Settings.LivingPopulation && Settings.LivingDeliveryDays && !GoingPublic.IsGuest;")
@@ -1957,7 +2037,7 @@ internal static partial class Program
               && look.Contains("ColdRoomRules.ShareVolume(CoverStock, CoverWeight, CoverNames, (long)room * ColdRoomRules.RoomTenths, CoverShare)")
               && look.Contains("frozen ? SpoilRules.UsualFrozen(items[i], weighed) : SpoilRules.UsualLife(items[i], weighed, true)")
               && spoilGame.Contains("public static bool IsStore(BuildingRegistration reg) => GameRegistrations.BuildingType(reg) == \"ba:buildingtype_warehouse\";")
-              && MemberText(cold, "private ColdCover CoverFor(BuildingRegistration reg)").Contains("!ColdRoomRules.Keeps(r, LogisticsGame.Day) || !UtilitiesDirector.Supplied(reg, Service.Power)"),
+              && MemberText(cold, "private ColdCover CoverFor(BuildingRegistration reg)").Contains("if (!Covers(r, reg, "),
             "cold store, wiring: a place's cold room is its fridges' rooms (four times as much at a warehouse or a factory with the option on) and its cold room's pieces together, "
             + "shared by the room each product takes; a room that has failed or whose power is cut covers nothing, and a frozen room keeps goods by its longer lives");
         Check(SpoilRules.UsualFrozen("ba:itemname_lettuce", false) == 30 && SpoilRules.UsualFrozen("ba:itemname_milk", false) == 45 && SpoilRules.UsualFrozen("ba:itemname_groundbeef", false) == 90
@@ -2006,14 +2086,14 @@ internal static partial class Program
             + "of a warehouse or a factory, each with the planner's presses, the room and the days; both route pages have the days and say what trips cover");
         bool clean = true;
         foreach (string name in new[] { "ColdGuide.cs", "ColdPage.cs", "ColdRoomRules.cs", "ColdStore.cs", "ColdTab.cs", "ColdVisit.cs", "DeliveryDayRules.cs", "LogisticsDirector.Cold.cs",
-                     "LogisticsGame.Cold.cs", "SpoilPlanRules.cs" })
+                     "LogisticsGame.Cold.cs", "LogisticsGame.Parts.cs", "ImportParts.cs", "PartWeek.cs", "SpoilPlanRules.cs" })
         {
             string source = ModSource(@"Economy\Logistics\" + name);
             clean &= source.Length > 0 && !source.Contains("Harmony") && !source.Contains("void Update(") && !source.Contains("void FixedUpdate(") && !source.Contains("TODO")
                      && (name == "ColdTab.cs" || !source.Contains("void LateUpdate("));
         }
         clean &= MemberText(tab, "private void OnLateUpdate()").Contains("if (ColdTab.Dirty)") && Occurs(tab, "void LateUpdate(") == 1;   // BizMan's tab put back, as the Loyalty tab's is
-        foreach (string name in new[] { "ColdRoomRules.cs", "DeliveryDayRules.cs", "SpoilPlanRules.cs", "ColdStore.cs" })
+        foreach (string name in new[] { "ColdRoomRules.cs", "DeliveryDayRules.cs", "ImportParts.cs", "PartWeek.cs", "SpoilPlanRules.cs", "ColdStore.cs" })
         {
             string source = ModSource(@"Economy\Logistics\" + name);
             clean &= !source.Contains("UnityEngine") && !source.Contains("SaveGameManager") && !source.Contains("System.Random") && !source.Contains("DateTime");

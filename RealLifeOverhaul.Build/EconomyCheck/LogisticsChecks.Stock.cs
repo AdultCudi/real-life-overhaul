@@ -338,7 +338,7 @@ internal static partial class Program
             "stock sent: goods arriving are aged by the life of the place they come to, not the fridge's, which had thrown meat out the day it came at a short shelf life");
     }
 
-    // Goods out of a cold room: the share of the life used goes with them, so nothing long kept is thrown out the night it comes to a shop, and nothing is made fresh.
+    // Goods out of the cold: the share of the life used goes with them, so nothing long kept is thrown out the night it comes to a shop, and nothing is made fresh.
     private static void OutOfColdChecks()
     {
         bool kept = true, safe = true, due = true, order = true;
@@ -346,35 +346,126 @@ internal static partial class Program
         {
             foreach (int life in new[] { 3, 4, 6, 8 })
             {
-                int last = -1;
-                for (int age = 0; age <= cold + 2 && cold > life; age++)
+                foreach (bool freezer in new[] { false, true })   // covered by a room (its own count of cold pieces), or in a fridge or a freezer of the goods' own (the place's one life of them)
                 {
-                    var batch = new List<Cohort> { new Cohort(100 - age, 7) };
-                    SpoilRules.OutOfCold(batch, 0, cold, life, 100);
-                    int came = 100 - batch[0].Day;
-                    kept &= SpoilRules.Total(batch) == 7;
-                    safe &= age >= cold || SpoilRules.Expired(batch, life, 100) == 0;
-                    due &= age < cold || SpoilRules.Expired(batch, life, 100) == 7;
-                    order &= came >= last;
-                    last = came;
+                    int last = -1;
+                    for (int age = 0; age <= cold + 2 && cold > life; age++)
+                    {
+                        var batch = new List<Cohort> { new Cohort(100 - age, 7) };
+                        SpoilRules.OutOfCold(batch, freezer ? 7 : 0, freezer ? cold : 3, freezer ? 0 : cold, life, 100);
+                        int came = 100 - batch[0].Day;
+                        kept &= SpoilRules.Total(batch) == 7;
+                        safe &= age >= cold || SpoilRules.Expired(batch, life, 100) == 0;
+                        due &= age < cold || SpoilRules.Expired(batch, life, 100) == 7;
+                        order &= came >= last;
+                        last = came;
+                    }
                 }
             }
         }
-        Check(kept && safe && due && order, "stock sent: goods out of a cold room keep the share of their life they have used: none not yet due is thrown out on arrival, and none past it is made fresh");
+        Check(kept && safe && due && order,
+            "stock sent: goods out of a cold room, a fridge or a freezer keep the share of their life they have used: none not yet due is thrown out on arrival, and none past it is made fresh");
         var mixed = new List<Cohort> { new Cohort(98, 5), new Cohort(99, 5) };
-        SpoilRules.OutOfCold(mixed, 7, 90, 3, 100);
+        SpoilRules.OutOfCold(mixed, 7, 3, 90, 3, 100);
         var same = new List<Cohort> { new Cohort(98, 5) };
-        SpoilRules.OutOfCold(same, 0, 3, 8, 100);
-        Check(mixed.Count == 3 && mixed[0].Day == 98 && mixed[0].Count == 5 && mixed[1].Day == 99 && mixed[1].Count == 2 && mixed[2].Day == 100 && mixed[2].Count == 3 && same[0].Day == 98,
-            "stock sent: only the pieces that were kept cold are read anew, and goods that come to a place that keeps them longer keep their day");
+        SpoilRules.OutOfCold(same, 0, 3, 3, 8, 100);
+        var both = new List<Cohort> { new Cohort(96, 5), new Cohort(55, 5) };   // four days of a fridge's eight, then forty five of a frozen room's ninety: half of their life, both
+        SpoilRules.OutOfCold(both, 5, 8, 90, 4, 100);
+        Check(mixed.Count == 3 && mixed[0].Day == 98 && mixed[0].Count == 5 && mixed[1].Day == 99 && mixed[1].Count == 2 && mixed[2].Day == 100 && mixed[2].Count == 3 && same[0].Day == 98
+              && both.Count == 2 && both[0].Day == 98 && both[1].Day == 98,
+            "stock sent: the pieces that kept no longer where they lay keep their day, each of the others brings its own share, and goods that come to a place that keeps them longer keep their day");
+        string spoil = ModSource(@"Economy\Logistics\LogisticsDirector.Spoil.cs"), give = ModSource(@"Economy\Logistics\LogisticsDirector.Give.cs");
+        string arrive = MemberText(ModSource(@"Economy\Logistics\LogisticsDirector.Trips.cs"), "private void Arrive(Trip t, TripStop stop)");
+        string moved = MemberText(spoil, "private void Moved(string fromKey, string toKey, string item, int count)"), there = MemberText(spoil, "private int LifeThere(string toKey, string item, int usual)");
+        int read = arrive.IndexOf("Leaving(from, stop);", StringComparison.Ordinal), went = arrive.IndexOf("LogisticsGame.Deliver(", StringComparison.Ordinal);
+        Check(read > 0 && read < went && MemberText(spoil, "private void Leaving(BuildingRegistration from, TripStop stop)").Contains("Settle(from, LogisticsGame.Day);")
+              && moved.Contains("SpoilRules.OutOfCold(_taken, warm, SpoilRules.Scale(life, from.Pace), SpoilRules.Scale(coldLife, from.Pace), SpoilRules.Scale(there, from.Pace), today);")
+              && moved.Contains("_spoilLives[at]") && moved.Contains("_spoilColdLives[at]") && !moved.Contains(".ColdLives") && !moved.Contains(".Chilled")
+              && there.Contains("LogisticsGame.Spoilable(reg, _otherItems, _otherLives, _otherChilled, _otherColdLives);") && there.Contains("_otherChilled[at] >= LogisticsGame.InStock(reg, item)"),
+            "stock sent: how long a product kept at the warehouse is read just before the trip's goods leave it, and how long it keeps where they came to from that place as it is then, "
+            + "not from a look before (there is none after a load, nor of a product the place was out of)");
         var room = new ColdRoom { Size = 2, Frozen = true, Built = 1, Serviced = 1, Failed = 50, BrokenUntil = 50 + ColdRoomRules.RepairDays };
         Check(ColdRoomRules.Keeps(room, 50) && !ColdRoomRules.Keeps(room, 51) && ColdRoomRules.Keeps(room, 50 + ColdRoomRules.RepairDays) && !ColdRoomRules.Keeps(null, 50),
             "cold rooms: the day a room fails on still keeps its goods, so a service that day saves them; from the next midnight it keeps nothing until it works again");
         string visit = ModSource(@"Economy\Logistics\ColdVisit.cs"), director = ModSource(@"Economy\Logistics\LogisticsDirector.Cold.cs"), trips = ModSource(@"Economy\Logistics\LogisticsDirector.Trips.cs");
         Check(visit.Contains("panel.Button(1, \"reallife_cold_door_button\"") && !visit.Contains("panel.Button(0,") && visit.Contains("TookKey => _door.TookKey") && director.Contains("Instance._visit.TookKey"),
             "cold store, at the door: the interact key goes into the player's own warehouse or factory; the Cold store list is on the second key");
-        Check(MemberText(trips, "public void SetRouteDays(LogisticsManagerPlan plan, int mask)").Contains("r.Last = Math.Max(r.Last, LogisticsGame.Now);"),
-            "delivery trips: a new choice of days sends nothing for a day that has passed");
+        RouteLooks(trips);
+        ColdNextTurn(spoil, give, director);
+    }
+
+    // A route looked at every few minutes through the changes a player can make to it: what leaves is what its times say from then on, never an hour that has passed.
+    private static void RouteLooks(string trips)
+    {
+        int monday = 1;
+        while (!DeliveryDayRules.On(1, monday))
+        {
+            monday++;
+        }
+        const int Day = TripRules.DayMinutes;
+        var hours = new List<int>();
+        var left = new List<int>();
+        var r = new RouteTimes { First = 2, Runs = 1, Gap = 12, Last = monday * Day - 600 };
+        int now = monday * Day - 600, days = 1;
+        void Until(int end)
+        {
+            for (; now <= end; now += 7)
+            {
+                for (int at = TripRules.Due(r, now, days, hours); at >= 0; at = TripRules.Due(r, now, days, hours))
+                {
+                    left.Add(at);
+                }
+            }
+        }
+        Until((monday + 4) * Day + 720);                       // Monday only, to the Friday's noon
+        bool first = left.Count == 1 && left[0] == monday * Day + 120;
+        days = DeliveryDayRules.Every;                         // every day, chosen on the Friday's noon
+        Until((monday + 6) * Day - 1);
+        bool chosen = left.Count == 2 && left[1] == (monday + 5) * Day + 120;
+        Until((monday + 6) * Day + 720);
+        r.First = 8;                                           // and on the Sunday's noon the first departure moved to 08:00
+        Until((monday + 6) * Day + 1430);
+        bool moved = left.Count == 3 && left[2] == (monday + 6) * Day + 120;
+        r.Runs = 2;                                            // late that evening twice a day: 08:00 and 20:00, both past
+        Until((monday + 7) * Day + 700);
+        bool twice = left.Count == 4 && left[3] == (monday + 7) * Day + 480;
+        now = (monday + 9) * Day + 720;                        // two days skipped: what those days had is made up, in its order
+        Until(now);
+        bool skipped = left.Count == 8 && left[4] == (monday + 7) * Day + 1200 && left[7] == (monday + 9) * Day + 480;
+        Check(first && chosen && moved && twice && skipped,
+            "delivery trips: more days, a later hour or more runs a day chosen for a route send nothing for an hour that has passed, and time skipped is still made up (" + left.Count + " departures)");
+        var loaded = new RouteTimes { First = 2, Last = monday * Day };
+        TripRules.Resume(loaded, monday * Day + 600, false);
+        var inPlay = new RouteTimes { First = 2, Last = monday * Day };
+        TripRules.Resume(inPlay, monday * Day + 600, true);
+        var old = new RouteTimes { First = 2, Last = monday * Day };
+        TripRules.Resume(old, (monday + 3) * Day + 600, false);
+        var seen = new RouteTimes { First = 2 };
+        Check(TripRules.Due(loaded, monday * Day + 600, DeliveryDayRules.Every, hours) == monday * Day + 120 && TripRules.Due(inPlay, monday * Day + 600, DeliveryDayRules.Every, hours) == -1
+              && TripRules.Due(old, (monday + 3) * Day + 600, DeliveryDayRules.Every, hours) == -1 && TripRules.Due(seen, monday * Day + 600, DeliveryDayRules.Every, hours) == -1
+              && seen.Last == monday * Day + 600,
+            "delivery trips: a load makes up the departures of its last day alone; trips switched on in the middle of play, and a route first seen, none");
+        string slow = MemberText(ModSource(@"Economy\Logistics\LogisticsDirector.cs"), "private void Slow()").Replace("\r\n", "\n");
+        int on = slow.IndexOf("if (trips && !_tripsOn)", StringComparison.Ordinal);
+        Check(on > 0 && slow.IndexOf("TripsStart(LogisticsGame.Now, true);", StringComparison.Ordinal) > on && slow.IndexOf("_tripsOn = trips;", StringComparison.Ordinal) > on
+              && MemberText(trips, "private void Schedule(int now)").Contains("TripRules.Due(r, now, RouteDays(r), _hours)")
+              && MemberText(trips, "private void TripsStart(int now, bool inPlay)").Contains("TripRules.Resume(r, now, inPlay);"),
+            "delivery trips, wiring: each second's look is the rule's, and the option switched on in play begins the routes afresh though the feature ran on for the spoilage");
+    }
+
+    // A room that stops on a day costs its goods at the next turn of the day, not at that one, and the pages, the planner and the evening's gift go by the next.
+    private static void ColdNextTurn(string spoil, string give, string cold)
+    {
+        string settle = MemberText(spoil, "private SpoilPlace Settle(BuildingRegistration reg, int today)"), next = MemberText(spoil, "private void NextTurn(BuildingRegistration reg, SpoilPlace p)");
+        string evening = MemberText(give, "private void GiveEvening(BuildingRegistration reg, SpoilPlace p, int today)"), turn = MemberText(spoil, "private void Turn(BuildingRegistration reg, SpoilPlace p, int today)");
+        Check(cold.Contains("private static bool Covers(ColdRoom r, BuildingRegistration reg, int day) => ColdRoomRules.Keeps(r, day) && UtilitiesDirector.Carried(reg, Service.Power, day);")
+              && MemberText(cold, "private ColdCover CoverFor(BuildingRegistration reg)").Contains("if (!Covers(r, reg, LogisticsGame.Day + _coverAhead))")
+              && MemberText(cold, "private bool CoverChanges(string key, BuildingRegistration reg)").Contains("Covers(r, reg, LogisticsGame.Day) != Covers(r, reg, LogisticsGame.Day + 1)"),
+            "cold rooms: a power cut costs a room's goods at the next turn of the day and not in the minute it is made, as a failure does");
+        Check(settle.Contains("if (CoverChanges(key, reg))") && settle.Contains("NextTurn(reg, p);") && next.Contains("_coverAhead = 1;") && next.Contains("_coverAhead = 0;") && next.Contains("finally")
+              && next.Contains("p.Chilled[_otherItems[i]]") && turn.Contains("_spoilChilled[at]") && !turn.Contains("p.Chilled") && evening.Contains("p.Lives.TryGetValue(kv.Key") && evening.Contains("p.Chilled.TryGetValue(kv.Key")
+              && !evening.Contains("_spoilItems") && MemberText(spoil, "private int LifeThere(string toKey, string item, int usual)").Contains("!CoverChanges(toKey, reg)"),
+            "cold rooms: the day a room stops on, today's turn judges its goods as kept, and the pages, the planner, the evening's gift and what a trip brings go by the next one");
     }
 
     private static void StockSentSource()
@@ -392,8 +483,7 @@ internal static partial class Program
             "stock sent: what a stop took is counted from the stop's own count, what it did not take is handed back and told, and the targets are put back whatever happens");
         Check(!spoilGame.Contains("deliveryTransactions") && !spoilGame.Contains("DeliveryTransaction"),
             "stock sent: food thrown out for age is not written into a warehouse's record of goods sent");
-        Check(spoil.Contains("SpoilRules.Arrive(_taken, DestinationLife(toKey, item)") && !spoil.Contains("SpoilRules.UsualLife(item, LogisticsGame.Weighed(item), true), fromPace"),
-            "stock sent: goods a trip moves are aged by the place they come to");
+        Check(spoil.Contains("SpoilRules.Arrive(_taken, there, from.Pace, to.Pace, today);") && spoil.Contains("int there = LifeThere(toKey, item, usual);"), "stock sent: goods a trip moves are aged by the place they come to");
         Check(tell.Contains("Notifications.Show(NotificationType.Warning, \"reallife_trips_fail_note\"") && tell.Contains("if (t.Told)") && tell.Contains("Logger?.Info(TripTally.Line(t))")
               && MemberText(trips, "private void TripsSecond(int now)").Contains("TallyWrite(now / TripRules.DayMinutes, false)")
               && MemberText(trips, "private void TripsStop()").Contains("TallyWrite(0, true)") && trips.Contains("Abandoned(t);"),

@@ -250,21 +250,27 @@ namespace RealLifeOverhaul.Economy
             batches.Clear();
             for (int i = 0; i < old.Length; i++)
             {
-                long age = Math.Max(0, today - old[i].Day);
-                long aged = (2 * age * now + was) / (2L * was);
-                aged = age < was ? Math.Min(aged, now - 1) : Math.Max(aged, now);
-                Add(batches, today - (int)aged, old[i].Count);
+                Add(batches, today - Aged(today - old[i].Day, was, now), old[i].Count);
             }
         }
 
-        /// <summary>
-        /// Goods a trip takes out of a cold room or the fridges' room: the pieces kept cold there (all but the <paramref name="warm"/> oldest) come to a place where they keep
-        /// <paramref name="life"/> days and not <paramref name="coldLife"/>, so each batch keeps the share of its life it has used, and one not yet due is not due on
-        /// arrival. Both lives at the pace the batches are read at. The ordinary pieces keep their day. Every piece is kept.
-        /// </summary>
-        public static void OutOfCold(List<Cohort> taken, int warm, int coldLife, int life, int today)
+        // The age in a life of `now` days that is the same share of it as `age` is of `was` days, to the nearest day: not yet due stays not due, due stays due.
+        private static int Aged(int age, int was, int now)
         {
-            if (life <= 0 || coldLife <= life)
+            long days = Math.Max(0, age), aged = (2 * days * now + was) / (2L * was);
+            return (int)(days < was ? Math.Min(aged, now - 1) : Math.Max(aged, now));
+        }
+
+        /// <summary>
+        /// Goods a trip takes out of the cold (a cold room, the fridges' room, a fridge or a freezer) to a place where they keep <paramref name="life"/> days: each piece
+        /// that kept longer where it lay brings the share of its life it has used and not its bare day, so one not yet due there is not due on arrival, and none is made
+        /// fresh. Where they lay the <paramref name="warm"/> oldest kept <paramref name="warmLife"/> days (a freezer's, for goods with a cold shelf of their own) and the
+        /// rest <paramref name="coldLife"/>; 0 is not known, and those keep their day, as all do that come to a place which keeps them as long. All lives at the pace the
+        /// batches are read at. Every piece is kept.
+        /// </summary>
+        public static void OutOfCold(List<Cohort> taken, int warm, int warmLife, int coldLife, int life, int today)
+        {
+            if (life <= 0 || (warmLife <= life && coldLife <= life))
             {
                 return;
             }
@@ -273,18 +279,15 @@ namespace RealLifeOverhaul.Economy
             int left = Math.Max(0, warm);
             for (int i = 0; i < old.Length; i++)
             {
-                int ordinary = Math.Min(left, old[i].Count);
+                int ordinary = Math.Min(left, old[i].Count), cold = old[i].Count - ordinary, age = today - old[i].Day;
                 left -= ordinary;
                 if (ordinary > 0)
                 {
-                    taken.Add(new Cohort(old[i].Day, ordinary));
+                    taken.Add(new Cohort(warmLife > life ? today - Aged(age, warmLife, life) : old[i].Day, ordinary));
                 }
-                if (ordinary < old[i].Count)
+                if (cold > 0)
                 {
-                    long age = Math.Max(0, today - old[i].Day);
-                    long aged = (2 * age * life + coldLife) / (2L * coldLife);
-                    aged = age < coldLife ? Math.Min(aged, life - 1) : Math.Max(aged, life);
-                    taken.Add(new Cohort(today - (int)aged, old[i].Count - ordinary));
+                    taken.Add(new Cohort(coldLife > life ? today - Aged(age, coldLife, life) : old[i].Day, cold));
                 }
             }
         }

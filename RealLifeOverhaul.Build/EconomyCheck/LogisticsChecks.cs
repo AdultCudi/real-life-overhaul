@@ -21,8 +21,11 @@ internal static partial class Program
         SpoilPace();
         SpoilCold();
         ColdStoreChecks();   // LogisticsChecks.Cold.cs: cold rooms, delivery days and the planner
+        OrderPartsChecks();   // LogisticsChecks.Parts.cs: orders in parts against the game's weekly counts, urgent ones, shortages and the importers' limits
         FoodGifts();
         SendNowCap();
+        SendNowLeaves();
+        TwoRoutes();
         StockSent();
         LogisticsTexts();
         LogisticsPage();
@@ -30,6 +33,54 @@ internal static partial class Program
 
     // BizMan's Send now, once a game day for each route: a second send on the day is refused, the next day is allowed, a route
     // is counted alone, the save line reads back (its day only), and a save from before it counts every route as not sent today.
+    // Two warehouses whose routes list the same shop with a target for the same product, both leaving at 02:00: together they bring what it lacks and no more.
+    private static void TwoRoutes()
+    {
+        const string shop = "Shop%20St~1", item = "ba:itemname_burger";
+        var s = new TripState();
+        int Load(string from, int target, int held, int stock)
+        {
+            int pieces = Math.Max(0, Math.Min(stock, target - held - s.Coming(shop, item)));   // LogisticsDirector.Wants, then the vehicle's room
+            if (pieces > 0)
+            {
+                var stop = new TripStop { Place = shop, Arrive = 200 };
+                stop.Items.Add(item);
+                stop.Pieces.Add(pieces);
+                var t = new Trip { Plan = "p" + from, From = from, Slot = 0, Depart = 120, Back = 300, Out = true };
+                t.Stops.Add(stop);
+                s.Trips.Add(t);
+            }
+            return pieces;
+        }
+        int first = Load("A~1", 500, 100, 300), second = Load("B~2", 500, 100, 900), third = Load("C~3", 500, 100, 900);
+        bool once = first == 300 && second == 100 && third == 0 && s.Coming(shop, item) == 400 && s.Coming(shop, "ba:itemname_soda") == 0 && s.Coming("Shop%20St~2", item) == 0;
+        s.Trips[0].Stops[0].Done = true;   // the first has delivered: its goods are in what the shop holds now
+        bool after = s.Coming(shop, item) == 100 && Load("D~4", 500, 400, 900) == 0;
+        s.Trips[1].Out = false;
+        Check(once && after && s.Coming(shop, item) == 0, "trips: what is on the road to a place from any warehouse is taken off what it needs, until it is delivered, and a trip that waits brings nothing yet");
+        string wants = MemberText(ModSource(@"Economy\Logistics\LogisticsDirector.Trips.cs"), "private void Wants(");
+        Check(InOrder(wants, "LogisticsGame.Needs(d, _items, _wanted);", "string place = d.IsTargetExporter ? null : LogisticsGame.Key(d.deliveryTargetAddress);",
+                  "int want = _wanted[g] - (place != null ? _trips.Coming(place, _items[g]) + Asked(d, _items[g], first) : 0)", "if (want <= 0)", "continue;", "_entryWant.Add(want);")
+              && !wants.Contains("_entryWant.Add(_wanted[g]);"),
+            "trips: two routes that list the same shop bring it together what it lacks and not each the whole of it, and one route that lists it twice brings it once; an exporter takes its "
+            + "target with every run");
+        string deliver = MemberText(ModSource(@"Economy\Logistics\LogisticsGame.cs"), "public static bool Deliver(LogisticsManagerPlan plan,");
+        Check(InOrder(deliver, "stop.Items.Contains(c.stockTargets[k].itemName) ? 1 : 0;", "if (named > most)", "d = c;", "plan.DeliverDestination(d);") && !deliver.Contains("&& d == null; i++"),
+            "trips: a place a route lists twice, each time with goods of its own, gets each entry's goods by that entry and not all by the first");
+    }
+
+    private static void SendNowLeaves()
+    {
+        string trips = ModSource(@"Economy\Logistics\LogisticsDirector.Trips.cs"), send = MemberText(trips, "public int SendNow(LogisticsManagerPlan plan)");
+        string once = MemberText(trips, "public int SendNowOnce(string id)"), leave = MemberText(trips, "private void Leave(Trip t)");
+        Check(InOrder(send, "if (_slots[s].Stops <= 0 || _trips.OutTrip(fromKey, s) != null || (t != null && t.Plan != plan.id))", "continue;", "_trips.Trips.Add(t);",
+                  "t.Depart = LogisticsGame.Now;", "Leave(t);", "left += t.Out ? 1 : 0;", "return left;")
+              && !send.Contains("Depart(plan") && InOrder(once, "int sent = plan != null ? SendNow(plan) : 0;", "if (sent > 0)", "SendNowLimit.Sent(id, LogisticsGame.Day);")
+              && Occurs(leave, "_trips.Trips.Remove(t);") == 4 && Occurs(leave, "t.Out = true;") == 1 && Occurs(leave, "return;") == 4,
+            "send now: each free vehicle loads and leaves in the press itself, so the player reads how many really left, one on the road is not counted, and the day's one send is used only when "
+            + "one left");
+    }
+
     private static void SendNowCap()
     {
         SendNowLimit.Reset();

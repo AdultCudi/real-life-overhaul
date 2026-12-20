@@ -9,7 +9,7 @@ namespace RealLifeOverhaul.Economy
         public int First = TripRules.GameRunHour;
         public int Runs = 1;
         public int Gap = 12;
-        public int Last = int.MinValue;   // the absolute game minute of the last departure begun; MinValue before any
+        public int Last = int.MinValue;   // the absolute game minute up to which its departures have begun (TripRules.Due); MinValue before the first look
         public bool Set;                  // the player chose these; otherwise the defaults are used and may change with the goods
         public int Days = DeliveryDayRules.Every;   // the days of the week the route departs, a mask (Monday the lowest bit); every day until the player chooses
     }
@@ -126,6 +126,25 @@ namespace RealLifeOverhaul.Economy
                 Routes[plan] = r;
             }
             return r;
+        }
+
+        /// <summary>
+        /// Pieces of a product on the road to a place, from every warehouse, not delivered yet. Two routes that list the same place so bring it together what it lacks, as the
+        /// game's own runs do, the second of which finds the first one's goods there.
+        /// </summary>
+        public int Coming(string place, string item)
+        {
+            int n = 0;
+            for (int i = 0; i < Trips.Count; i++)
+            {
+                for (int k = 0; Trips[i].Out && k < Trips[i].Stops.Count; k++)
+                {
+                    TripStop stop = Trips[i].Stops[k];
+                    int g = stop.Done || stop.Place != place ? -1 : stop.Items.IndexOf(item);
+                    n += g >= 0 ? stop.Pieces[g] : 0;
+                }
+            }
+            return n;
         }
 
         /// <summary>
