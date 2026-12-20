@@ -52,12 +52,11 @@ namespace RealLifeOverhaul.Tech
             SectorTeam t = TeamAt(firm.File.Place);
             bool living = _sectorOn && SectorRules.MarketOf(kind, 0) >= 0;
             bool full = p != null && !living && p.K != ProductKind.Game && p.Features >= FirmsCatalogue.FeaturesMost;   // the firms' own rule builds no feature past its most
-            long own = PlanReach(firm, p), partner = PartnerGives(p, (int)Math.Min(int.MaxValue, own));
             var input = new PlanInput
             {
                 Kind = kind, Living = living, Focus = firm.File.Focus, Crew = firm.Team, Wanted = firm.File.Want, DaysAWeek = FirmsRules.DaysAWeek(firm.Days),
                 Left = full ? 0 : p != null ? PlanRules.PointsLeft(p) : PlanRules.PointsToLaunch(kind, scope),
-                People = new[] { t.Builders + t.Ml, t.Designers, t.Product, t.Testers }, Now = own + partner, Partner = partner, Owe = p != null ? p.Owe : 0,
+                People = new[] { t.Builders + t.Ml, t.Designers, t.Product, t.Testers }, Now = PlanReach(firm, p), Partner = PartnerHandOf(p), Owe = p != null ? p.Owe : 0,
                 Extra = living && p != null ? p.Edge.Pace : 0, Debt = firm.File.Debt
             };
             return PlanViews.Section(PlanRules.Build(input), TechText.ProductName(kind), fmt, withChoice);

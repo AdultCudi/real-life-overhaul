@@ -313,11 +313,11 @@ namespace RealLifeOverhaul.Tech
             return points;
         }
 
-        // The points a day a product's partner puts in beside so many of the firm's own, as the deal stands: what a page reckons with, with nothing entered in its books. None without a deal.
-        private int PartnerGives(Product p, int own)
+        // A product's partner as its pages reckon with it, as the deal stands today: nothing is entered in its books. None without a deal.
+        private PartnerHand PartnerHandOf(Product p)
         {
             Partnership d = _partnersOn && p != null ? _partners.DealFor(p.Id) : null;
-            return d != null ? PartnerRules.Points(PartnerCap(d), own, d.Help) : 0;
+            return d != null ? new PartnerHand { Cap = PartnerCap(d), Help = d.Help } : default(PartnerHand);
         }
 
         /// <summary>The awareness a partner's sales add to a product today, thousandths; 0 for a product with no partner or one asked for no sales.</summary>

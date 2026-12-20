@@ -107,7 +107,7 @@ namespace RealLifeOverhaul.Tech
         public string Place = string.Empty, Name = string.Empty;
         public long PointsADay;          // the studio's work points a day for its games, as its last day at work gave them, at the pace chosen (StudioPace)
         public int DaysAWeek;            // the days of a week its people are at work; 0: all seven (PlanRules.OnCalendar)
-        public long Partner;             // the points a day a partner puts into the game the page is about, at the pace chosen; 0 with none
+        public PartnerHand Partner;      // the partner of the game the page is about; none by default
         public int Pace;                 // the option's pace (StudioPace)
         public int People;
         public bool OwnEngine;           // its own engine is built
@@ -471,7 +471,7 @@ namespace RealLifeOverhaul.Tech
                     primary = new ViewAction { Key = P + "button_desk", Act = StudioAct.Desk };
                     return Words(P + "next_playtest", ViewTone.Plain, "studio", s.Name);
                 }
-                return Words(P + "next_building", ViewTone.Plain, "days", Days(s, g.Work - g.Done, points + PartnerBuild(g, s, share, day)).ToString());
+                return Words(P + "next_building", ViewTone.Plain, "days", Days(s, g.Work - g.Done, points + PartnerOf(g, s, share, day).Beside(points)).ToString());
             }
             if (g.Reported > StudioRules.BugRoom(g) / 20 || g.Project == StudioRules.ProjectNone && g.Asks != 0 && g.Score >= StudioCatalogue.AwardScore)
             {
@@ -487,8 +487,13 @@ namespace RealLifeOverhaul.Tech
             return s.PointsADay * share / 1000 * StudioRules.Boost(g, day) / 1000;
         }
 
-        // ...and what its partner builds beside them: nothing for a game the studio gives none of its time.
-        private static long PartnerBuild(GameDev g, StudioPlace s, int share, int day) => share > 0 ? s.Partner * StudioRules.Boost(g, day) / 1000 : 0;
+        // The partner that builds beside them, its points at the studio's pace and the game's boost too: none for a game the studio gives none of its time.
+        private static PartnerHand PartnerOf(GameDev g, StudioPlace s, int share, int day)
+        {
+            PartnerHand p = share > 0 ? s.Partner : default(PartnerHand);
+            p.Lift = (int)((long)StudioPace.SpeedOf(s.Pace) * StudioRules.Boost(g, day) / 1000);
+            return p;
+        }
 
         // The days on the calendar that so much work takes the studio at so many points a day at work: its people's days off are among them.
         private static int Days(StudioPlace s, long left, long points) => PlanRules.OnCalendar(StudioRules.DaysLeft(left, points), s.DaysAWeek);
@@ -496,16 +501,17 @@ namespace RealLifeOverhaul.Tech
         private static void Build(StudioScreen v, GameDev g, StudioPlace s, int share, int day, int yearDays, IStudioFormat fmt)
         {
             ViewSection b = v.Section(P + "sec_build");
-            long points = BuildPoints(g, s, share, day), partner = PartnerBuild(g, s, share, day);
-            int days = Days(s, g.Work - g.Done, points + partner);
+            long points = BuildPoints(g, s, share, day);
+            PartnerHand partner = PartnerOf(g, s, share, day);
+            int days = Days(s, g.Work - g.Done, points + partner.Beside(points));
             Line(b, days > 0 ? P + "build_progress" : P + "build_progress_still", ViewTone.Plain, "phase", fmt.Text(PhaseKey(g.Phase)), "done", fmt.Mille(StudioRules.Progress(g)),
                 "days", fmt.Whole(days));
             if (g.Outsourced > 0)
             {
                 Line(b, P + "build_out", ViewTone.Plain, "share", fmt.Mille(g.Outsourced), "paid", fmt.Money(g.OutsourcedPaid));
             }
-            Makers(v.Section(P + "sec_makers"), g, s, points, fmt);   // which roles make each part, and what the team lacks, in a section of its own
-            Plan(v, s, Math.Max(0L, g.Work - g.Done), points + partner, fmt, partner);
+            Makers(v.Section(P + "sec_makers"), g, s, points, partner, fmt);   // which roles make each part, and what the team lacks, in a section of its own
+            Plan(v, s, Math.Max(0L, g.Work - g.Done), points, fmt, partner);
             if (days > 0)
             {
                 // the pace chosen, in game years of the save's own length, and what a faster one costs a day (StudioPace)
@@ -536,7 +542,7 @@ namespace RealLifeOverhaul.Tech
 
         // The plan for a game at the pace the player set: every 100 points by craft against what the studio makes, who is short and what the days to the end are. The points that
         // reach the work are the page's own figure (the concept's whole team, a game's build points), so the plan's days are the days the page names.
-        private static void Plan(StudioScreen v, StudioPlace s, long left, long reach, IStudioFormat fmt, long partner = 0)
+        private static void Plan(StudioScreen v, StudioPlace s, long left, long reach, IStudioFormat fmt, in PartnerHand partner = default)
         {
             var input = new PlanInput
             {
@@ -548,7 +554,7 @@ namespace RealLifeOverhaul.Tech
 
         // Under the parts: who builds each of them, taken from the studio's rules (StudioFeeds), a line for each thing the team lacks that leaves a part at nothing, and a line for
         // each part today's team will leave far short of its share, said while there is time to hire (StudioBehind).
-        private static void Makers(ViewSection b, GameDev g, StudioPlace s, long points, IStudioFormat fmt)
+        private static void Makers(ViewSection b, GameDev g, StudioPlace s, long points, in PartnerHand partner, IStudioFormat fmt)
         {
             Line(b, P + "build_makers", ViewTone.Plain, "design", fmt.Text(StudioFeeds.MakersKey((int)Part.Design)), "tech", fmt.Text(StudioFeeds.MakersKey((int)Part.Tech)),
                 "art", fmt.Text(StudioFeeds.MakersKey((int)Part.Art)), "content", fmt.Text(StudioFeeds.MakersKey((int)Part.Content)), "polish", fmt.Text(StudioFeeds.MakersKey((int)Part.Polish)));
@@ -559,7 +565,7 @@ namespace RealLifeOverhaul.Tech
                 bool wait = GapKeys[i] == "reallife_studio_gap_polish_wait";
                 Line(b, GapKeys[i], wait ? ViewTone.Plain : ViewTone.Warn, "studio", s.Name, "share", fmt.Mille(StudioCatalogue.PhaseShare[(int)GamePhase.Polish]));
             }
-            int behind = StudioBehind.Find(g, s.Crew, s.FeedPeople, points, BehindParts);
+            int behind = StudioBehind.Find(g, s.Crew, s.FeedPeople, points, BehindParts, partner);
             for (int i = 0; i < behind; i++)
             {
                 PartBehind pb = BehindParts[i];

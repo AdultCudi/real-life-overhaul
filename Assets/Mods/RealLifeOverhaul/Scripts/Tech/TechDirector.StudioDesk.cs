@@ -523,9 +523,8 @@ namespace RealLifeOverhaul.Tech
             {
                 return null;
             }
-            FirmPlace firm = FirmOf(p.Place);
-            StudioPlace place = StudioPlaceOf(firm);
-            place.Partner = StudioPace.Points(PartnerGives(p, PartnerOwn(firm, p)), GamePace);   // its partner builds with the studio's people, at their pace
+            StudioPlace place = StudioPlaceOf(FirmOf(p.Place));
+            place.Partner = PartnerHandOf(p);
             StudioScreen screen = StudioViews.Game(_studio, g, p.Name, place, StudioShareOf(p), p.Share, Save.Day, GameCalendar.DaysPerYear, beatPick, projectPick, fmt);
             ViewLine research = _researchOn && screen != null ? ResearchViews.Product(p.Edge, fmt, 5, true) : null;   // what the studio's lab gives this game, said where the game is
             if (research != null)

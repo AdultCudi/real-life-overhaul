@@ -972,9 +972,9 @@ internal static partial class Program
             "wide pages: both interfaces offer the choice, say it on the product's page, and start the next product in the firm's industry again");
         Check(pages.Contains("TechText.SegmentLimit(") && live.Contains("TechText.SegmentLimit("), "limit: both interfaces say plainly if the customer figure is a hard limit");
         string views = ModSource("Tech/Studio/StudioViews.cs");
-        Check(views.Contains("StudioBehind.Find(g, s.Crew, s.FeedPeople, points, BehindParts)") && views.Contains("Plan(v, s, mine, s.PointsADay, fmt);")
-              && views.Contains("Plan(v, s, Math.Max(0L, g.Work - g.Done), points + partner, fmt, partner);"),
-            "studio pages: the concept and the game's page hand the plan the page's own points a day, a partner's with them, and who makes the game stays the studio's own");
+        Check(views.Contains("StudioBehind.Find(g, s.Crew, s.FeedPeople, points, BehindParts, partner)") && views.Contains("Plan(v, s, mine, s.PointsADay, fmt);")
+              && views.Contains("Plan(v, s, Math.Max(0L, g.Work - g.Done), points, fmt, partner);"),
+            "studio pages: the concept and the game's page hand the plan the page's own points a day, and a game's page its partner to the plan and to the warning alike");
         string venture = ModSource("Tech/Venture/TechApp.Venture.cs"), ventureKit = ModSource("Ui/Tech/TechLive.Venture.cs");
         Check(!venture.Contains("s.Burn, s.Mrr)") && !ventureKit.Contains("s.Burn, s.Mrr)") && venture.Contains("VentureRules.Shown(s, known)") && ventureKit.Contains("VentureRules.Shown(s, known)"),
             "income pages: a startup's revenue and runway are the same figures in both interfaces, at the option");
