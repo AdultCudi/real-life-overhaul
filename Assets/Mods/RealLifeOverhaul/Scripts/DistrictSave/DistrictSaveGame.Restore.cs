@@ -9,6 +9,8 @@ using Entities;
 using Helpers;
 using Player.FoodDeliveryJob;
 using Player.PlayerMissions;
+using UI;
+using UI.Tasks;
 using UnityEngine;
 using Vehicles;
 
@@ -38,6 +40,7 @@ namespace RealLifeOverhaul.DistrictSave
             public readonly List<string> Faults = new List<string>(0);
             public readonly List<BuildingRegistration> Registrations = new List<BuildingRegistration>(0);
             public readonly List<EmployeeInstance> People = new List<EmployeeInstance>(0);
+            public readonly List<TodoTask> Tasks = new List<TodoTask>(0);
 
             public void Keep(StoredRecord record, object item)
             {
@@ -154,6 +157,72 @@ namespace RealLifeOverhaul.DistrictSave
             {
                 Rivals();
             }
+            GiveRows(r.Tasks);
+        }
+
+        /// <summary>
+        /// The tasks put back at the city load that the game's objectives window has no row for (see DistrictSaveRules.WithoutRow): each is
+        /// taken out of the save's list and made again through the game's own call for a new task (TasksUI.CreateTodoTask), which makes
+        /// the row and adds the task, or finds the same task already there and adds none. The game's check for completed tasks then
+        /// takes the ones that are met out of the save, so an alert that a shop's stock or furniture no longer earns clears by itself.
+        /// A task whose row cannot be made is put back as it was. COST: one pass over the window's children, once a load.
+        /// </summary>
+        private static void GiveRows(List<TodoTask> tasks)
+        {
+            GameInstance save = SaveGameManager.Current;
+            UIs uis = InstanceBehavior<UIs>.Instance;
+            TasksUI window = uis != null ? uis.tasksUI : null;
+            if (tasks.Count == 0 || save == null || save.TodoTasks == null || window == null)
+            {
+                return;
+            }
+            var rows = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Transform child in window.GetComponentsInChildren<Transform>(true))
+            {
+                rows.Add(child.name);
+            }
+            var ids = new List<string>(tasks.Count);
+            for (int i = 0; i < tasks.Count; i++)
+            {
+                ids.Add(tasks[i] != null ? tasks[i].id : null);
+            }
+            var without = new List<int>(tasks.Count);
+            if (DistrictSaveRules.WithoutRow(ids, rows, without) == 0)
+            {
+                return;
+            }
+            int given = 0, kept = 0;
+            for (int i = 0; i < without.Count; i++)
+            {
+                TodoTask old = tasks[without[i]];
+                int at = save.TodoTasks.IndexOf(old);
+                if (at < 0)
+                {
+                    continue;
+                }
+                save.TodoTasks.RemoveAt(at);
+                try
+                {
+                    window.CreateTodoTask(old.type, old.address, old.itemName, old.itemInstanceId, old.employeeId, old.priority, old.priorityOffset, old.remainingDays,
+                        old.businessRequirement);
+                    given++;
+                }
+                catch (Exception e)
+                {
+                    if (!TasksUI.ExistsAlready(old.type, old.address, old.itemName, old.itemInstanceId, old.employeeId, save.TodoTasks))
+                    {
+                        save.TodoTasks.Insert(Math.Min(at, save.TodoTasks.Count), old);
+                    }
+                    kept++;
+                    if (kept == 1)
+                    {
+                        DistrictSaveDirector.Logger?.Error(e);
+                    }
+                }
+            }
+            window.forceCheckForCompletedTodoTasks = true;   // the game looks at every task at its next frame: a met one goes now
+            DistrictSaveDirector.Logger?.Info("District save: " + given + " task(s) of the mod's places had no row in the game's objectives window and were given one"
+                                              + (kept > 0 ? "; " + kept + " could not be given one and were kept as they were" : string.Empty) + ".");
         }
 
         /// <summary>
@@ -285,7 +354,15 @@ namespace RealLifeOverhaul.DistrictSave
                 case SaveKind.Delivery: return Insert(save.DeliveryContracts, record.Index, item);
                 case SaveKind.FurnitureDelivery: return Insert(save.FurnitureDeliveryContracts, record.Index, item);
                 case SaveKind.FoodDelivery: return Insert(save.FoodDeliveryContracts, record.Index, item);
-                case SaveKind.Task: return Once<TodoTask>(save.TodoTasks, record.Index, item, x => x.id);
+                case SaveKind.Task:
+                {
+                    Action back = Once<TodoTask>(save.TodoTasks, record.Index, item, x => x.id);
+                    if (back != null && !ReferenceEquals(back, Twice) && item is TodoTask task)
+                    {
+                        r.Tasks.Add(task);   // the game made rows for its tasks before this one was back: Refresh gives it one
+                    }
+                    return back;
+                }
                 case SaveKind.MarketEvent: return Insert(save.marketEvents, record.Index, item);
                 case SaveKind.ForSale: return Insert(save.buildingsForSale, record.Index, item);
                 case SaveKind.Deed: return Insert(save.realEstate, record.Index, item);
