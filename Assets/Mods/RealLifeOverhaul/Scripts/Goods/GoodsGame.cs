@@ -488,6 +488,7 @@ namespace RealLifeOverhaul.Goods
             {
                 return;
             }
+            int newest = Newest(save);
             for (int i = 0; i < Made.Length; i++)
             {
                 if (Made[i] == null)
@@ -497,7 +498,7 @@ namespace RealLifeOverhaul.Goods
                 ProductMarketEntry entry = EntryOf(save, Made[i].itemName);
                 if (entry != null && Whole(entry, districts))
                 {
-                    Known(entry, save.Day);
+                    Known(entry, newest, save.Day);
                     continue;
                 }
                 float index = entry != null ? entry.importPriceIndex : 0f;
@@ -506,22 +507,38 @@ namespace RealLifeOverhaul.Goods
                 {
                     entry.importPriceIndex = index;
                 }
-                Known(entry ?? EntryOf(save, Made[i].itemName), save.Day);
+                Known(entry ?? EntryOf(save, Made[i].itemName), newest, save.Day);
                 EntriesMade++;
             }
         }
 
-        // A good new to a save counts as on sale until today: the game makes a hype event for a product that was sold nowhere in a district for three weeks and then is,
-        // and would make one for every good in every district in the first night. It guards its own older saves the same way (InitLastDaySold).
-        private static void Known(ProductMarketEntry entry, int day)
+        // A good new to a save, or back in one after days without it, counts as on sale until today (GoodsRules.LastSold): the game makes a hype event for a product
+        // that was sold nowhere in a district for three weeks and then is, and would make one for every good in every district in one night. It guards its own older
+        // saves the same way (InitLastDaySold).
+        private static void Known(ProductMarketEntry entry, int newest, int today)
         {
             for (int v = 0; entry != null && entry.demandValues != null && v < entry.demandValues.Count; v++)
             {
-                if (entry.demandValues[v] != null && entry.demandValues[v].lastDaySold <= 0)
+                if (entry.demandValues[v] != null)
                 {
-                    entry.demandValues[v].lastDaySold = day;
+                    entry.demandValues[v].lastDaySold = GoodsRules.LastSold(entry.demandValues[v].lastDaySold, newest, today);
                 }
             }
+        }
+
+        // The last day any of the goods was sold in any district, as the save has it: today while they trade, the day they went while they do not.
+        private static int Newest(GameInstance save)
+        {
+            int newest = 0;
+            for (int i = 0; i < Made.Length; i++)
+            {
+                ProductMarketEntry entry = Made[i] != null ? EntryOf(save, Made[i].itemName) : null;
+                for (int v = 0; entry != null && entry.demandValues != null && v < entry.demandValues.Count; v++)
+                {
+                    newest = entry.demandValues[v] != null ? Math.Max(newest, entry.demandValues[v].lastDaySold) : newest;
+                }
+            }
+            return newest;
         }
 
         /// <summary>Entries of the market made or filled for the goods at the last city load.</summary>

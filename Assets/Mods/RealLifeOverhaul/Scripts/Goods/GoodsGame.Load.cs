@@ -100,10 +100,16 @@ namespace RealLifeOverhaul.Goods
             }
         }
 
-        // The city stands, and every place of the mod's own districts is back in the save: the rows that waited for one.
+        // The city stands, and every place of the mod's own districts is back in the save: their counters and desks name their goods again, and the rows that
+        // waited for a place go to it.
         private static void RestoreLater(GameInstance save)
         {
-            if (Later.Count == 0 || !ReferenceEquals(_restoredFor, save))
+            if (!ReferenceEquals(_restoredFor, save))
+            {
+                return;
+            }
+            RestoreChildren(save);
+            if (Later.Count == 0)
             {
                 return;
             }

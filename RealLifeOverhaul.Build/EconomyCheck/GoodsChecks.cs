@@ -26,6 +26,7 @@ internal static partial class Program
         GoodsGameData();
         GoodsYear();
         GoodsRivals();
+        GoodsLastSold();
         GoodsShelves();
         GoodsRooms();
         GoodsSaveLine();
@@ -291,6 +292,30 @@ internal static partial class Program
         Check(GoodsRules.Hash("a", "b") == GoodsRules.Hash("a", "b") && GoodsRules.Hash("a", "b") != GoodsRules.Hash("b", "a") && GoodsRules.Hash("ab", "c") != GoodsRules.Hash("a", "bc")
               && GoodsRules.Hash(null, null) == GoodsRules.Hash(string.Empty, string.Empty) && GoodsRules.Key("Fifth Avenue", 12) == "Fifth Avenue~12" && GoodsRules.Key(null, 3) == "~3",
             "goods: a shop and a good give one number, the same on every machine");
+    }
+
+    // The day a good was last sold, by the game's own rule for a hype (three weeks without a seller in a district, then one): a save new to the goods, one that
+    // trades on, and one that was played without them for a while and comes back.
+    private static void GoodsLastSold()
+    {
+        const int weeks = 21;   // the game's own: NeighborhoodDemand, the days without a sale after which a good is new to a district
+        Check(GoodsRules.LastSold(0, 0, 60) == 60 && GoodsRules.LastSold(-1, 55, 60) == 60, "goods: a good never sold in a district counts as sold until today");
+        Check(GoodsRules.LastSold(60, 60, 60) == 60 && GoodsRules.LastSold(38, 60, 60) == 38, "goods: while the goods trade no day is moved, so a district that has had none for three weeks is new to them");
+        bool quiet = true, kept = true;
+        for (int away = 0; away <= 400; away += 7)
+        {
+            int left = 47, today = left + away;
+            int[] sold = { left, left, left - 1, left - 10, left - 20, 0 };   // the last day each district had a seller, as the save has it; the last never had one
+            for (int d = 0; d < sold.Length; d++)
+            {
+                int now = GoodsRules.LastSold(sold[d], sold.Max(), today);
+                quiet &= now + weeks > today && now <= today;
+                kept &= sold[d] <= 0 ? now == today : today - now == left - sold[d];
+            }
+            kept &= GoodsRules.LastSold(left - 25, left, today) + weeks <= today;   // one that had had no seller for 25 days is still new to its district
+        }
+        Check(quiet, "goods: a save that was played without them, for a week or a year, makes no hype of every good in every district in the night after");
+        Check(kept, "goods: and each district keeps the days it had gone without a good");
     }
 
     // The shelves the player buys from by hand, on made-up rooms: every good a shelf of its own, nothing the place sold gone from it.
@@ -728,11 +753,12 @@ internal static partial class Program
         Check(Block(saves, "private static void TakePlace(BuildingRegistration reg)").Contains("TakeChildren(reg);")
               && Block(saves, "private static void TakeChildren(BuildingRegistration reg)").Contains("Journal.Rename(child, NameChild, child.childItemName, GoodsCatalogue.StandIn(good));")
               && InOrder(Block(loads, "private static void Restore(GameInstance save)"), "RestoreChildren(save);", "save.modData == null")
+              && InOrder(Block(loads, "private static void RestoreLater(GameInstance save)"), "RestoreChildren(save);", "Later.Count == 0")
               && Block(loads, "private static void RestoreChildren(GameInstance save)").Contains("child.childItemName = there.itemName;"),
             "goods: a counter or a desk with a good beside its till or computer names the game's good in the file, so the shop trades on without the mod, and has its own back at a load");
-        Check(Occurs(Block(game, "private static void Entries(GameInstance save)"), "Known(") == 2
-              && Block(game, "private static void Known(ProductMarketEntry entry, int day)").Contains("lastDaySold <= 0"),
-            "goods: a good new to a save counts as on sale until today, so the first night makes no hype event for each of them in each district");
+        Check(InOrder(Block(game, "private static void Entries(GameInstance save)"), "int newest = Newest(save);", "Known(entry, newest, save.Day);", "Known(entry ?? EntryOf(save, Made[i].itemName), newest, save.Day);")
+              && Block(game, "private static void Known(ProductMarketEntry entry, int newest, int today)").Contains("GoodsRules.LastSold(entry.demandValues[v].lastDaySold, newest, today)"),
+            "goods: the days the market last sold each of them are read as the goods come to a city, so no night makes a hype event for every one in every district");
         Check(ModSource(@"DistrictSave\DistrictSaveEntry.cs").Contains("Goods.GoodsGame.Ready(SaveGameManager.Current)") && mod.Contains("Goods.GoodsGame.Ready(SaveGameManager.Current)"),
             "goods: both ways into a city pass that step");
         Check(ModSource(@"Meta\SaveTools.Steps.cs").Contains("Goods.GoodsGame.Strip(save)") && ModSource(@"Meta\SaveTools.cs").Contains("\"reallife_meta_report_goods\""),

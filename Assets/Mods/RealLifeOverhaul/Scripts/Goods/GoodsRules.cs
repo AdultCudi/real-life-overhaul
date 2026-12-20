@@ -195,6 +195,19 @@ namespace RealLifeOverhaul.Goods
             return false;
         }
 
+        /// <summary>
+        /// The day a good counts as last sold in a district once the goods trade in a city, from the day the save has for it
+        /// (<paramref name="was"/>, 0 for never) and the newest such day of all the goods and districts: today for one never sold
+        /// there. While the goods are away from a save (it was played without the mod, or with an older version) the game marks no
+        /// sale, so every day is moved on by as many as the newest lies behind today: what was sold to the end counts as sold until
+        /// today, what had not been sold for ten days still has not been for ten. Left as they are, three weeks away would make
+        /// every good in every district a new one in the same night, each with a hype event of its own.
+        /// </summary>
+        public static int LastSold(int was, int newest, int today)
+        {
+            return was <= 0 ? today : was + Math.Max(0, today - Math.Max(newest, was));
+        }
+
         /// <summary>A shop's address as the rules name it: the street, a tilde and the number.</summary>
         public static string Key(string street, int number)
         {
