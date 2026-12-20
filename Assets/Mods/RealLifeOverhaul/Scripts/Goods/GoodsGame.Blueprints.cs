@@ -126,7 +126,7 @@ namespace RealLifeOverhaul.Goods
         // what a shop's shelves are set to, as it does when a player sets one.
         private static void Unwrap(BuildingRegistration reg)
         {
-            if (!GoingPublic.Mine(reg) || reg.itemInstances == null)
+            if (!GoingPublic.Mine(reg) || reg.itemInstances == null || !GameRegistrations.Found(reg))
             {
                 return;
             }

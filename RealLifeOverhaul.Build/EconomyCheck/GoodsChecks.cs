@@ -27,6 +27,7 @@ internal static partial class Program
         GoodsYear();
         GoodsRivals();
         GoodsLastSold();
+        GoodsEarnDays();
         GoodsShelves();
         GoodsRooms();
         GoodsSaveLine();
@@ -317,6 +318,111 @@ internal static partial class Program
         }
         Check(quiet, "goods: a save that was played without them, for a week or a year, makes no hype of every good in every district in the night after");
         Check(kept, "goods: and each district keeps the days it had gone without a good");
+    }
+
+    // What the rivals' shops earn with the goods, over days at every speed of the game and on slow and fast PCs. After midnight the game prices the city's shops and then values
+    // the rivals', ten of each a frame; its skip of time runs 150 game minutes a second at the most and counts a frame as a fifteenth of a second at the most. The goods' part
+    // goes on the day just written, once, and the pass that takes the day's costs off it (from one o'clock, looked at once a second, as the suppliers' is) finds it whole.
+    private static void GoodsEarnDays()
+    {
+        const int priced = 560, valued = 260, withGoods = 70, aFrame = 10, aSlice = 6, ranges = 30, first = 5, last = 12;
+        bool once = true, before = true, own = true, all = true, held = true, late = false;
+        int given = 0;
+        foreach (double speed in new[] { 1.0, 12.0, 150.0, 10080.0 })   // game minutes a second: play, play at a faster pace, the player's skip of time, and the console's week in a second
+        {
+            foreach (double pace in new[] { 120.0, 60.0, 30.0, 15.0, 8.0 })   // frames a second
+            {
+                var earn = new EarnDay();
+                var entryOf = new int[withGoods];   // the day each shop's last entry is of
+                var partOf = new int[withGoods];    // the day whose goods' part it got last
+                int today = first, looked = first, costs = first, prices = 0, values = 0, rangesLeft = 0, at = 0, charged = 0;
+                double minute = 600.0, look = 0.0, costsLook = 0.4, frame = 1.0 / pace;
+                bool step = false;
+                earn.Begin(today);
+                while (today < last)
+                {
+                    minute += speed * Math.Min(frame, 1.0 / 15.0);
+                    for (; minute >= 1440.0; minute -= 1440.0)
+                    {
+                        today++;
+                        prices += priced;
+                        values += valued;
+                    }
+                    int hour = (int)(minute / 60.0);
+                    prices = Math.Max(0, prices - aFrame);
+                    for (int n = 0; prices == 0 && values > 0 && n < aFrame; n++, values--)
+                    {
+                        int shop = (valued - values % valued) % valued;
+                        if (shop % 3 == 0 && shop / 3 < withGoods)
+                        {
+                            entryOf[shop / 3] = today;
+                        }
+                    }
+                    bool valuing = prices > 0 || values > 0;
+                    if (rangesLeft > 0 && --rangesLeft == 0)
+                    {
+                        earn.Ready(today);
+                    }
+                    look += frame;
+                    if (look >= 1.0 || earn.Waits(today, hour))
+                    {
+                        look = 0.0;
+                        if (looked != today)
+                        {
+                            looked = today;
+                            rangesLeft = ranges;
+                        }
+                        if (earn.Start(today, hour, valuing))
+                        {
+                            step = true;
+                            at = 0;
+                        }
+                    }
+                    for (int n = 0; step && n < aSlice; n++)
+                    {
+                        if (at >= withGoods || !earn.Goes(today, hour))
+                        {
+                            earn.Done();
+                            step = false;
+                            break;
+                        }
+                        once &= partOf[at] != today;
+                        own &= entryOf[at] == today;
+                        before &= costs < today;
+                        partOf[at++] = today;
+                        given++;
+                    }
+                    costsLook += frame;
+                    if (costsLook >= 1.0)
+                    {
+                        costsLook = 0.0;
+                        if (hour >= 1 && !valuing && !earn.Owed(today, hour) && costs < today)
+                        {
+                            costs = today;
+                            charged++;
+                            for (int s = 0; s < withGoods; s++)
+                            {
+                                all &= partOf[s] == today || speed > 150.0;
+                            }
+                        }
+                        late |= hour >= EarnDay.ToHour && !valuing && costs < today;
+                    }
+                }
+                held &= charged == last - first - 1 || speed > 150.0;
+            }
+        }
+        Check(given >= withGoods * (last - first - 1) * 15 && once && own, "goods: a rival's shop gets what it earned with them once a day, on the day the game has just written (" + given + " shop days)");
+        Check(before, "goods: never after the suppliers and the deliveries have taken their costs off that day");
+        Check(all, "goods: in play and in the game's skip of time, on a slow PC as on a fast one, every shop has it every day");
+        Check(held && !late, "goods: the costs are still taken every day, and nothing keeps them waiting past the evening");
+        var loaded = new EarnDay();
+        loaded.Begin(30);
+        loaded.Ready(30);
+        Check(!loaded.Owed(30, 0) && !loaded.Start(30, 0, false) && loaded.Owed(31, 0) && !loaded.Start(31, 2, false), "goods: a load gives nothing for the day it is in, which the game does not value again either");
+        loaded.Ready(31);
+        Check(!loaded.Start(31, 2, true) && loaded.Start(31, 2, false) && !loaded.Start(31, 2, false) && loaded.Goes(31, 2) && !loaded.Goes(32, 0) && !loaded.Goes(31, EarnDay.ToHour), "goods: the pass begins once a day, when the game is done, and stops with its day");
+        loaded.Done();
+        Check(!loaded.Owed(31, 2) && loaded.Owed(32, 0) && !loaded.Owed(32, EarnDay.ToHour), "goods: and the next day is owed again, up to its morning");
     }
 
     // The shelves the player buys from by hand, on made-up rooms: every good a shelf of its own, nothing the place sold gone from it.
@@ -817,7 +923,7 @@ internal static partial class Program
         string[] parts =
         {
             "GoodsGame", "GoodsGame.Lists", "GoodsGame.Looks", "GoodsGame.Stands", "GoodsGame.Save", "GoodsGame.Load", "GoodsGame.Strip", "GoodsGame.Blueprints", "GoodsDirector", "GoodsLook",
-            "GoodsShelf", "GoodsGuide"
+            "GoodsShelf", "GoodsGuide", "GoodsGame.Earn"
         };
         var code = parts.ToDictionary(p => p, p => ModSource(@"Goods\" + p + ".cs").Replace("\r\n", "\n"));
         Check(code.Values.All(c => c.Length > 0) && code.Values.All(c => !c.Contains(" Update()") && !c.Contains(" LateUpdate()") && !c.Contains(" FixedUpdate()")), "goods: no part of them runs each frame");
@@ -826,7 +932,7 @@ internal static partial class Program
 
         Check(game.Contains("ItemsGetter.RegisterModItem(item)") && mod.Contains("Goods.GoodsGame.Start(context)") && !Block(game, "public static int Start(ModContext context)").Contains("Settings."),
             "goods: the items are made at the game's start whatever the option says, so a save that holds one finds it");
-        Check(director.Contains("new WaitForSecondsRealtime(1f)") && Occurs(director, "DaySpread.Shared.Add(this,") == 3 && Block(director, "private void Queue()").Contains("DaySpread.Shared.Flush(this);"),
+        Check(director.Contains("new WaitForSecondsRealtime(1f)") && Occurs(director, "DaySpread.Shared.Add(this,") == 4 && Block(director, "private void Queue()").Contains("DaySpread.Shared.Flush(this);"),
             "goods: a look once a second, and the day's work queued behind the turn of the day");
         Check(Occurs(director, "GoodsGame.WriteRatios(") == 2 && Occurs(director, "GoodsGame.ListsPlan(") == 1 && lists.Contains("private const int ListsAStep = 10;"), "goods: the shops' ranges are made ten places a step");
 
@@ -847,6 +953,20 @@ internal static partial class Program
               && InOrder(offer, "TryGetItemsForAddress(address, out List<string> was)", "if (!mine && listed)", "return;"),
             "goods: no list is made for a place the player rents, or over one something else made");
         Check(lists.Contains("new List<string>(own)") && Block(lists, "private static void Unlist(").Contains("SetItemsForAddress(address, null)"), "goods: a place's list is a copy of the game's own range, and goes when the place goes");
+
+        string earns = code["GoodsGame.Earn"], links = ModSource(@"Wiring\Wiring.GoodsLinks.cs"), wires = ModSource(@"Wiring\Wiring.cs");
+        Check(Block(earns, "private static void Earn(BuildingRegistration reg, int day)").Contains("(reg.GetEstimatedWeeklyIncome(GoodsShelves(), day) - reg.GetEstimatedWeeklyIncome(NoShelves, day)) / 7f;")
+              && Block(earns, "private static void Earn(BuildingRegistration reg, int day)").Contains("reg.dailyIncomes[reg.dailyIncomes.Count - 1] += a;")
+              && Block(earns, "private static bool Valued(BuildingRegistration reg)").Contains("!reg.RentedByPlayer && !string.IsNullOrEmpty(reg.businessOwnerRivalId)") && earns.Contains("skipdailyvaluation"),
+            "goods: a rival's shop earns with them by the game's own sum for its other products, and only where the game values the shop each day");
+        Check(director.Contains("_earn.Start(save.Day, save.Hour, RivalBooks.Valuing)") && Block(director, "private bool EarnStep()").Contains("_earn.Goes(save.Day, save.Hour)") && Block(director, "private bool EarnStep()").Contains("_earn.Done();")
+              && Block(director, "private bool ListsStep()").Contains("_earn.Ready(save.Day);") && Block(director, "private void Apply(GameInstance save, bool on)").Contains("_earn.Begin(save.Day);")
+              && director.Contains("private bool Keeps => _on && !FrameGuard.Off && !GoingPublic.IsGuest;"),
+            "goods: it is added behind the turn of the day, by the machine that keeps the rivals' books");
+        Check(links.Contains("RivalBooks.Owed = () => GoodsDirector.Owes;") && links.Contains("RivalBooks.Owed = null;") && wires.Contains("GoodsLinks.Connect);") && wires.Contains("GoodsLinks.Disconnect);")
+              && ModSource(@"Core\RivalBooks.cs").Contains("Valuing || (Owed != null && Owed())") && ModSource(@"Suppliers\SupplierGame.cs").Contains("public static bool Valuing => RivalBooks.Open;")
+              && ModSource(@"Economy\Logistics\LogisticsGame.Spoil.cs").Contains("public static bool Valuing => RivalBooks.Open;"),
+            "goods: the suppliers' and the deliveries' costs wait until it is in the day");
 
         string stand = Block(stands, "public static int Stand(BuildingManager manager)");
         Check(stand.Contains("reg.RentedByPlayer") && stand.Contains("shelf.playerItemPurchaserSettings = new PlayerItemPurchaserSettings {") && !stands.Contains("playerItemPurchaserSettings.itemName = "),
