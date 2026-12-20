@@ -2,13 +2,23 @@ using System;
 
 namespace RealLifeOverhaul.Family
 {
+    /// <summary>The step of a child's coming that was begun and never finished (<see cref="ChildYearRules.CutShort"/>).</summary>
+    public enum CutStep
+    {
+        None = 0,
+        Birth = 1,       // paid for, and no child came of it
+        HomeVisit = 2,   // the agency's visit to the home
+        Meeting = 3      // the day the adopted child comes home
+    }
+
     /// <summary>
     /// A year of a child's age, the options page's weeks per year of a child's age: how long it can be, the days it holds, how a
     /// child grows older by the day, the day of the next birthday, how long a pregnancy and an adoption take and how far apart the
     /// texts that fill them fall. One table for ageing (Children.Grow), the Family page, the Calendar and the Guide, so they agree
     /// at every length of year. A child's age is kept in years but counted in whole days of this year, so a year of N weeks is
-    /// exactly 7 x N days at every N (sums of a day's share in single precision came a day late at most lengths). Game-free
-    /// (EconomyCheck, ChildYearChecks.cs). COST: a little arithmetic, on the day's round or when a page is built.
+    /// exactly 7 x N days at every N (sums of a day's share in single precision came a day late at most lengths). And the step a
+    /// save was cut off in while a child was on the way. Game-free (EconomyCheck, ChildYearChecks.cs, ChildArrivalChecks.cs).
+    /// COST: a little arithmetic, on the day's round or when a page is built.
     /// </summary>
     public static class ChildYearRules
     {
@@ -20,6 +30,11 @@ namespace RealLifeOverhaul.Family
         public const int SpanLeast = 6;            // days: a pregnancy or an adoption takes this long at the least
         public const int PregnancyTextDays = 4;    // days between the texts of a pregnancy, at the paced year
         public const int AdoptionTextDays = 5;     // days between the texts of an adoption's wait, at the paced year
+        public const int Pregnancy = 1;            // what is under way, as the save has it (ProcessKind): a pregnancy...
+        public const int Adoption = 2;             // ...or an adoption
+        public const int VisitStep = 1;            // the save's step of an adoption whose home visit is still to come
+        public const int MeetStep = 3;             // the save's step of an adoption whose child is still to be fetched
+        public const int BirthStep = 10;           // the save's step of a pregnancy whose birth is still to come
 
         /// <summary>The option's weeks kept inside its ends: a value from outside the page (an old or edited setting) reads as the nearest end.</summary>
         public static int Weeks(int setting)
@@ -80,6 +95,24 @@ namespace RealLifeOverhaul.Family
         {
             int paced = PacedWeeks * WeekDays;
             return Math.Max(pacedDays, (int)(((long)pacedDays * Math.Max(1, yearDays) + paced / 2) / paced));
+        }
+
+        /// <summary>
+        /// The step of a child's coming a save was cut off in; None if nothing is amiss. Each step waits for its errand, which
+        /// stays on the list until the step is over, so a step whose errand is gone was begun and never finished, and would wait
+        /// for good. An adoption is for two: without a partner (<paramref name="together"/>) it ends by itself, and is left to.
+        /// </summary>
+        public static CutStep CutShort(int kind, int step, bool together, bool birth, bool visit, bool meeting)
+        {
+            if (kind == Pregnancy)
+            {
+                return step >= BirthStep && !birth ? CutStep.Birth : CutStep.None;
+            }
+            if (kind != Adoption || !together)
+            {
+                return CutStep.None;
+            }
+            return step == VisitStep && !visit ? CutStep.HomeVisit : step == MeetStep && !meeting ? CutStep.Meeting : CutStep.None;
         }
     }
 }

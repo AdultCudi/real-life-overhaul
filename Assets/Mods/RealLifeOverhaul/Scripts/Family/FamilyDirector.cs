@@ -133,6 +133,7 @@ namespace RealLifeOverhaul.Family
                     {
                         FamilyState.S.LastDay = TimeHelper.CurrentDay;
                     }
+                    Guarded(Children.Mend);   // a birth or an adoption's step the save was written in the middle of
                 }
                 _started = true;
 

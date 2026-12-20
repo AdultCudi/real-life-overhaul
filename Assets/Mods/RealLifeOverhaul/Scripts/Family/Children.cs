@@ -271,6 +271,7 @@ namespace RealLifeOverhaul.Family
             {
                 return;
             }
+            Mend();
             if (FamilyState.Process == ProcessKind.Pregnancy && s.PStep < 10 && (day > s.PDueDay || (day == s.PDueDay && hour >= s.BirthHour)))
             {
                 s.PStep = 10;
