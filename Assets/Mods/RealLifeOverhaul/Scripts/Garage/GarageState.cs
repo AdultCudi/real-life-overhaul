@@ -131,8 +131,11 @@ namespace RealLifeOverhaul
             Version++;
         }
 
-        /// <summary>While the game saves: builds of cars gone and hires gone are forgotten; an owned bike is kept to be put back.</summary>
-        public static void Save(Dictionary<string, string> data, List<VehicleInstance> vehicles)
+        /// <summary>
+        /// While the game saves: builds of cars gone and hires gone are forgotten; an owned bike is kept to be put back. A car
+        /// left with the private driver is in <paramref name="withDriver"/> and not in <paramref name="vehicles"/>: it is not gone.
+        /// </summary>
+        public static void Save(Dictionary<string, string> data, List<VehicleInstance> vehicles, List<VehicleInstance> withDriver)
         {
             if (!Loaded || data == null)
             {
@@ -143,7 +146,7 @@ namespace RealLifeOverhaul
                 Gone.Clear();
                 foreach (KeyValuePair<string, GarageBuild> pair in Builds)
                 {
-                    if (!Has(vehicles, pair.Key))
+                    if (!OwnVehicles.Has(vehicles, withDriver, pair.Key))
                     {
                         Gone.Add(pair.Key);
                     }
@@ -155,7 +158,7 @@ namespace RealLifeOverhaul
                 Gone.Clear();
                 foreach (KeyValuePair<string, BikeRecord> pair in Bikes)
                 {
-                    if (!pair.Value.Owned && !Has(vehicles, pair.Key))
+                    if (!pair.Value.Owned && !OwnVehicles.Has(vehicles, withDriver, pair.Key))
                     {
                         Gone.Add(pair.Key);
                     }
@@ -215,18 +218,6 @@ namespace RealLifeOverhaul
                 }
             }
             return ids;
-        }
-
-        private static bool Has(List<VehicleInstance> vehicles, string id)
-        {
-            for (int i = 0; i < vehicles.Count; i++)
-            {
-                if (vehicles[i] != null && vehicles[i].id == id)
-                {
-                    return true;
-                }
-            }
-            return false;
         }
 
         private static BikeRecord ReadBike(string line)

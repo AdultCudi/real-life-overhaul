@@ -13,6 +13,7 @@ internal static partial class Program
     {
         int before = _run, failedBefore = _failed;
         OwnVehicleLookup();
+        GarageKeepsWork();
         Console.WriteLine("  cars, travel and bank: " + (_run - before) + " checks, " + (_failed - failedBefore) + " failed");
     }
 
@@ -60,5 +61,18 @@ internal static partial class Program
         Check(Occurs(own, "(save.VehicleInstances, save.privateDriverVehicleInstances") == 3 && Occurs(own, "Among(save.privateDriverVehicleInstances, IdOf, id)") == 2
               && own.Contains("save.privateDriverVehicleInstances.Remove(car);"),
             "own vehicles: the mod's one lookup reads both of the save's lists, the city's first, and a car is taken from the driver off the driver's own");
+    }
+
+    // The custom shop's work on a car left with the driver: each save forgot every build whose car was not in the city, so the
+    // work, its worth at a sale and its look were gone for good. A build goes only with a car that is in neither list.
+    private static void GarageKeepsWork()
+    {
+        string save = Block(ModSource(@"Garage\GarageState.cs"), "public static void Save(");
+        Check(Occurs(save, "!OwnVehicles.Has(vehicles, withDriver, pair.Key)") == 2 && Occurs(save, "Gone.Add(pair.Key);") == 2,
+            "garage save: a car's build, and a hire, are forgotten only when the vehicle is in neither of the save's two lists");
+        Check(ModSource(@"Garage\GarageDirector.cs").Contains("GarageState.Save(save.modData, save.VehicleInstances, save.privateDriverVehicleInstances);"),
+            "garage save: the Garage writes its part of a save with the cars left with the private driver in hand");
+        Check(Block(ModSource(@"Transport\CarGarage.cs"), "public static int Prune(").Contains("if (!OwnVehicles.Has(owned, lent, id))"),
+            "garage save: the record of a car's service, wear and insurance asks the same question");
     }
 }

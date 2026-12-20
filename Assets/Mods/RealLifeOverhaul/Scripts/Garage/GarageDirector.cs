@@ -333,7 +333,7 @@ namespace RealLifeOverhaul
                     save.modData = new Dictionary<string, string>();
                 }
                 _bikes.RememberPositions();
-                GarageState.Save(save.modData, save.VehicleInstances);
+                GarageState.Save(save.modData, save.VehicleInstances, save.privateDriverVehicleInstances);
             }
             catch (Exception e)
             {

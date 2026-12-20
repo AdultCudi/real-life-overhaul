@@ -305,7 +305,7 @@ namespace RealLifeOverhaul
             Scratch.Clear();
             foreach (string id in Records.Keys)
             {
-                if (!Contains(owned, id) && !Contains(lent, id))
+                if (!OwnVehicles.Has(owned, lent, id))
                 {
                     Scratch.Add(id);
                 }
@@ -317,18 +317,6 @@ namespace RealLifeOverhaul
             int gone = Scratch.Count;
             Scratch.Clear();
             return gone;
-        }
-
-        private static bool Contains(List<VehicleInstance> cars, string id)
-        {
-            for (int i = 0; cars != null && i < cars.Count; i++)
-            {
-                if (cars[i] != null && cars[i].id == id)
-                {
-                    return true;
-                }
-            }
-            return false;
         }
 
         private static float F(string text)
