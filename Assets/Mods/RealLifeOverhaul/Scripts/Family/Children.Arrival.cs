@@ -105,33 +105,88 @@ namespace RealLifeOverhaul.Family
             }
         }
 
+        // A birth, a home visit and the day an adopted child comes home stay on the list of errands until they are over, and what
+        // one costs and brings is settled in that one moment. A save written in the hours they take (the game's own at 23:00, or
+        // its timer's) so holds the whole of it or nothing of it, and one that is cut off half way can be gone to again.
         public static void Birth(Errand errand)
         {
-            FamilyDirector director = FamilyDirector.Instance;
-            FamilyState.S.Errands.Remove(errand);
-            FamilyPlaces.Unguide();
-            Deliver(director, true);
+            errand.Number = 1;   // the player is there: should the errand run out first, the birth goes on with them (BirthMissed)
+            Deliver(errand);
         }
 
-        private static void Deliver(FamilyDirector director, bool present)
+        private static void Deliver(Errand errand)
+        {
+            if (!FamilyState.S.Errands.Contains(errand))
+            {
+                return;   // the child came while this one waited for the player to be free
+            }
+            FamilyDirector director = FamilyDirector.Instance;
+            FamilyPlaces.Unguide();
+            Errands.Reset();   // shown again, with its marker, should the night be cut off
+            director.Pass("reallife_family_passage_birth", 8, null, () =>
+            {
+                if (FamilyState.S.Errands.Contains(errand))
+                {
+                    Born(true);
+                }
+            });
+        }
+
+        // The clinic's bill and the child, with nothing between them.
+        private static void Born(bool present)
         {
             int price = FamilyBalance.BirthPrice;
             FamilyTalk.Move(-price, "reallife_transaction_family_clinic");
             FamilyState.MoneyOut(price, 4);
-            director.Pass("reallife_family_passage_birth", 8, null, () => Arrive(false, 0f, present));
+            Arrive(false, 0f, present);
         }
 
         public static void BirthMissed(Errand errand)
         {
-            FamilyDirector director = FamilyDirector.Instance;
-            if (FamilyState.S.PCarrier == 1)
+            if (FamilyState.S.PCarrier != 1 && errand.Number == 0)
             {
-                director.WhenFree(() => Deliver(director, true));   // the player's own: an ambulance sees to it, wherever they were
+                Born(false);
                 return;
             }
-            FamilyTalk.Move(-FamilyBalance.BirthPrice, "reallife_transaction_family_clinic");
-            FamilyState.MoneyOut(FamilyBalance.BirthPrice, 4);
-            Arrive(false, 0f, false);
+            // The player's own (an ambulance sees to it, wherever they are), or one they were there for when the game was saved.
+            // It is still to come, so it is back on the list for the rest of the day, and begins once they are free.
+            Errand again = Errands.Add(Errands.Birth, TimeHelper.CurrentDay, TimeHelper.CurrentHour, 24);
+            again.Number = 1;
+            again.Told = true;
+            FamilyDirector.Instance.WhenFree(() => Deliver(again));
+        }
+
+        /// <summary>
+        /// Finishes a step that a save was cut off in (<see cref="ChildYearRules.CutShort"/>), so that a family never waits for
+        /// good for an errand its save does not have. Nothing is charged: such a save has the bill in it already. Run at a load
+        /// and by the hour, as the children's option can be switched on later. COST: a comparison while no child is on the way,
+        /// else three looks through a short list.
+        /// </summary>
+        public static void Mend()
+        {
+            if (!Settings.FamilyChildren || FamilyState.Process == ProcessKind.None)
+            {
+                return;
+            }
+            CutStep step = ChildYearRules.CutShort((int)FamilyState.Process, FamilyState.S.PStep, FamilyState.Together, FamilyState.FindErrand(Errands.Birth) != null,
+                FamilyState.FindErrand(Errands.HomeVisit) != null, FamilyState.FindErrand(Errands.AdoptMeet) != null);
+            if (step == CutStep.None)
+            {
+                return;
+            }
+            FamilyDirector.Logger?.Info("Family: a save was written half way through a child's coming (" + step + "); it is finished now, with nothing charged.");
+            if (step == CutStep.Birth)
+            {
+                Arrive(false, 0f, true);
+            }
+            else if (step == CutStep.HomeVisit)
+            {
+                Visited();
+            }
+            else
+            {
+                Met();
+            }
         }
 
         private static void Arrive(bool adopted, float age, bool present)
@@ -286,13 +341,20 @@ namespace RealLifeOverhaul.Family
         public static void HomeVisit(Errand errand)
         {
             FamilyDirector director = FamilyDirector.Instance;
-            FamilyState.S.Errands.Remove(errand);
             director.Pass("reallife_family_passage_home_visit", 1, null, () =>
             {
-                FamilyState.S.PStep = 2;
-                HomeLife.Shared(3f);
-                FamilyText.Good("reallife_family_adopt_visit_done", Args.Us);
+                if (FamilyState.S.Errands.Remove(errand))
+                {
+                    Visited();
+                }
             });
+        }
+
+        private static void Visited()
+        {
+            FamilyState.S.PStep = 2;
+            HomeLife.Shared(3f);
+            FamilyText.Good("reallife_family_adopt_visit_done", Args.Us);
         }
 
         public static void HomeVisitMissed(Errand errand)
@@ -306,12 +368,23 @@ namespace RealLifeOverhaul.Family
 
         public static void AdoptArrive(Errand errand)
         {
-            FamilySave s = FamilyState.S;
             FamilyDirector director = FamilyDirector.Instance;
-            s.Errands.Remove(errand);
             FamilyPlaces.Unguide();
-            float age = s.PAdoptAge == 0 ? 0.3f : s.PAdoptAge == 1 ? 2f : 6f;
-            director.Pass("reallife_family_passage_adopt", 3, null, () => Arrive(true, age, true));
+            Errands.Reset();
+            director.Pass("reallife_family_passage_adopt", 3, null, () =>
+            {
+                if (FamilyState.S.Errands.Contains(errand))
+                {
+                    Met();
+                }
+            });
+        }
+
+        // The child comes home, as old as was asked for.
+        private static void Met()
+        {
+            int asked = FamilyState.S.PAdoptAge;
+            Arrive(true, asked == 0 ? 0.3f : asked == 1 ? 2f : 6f, true);
         }
 
         public static void AdoptMeetMissed(Errand errand)

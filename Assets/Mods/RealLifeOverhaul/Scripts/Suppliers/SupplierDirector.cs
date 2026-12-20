@@ -129,6 +129,7 @@ namespace RealLifeOverhaul.Suppliers
             int day = SupplierGame.Today, hour = SupplierGame.HourNow;
             if (SupplierRules.DayDue(_state.LastDay, day))
             {
+                BusinessMoves.Settle();   // a move made since the last look is followed before the day's pass ends the contracts of the place it left (SupplierRules.Vacant)
                 CatchUp(day);
                 DayPass(day);
             }

@@ -465,7 +465,7 @@ namespace RealLifeOverhaul.Careers
             var a = new Application { Day = day, Score = 80 };
             o.CopyTo(a.Post);
             Offer(a, day);
-            w.Applications.Add(a);
+            w.Remember(a, day);
         }
 
         private void Downturn(Job j, int day)

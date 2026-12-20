@@ -142,6 +142,26 @@ namespace RealLifeOverhaul.Economy.Dealership
             return gone;
         }
 
+        /// <summary>
+        /// A car on the lot gets another asking price, set by the player or after work on it. With fixed prices a deal closes at the
+        /// price as it stands (<see cref="Price"/>), so a buyer who agreed to less, waiting or out on a test drive, goes rather than
+        /// being held to the new price (no reputation lost, as in <see cref="Withdraw"/>). Returns the offer that went; null if none.
+        /// </summary>
+        public static DealerOffer Reprice(DealerYard y, StockCar car, int asking)
+        {
+            car.Asking = asking;
+            DealerOffer gone = null;
+            for (int i = y.Deals.Count - 1; y.Fixed && i >= 0; i--)
+            {
+                if (y.Deals[i].Car == car.Id && y.Deals[i].Offer < asking)
+                {
+                    gone = y.Deals[i];
+                    y.Deals.RemoveAt(i);
+                }
+            }
+            return gone;
+        }
+
         /// <summary>The car a visitor looks at, weighted by its draw; none out, in the workshop or with an offer waiting. -1 if none.</summary>
         public static int LookAt(DealerYard y, int now, int day, IList<int> worths, int featured, ref DealerDice dice)
         {
@@ -333,6 +353,10 @@ namespace RealLifeOverhaul.Economy.Dealership
         {
             var r = new DealerHour();
             OfferMood mood = Mood(y, day);
+            if (y.Fixed)
+            {
+                Withdraw(y);   // an offer left below a price raised in any other way, or by an older save: the staff, who close after this, would take the price as it stands
+            }
             for (int i = y.Deals.Count - 1; i >= 0; i--)
             {
                 DealerOffer d = y.Deals[i];

@@ -201,6 +201,17 @@ namespace RealLifeOverhaul.Suppliers
         /// <summary>A payment to a supplier: never over the cash that may be paid with (over the investors' floor), and never a sum the booking cannot carry.</summary>
         public static bool PayMay(long cents, long spendable) => cents <= spendable && cents <= int.MaxValue / 2;
 
+        // ---- a place a supplier delivers to
+
+        /// <summary>The business type the game gives a place with no business in it: rented and not opened yet, shut down in BizMan, or left behind by a move. The lease stays the player's.</summary>
+        public const string EmptyType = "ba:businesstype_empty";
+
+        /// <summary>
+        /// True for a rented place with no business in it: no supplier signs with it, and the contracts it had end (SupplierEngine.EndPlace). Only that one type says so: a working warehouse has a
+        /// type of its own (ba:businesstype_warehouse), and a business closed for a while keeps its type.
+        /// </summary>
+        public static bool Vacant(string businessType) => businessType == EmptyType;
+
         // ---- a supplier as it stands
 
         /// <summary>The price a supplier sells at on the day, thousandths of the market's: a supplier that has grown sells a little cheaper.</summary>

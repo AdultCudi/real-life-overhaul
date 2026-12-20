@@ -126,8 +126,11 @@ namespace RealLifeOverhaul.Economy
             return true;
         }
 
-        /// <summary>The owner refunds an order now: what the customer paid is given back (nothing for one not yet picked), the order is over and the rating takes it as a lost order.</summary>
-        public static bool Refund(WebShop shop, int orderId)
+        /// <summary>
+        /// The owner refunds an order now: what the customer paid is given back (nothing for one not yet picked), the order is over and the rating takes it as a lost order. The goods of a packed
+        /// order never left: they go back on the shelves through <paramref name="put"/>, as far as there is room, as those of an order no van took do (<see cref="Deliver"/>).
+        /// </summary>
+        public static bool Refund(WebShop shop, int orderId, StockBack put = null)
         {
             for (int i = 0; i < shop.Orders.Count; i++)
             {
@@ -135,6 +138,10 @@ namespace RealLifeOverhaul.Economy
                 if (o.Id != orderId)
                 {
                     continue;
+                }
+                if (o.Stage == OrderStage.Picked)
+                {
+                    Restock(shop, o, put);
                 }
                 shop.Today.Refunds += o.Total;
                 shop.BookRefunds += o.Total;

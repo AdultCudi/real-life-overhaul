@@ -98,11 +98,24 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        /// <summary>The owner refunds an order now.</summary>
+        /// <summary>The owner refunds an order now; the goods of one that is packed and not sent go back on the place's shelves.</summary>
         public bool RefundOrder(string place, int orderId)
         {
             WebPlace p = _running ? PlaceAt(place) : null;
-            bool done = p != null && OnlineRules.Refund(p.Shop, orderId);
+            if (p == null)
+            {
+                return false;
+            }
+            bool done;
+            _stockAt = p;   // the place _put works on
+            try
+            {
+                done = OnlineRules.Refund(p.Shop, orderId, _put);
+            }
+            finally
+            {
+                _stockAt = null;
+            }
             if (done)
             {
                 Changed();
