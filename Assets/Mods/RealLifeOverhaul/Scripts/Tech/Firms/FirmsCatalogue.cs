@@ -155,11 +155,11 @@ namespace RealLifeOverhaul.Tech
         /// <summary>
         /// How hard each kind of firm leans on its office's connection (NetSpeedRules), by FirmKind: an AI lab moves training
         /// data and a game studio its builds and assets, while a consultancy and a design studio do much of theirs at the
-        /// client's or on paper.
+        /// client's or on paper, and a support company's people, who build nothing, do not at all (FirmsRules.Connected).
         /// </summary>
         public static readonly int[] NetLean =
         {
-            NetSpeedRules.Usual, NetSpeedRules.Heavy, NetSpeedRules.Light, NetSpeedRules.Usual, NetSpeedRules.Heaviest, NetSpeedRules.Usual, NetSpeedRules.Light, NetSpeedRules.Usual
+            NetSpeedRules.Usual, NetSpeedRules.Heavy, NetSpeedRules.Light, NetSpeedRules.Usual, NetSpeedRules.Heaviest, NetSpeedRules.Usual, NetSpeedRules.Light, NetSpeedRules.None
         };
 
         // Games

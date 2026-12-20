@@ -658,7 +658,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     return TechText.T("reallife_tech_firm_net_grace");
                 }
-                int next = NetSpeedRules.NextFloor(mbps);
+                int next = FirmsRules.LiftFrom(kind, mbps);
                 if (mbps == 0)
                 {
                     slow = true;
@@ -667,7 +667,7 @@ namespace RealLifeOverhaul.Ui
                 int work = FirmsRules.Connection(kind, mbps);
                 slow = work < 1000;
                 string lift = next > 0 ? TechText.T("reallife_tech_firm_net_lift", "mbps", next.ToString(Inv), "work", TechText.Mille(FirmsRules.Connection(kind, next)))
-                    : TechText.T("reallife_tech_firm_net_top");
+                    : NetSpeedRules.NextFloor(mbps) > 0 ? string.Empty : TechText.T("reallife_tech_firm_net_top");   // a faster plan there is, and it would lift nothing here
                 return TechText.Fill("reallife_tech_firm_net", "mbps", mbps.ToString(Inv), "work", TechText.Mille(work), "lift", lift);
             }
 

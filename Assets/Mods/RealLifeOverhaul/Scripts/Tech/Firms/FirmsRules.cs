@@ -437,6 +437,23 @@ namespace RealLifeOverhaul.Tech
             return mbps == 0 ? 1000 : NetSpeedRules.Factor(mbps, FirmsCatalogue.NetLean[TalentCatalogue.Clamp(kind, 0, FirmsCatalogue.NetLean.Length - 1)]);
         }
 
+        /// <summary>
+        /// The least speed of a plan that would bring a kind of firm to more work than a speed does, for its page; with no connection, the least that gives it its usual work. 0 where no plan
+        /// would: the fastest line, or a firm whose work goes by no speed.
+        /// </summary>
+        public static int LiftFrom(int kind, int mbps)
+        {
+            for (int t = mbps == 0 ? 0 : NetSpeedRules.Tier(mbps) + 1; mbps >= 0 && t < NetSpeedRules.Floors.Length; t++)
+            {
+                int work = Connection(kind, NetSpeedRules.Floors[t]);
+                if (mbps == 0 ? work >= 1000 : work > Connection(kind, mbps))
+                {
+                    return NetSpeedRules.Floors[t];
+                }
+            }
+            return 0;
+        }
+
         /// <summary>The day's work points at a connection's share: the same points the office's spare hours share, not selling or support.</summary>
         public static void Connected(ref Crew c, int net)
         {
