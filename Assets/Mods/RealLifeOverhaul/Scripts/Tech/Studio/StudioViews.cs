@@ -107,6 +107,7 @@ namespace RealLifeOverhaul.Tech
         public string Place = string.Empty, Name = string.Empty;
         public long PointsADay;          // the studio's work points a day for its games, as its last day at work gave them, at the pace chosen (StudioPace)
         public int DaysAWeek;            // the days of a week its people are at work; 0: all seven (PlanRules.OnCalendar)
+        public long Partner;             // the points a day a partner puts into the game the page is about, at the pace chosen; 0 with none
         public int Pace;                 // the option's pace (StudioPace)
         public int People;
         public bool OwnEngine;           // its own engine is built
@@ -470,7 +471,7 @@ namespace RealLifeOverhaul.Tech
                     primary = new ViewAction { Key = P + "button_desk", Act = StudioAct.Desk };
                     return Words(P + "next_playtest", ViewTone.Plain, "studio", s.Name);
                 }
-                return Words(P + "next_building", ViewTone.Plain, "days", Days(s, g.Work - g.Done, points).ToString());
+                return Words(P + "next_building", ViewTone.Plain, "days", Days(s, g.Work - g.Done, points + PartnerBuild(g, s, share, day)).ToString());
             }
             if (g.Reported > StudioRules.BugRoom(g) / 20 || g.Project == StudioRules.ProjectNone && g.Asks != 0 && g.Score >= StudioCatalogue.AwardScore)
             {
@@ -486,14 +487,17 @@ namespace RealLifeOverhaul.Tech
             return s.PointsADay * share / 1000 * StudioRules.Boost(g, day) / 1000;
         }
 
+        // ...and what its partner builds beside them: nothing for a game the studio gives none of its time.
+        private static long PartnerBuild(GameDev g, StudioPlace s, int share, int day) => share > 0 ? s.Partner * StudioRules.Boost(g, day) / 1000 : 0;
+
         // The days on the calendar that so much work takes the studio at so many points a day at work: its people's days off are among them.
         private static int Days(StudioPlace s, long left, long points) => PlanRules.OnCalendar(StudioRules.DaysLeft(left, points), s.DaysAWeek);
 
         private static void Build(StudioScreen v, GameDev g, StudioPlace s, int share, int day, int yearDays, IStudioFormat fmt)
         {
             ViewSection b = v.Section(P + "sec_build");
-            long points = BuildPoints(g, s, share, day);
-            int days = Days(s, g.Work - g.Done, points);
+            long points = BuildPoints(g, s, share, day), partner = PartnerBuild(g, s, share, day);
+            int days = Days(s, g.Work - g.Done, points + partner);
             Line(b, days > 0 ? P + "build_progress" : P + "build_progress_still", ViewTone.Plain, "phase", fmt.Text(PhaseKey(g.Phase)), "done", fmt.Mille(StudioRules.Progress(g)),
                 "days", fmt.Whole(days));
             if (g.Outsourced > 0)
@@ -501,7 +505,7 @@ namespace RealLifeOverhaul.Tech
                 Line(b, P + "build_out", ViewTone.Plain, "share", fmt.Mille(g.Outsourced), "paid", fmt.Money(g.OutsourcedPaid));
             }
             Makers(v.Section(P + "sec_makers"), g, s, points, fmt);   // which roles make each part, and what the team lacks, in a section of its own
-            Plan(v, s, Math.Max(0L, g.Work - g.Done), points, fmt);
+            Plan(v, s, Math.Max(0L, g.Work - g.Done), points + partner, fmt, partner);
             if (days > 0)
             {
                 // the pace chosen, in game years of the save's own length, and what a faster one costs a day (StudioPace)
@@ -532,11 +536,11 @@ namespace RealLifeOverhaul.Tech
 
         // The plan for a game at the pace the player set: every 100 points by craft against what the studio makes, who is short and what the days to the end are. The points that
         // reach the work are the page's own figure (the concept's whole team, a game's build points), so the plan's days are the days the page names.
-        private static void Plan(StudioScreen v, StudioPlace s, long left, long reach, IStudioFormat fmt)
+        private static void Plan(StudioScreen v, StudioPlace s, long left, long reach, IStudioFormat fmt, long partner = 0)
         {
             var input = new PlanInput
             {
-                Kind = ProductKind.Game, Studio = true, Crew = s.Crew, Wanted = s.Want, Left = left, Now = Math.Max(0L, reach), DaysAWeek = s.DaysAWeek,
+                Kind = ProductKind.Game, Studio = true, Crew = s.Crew, Wanted = s.Want, Left = left, Now = Math.Max(0L, reach), Partner = partner, DaysAWeek = s.DaysAWeek,
                 People = new[] { s.FeedPeople[(int)Feed.Engineering], s.FeedPeople[(int)Feed.Design], s.FeedPeople[(int)Feed.Product], s.FeedPeople[(int)Feed.Testing] }
             };
             v.Sections.Add(PlanViews.Section(PlanRules.Build(input), string.Empty, fmt, true));
