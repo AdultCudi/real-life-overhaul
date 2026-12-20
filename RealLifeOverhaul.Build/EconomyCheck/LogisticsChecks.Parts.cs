@@ -1068,5 +1068,27 @@ internal static partial class Program
               && MemberText(days, "public static long OrderSum()").Contains("(long)line.amount + line.amountOrderedThisWeek + line.amountOrderedLastWeek"),
             "delivery days, wiring: the amounts and counts are put back whatever fails in between, a message can never break the game's hour, a save from before has its parts taken out of the "
             + "game's counts once as it is loaded, never a guest's, and the test's dry run compares the counts as well");
+        string page = ModSource(@"Ui\BizMan\BizManScreen.Press.cs"), buying = ModSource(@"Ui\BizMan\Ops\BizManScreen.Managers.cs");
+        string deal = MemberText(parts, "public static bool Sooner(DeliveryContract c,"), bought = MemberText(parts, "public static bool Sooner(ImportPartnership p,");
+        string dealPress = MemberText(parts, "public static bool PressUrgent(DeliveryContract c,"), boughtPress = MemberText(parts, "public static bool PressUrgent(ImportPartnership p,");
+        Check(page.Contains("Economy.LogisticsDirector.Urgent(Get<Entities.DeliveryContract>(GameContract.DealContract, deal),") && Occurs(page, "urgentOrderButton") == 1
+              && buying.Contains("Economy.LogisticsDirector.Urgent(Get<ImportPartnership>(GameContract.BuyPartnership, plan), () => Click(plan?.urgentOrderButton,")
+              && Occurs(cold, "LogisticsGame.Sooner(order, d._maskAt, d._cold.Late)) ? LogisticsGame.PressUrgent(order, press) : press();") == 2
+              && MemberText(cold, "private static bool Past(").Contains("d != null && d.DaysOn && !d._broken && d._cold.Days.Count > 0 && sooner(d)")
+              && deal.Contains("Standing(c) && c.nextDeliveryDay == tomorrow") && deal.Contains("DeliveryDayRules.Sooner(c.items[i].amount, mask, tomorrow, come, owes)")
+              && bought.Contains("if (!Standing(p) || p.isTarget || p.importAddress == null || p.nextDeliveryDay != tomorrow || !Ahead(p, maskAt, tomorrow))")
+              && InOrder(dealPress, "int next = c.nextDeliveryDay;", "c.nextDeliveryDay = next + 1;", "return press();", "finally", "c.nextDeliveryDay = next;")
+              && InOrder(boughtPress, "int next = p.nextDeliveryDay;", "p.nextDeliveryDay = next + 1;", "return press();", "finally", "p.nextDeliveryDay = next;"),
+            "delivery days, wiring: the RLO interface's press for an urgent order goes past the game's refusal only with a part due tomorrow that an urgent order brings more than, the order's "
+            + "own day is back as soon as the game has asked its question, and the game's button, question and writing are its own");
+        bool told = true;
+        foreach (string lang in new[] { "en", "pt", "zh-cn" })
+        {
+            Dictionary<string, string> texts = LocaleFile(lang);
+            string note = texts["reallife_cold_days_note"], guide = texts["reallife_guide_coldstore"];
+            told &= !note.Contains("as before") && !note.Contains("como antes") && !note.Contains("仍按之前的方式") && !guide.Contains("An order marked urgent and") && !guide.Contains("um pedido avulso chegam inteiros")
+                    && !guide.Contains("紧急订单和一次性订单仍按");
+        }
+        Check(told, "delivery days: the tab's note and the Guide say what an urgent order brings to a place with chosen days, in the three languages of the mod's own texts");
     }
 }

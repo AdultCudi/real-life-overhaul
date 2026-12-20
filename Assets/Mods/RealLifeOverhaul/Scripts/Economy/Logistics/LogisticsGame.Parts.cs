@@ -639,6 +639,85 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
+        // ---- the player's press for an urgent order
+
+        /// <summary>
+        /// Whether an urgent order for tomorrow brings more of a wholesaler's repeating order than its delivery due tomorrow does, at a place with chosen days, in any of its
+        /// lines (<see cref="DeliveryDayRules.Sooner"/>).
+        /// </summary>
+        public static bool Sooner(DeliveryContract c, Func<string, int, int> maskAt, List<LateOrder> late)
+        {
+            int tomorrow = Day + 1, mask = Standing(c) && c.nextDeliveryDay == tomorrow && Between(c, out string place, out string _) ? maskAt(place, tomorrow) : 0;
+            if (mask == 0)
+            {
+                return false;
+            }
+            LateOrder note = LateFor(c, late);
+            bool come = DeliveryDayRules.Come(note, tomorrow), owes = DeliveryDayRules.OwedFrom(note, tomorrow, tomorrow) < tomorrow;
+            for (int i = 0; i < c.items.Count; i++)
+            {
+                if (c.items[i] != null && DeliveryDayRules.Sooner(c.items[i].amount, mask, tomorrow, come, owes))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>The same of a repeating order with an importer, in any product of it, each by the days of its own place. An order set to a target brings no more for being urgent.</summary>
+        public static bool Sooner(ImportPartnership p, Func<string, int, int> maskAt, List<LateOrder> late)
+        {
+            int tomorrow = Day + 1;
+            if (!Standing(p) || p.isTarget || p.importAddress == null || p.nextDeliveryDay != tomorrow || !Ahead(p, maskAt, tomorrow))
+            {
+                return false;
+            }
+            LateOrder note = LateFor(p, late);
+            bool come = DeliveryDayRules.Come(note, tomorrow), owes = DeliveryDayRules.OwedFrom(note, tomorrow, tomorrow) < tomorrow;
+            for (int i = 0; i < p.products.Count; i++)
+            {
+                string place = PlaceOf(p.products[i]);
+                if (place != null && DeliveryDayRules.Sooner(p.products[i].amount, DeliveryDayRules.MaskFor(maskAt(place, tomorrow)), tomorrow, come, owes))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// A press on the game's own button for an urgent order while a part of the order is due tomorrow. The game looks at the order's day alone: tomorrow, and it refuses;
+        /// any other, and it asks its question. So the day after tomorrow stands on the order for the length of the press, and its own day is back before anything else of the game
+        /// runs. The answer to the question writes tomorrow and the mark itself (BizManContractSettings.MakeUrgentOrder, PurchasingAgentPlanUI.MakeUrgentOrder).
+        /// </summary>
+        public static bool PressUrgent(DeliveryContract c, Func<bool> press)
+        {
+            int next = c.nextDeliveryDay;
+            c.nextDeliveryDay = next + 1;
+            try
+            {
+                return press();
+            }
+            finally
+            {
+                c.nextDeliveryDay = next;
+            }
+        }
+
+        public static bool PressUrgent(ImportPartnership p, Func<bool> press)
+        {
+            int next = p.nextDeliveryDay;
+            p.nextDeliveryDay = next + 1;
+            try
+            {
+                return press();
+            }
+            finally
+            {
+                p.nextDeliveryDay = next;
+            }
+        }
+
         // ---- an older save
 
         /// <summary>

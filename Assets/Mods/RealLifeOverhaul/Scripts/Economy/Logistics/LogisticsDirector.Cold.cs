@@ -688,6 +688,32 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
+        /// The RLO interface's press on the game's own button for an urgent order of a wholesaler's contract. The game refuses one while any delivery is due tomorrow, and with
+        /// chosen days there is one most of the week, though it brings a part only. Where an urgent order brings more than that part the press goes past the refusal to the game's
+        /// question (<see cref="LogisticsGame.PressUrgent(Entities.DeliveryContract, Func{bool})"/>); in every other case it is the game's own press as it is.
+        /// </summary>
+        public static bool Urgent(Entities.DeliveryContract order, Func<bool> press) =>
+            Past(d => LogisticsGame.Sooner(order, d._maskAt, d._cold.Late)) ? LogisticsGame.PressUrgent(order, press) : press();
+
+        /// <summary>The same for an order with an importer.</summary>
+        public static bool Urgent(Entities.ImportPartnership order, Func<bool> press) =>
+            Past(d => LogisticsGame.Sooner(order, d._maskAt, d._cold.Late)) ? LogisticsGame.PressUrgent(order, press) : press();
+
+        private static bool Past(Func<LogisticsDirector, bool> sooner)
+        {
+            LogisticsDirector d = Instance;
+            try
+            {
+                return d != null && d.DaysOn && !d._broken && d._cold.Days.Count > 0 && sooner(d);
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);   // the game's own press then, refusal and all
+                return false;
+            }
+        }
+
+        /// <summary>
         /// The days of the week the game's orders come to a place on, in force on a day, a mask: Monday alone for a place with none chosen (the game's own) and while
         /// delivery days are off. For the mod's managers, who set the week's amount of a place's orders, and the rota planner, which counts what comes on each day
         /// and asks with each stamp it takes: no key is made while no place has days chosen.
