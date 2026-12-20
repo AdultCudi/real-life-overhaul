@@ -129,6 +129,22 @@ namespace RealLifeOverhaul.Roommates
             ClearAd();
         }
 
+        /// <summary>
+        /// A rent day's reckoning: whose home it is and what a week of it comes to. False, with nothing changed, when the home is
+        /// gone (given up or sold since midnight): the week lived there is still to pay, at the figure last worked out, and is
+        /// settled as they leave or move along. A home that lets for nothing is a home, and its week comes to 0.
+        /// </summary>
+        public bool Reckon(bool home, bool owned, int weekly)
+        {
+            if (!home)
+            {
+                return false;
+            }
+            Lodger = owned;
+            Weekly = weekly;
+            return true;
+        }
+
         /// <summary>Notice is given, by either: they leave in <see cref="RoommateRules.NoticeDays"/> days.</summary>
         public void GiveNotice(EndWhy why, int day)
         {
