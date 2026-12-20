@@ -48,25 +48,31 @@ namespace RealLifeOverhaul.Roommates
             }
             for (int n = 0; n < 3 && s.Living && (day > s.RentDay || (day == s.RentDay && hour >= RoommateRules.RentHour)); n++)
             {
-                RentDue(s.RentDay, false);
+                if (!RentDue(s.RentDay, false))
+                {
+                    break;   // their home is gone: the day's round settles the week (End), or the first hour after they moved along
+                }
             }
         }
 
-        // A rent day: their share for the week that ended, through the game's own statement; or less, or nothing yet.
-        private void RentDue(int rentDay, bool forceShort)
+        // A rent day: their share for the week that ended, through the game's own statement; or less, or nothing yet. False when
+        // the home is gone and the week is still to settle.
+        private bool RentDue(int rentDay, bool forceShort)
         {
             RoommateState s = _state;
             Flatmate m = s.Mate;
             BuildingRegistration home = RoommateGame.HomeAt(s.HomeStreet, s.HomeNumber);
             float perDay = RoommateGame.RentPerDay(home, out bool owned);
-            s.Lodger = owned;
-            s.Weekly = RoommateRules.Weekly(perDay, m.SharePct);
+            if (!s.Reckon(home != null, owned, RoommateRules.Weekly(perDay, m.SharePct)))
+            {
+                return false;
+            }
             if (s.Weekly <= 0)
             {
                 // The home has no rent to share just now (the game says it would let for nothing): the week goes by unpaid and unowed.
                 s.LastRentDay = rentDay;
                 s.RentDay = rentDay + RoommateRules.RentEveryDays;
-                return;
+                return true;
             }
             RentResult r = RoommateRules.Rent(m.Person.Seed, rentDay, m.Traits, Level, s.Weekly);
             if (forceShort)
@@ -101,6 +107,7 @@ namespace RealLifeOverhaul.Roommates
                              + RoommateRules.RentEveryDays + " days), " + r.Outcome + ": paid " + r.Paid + ", still owed " + s.Owed + (s.Owed > 0 ? " by day " + s.OwedDue : string.Empty)
                              + ": " + (r.Paid + r.Owed == s.Weekly ? "PASS" : "FAIL (paid and owed do not add up to the share)") + ".");
             }
+            return true;
         }
 
         // One day. heard: the player was in the home when the day began, so a noisy night was theirs too.

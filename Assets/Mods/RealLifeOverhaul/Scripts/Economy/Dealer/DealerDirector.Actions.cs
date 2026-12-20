@@ -572,11 +572,23 @@ namespace RealLifeOverhaul.Economy.Dealership
 
         public void Ask(int car, int asking)
         {
-            StockCar c = _state != null ? _state.Car(car, out DealerYard _) : null;
+            DealerYard yard = null;
+            StockCar c = _state != null ? _state.Car(car, out yard) : null;
             if (c != null && asking > 0)
             {
-                c.Asking = asking;
+                Reprice(yard, c, asking);
                 Changed();
+            }
+        }
+
+        // Another asking price for a car on the lot: a buyer who had agreed to less at fixed prices goes, and the notice says who.
+        private void Reprice(DealerYard y, StockCar c, int asking)
+        {
+            DealerOffer d = DealerRules.Reprice(y, c, asking);
+            if (d != null)
+            {
+                Logger?.Info("Dealership: the asking price of a " + c.Type + " at '" + y.Name + "' went up to " + asking + "; the offer of " + d.Customer + " at " + d.Offer + " was withdrawn.");
+                Tell(NotificationType.Info, "reallife_dealer_note_walked", new Dictionary<string, string>(1) { { "customer", d.Customer } }, TabOffers, null);
             }
         }
 
@@ -612,7 +624,7 @@ namespace RealLifeOverhaul.Economy.Dealership
             c.Cost += cost;
             if (followed)
             {
-                c.Asking = DealerRules.Asking(Worth(c, Prices.Level));
+                Reprice(yard, c, DealerRules.Asking(Worth(c, Prices.Level)));
             }
             DealerGame.Wear(c);
             Book(yard, 0, cost, 0, 0);

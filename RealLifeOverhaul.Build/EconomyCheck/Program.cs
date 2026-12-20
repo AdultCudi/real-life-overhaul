@@ -1573,6 +1573,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--older-fixes")
+        {
+            OlderFixes();   // (the faults found in the older features in December 2026 alone, while working on them: OlderFixChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--law-fixes")
         {
             LawFixes();   // (an arrest's precinct, the leisure panel's choices, a refused selfie and the ambient loops alone, while working on them: LawFixChecks.cs)
@@ -2533,6 +2539,7 @@ internal static partial class Program
         LogNumbers();   // no number in a log line written in the machine's culture: decimals and groupings invariant (LogNumberChecks.cs)
         JusticeSaveRoundTrip();   // Justice's save line: names with %XXXX escapes come back as written, one at the very end too (JusticeSaveChecks.cs)
         JusticeFixes();   // Justice: the evidence nudge never wraps, an appeal after a term of prison, joined sums keep the larger, the car left in prison kept in the save (JusticeFixChecks.cs)
+        OlderFixes();   // faults found in the older features in December 2026, each reproduced (OlderFixChecks.cs)
         CameraBills();   // a getaway's camera bill taken by its court case: nothing beside a summons, nothing after a dismissal, damages with a conviction (CameraBillChecks.cs)
         DialogTalk();   // the bank's loan terms and a point off, a lost trial's doubled fine, a tax settlement's quiet audits, and their saves (DialogTalkChecks.cs)
         TravelPrices();   // travel's extras, dinners, splurges, events and loyalty night at today's prices, and what the room shows is what it charges (TravelPriceChecks.cs)

@@ -154,7 +154,11 @@ namespace RealLifeOverhaul.Roommates
                 }
                 BeforeTest();
                 int had = _state.Owed;
-                RentDue(RoommateGame.Day, true);
+                if (!RentDue(RoommateGame.Day, true))
+                {
+                    TestRefusals.TellKey(Logger, "Roommate rent short", "reallife_roommate_page_no_home");
+                    return;
+                }
                 TestDone(_state.Mate.Person.Name + " paid " + (_state.Weekly - (_state.Owed - had)) + " of " + _state.Weekly + " and owes " + _state.Owed + " by day " + _state.OwedDue
                          + " (the payment is real)",
                     "reallife_roommate_test_rent_done", Fill.For(_state.Mate.Person.Name).Cost(_state.Owed));

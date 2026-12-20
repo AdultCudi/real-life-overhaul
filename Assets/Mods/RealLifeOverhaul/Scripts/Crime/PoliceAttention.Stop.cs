@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Extensions;
 using GleyTrafficSystem;
 using Helpers;
 using UI.Notification;
@@ -390,17 +391,18 @@ namespace RealLifeOverhaul
             Breathalyse();
             int fine = Known(_fine);
             int killed = _killed;
-            int paid = fine + _owed + _hurt * PolicePursuit.InjuryFine + _killed * PolicePursuit.DeathFine;
+            int people = _hurt * PolicePursuit.InjuryFine + _killed * PolicePursuit.DeathFine;
+            int paid = fine + _owed + people;
             // An officer on a shift in uniform is let off a minor stop with a word: no fine, no line on the record, no points (Careers/Police rules).
             bool courtesy = Careers.PoliceRules.Courtesy(CityWatch.OnShift, _hurt, killed, _owed, (_booked & (1 << (int)Offence.DrunkDriving)) != 0);
-            Justice.Summon(JusticeReports.Struck(_hurt, killed, true, paid - fine - _owed));   // a death on the way goes to court
+            Justice.Summon(JusticeReports.Struck(_hurt, killed, true, people));   // a death on the way goes to court
             if (courtesy)
             {
                 Crime.Show(NotificationType.Info, "reallife_police_courtesy", 9f);
             }
             else
             {
-                Settle(fine, false, (_booked & (_booked - 1)) != 0 ? "reallife_crime_ticket_several" : TicketKey(_first, _stopWheels),
+                Settle(fine, people, (_booked & (_booked - 1)) != 0 ? "reallife_crime_ticket_several" : TicketKey(_first, _stopWheels),
                     _stopWheels == Wheels.None ? "reallife_crime_ticket_crash" : "reallife_crime_ticket_crash_bike");
             }
             Logger?.Info(courtesy ? $"Police attention: {_first} let off with a word for an officer on a shift." : $"Police attention: ticket for {_first}, {fine}.");
@@ -440,11 +442,15 @@ namespace RealLifeOverhaul
             int hours = Random.Range(CrimeLaw.CustodyHoursMin, CrimeLaw.CustodyHoursMax + 1);
             int hurt = _hurt, killed = _killed;
             bool crashed = _owed > 0;
-            int paid = fine + _owed + hurt * PolicePursuit.InjuryRunFine + killed * PolicePursuit.DeathRunFine;
-            // The case credits the fine; a precinct that holds the player gives the case its own hours.
-            Justice.Arrest(JusticeReports.Fled(_hurt, _killed, fine, Law.Custody.Ready ? 0 : hours));
-            Settle(fine, true, "reallife_crime_bust", "reallife_crime_bust_crash");
-            Logger?.Info($"Police attention: caught after fleeing a stop for {_first}, {fine}, {hours} h in custody.");
+            // For people hurt, no more at the roadside than they can pay, as after a hit-and-run (PolicePursuit.Catch): the rest is the court's.
+            int people = PolicePursuit.Roadside(hurt * PolicePursuit.InjuryRunFine + killed * PolicePursuit.DeathRunFine, out int rest);
+            int paid = fine + people + _owed;
+            // The case credits every fine booked below, the people's too; a precinct that holds the player gives the case its own hours.
+            JusticeCase heard = Justice.Arrest(JusticeReports.Fled(hurt, killed, fine + people, Law.Custody.Ready ? 0 : hours));
+            Settle(fine, people, "reallife_crime_bust", "reallife_crime_bust_crash");
+            SayRest(rest, heard != null);
+            Logger?.Info($"Police attention: caught after fleeing a stop for {_first}, {fine}, {hours} h in custody"
+                         + (people > 0 ? $"; {people} for the people hurt, {rest} more {(heard != null ? "left to the court" : "not collected")}." : "."));
             Stopped?.Invoke(_booked, true);
             _backup.Release(TrafficTools.Ready);
             _patrol.Park();
@@ -464,12 +470,20 @@ namespace RealLifeOverhaul
             return _knownDay == TimeHelper.CurrentDay ? Mathf.RoundToInt(fine * 1.5f / 10f) * 10 : fine;
         }
 
-        // One charge and one message for the whole bill: fines, damages, and the fines for anyone hurt.
-        private void Settle(int fine, bool ran, string key, string keyWithCrash)
+        // What bounding the fine for the people hurt left over, told as PolicePursuit tells it: the court's, or nobody's when no case was opened.
+        private static void SayRest(int rest, bool toCourt)
+        {
+            if (rest > 0)
+            {
+                var data = new Dictionary<string, string>(1) { { "rest", ((float)rest).ToCurrencyFormat() } };
+                Notifications.Show(NotificationType.Info, toCourt ? "reallife_fine_rest_court" : "reallife_fine_rest_waived", data, 10f);
+            }
+        }
+
+        // One charge and one message for the whole bill: fines, damages, and the fines for anyone hurt (the sum the case was told, so it credits what is booked here).
+        private void Settle(int fine, int people, string key, string keyWithCrash)
         {
             int owed = _owed;
-            int people = ran ? _hurt * PolicePursuit.InjuryRunFine + _killed * PolicePursuit.DeathRunFine
-                : _hurt * PolicePursuit.InjuryFine + _killed * PolicePursuit.DeathFine;
             bool killed = _killed > 0;
             _owed = 0;
             _hurt = 0;

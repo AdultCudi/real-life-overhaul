@@ -151,16 +151,7 @@ namespace RealLifeOverhaul.Careers
             {
                 Offer(a, day);
             }
-            w.Applications.Add(a);
-            while (w.Applications.Count > WorkFile.ApplicationsMost)
-            {
-                int drop = -1;
-                for (int i = 0; i < w.Applications.Count && drop < 0; i++)
-                {
-                    drop = w.Applications[i].Live || w.Applications[i].Bars(day) ? -1 : i;   // a no still barring its post is kept while anything older can go
-                }
-                w.Applications.RemoveAt(drop < 0 ? 0 : drop);
-            }
+            w.Remember(a, day);
             Tell2(NotificationType.Success, "reallife_work_note_applied", Data("title", CareersText.Title(o.Prof, o.Rank), "employer", CareersText.Employer(o.Employer)), TabApplications,
                 CareerApp.ApplicationRow + a.Post.Id);
             Logger?.Info("Careers: applied to be " + p.Key + " rank " + o.Rank + " at " + o.Employer + " (via " + (Via)o.Via + "), scored " + a.Score + ".");

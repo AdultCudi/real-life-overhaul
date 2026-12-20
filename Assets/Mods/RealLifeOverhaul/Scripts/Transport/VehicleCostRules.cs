@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace RealLifeOverhaul
 {
@@ -176,6 +177,57 @@ namespace RealLifeOverhaul
         public static int MendDay(int day, int today, int daysPerYear)
         {
             return day < 0 || (long)day > (long)today + Math.Max(1, daysPerYear) * 2L ? 0 : day;
+        }
+    }
+
+    /// <summary>
+    /// Which vehicles are the player's, of the two lists a save has: those in the city (GameInstance.VehicleInstances) and those
+    /// left in the private driver's garage (privateDriverVehicleInstances). A drop-off moves a car from the first to the second
+    /// and a hand-back moves it back, each within one frame and under the same id, so a car missing from the first list alone is
+    /// neither sold nor, when it comes back, new. Core/OwnVehicles asks these of the save. Either list may be missing, and so may
+    /// an entry. Game-free, so the checkers compile it. COST: a walk over the player's few vehicles, nothing allocated.
+    /// </summary>
+    public static class OwnVehicleRules
+    {
+        /// <summary>The vehicle of this id in one list; null for no list, no id and no such vehicle.</summary>
+        public static T Among<T>(List<T> vehicles, Func<T, string> idOf, string id) where T : class
+        {
+            if (vehicles == null || string.IsNullOrEmpty(id))
+            {
+                return null;
+            }
+            for (int i = 0; i < vehicles.Count; i++)
+            {
+                T vehicle = vehicles[i];
+                if (vehicle != null && idOf(vehicle) == id)
+                {
+                    return vehicle;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>The player's vehicle of this id, in the city or with the driver; null for one that was sold or is gone.</summary>
+        public static T Find<T>(List<T> inCity, List<T> withDriver, Func<T, string> idOf, string id) where T : class
+        {
+            return Among(inCity, idOf, id) ?? Among(withDriver, idOf, id);
+        }
+
+        /// <summary>How many vehicles the player has in both lists together: a purchase and a sale change it, a drop-off and a hand-back do not.</summary>
+        public static int Count<T>(List<T> inCity, List<T> withDriver)
+        {
+            return (inCity != null ? inCity.Count : 0) + (withDriver != null ? withDriver.Count : 0);
+        }
+
+        /// <summary>One vehicle of the two lists taken end to end, the city's first: 0 to the count of both less one; null past either end.</summary>
+        public static T At<T>(List<T> inCity, List<T> withDriver, int i) where T : class
+        {
+            int first = inCity != null ? inCity.Count : 0;
+            if (i < 0 || i >= Count(inCity, withDriver))
+            {
+                return null;
+            }
+            return i < first ? inCity[i] : withDriver[i - first];
         }
     }
 }
