@@ -57,7 +57,7 @@ namespace RealLifeOverhaul.Tech
             return false;
         }
 
-        /// <summary>True while a firm's cap table carries sites: it is the survivor of a board merger and cannot be sold on its own.</summary>
+        /// <summary>True while a firm's cap table carries sites: it is the survivor of a board merger, and whoever buys it buys them all (TechDirector.JointSale).</summary>
         internal bool HasSites(string place)
         {
             Cap c = _venture != null ? _venture.CapOf(place) : null;
@@ -102,10 +102,12 @@ namespace RealLifeOverhaul.Tech
             return names;
         }
 
+        /// <summary>The name of the firm at a place, from its record on a day its business is not found; empty with no firm there.</summary>
         internal string SiteName(string place)
         {
             FirmPlace f = FirmOf(place);
-            return f != null ? f.File.Name : string.Empty;
+            Firm kept = f != null ? f.File : _firmsFile != null ? _firmsFile.FirmAt(place) : null;
+            return kept != null ? kept.Name : string.Empty;
         }
 
         // ---------------------------------------------------------------- the joint firm's figures
@@ -224,6 +226,7 @@ namespace RealLifeOverhaul.Tech
                 int gone = CapMerge.KeepSites(c, true, SiteStands, out _);
                 if (gone > 0)
                 {
+                    OffersBack(c.Place);   // they were made for all the firms, at the worth of all
                     Logger?.Info("Tech: " + gone + " firm(s) folded into the cap table at " + Where(c.Place) + " are gone and left it.");
                     ChangedTech();
                 }
@@ -265,6 +268,7 @@ namespace RealLifeOverhaul.Tech
             MoveRules.Gains(_gains, from, c.Place, true, false, ref n);
             StaffOptions.Follow(_talent?.People, from, c.Place);
             c.Acc.Gone = 0;
+            OffersBack(c.Place);
             firm = FirmOf(c.Place);
             Logger?.Info("Tech: the firm at " + Where(from) + " is gone and a firm folded into its cap table stands: the table, " + (listed ? "its listing and its stock" : "with all it holds,")
                          + " moved to " + (firm != null ? firm.File.Name : Where(c.Place)) + " on day " + day + ".");

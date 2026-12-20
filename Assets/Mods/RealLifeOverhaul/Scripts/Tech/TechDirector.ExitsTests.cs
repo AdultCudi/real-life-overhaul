@@ -21,7 +21,7 @@ namespace RealLifeOverhaul.Tech
                 string place = firm.File.Place;
                 FirmExit e = _exits.Exit(place, true);
                 FirmValue(firm, out long value, out int growthBp);
-                if (firm.Reg == null || value <= 0 || _buyers.Count == 0 || e.Offers.Count >= ExitCatalogue.OffersMost)
+                if (firm.Reg == null || value <= 0 || _buyers.Count == 0 || e.Offers.Count >= ExitCatalogue.OffersMost || Contracted(place))
                 {
                     continue;
                 }

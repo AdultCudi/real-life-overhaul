@@ -513,7 +513,7 @@ internal static partial class Program
         Check(addedWhole && !addedSeven && told.Count == 1 && told[0] == "test_seven" && SessionRegistry.Find("test_seven") == null,
             "sale terms desk: a session with seven choices in a step is refused by the registry and the refusal is told by its id (it was silent), steps of three are taken");
         Check(exits.Contains("choice == 0 || choice >= 3") && exits.Contains("SessionTerms(choice)") && exits.Contains("ExitAccept(place, o.Id, terms)")
-              && exits.Contains("terms.Kind == TermKind.Boss ? null : ExitBridges.WhyNotHand(place)"), "sale terms desk: the session's accept takes the terms through the same ExitAccept the page uses; a contract may be made from inside");
+              && exits.Contains("SaleWhy(places, terms.Kind == TermKind.Boss, out string at)"), "sale terms desk: the session's accept takes the terms through the same ExitAccept the page uses; a contract may be made from inside");
         Check(exits.Contains("case 3: return new TermChoice { Kind = TermKind.Shares, Step = 1 }") && exits.Contains("case 6: return new TermChoice { Kind = TermKind.Boss, Step = 0, Target = 1 }")
               && exits.Contains("internal bool ExitAccept(string place, int offerId, TermChoice choice = default(TermChoice))"), "sale terms desk: a session choice is a TermChoice, and ExitAccept takes one to be called later with it stored");
         Dictionary<string, string> en = LocaleFile("en");
@@ -536,6 +536,7 @@ internal static partial class Program
         d.Strikes = 1;
         d.Vested = 2;
         d.Absent = 2;
+        d.Sites.AddRange(new[] { "Oak~2", "Pine~14" });
         d.Firm = "Bright's work & Co, one";
         b.Index = 1234;
         var events = new List<TermEvent>();
@@ -552,7 +553,8 @@ internal static partial class Program
                    && x.Now == y.Now && x.Deferred == y.Deferred && x.Mrr0 == y.Mrr0 && x.Cust0 == y.Cust0 && x.Paid == y.Paid && x.Most == y.Most && x.Seen == y.Seen && x.Index == y.Index
                    && x.CIndex == y.CIndex && x.Stock == y.Stock && x.Shares == y.Shares && x.ShareCents == y.ShareCents && x.LockTo == y.LockTo && x.Mille == y.Mille && x.Measure == y.Measure
                    && x.Target == y.Target && x.EarnState == y.EarnState && x.Due == y.Due && x.Further == y.Further && x.Salary == y.Salary && x.Grant == y.Grant && x.Years == y.Years
-                   && x.Vested == y.Vested && x.Strikes == y.Strikes && x.Review == y.Review && x.Handed == y.Handed && x.Synced == y.Synced && x.Absent == y.Absent;
+                   && x.Vested == y.Vested && x.Strikes == y.Strikes && x.Review == y.Review && x.Handed == y.Handed && x.Synced == y.Synced && x.Absent == y.Absent
+                   && string.Join(",", x.Sites) == string.Join(",", y.Sites);
         }
         Check(same, "sale terms: every field of every deal comes back from the save, text with its odd characters too");
         Check(SaleTermStore.Write(new TermFile()) == null && SaleTermStore.Write(null) == null, "sale terms: a file with no deal writes no line");
@@ -581,8 +583,11 @@ internal static partial class Program
         Check(kit.Contains("TermResign") && old.Contains("TermResign") && ModSource(@"Ui\Tech\TechLive.Deals.cs").Contains("DealRows") && ModSource(@"Tech\Venture\TechApp.Venture.cs").Contains("WriteDealRows"),
             "sale terms: both interfaces list the deals with the startups held and let a contract be resigned");
         Check(exits.Contains("Give(Level(atOnce)") && exits.Contains("terms.Now") && exits.Contains("TermsBegin("), "sale terms: only what is paid at once reaches the wallet at the sale; the rest is the deal's");
-        Check(exits.Contains("boss ? null : ExitBridges.WhyNotHand") && exits.Contains("!boss && (ExitBridges.HandOver == null"), "sale terms: a contract is made while the player stands inside the firm, and hands nothing over at the sale");
-        Check(deal.Contains("TermHand(d, firm)") && deal.Contains("ExitBridges.WhyNotHand(d.Place)") && deal.Contains("d.Handed = true"), "sale terms: a contract's end hands the business over as a sale does, tried again each day until the game allows it");
+        string joint = ModSource(@"Tech\TechDirector.JointSale.cs");
+        Check(exits.Contains("SaleWhy(places, boss, out string at)") && joint.Contains("stays ? null : ExitBridges.WhyNotHand(p)") && exits.Contains("!boss && (ExitBridges.HandOver == null"),
+            "sale terms: a contract is made while the player stands inside the firm, and hands nothing over at the sale");
+        Check(deal.Contains("TermHand(d, firm)") && deal.Contains("DealWhy(d, places, out string at)") && MemberText(joint, "private string DealWhy(").Contains("SaleWhy(places, false, out at)") && deal.Contains("d.Handed = true"),
+            "sale terms: a contract's end hands the business over as a sale does, tried again each day until the game allows it");
         Check(deal.Contains("VentureGame.TermSalaryKey") && deal.Contains("VentureGame.TermRemitKey") && deal.Contains("VentureGame.TermCoverKey") && deal.Contains("VentureGame.TermEarnKey")
               && deal.Contains("VentureGame.TermDividendKey") && deal.Contains("VentureGame.TermBuyoutKey") && deal.Contains("VentureGame.TermBonusKey"), "sale terms: every payment is a bank line with a key of its own");
         Check(deal.Contains("Contracted(string place)") && exits.Contains("Contracted(place)") && ModSource(@"Tech\TechDirector.Deals.cs").Contains("!Contracted(place)"),

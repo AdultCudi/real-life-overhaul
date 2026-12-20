@@ -25,6 +25,10 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The kind of a deal in words, with its size: "Keeps 20%", "Earn-out", "Contract".</summary>
         public static string KindWords(TermDeal d)
         {
+            if (d.OnlyWaits)
+            {
+                return TechText.T("reallife_terms_row_handing");   // no contract, only a firm of a joint sale still to pass to its buyer
+            }
             return d.Kind == TermKind.Slice ? TechText.Fill("reallife_terms_deal_slice", "stake", TechText.Mille(d.Mille)) : TechText.T(KindKeys[Math.Max(0, Math.Min(KindKeys.Length - 1, d.Kind))]);
         }
 
@@ -128,18 +132,29 @@ namespace RealLifeOverhaul.Tech
             return r.OthersPaid > 0 ? TechText.Fill("reallife_exit_holders_partners", "amount", TechText.Cents(dir.Level(r.OthersPaid))) : null;
         }
 
-        /// <summary>The body of the game's confirm box for a sale paid in cash: the sale, and who else is paid out of it.</summary>
-        public static string CashBody(TechDirector dir, string firm, ExitOffer o, in SaleResult r)
+        /// <summary>That a joint firm is sold with all its firms, and which they are, in a sentence for its page and for the question before its sale; null for a firm that goes alone.</summary>
+        public static string AllGo(TechDirector dir, string place)
+        {
+            string names = dir.SaleNames(place);
+            return names != null ? TechText.Fill("reallife_exit_all_go", "names", names) : null;
+        }
+
+        /// <summary>The body of the game's confirm box for a sale paid in cash: the sale, the firms that go with it (<see cref="AllGo"/>, null for none), and who else is paid out of it.</summary>
+        public static string CashBody(TechDirector dir, string firm, ExitOffer o, in SaleResult r, string all)
         {
             string partners = Partners(dir, r);
             return TechText.Fill(o.Hire ? "reallife_exit_confirm_hire_body" : "reallife_exit_confirm_accept_body", "firm", firm, "buyer", o.Name, "amount", TechText.Cents(dir.Level(o.Price)))
-                + (partners != null ? " " + partners : string.Empty);
+                + (all != null ? " " + all : string.Empty) + (partners != null ? " " + partners : string.Empty);
         }
 
-        /// <summary>The body of the game's confirm box: the sale, then every line of its terms.</summary>
-        public static string ConfirmBody(TechDirector dir, string firm, ExitOffer o, TermPlan p, SaleResult r, int day)
+        /// <summary>The body of the game's confirm box: the sale, the firms that go with it (<see cref="AllGo"/>, null for none), then every line of its terms.</summary>
+        public static string ConfirmBody(TechDirector dir, string firm, ExitOffer o, TermPlan p, SaleResult r, int day, string all)
         {
             List<string> lines = Lines(dir, p, r, o, day, false);
+            if (all != null)
+            {
+                lines.Insert(0, all);
+            }
             string partners = Partners(dir, r);
             if (partners != null)
             {
@@ -156,6 +171,18 @@ namespace RealLifeOverhaul.Tech
             TermWorld w = dir.TermWorldOf(d);
             lines.Add(TechText.Fill("reallife_terms_deal_head", "firm", d.Firm, "buyer", d.Buyer, "day", d.Day.ToString(inv), "price", TechText.Cents(dir.Level(d.Price)),
                 "now", TechText.Cents(dir.Level(d.Now))));
+            if (d.OnlyWaits)
+            {
+                if (d.Live)
+                {
+                    lines.Add(dir.HandWaitWords(d));
+                }
+                return lines;
+            }
+            if (d.Live && d.Sites.Count > 0)
+            {
+                lines.Add(TechText.Fill("reallife_exit_all_go", "names", dir.DealNames(d)));
+            }
             switch (d.Kind)
             {
                 case TermKind.Shares:
@@ -184,7 +211,8 @@ namespace RealLifeOverhaul.Tech
             {
                 if (d.Kind == TermKind.Boss && !d.Handed)
                 {
-                    lines.Add(TechText.Fill("reallife_terms_deal_waiting", "buyer", d.Buyer));   // ended, not yet handed over: whose it is and who bears its costs until it is
+                    // ended, not yet handed over: whose it is and who bears its costs until it is, and for a joint sale which of its firms is in the way
+                    lines.Add(d.Sites.Count > 0 ? dir.HandWaitWords(d) : TechText.Fill("reallife_terms_deal_waiting", "buyer", d.Buyer));
                 }
                 lines.Add(TechText.T(d.State == TermState.Done ? "reallife_terms_deal_over_done" : d.State == TermState.Resigned ? "reallife_terms_deal_over_resigned"
                     : d.State == TermState.Dismissed ? "reallife_terms_deal_over_dismissed" : d.State == TermState.Gone ? "reallife_terms_deal_over_gone" : "reallife_terms_deal_over_lapsed"));

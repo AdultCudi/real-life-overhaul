@@ -470,9 +470,10 @@ internal static partial class Program
         Check(InOrder(MemberText(sale, "public void List(string place, int step)"), "string why = HeldWhy(reg);", "Notifications.ShowError(why);", "SaleRules.List("), "board owners: ...and is not put on it, with the reason told");
         Check(InOrder(MemberText(ModSource(@"Tech\TechDirector.Money.cs"), "internal void Siblings("), "Cap c = JointCap(place);", "!OfCap(c, at)"),
             "board owners: a firm of the same cap table is no business to overpay: its money is the same investors'");
-        Check(InOrder(MemberText(ModSource(@"Tech\Venture\TechApp.Exits.cs"), "private void ExitOffers("), "_director.HasSites(place)", "reallife_svc_refuse_sites", "reallife_exit_offer_none")
-              && InOrder(MemberText(ModSource(@"Ui\Tech\TechLive.Exits.cs"), "OffersCard("), "_d.HasSites(place)", "reallife_svc_refuse_sites", "reallife_exit_offer_none"),
-            "board owners: the Exits page of a joint firm promises no offers that never come");
+        Check(InOrder(MemberText(ModSource(@"Tech\Venture\TechApp.Exits.cs"), "private void ExitOffers("), "SaleTermText.AllGo(_director, place)", "reallife_exit_offer_none")
+              && InOrder(MemberText(ModSource(@"Ui\Tech\TechLive.Exits.cs"), "OffersCard("), "SaleTermText.AllGo(_d, place)", "reallife_exit_offer_none")
+              && MemberText(ModSource(@"Tech\TechDirector.Exits.cs"), "private void FirmExitsDay(int day)").Contains("long mrr = JointMonth(place);"),
+            "board owners: the Exits page of a joint firm says that all its firms go together, and buyers count the takings of them all");
         Check(MemberText(boards, "internal static string BoardOwnerName(int kind, int who)").Contains("FoundText.InvestorName(who)")
               && MemberText(ModSource(@"Tech\Founding\FoundText.cs"), "public static string InvestorName(int who)").Contains("reallife_found_holder_family"),
             "board owners: friends and family go by the player's language at the boards as on the cap table");

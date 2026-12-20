@@ -228,7 +228,7 @@ internal static partial class Program
         string director = ModSource(@"Tech\TechDirector.Exits.cs");
         Check(director.Contains("e.Offers.Clear();") && director.Contains("day > o.Lapse") && director.Contains("EndCap(c);"),
             "exits: a sale clears the firm's offers, an offer past its day is refused, and the cap is removed so nothing stays dormant");
-        int i1 = director.IndexOf("c.Acc.Wound = true;", StringComparison.Ordinal), i2 = director.IndexOf("ExitBridges.HandOver(place, o.Name)", StringComparison.Ordinal);
+        int i1 = director.IndexOf("c.Acc.Wound = true;", StringComparison.Ordinal), i2 = director.IndexOf("JointSaleRules.HandOver(places, p => Passed(p, o.Name), left)", StringComparison.Ordinal);
         int i3 = director.IndexOf("ExitRules.Settle(c, o.Price, Base(VentureGame.Cash), day, held)", StringComparison.Ordinal), i4 = director.IndexOf("VentureGame.Give(Level(atOnce), VentureGame.ExitKey", StringComparison.Ordinal);
         int i5 = director.IndexOf("VentureGame.Pay(Level(r.Paid), VentureGame.WindKey", StringComparison.Ordinal);
         Check(i1 > 0 && i2 > i1 && i3 > i2 && i4 > i3 && i5 > i4, "exits: the sale lifts the firm's floor, hands the business over, works the settlement out, takes the buyer's money and only then pays the investors");

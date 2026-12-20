@@ -66,11 +66,14 @@ namespace RealLifeOverhaul.Tech
 
         private void ExitOffers(InfoBox box, FirmPlace firm, FirmExit e)
         {
-            string place = firm.File.Place;
+            string place = firm.File.Place, all = SaleTermText.AllGo(_director, place);
+            if (all != null)
+            {
+                box.Line(all);   // a joint firm: every firm of its cap table goes with it, so they are named before any offer
+            }
             if (e == null || e.Offers.Count == 0)
             {
-                box.Line(_director.HasSites(place) ? TechText.T("reallife_svc_refuse_sites")   // firms a board merger folded in are on its cap table: no buyer ever comes for it
-                    : TechText.Fill("reallife_exit_offer_none", "firm", firm.File.Name, "least", TechText.Cents(_director.Level(ExitCatalogue.OfferMrrLeast))));
+                box.Line(TechText.Fill("reallife_exit_offer_none", "firm", firm.File.Name, "least", TechText.Cents(_director.Level(ExitCatalogue.OfferMrrLeast))));
                 if (e != null && e.SoldDay > 0)
                 {
                     box.Line(TechText.Fill("reallife_exit_sold_line", "buyer", e.SoldTo, "amount", TechText.Cents(_director.Level(e.SoldFor)), "day", e.SoldDay.ToString()));
@@ -112,8 +115,8 @@ namespace RealLifeOverhaul.Tech
                 }
                 ExitLawyer(box, firm, o, choice, day);
                 string title = TechText.Fill("reallife_exit_confirm_accept_title", "firm", firm.File.Name);
-                string body = choice.Kind != TermKind.Cash && plan.Ok ? SaleTermText.ConfirmBody(_director, firm.File.Name, o, plan, r, day)
-                    : SaleTermText.CashBody(_director, firm.File.Name, o, r);
+                string body = choice.Kind != TermKind.Cash && plan.Ok ? SaleTermText.ConfirmBody(_director, firm.File.Name, o, plan, r, day, all)
+                    : SaleTermText.CashBody(_director, firm.File.Name, o, r, all);
                 Transform row = box.ButtonRow();
                 InfoBox.Button(row, o == lead ? InfoBox.Positive : InfoBox.Additional, "reallife_exit_button_accept", () => GameConfirm.Show(title, body,
                     () => UiClone.Safe(() => Do(() => _director.ExitAccept(place, id, choice))), null, null, null, true, true));

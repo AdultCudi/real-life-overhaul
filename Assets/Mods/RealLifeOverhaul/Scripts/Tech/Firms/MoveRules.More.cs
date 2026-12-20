@@ -85,7 +85,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>
         /// The contract a firm was sold on follows it. A contract holds its firm for the buyer by the building the firm stands at: a firm that moved was held by nobody, so its contract ended as gone
         /// and the player had the sold firm back, with its price. Only a contract that still holds its firm moves; the other deals name a firm that went to its buyer long ago. The contract
-        /// of a firm the move replaced names no building any more and ends as gone on its pay day, as that of a firm that closed.
+        /// of a firm the move replaced names no building any more and ends as gone on its pay day, as that of a firm that closed; one that holds the firms of a joint sale goes on with the others.
         /// </summary>
         public static void Terms(TermFile f, string from, string to, bool whole, bool replaced, ref MoveCount n)
         {
@@ -96,13 +96,13 @@ namespace RealLifeOverhaul.Tech
             TermDeal a = f.BossOf(from), b = f.BossOf(to);
             if (Over(b != null, a != null, whole, replaced))
             {
-                b.Place = string.Empty;
+                b.Leave(to);
                 n.Dropped++;
                 b = null;
             }
             if (a != null && b == null)
             {
-                a.Place = to;
+                a.Move(from, to);
                 n.Terms++;
             }
         }

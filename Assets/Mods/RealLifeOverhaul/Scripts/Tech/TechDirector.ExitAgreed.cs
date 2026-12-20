@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using BAModAPI;
 using UI.Notification;
@@ -154,23 +155,32 @@ namespace RealLifeOverhaul.Tech
                 ChangedTech();
                 return false;
             }
-            string why = ExitBridges.WhyNotHand(e.Place);
+            List<string> places = SalePlaces(e.Place);
+            string why = SaleWhy(places, false, out string at);
             if (why == BusyRefusal)
             {
                 return true;
             }
             if (why == InsideRefusal)
             {
-                return false;   // in the firm again: the next exit looks again
+                return false;   // in the firm again, or in another that goes with it: the next exit looks again
+            }
+            if (e.Agreed.Terms.Kind == TermKind.Boss)
+            {
+                why = SaleWhy(places, true, out at);   // a contract leaves the firms with the player: what stands at them is in nobody's way
+                if (why == null && !BossReady(e.Place))
+                {
+                    why = SaleTermRules.WhyBoss;
+                }
             }
             if (why != null)
             {
-                string told = e.Place + "|" + why;
+                string told = (at ?? e.Place) + "|" + why;
                 if (told != _agreeTold)
                 {
                     _agreeTold = told;
-                    TellTech(NotificationType.Warning, "reallife_exit_note_agreed_blocked", Data("firm", firm.File.Name, "buyer", e.Agreed.Name, "why", TechText.T(why)),
-                        TabFunding, ExitRow + e.Place);
+                    TellTech(NotificationType.Warning, "reallife_exit_note_agreed_blocked",
+                        Data("firm", firm.File.Name, "buyer", e.Agreed.Name, "why", at != null ? SaleWhyWords(places, at, why) : TechText.T(why)), TabFunding, ExitRow + e.Place);
                 }
                 return false;
             }
@@ -207,9 +217,10 @@ namespace RealLifeOverhaul.Tech
             if (terms.Kind != TermKind.Cash)
             {
                 TermPlan plan = TermPlanFor(place, o, terms, out _);
-                if (!plan.Ok)
+                string no = !plan.Ok ? plan.Why : terms.Kind == TermKind.Boss && !BossReady(place) ? SaleTermRules.WhyBoss : null;
+                if (no != null)
                 {
-                    Notifications.ShowError(plan.Why);
+                    Notifications.ShowError(no);
                     return false;
                 }
             }
@@ -223,6 +234,9 @@ namespace RealLifeOverhaul.Tech
             ChangedTech();
             return true;
         }
+
+        // A contract ends by handing the business over, so none is made while that could not be done.
+        private static bool BossReady(string place) => ExitBridges.HandOverReady != null && ExitBridges.HandOverReady(place);
 
         /// <summary>An agreed sale called off from the Exits page: the offer stands as before, to its last day.</summary>
         internal bool ExitCallOff(string place)

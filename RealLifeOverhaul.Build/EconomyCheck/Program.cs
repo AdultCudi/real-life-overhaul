@@ -92,6 +92,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--joint-sale")
+        {
+            JointSaleAll();   // a firm that merged with others is sold with all of them: every one asked, handed over and paid for once, and the save in the middle alone (JointSaleChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--holding")
         {
             HoldingAll();   // the holding company's group, pool and head office alone (HoldingChecks.cs)
@@ -2444,6 +2450,7 @@ internal static partial class Program
         Brands();
         HoldingAll();
         BoardMergerAll();   // the boards' talks: two cap tables made one, what the owners say, the sitting and the vote (BoardMergerChecks.cs)
+        JointSaleAll();   // ...and the sale of the firm they made, with every firm of it (JointSaleChecks.cs)
         Tables();
         Roommates();
         Banks();

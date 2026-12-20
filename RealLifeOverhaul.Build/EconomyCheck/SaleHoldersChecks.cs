@@ -220,7 +220,7 @@ internal static partial class Program
         Check(InOrder(priv, "PrivateSaleRules.Result(", "VentureGame.Pay(s.Investors") && InOrder(priv, "VentureGame.Pay(s.Partners", "ExitGains.ForSale(") && InOrder(priv, "ExitGains.ForSale(", "StockSold(place")
               && InOrder(priv, "StockSold(place", "EndCap(c);") && priv.Contains("e.Offers.Clear();") && priv.Contains("e.Agreed = null;") && priv.Contains("RefreshFloor(day);"),
             "sale holders: the gain is noted before the cap table goes, the stock ends, and no offer or agreed sale of the firm is left standing");
-        Check(InOrder(exits, "long held = c != null ? HeldIn(c) : 0L;", "ExitBridges.HandOver(place, o.Name)") && priv.Contains("Prices.Level, HeldIn(c), HasStock(place))") && priv.Contains("Prices.Level, s.Held);"),
+        Check(InOrder(exits, "long held = c != null ? HeldIn(c) : 0L;", "JointSaleRules.HandOver(places, p => Passed(p, o.Name), left)") && priv.Contains("Prices.Level, HeldIn(c), HasStock(place))") && priv.Contains("Prices.Level, s.Held);"),
             "sale holders: the options the staff hold are read while they are still the firm's, before the business passes");
         Check(exits.Contains("VentureGame.Pay(Level(r.OthersPaid), VentureGame.PartnersKey") && ModSource(@"Economy\BizLines.cs").Contains("tech_venture_partners")
               && ModSource(@"Tech\TechDirector.Money.cs").Contains("t.transactionType == VentureGame.PartnersKey"), "sale holders: an accepted offer pays them too, under a bank line of its own that is no taking of money from the firm");

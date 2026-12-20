@@ -247,8 +247,8 @@ namespace RealLifeOverhaul.Tech
                     TellTech(NotificationType.Warning, "reallife_exit_note_called_off", Data("firm", firm.File.Name, "bank", e.BankName), TabFunding, ExitRow + place);
                     ChangedTech();
                 }
-                long mrr = ArrNet(place) / 12;
-                if (Contracted(place) || HasSites(place) || (mrr < ExitCatalogue.OfferMrrLeast && !ExitRules.Failing(c, BurnOf(firm), Base(TechBridges.GroupCoverAt(place)))))
+                long mrr = JointMonth(place);   // a joint firm is bid for whole, as it goes
+                if (Contracted(place) || !SitesFound(c) || (mrr < ExitCatalogue.OfferMrrLeast && !ExitRules.Failing(c, BurnOf(firm), Base(TechBridges.GroupCoverAt(place)))))
                 {
                     continue;   // a firm held by a contract is its owner's: no one else bids for it
                 }
@@ -321,6 +321,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>
         /// An offer taken: the business passes to its buyer as the game's sale of a business ends one (the staff go along), the buyer's money comes in, and the
         /// investors' lines of the waterfall, then the co-founders' and the staff options', are paid out of it before the player has anything. Refused while the business cannot be handed over.
+        /// A joint firm goes with every firm of its cap table for the one price, or not at all (TechDirector.JointSale).
         /// </summary>
         internal bool ExitAccept(string place, int offerId, TermChoice choice = default(TermChoice))
         {
@@ -335,14 +336,6 @@ namespace RealLifeOverhaul.Tech
             {
                 e.Offers.Clear();   // a firm already sold on a contract is sold once: any offer left standing for it goes
                 e.Agreed = null;
-                ChangedTech();
-                return false;
-            }
-            if (HasSites(place))
-            {
-                e.Offers.Clear();   // the firm's cap table holds the firms a board merger folded in: it is sold whole or not at all, and not by one offer
-                e.Agreed = null;
-                Notifications.Show(NotificationType.Warning, "reallife_board_why_sold_sites", Data("firm", firm.File.Name), 8f, null, null, true, false);
                 ChangedTech();
                 return false;
             }
@@ -369,17 +362,18 @@ namespace RealLifeOverhaul.Tech
                 choice = default(TermChoice);   // a team bought for its people is paid in cash, and with the terms off a sale is as it was
             }
             bool boss = choice.Kind == TermKind.Boss;   // a boss stays in the building: nothing has to be handed over until the contract ends
-            string why = boss ? null : ExitBridges.WhyNotHand(place);   // the one thing in the way, named; a desk session sits inside the firm, so this is how it learns it must leave first
+            List<string> places = SalePlaces(place);
+            string why = SaleWhy(places, boss, out string at);   // the one thing in the way, named; a desk session sits inside the firm, so this is how it learns it must leave first
             if (why != null)
             {
-                Notifications.ShowError(why);
+                RefuseSale(places, at, why);
                 return false;
             }
             Cap c = _venture.CapOf(place);
             StockSyncFor(place, c, day);   // a firm whose shares trade: the cap table is what the stock says before the sale works out who is paid what
             bool funded = c != null && c.Acc.Open;
             long held = c != null ? HeldIn(c) : 0L;   // read while the staff are still the firm's
-            int fixtures = ExitBridges.Fixtures != null ? Math.Max(0, ExitBridges.Fixtures(place)) : 0;   // read while the business is still the player's
+            long fixtures = SaleFixtures(places);   // read while the businesses are still the player's
             TermPlan terms = TermPlanFor(place, o, choice, out _);
             if (choice.Kind != TermKind.Cash)
             {
@@ -388,7 +382,7 @@ namespace RealLifeOverhaul.Tech
                     Notifications.ShowError(terms.Why);
                     return false;
                 }
-                if (boss && (ExitBridges.HandOverReady == null || !ExitBridges.HandOverReady(place)))
+                if (boss && !BossReady(place))
                 {
                     Notifications.ShowError(SaleTermRules.WhyBoss);   // the contract ends by handing the business over, so it is not made where that cannot be done
                     return false;
@@ -399,7 +393,8 @@ namespace RealLifeOverhaul.Tech
             {
                 c.Acc.Wound = true;   // before anything moves: while the firm is sold, the wallet's floor for it is settled by the sale and not counted again
             }
-            if (!boss && (ExitBridges.HandOver == null || !ExitBridges.HandOver(place, o.Name)))
+            var left = new List<string>(0);   // firms of a joint sale the game would not hand over after the first had gone: sold all the same, and held for the buyer
+            if (!boss && (ExitBridges.HandOver == null || !JointSaleRules.HandOver(places, p => Passed(p, o.Name), left)))
             {
                 if (funded)
                 {
@@ -408,7 +403,7 @@ namespace RealLifeOverhaul.Tech
                 Notifications.ShowError("reallife_exit_refuse_hand_over");
                 return false;
             }
-            long mrr = ArrNet(place) / 12;
+            long mrr = JointMonth(place);
             SaleResult r = ExitRules.Settle(c, o.Price, Base(VentureGame.Cash), day, held);
             if (choice.Kind != TermKind.Cash)
             {
@@ -469,7 +464,7 @@ namespace RealLifeOverhaul.Tech
             bool onTerms = choice.Kind != TermKind.Cash && terms.Ok;
             if (onTerms)
             {
-                TermsBegin(terms, choice, o, place, name, day, takingsNow, customersNow, Prices.Level);
+                TermsBegin(terms, choice, o, places, name, day, takingsNow, customersNow, Prices.Level);
             }
             string key = r.Gap > 0 ? (r.Fraud ? "reallife_exit_note_sold_fraud" : "reallife_exit_note_sold_claim") : r.OthersPaid > 0 ? "reallife_exit_note_sold_partners"
                 : o.Hire ? "reallife_exit_note_hired" : "reallife_exit_note_sold";
@@ -480,8 +475,9 @@ namespace RealLifeOverhaul.Tech
                         "gap", TechText.Cents(Level(r.Gap)), "partners", TechText.Cents(Level(r.OthersPaid))), 12f, null, null, true, false);
             }
             GainNotice(name, gain);
+            KeepLeft(left, name, o.Name, o.BuyerId, o.Buyer, r.Price, day);
             Logger?.Info("Tech: " + name + " " + (o.Hire ? "(its team) " : string.Empty) + "sold to " + o.Name + " on day " + day + " for " + TechText.Cents(Level(r.Price))
-                + ": the firm's account held "
+                + (places.Count > 1 ? ", with " + (places.Count - 1) + " firm(s) of its cap table" : string.Empty) + ": the firm's account held "
                          + TechText.Cents(Level(r.Cash)) + ", a director's loan " + TechText.Cents(Level(r.Loan)) + ", the bridge " + TechText.Cents(Level(r.Bridge))
                              + "; the investors were owed "
                          + TechText.Cents(Level(r.Owed)) + " and paid " + TechText.Cents(Level(r.Paid)) + ", claim " + TechText.Cents(Level(r.Gap)) + " (suit " + suit
@@ -860,16 +856,28 @@ namespace RealLifeOverhaul.Tech
                 TermChoice terms = SessionTerms(choice);
                 // The session is held at a desk inside the firm and a business cannot change hands with its owner in it: the player's word is kept, with the terms they chose,
                 // and the sale completes when they step outside (ExitAgreed). A contract as the boss is made from inside the firm, so it needs no leaving. Anything else in the way
-                // is named now.
-                string why = terms.Kind == TermKind.Boss ? null : ExitBridges.WhyNotHand(place);
-                if (why == InsideRefusal)
+                // is named now. A joint firm goes by the player's word whatever the terms: the desk asks no question that could name all its firms, so a notice names them, and the
+                // player has until the door to call it off.
+                List<string> places = SalePlaces(place);
+                string why = SaleWhy(places, terms.Kind == TermKind.Boss, out string at);
+                if (why == InsideRefusal || (why == null && places.Count > 1))
                 {
                     if (!ExitAgree(place, o, terms))
                     {
                         key = "reallife_tech_desk_exit_why_blocked";
                         return false;
                     }
+                    if (places.Count > 1)
+                    {
+                        Notifications.Show(NotificationType.Info, "reallife_exit_all_go", Data("names", SaleNames(place)), 12f, null, null, true, false);
+                    }
                     key = "reallife_tech_desk_exit_offer_agreed";
+                }
+                else if (why != null && places.Count > 1)
+                {
+                    key = "reallife_exit_refuse_site";
+                    pairs = new[] { "firm", SiteName(at), "why", TechText.T(why) };
+                    return false;
                 }
                 else if (why != null)
                 {

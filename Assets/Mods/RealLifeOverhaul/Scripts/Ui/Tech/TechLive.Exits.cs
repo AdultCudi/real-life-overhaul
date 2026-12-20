@@ -53,10 +53,14 @@ namespace RealLifeOverhaul.Ui
             {
                 string place = firm.File.Place;
                 var card = new TechCard(_runs, TechText.T("reallife_ui_tech_exit_offers"));
+                string all = SaleTermText.AllGo(_d, place);
+                if (all != null)
+                {
+                    card.Say(all);   // a joint firm: every firm of its cap table goes with it, so they are named before any offer
+                }
                 if (e == null || e.Offers.Count == 0)
                 {
-                    card.Say(_d.HasSites(place) ? TechText.T("reallife_svc_refuse_sites")   // firms a board merger folded in are on its cap table: no buyer ever comes for it
-                        : TechText.Fill("reallife_exit_offer_none", "firm", firm.File.Name, "least", Cents(_d.Level(ExitCatalogue.OfferMrrLeast))));
+                    card.Say(TechText.Fill("reallife_exit_offer_none", "firm", firm.File.Name, "least", Cents(_d.Level(ExitCatalogue.OfferMrrLeast))));
                     if (e != null && e.SoldDay > 0)
                     {
                         card.Say(TechText.Fill("reallife_exit_sold_line", "buyer", e.SoldTo, "amount", Cents(_d.Level(e.SoldFor)), "day", e.SoldDay.ToString(Inv)));
@@ -97,8 +101,8 @@ namespace RealLifeOverhaul.Ui
                     }
                     Lawyer(card, firm, o, choice);
                     string title = TechText.Fill("reallife_exit_confirm_accept_title", "firm", firm.File.Name);
-                    string body = choice.Kind != TermKind.Cash && plan.Ok ? SaleTermText.ConfirmBody(_d, firm.File.Name, o, plan, r, _day)
-                        : SaleTermText.CashBody(_d, firm.File.Name, o, r);
+                    string body = choice.Kind != TermKind.Cash && plan.Ok ? SaleTermText.ConfirmBody(_d, firm.File.Name, o, plan, r, _day, all)
+                        : SaleTermText.CashBody(_d, firm.File.Name, o, r, all);
                     card.Button(TechText.T("reallife_exit_button_accept"), o == lead ? UiButtonKind.Primary : UiButtonKind.Secondary, UiAction.Count, Ask(title, body,
                         () => _d.ExitAccept(place, id, choice)));
                     card.Button(TechText.T("reallife_exit_button_decline"), UiButtonKind.Secondary, UiAction.Count, Do(() => _d.ExitDecline(place, id)));
@@ -184,7 +188,7 @@ namespace RealLifeOverhaul.Ui
             // A firm the player runs under the contract of its sale: the terms as written, how they stand, and the way to resign.
             private UiFactCardModel ContractCard(TermDeal d)
             {
-                var card = new TechCard(_runs, TechText.T("reallife_ui_tech_terms_contract"));
+                var card = new TechCard(_runs, TechText.T(d.OnlyWaits ? "reallife_ui_tech_terms_deal" : "reallife_ui_tech_terms_contract"));
                 foreach (string line in SaleTermText.DealLines(_d, d, _day))
                 {
                     card.Say(line);
