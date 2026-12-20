@@ -1,16 +1,20 @@
 using System;
 using System.Collections.Generic;
 using RealLifeOverhaul.Economy.Dealership;
+using SupplierEngine = RealLifeOverhaul.Suppliers.SupplierEngine;
+using SupplierRules = RealLifeOverhaul.Suppliers.SupplierRules;
 
 // Money and goods lost or had for nothing in the older businesses, each reproduced here:
 //   1. a Car Showroom with fixed prices: a buyer waiting, or out on a test drive, was held to any asking price set after their offer;
-//   2. the trade auction: a bid in a lot's last hour was never answered, and the trade paid more for the car at once than the lot had cost.
+//   2. the trade auction: a bid in a lot's last hour was never answered, and the trade paid more for the car at once than the lot had cost;
+//   3. suppliers: a business shut down in BizMan, or left behind by a move, kept its contracts, and a whole delivery was charged every week.
 internal static partial class Program
 {
     private static void OlderBusiness()
     {
         OlderBizPrice();
         OlderBizAuction();
+        OlderBizSuppliers();
     }
 
     // ------------------------------------------------------------------------------------------------- 1: the price a buyer agreed to
@@ -135,5 +139,40 @@ internal static partial class Program
                 }
             }
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------- 3: suppliers' contracts with a business shut down
+
+    private static void OlderBizSuppliers()
+    {
+        Check(SupplierRules.Vacant("ba:businesstype_empty") && !SupplierRules.Vacant("ba:businesstype_warehouse") && !SupplierRules.Vacant("ba:businesstype_bookstore")
+              && !SupplierRules.Vacant(null) && !SupplierRules.Vacant(string.Empty),
+            "older business: only the type the game gives an empty place says there is no business in it; a working warehouse, a shop and a place without any type are judged as before");
+        string own = MemberText(ModSource(@"Suppliers\SupplierGame.cs"), "private static bool Own("), look = MemberText(ModSource(@"Suppliers\SupplierDirector.cs"), "private void Look(");
+        Check(InOrder(own, "reg.RentedByPlayer", "&& !SupplierRules.Vacant(reg.businessTypeName)", "&& (IsWarehouse(reg) ||"),
+            "older business: a supplier's place must have a business in it, a warehouse as well as a shop, so one shut down in BizMan loses its contracts at the next day's pass");
+
+        // The moving company leaves an empty building behind. A contract that went along runs on at the new place; a move onto another business of the player's leaves it behind, and it ends once.
+        const string there = "Elm%20Street~4";
+        var w = new SupplyWorld();
+        var s = CalmState();
+        var along = SupplierEngine.Sign(s, w, 1, SupplyShop, "Shop", 8, 2, out _);
+        s.Moved(SupplyShop, there, false);
+        w.Shut.Add(SupplyShop);
+        w.DayNow++;
+        SupplierEngine.Day(s, w);
+        var w2 = new SupplyWorld();
+        var s2 = CalmState();
+        var behind = SupplierEngine.Sign(s2, w2, 1, SupplyShop, "Shop", 8, 2, out _);
+        s2.Moved(SupplyShop, there, true);
+        w2.Shut.Add(SupplyShop);
+        w2.DayNow++;
+        SupplierEngine.Day(s2, w2);
+        long settled = w2.CashCents;
+        RunTo(s2, w2, w2.DayNow + 21);
+        Check(along.Running && along.Place == there && !behind.Running && behind.Place == SupplyShop && w2.CashCents == settled,
+            "older business: a contract that moved with its business runs on, and one left at the building it moved out of ends with the day's pass and is charged no more");
+        Check(InOrder(look, "BusinessMoves.Settle();", "CatchUp(day);", "DayPass(day);", "BusinessMoves.Settle();", "SupplierEngine.Hour(_state, _world);"),
+            "older business: a move is followed before the day's pass, as before the hour's deliveries, or the contracts would end at the building the business has just left");
     }
 }

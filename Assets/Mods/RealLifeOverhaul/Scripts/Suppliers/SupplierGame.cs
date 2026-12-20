@@ -194,10 +194,11 @@ namespace RealLifeOverhaul.Suppliers
 
         private static bool IsWarehouse(BuildingRegistration reg) => reg is Warehouse;
 
-        // The player's own, by Going Public's word too, and in business: a warehouse, or a business of a type the game knows.
+        // The player's own, by Going Public's word too, and in business: a warehouse, or a business of a type the game knows. The game knows the type of an empty place too, and a business shut
+        // down leaves its place rented, so that type is asked of both.
         private static bool Own(BuildingRegistration reg)
         {
-            return reg != null && reg.RentedByPlayer && reg.Address != null && reg.itemInstances != null && GoingPublic.Mine(reg)
+            return reg != null && reg.RentedByPlayer && reg.Address != null && reg.itemInstances != null && GoingPublic.Mine(reg) && !SupplierRules.Vacant(reg.businessTypeName)
                 && (IsWarehouse(reg) || (!string.IsNullOrEmpty(reg.businessTypeName) && BusinessTypeHelper.GetData(reg) != null));
         }
 
