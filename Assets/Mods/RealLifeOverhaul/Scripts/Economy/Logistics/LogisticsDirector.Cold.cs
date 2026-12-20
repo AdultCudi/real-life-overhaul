@@ -37,6 +37,7 @@ namespace RealLifeOverhaul.Economy
         private int _heldOrders;           // order amounts held for the game's deliveries of this hour
         private int _daysLooked = -1;      // the day the places' choices of days were last gone through
         private bool _watchHeld;           // the hour watch is bringing deliveries the game's hour did not reach, with the orders held to their parts
+        private int _coverAhead;           // 1 while a place is read as the next turn of the day will find it (NextTurn), else 0
 
         /// <summary>Whether cold rooms run now: the option on and goods spoiling.</summary>
         public bool ColdOn => _running && _coldOn && _spoilOn;
@@ -140,11 +141,22 @@ namespace RealLifeOverhaul.Economy
                 return default;
             }
             ColdRoom r = _cold.Room(LogisticsGame.Key(reg.Address));
-            if (r == null || !ColdRoomRules.Keeps(r, LogisticsGame.Day) || !UtilitiesDirector.Supplied(reg, Service.Power))
+            if (!Covers(r, reg, LogisticsGame.Day + _coverAhead))
             {
                 return default;
             }
             return new ColdCover { Pieces = ColdRoomRules.Pieces(LogisticsGame.Floor(reg), r.Size), Frozen = r.Frozen };
+        }
+
+        // Whether a room keeps a place's goods at the turn into a day: it works and has power, or stopped on that very day (a failure is rolled and a cut made in the first
+        // seconds after midnight, with the turn of the day: what goes wrong then costs its goods at the next turn, so the player has the day to put it right).
+        private static bool Covers(ColdRoom r, BuildingRegistration reg, int day) => ColdRoomRules.Keeps(r, day) && UtilitiesDirector.Carried(reg, Service.Power, day);
+
+        // Whether the next turn of the day will find a place's room otherwise than today's does: it failed or lost its power today, or it is back by then.
+        private bool CoverChanges(string key, BuildingRegistration reg)
+        {
+            ColdRoom r = _coldOn && _cold != null && _cold.Rooms.Count > 0 ? _cold.Room(key) : null;
+            return r != null && Covers(r, reg, LogisticsGame.Day) != Covers(r, reg, LogisticsGame.Day + 1);
         }
 
         // The utilities' own bill carries a room's power: thousandths of a kWh a room used on a day, none on a day it was out of use.

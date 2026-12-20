@@ -60,6 +60,22 @@ internal static partial class Program
               && !UtilitiesRules.Supplied(a, 21) && UtilitiesRules.Turn(a, 22) && a.State == SupplyState.Active,
             "utilities: paid late, the row starts again; reconnected the next morning");
 
+        // ---------------------------------------------------------------- a cut and what stands in the cold
+        var c = UtilitiesRules.Rented("Main%20Street~12", Service.Power, PlaceKind.Industry, 10);
+        bool before1 = UtilitiesRules.Carried(c, 20);
+        UtilitiesRules.Cut(c, 20, true);
+        bool cutDay = UtilitiesRules.Carried(c, 20) && !UtilitiesRules.Supplied(c, 20), left = !UtilitiesRules.Carried(c, 21);
+        bool asked = UtilitiesRules.Apply(c, 20) && UtilitiesRules.Carried(c, 20) && UtilitiesRules.Carried(c, 21) && !UtilitiesRules.Supplied(c, 21);   // the 21st's turn of the account may come after the goods'
+        bool back1 = UtilitiesRules.Turn(c, 21) && UtilitiesRules.Carried(c, 21);
+        var tooLate = UtilitiesRules.Rented("Main%20Street~12", Service.Power, PlaceKind.Industry, 10);
+        UtilitiesRules.Cut(tooLate, 20, true);
+        UtilitiesRules.Apply(tooLate, 22);
+        var over = UtilitiesRules.Temporary("Dock%20Road~3", Service.Power, PlaceKind.Industry, 30);
+        bool runsOut = UtilitiesRules.Carried(over, 33) && !UtilitiesRules.Carried(over, 34) && UtilitiesRules.Turn(over, 33) && UtilitiesRules.Carried(over, 33) && !UtilitiesRules.Carried(over, 34);
+        Check(before1 && cutDay && left && asked && back1 && !UtilitiesRules.Carried(tooLate, 21) && UtilitiesRules.Carried(tooLate, 23) && runsOut && !UtilitiesRules.Carried(null, 20),
+            "utilities: what stands in a place's cold is still kept on the day the power is cut, whether the day's turn has made the cut yet or not; power asked for that day saves it, "
+            + "and from the next day's turn without power nothing is kept");
+
         // ---------------------------------------------------------------- a deposit comes back
         var g = UtilitiesRules.Rented("Park~1", Service.Water, PlaceKind.Home, 1);
         g.Deposit = 40;

@@ -25,8 +25,8 @@ namespace RealLifeOverhaul.Economy
         }
 
         // The evening before a turn of the day: what would be thrown out at it is given to charity instead, once a day for each place. Exactly those pieces are taken from the
-        // stock and from the batches, so the turn finds nothing of them and no piece is counted twice. Only what an ordinary shop would have left over earns anything
-        // (FoodGiftRules.Earning); the rest is given all the same.
+        // stock and from the batches, by the lives and the cold share the place's look kept for that turn (Settle), so the turn finds nothing of them and no piece is counted
+        // twice. Only what an ordinary shop would have left over earns anything (FoodGiftRules.Earning); the rest is given all the same.
         private void GiveEvening(BuildingRegistration reg, SpoilPlace p, int today)
         {
             if (!GiveWanted || p.GaveDay == today || LogisticsGame.Now / 60 % 24 < FoodGiftRules.EveningHour || LogisticsBridges.FoodGiftReady == null || !LogisticsBridges.FoodGiftReady())
@@ -38,13 +38,11 @@ namespace RealLifeOverhaul.Economy
             long cents = 0, earnedCents = 0;
             foreach (KeyValuePair<string, List<Cohort>> kv in p.Batches)
             {
-                int at = _spoilItems.IndexOf(kv.Key);
-                if (at < 0)
+                if (!p.Lives.TryGetValue(kv.Key, out int life))
                 {
                     continue;
                 }
-                int life = SpoilRules.Scale(_spoilLives[at], p.Pace), coldLife = SpoilRules.Scale(_spoilColdLives[at], p.Pace);
-                int due = FoodGiftRules.DueTomorrow(kv.Value, life, coldLife, _spoilChilled[at], today);
+                int due = FoodGiftRules.DueTomorrow(kv.Value, life, p.ColdLives.TryGetValue(kv.Key, out int coldLife) ? coldLife : 0, p.Chilled.TryGetValue(kv.Key, out int cold) ? cold : 0, today);
                 if (due <= 0)
                 {
                     continue;

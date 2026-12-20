@@ -11,6 +11,10 @@ namespace RealLifeOverhaul.Economy
         private readonly List<int> _spoilLives = new List<int>(8);
         private readonly List<int> _spoilChilled = new List<int>(8);      // pieces of each the place's fridges and freezers keep cold
         private readonly List<int> _spoilColdLives = new List<int>(8);    // and the days those keep at the usual pace
+        // The same of a second look: the place a trip's goods came to (LifeThere), or a place as the next turn of the day finds it (NextTurn)
+        private readonly List<string> _otherItems = new List<string>(8);
+        private readonly List<int> _otherLives = new List<int>(8), _otherChilled = new List<int>(8), _otherColdLives = new List<int>(8);
+        private bool _thereRead;          // the place a stop's goods came to has been read for this stop
         private readonly List<string> _gone = new List<string>(8);
         private readonly List<string> _staleUse = new List<string>(8);   // the products whose week of use holds no day of the last seven, at a place's turn of the day
         private readonly List<Cohort> _taken = new List<Cohort>(SpoilRules.CohortsMost);
@@ -77,7 +81,8 @@ namespace RealLifeOverhaul.Economy
 
         // The place's batches made to hold what it holds now (stock come in is today's, stock gone is taken from the oldest), its lives and cold
         // shares read again. Nothing is thrown out here. Also run for every place once each game hour (a round, spread over the seconds), so a day of selling out and stocking up again
-        // (or a skip of several days) is read hour by hour and never as one net figure that leaves the old batch standing for the new stock.
+        // (or a skip of several days) is read hour by hour and never as one net figure that leaves the old batch standing for the new stock. The lists in hand (_spoil*) are the
+        // place as today's turn judges it; what the record keeps for the pages, the planner and the evening's gift is the place as the next turn will.
         private SpoilPlace Settle(BuildingRegistration reg, int today)
         {
             if (reg == null || reg.Address == null)
@@ -115,6 +120,10 @@ namespace RealLifeOverhaul.Economy
                 }
                 p.Note(today, 0, came, 0);
             }
+            if (CoverChanges(key, reg))
+            {
+                NextTurn(reg, p);
+            }
             _gone.Clear();
             foreach (KeyValuePair<string, List<Cohort>> kv in p.Batches)
             {
@@ -136,6 +145,27 @@ namespace RealLifeOverhaul.Economy
                 p.ColdLives.Remove(_gone[i]);
             }
             return p;
+        }
+
+        // A cold room that failed or lost its power today still kept its goods at this day's turn and will not at the next (and one that is back tomorrow will): the record
+        // then holds what that one will judge by, so the pages and the planner say what is lost unless the room is put right, and the evening's gift takes that and no more.
+        // A second look, on such a day only.
+        private void NextTurn(BuildingRegistration reg, SpoilPlace p)
+        {
+            _coverAhead = 1;
+            try
+            {
+                LogisticsGame.Spoilable(reg, _otherItems, _otherLives, _otherChilled, _otherColdLives);
+            }
+            finally
+            {
+                _coverAhead = 0;
+            }
+            for (int i = 0; i < _otherItems.Count; i++)
+            {
+                p.Chilled[_otherItems[i]] = _otherChilled[i];
+                p.ColdLives[_otherItems[i]] = SpoilRules.Scale(_otherColdLives[i], p.Pace);
+            }
         }
 
         // The game hour only marks that a round of the places is due (HourRound); the second then settles them a few at a time inside a small
@@ -279,62 +309,76 @@ namespace RealLifeOverhaul.Economy
             }, 9f, null, null, true, false);
         }
 
-        // Goods moved by a trip: their batches go with them, oldest first, so they keep their age at the stop.
+        // A stop's goods are about to leave their warehouse (the trip's Arrive): its batches are made to hold what it holds now, and how long it keeps each product is read
+        // into the lists in hand for Moved, for what the last look kept may be from before a load or an hour old. Nothing is read for a stop without goods that spoil.
+        private void Leaving(BuildingRegistration from, TripStop stop)
+        {
+            _thereRead = false;
+            for (int g = 0; SpoilOn && g < stop.Items.Count; g++)
+            {
+                if (SpoilRules.Life(stop.Items[g], LogisticsGame.Weighed(stop.Items[g]), true) > 0)
+                {
+                    Settle(from, LogisticsGame.Day);
+                    return;
+                }
+            }
+        }
+
+        // Goods moved by a trip, their warehouse settled just before they went (Leaving): their batches go with them, oldest first. They keep their day, but for those that
+        // kept longer where they lay (a cold room, a fridge, a freezer) than the place they come to keeps them, or where the two places last read their batches at different
+        // paces: those bring the share of their life they have used, so goods not yet due where they were are not due when they come, and none is made fresh.
         private void Moved(string fromKey, string toKey, string item, int count)
         {
-            if (!SpoilOn || count <= 0 || SpoilRules.Life(item, LogisticsGame.Weighed(item), true) <= 0)
+            bool weighed = LogisticsGame.Weighed(item);
+            if (!SpoilOn || count <= 0 || SpoilRules.Life(item, weighed, true) <= 0)
             {
                 return;
             }
-            _taken.Clear();
-            int fromPace = SpoilRules.PaceUsual, warm = 0, coldLife = 0;
-            if (_spoil.Places.TryGetValue(fromKey, out SpoilPlace from) && from.Batches.TryGetValue(item, out List<Cohort> b))
-            {
-                coldLife = from.ColdLives.TryGetValue(item, out int cold) ? cold : 0;
-                warm = Math.Max(0, SpoilRules.Total(b) - (from.Chilled.TryGetValue(item, out int chilled) ? chilled : 0));
-                SpoilRules.Take(b, count, _taken);
-                from.UsedRing(item).Add(LogisticsGame.Day, count);   // sent on: use, to the planner
-                fromPace = from.Pace;
-            }
+            int today = LogisticsGame.Day;
             SpoilPlace to = _spoil.Place(toKey);
             if (to.Turned < 0)
             {
-                to.Turned = LogisticsGame.Day;
+                to.Turned = today;
             }
-            bool coldThere = to.Chilled.TryGetValue(item, out int there) && there > 0 && to.ColdLives.TryGetValue(item, out int keeps) && keeps >= coldLife;
-            if (_taken.Count > 0 && coldLife > 0 && !coldThere)
+            _taken.Clear();
+            if (_spoil.Places.TryGetValue(fromKey, out SpoilPlace from) && from.Batches.TryGetValue(item, out List<Cohort> b))
             {
-                // Out of the cold into a place that keeps them less long: the share of their life used goes with them, not the bare day.
-                SpoilRules.OutOfCold(_taken, warm, coldLife, SpoilRules.Scale(DestinationLife(toKey, item), fromPace), LogisticsGame.Day);
-            }
-            if (_taken.Count > 0 && fromPace != to.Pace)
-            {
-                // The two places last read their batches at different paces: the goods arrive aged as the place they come to reads age,
-                // by that place's own life of the product, so goods not yet due where they were are not due when they come.
-                SpoilRules.Arrive(_taken, DestinationLife(toKey, item), fromPace, to.Pace, LogisticsGame.Day);
+                int at = _spoilItems.IndexOf(item), usual = SpoilRules.UsualLife(item, weighed, false), life = at >= 0 ? _spoilLives[at] : usual, coldLife = at >= 0 ? _spoilColdLives[at] : 0;
+                int warm = Math.Max(0, SpoilRules.Total(b) - (at >= 0 ? _spoilChilled[at] : 0));   // the newest are the cold ones, as at the turn of the day
+                SpoilRules.Take(b, count, _taken);
+                from.UsedRing(item).Add(today, count);   // sent on: use, to the planner
+                if (_taken.Count > 0 && (life > usual || coldLife > usual || from.Pace != to.Pace))
+                {
+                    int there = LifeThere(toKey, item, usual);
+                    SpoilRules.OutOfCold(_taken, warm, SpoilRules.Scale(life, from.Pace), SpoilRules.Scale(coldLife, from.Pace), SpoilRules.Scale(there, from.Pace), today);
+                    SpoilRules.Arrive(_taken, there, from.Pace, to.Pace, today);
+                }
             }
             List<Cohort> into = to.Of(item);
             for (int i = 0; i < _taken.Count; i++)
             {
                 SpoilRules.Add(into, _taken[i].Day, _taken[i].Count);
             }
-            to.Note(LogisticsGame.Day, 0, count, 0);
+            to.Note(today, 0, count, 0);
         }
 
-        // Days a product keeps at the usual pace at the place it came to: by its coldest holder there, as the place's own look reads it.
-        private int DestinationLife(string toKey, string item)
+        // Days a product keeps at the usual pace at the place it has just come to, read as it stands now (once a stop, and only where it can matter): its cold room's where
+        // that covers all the place holds of it (and goes on doing so at the next turn), else by its coldest holder there, the life its turn of the day judges the first by.
+        private int LifeThere(string toKey, string item, int usual)
         {
             BuildingRegistration reg = LogisticsGame.Reg(toKey);
-            if (reg != null)
+            if (!_thereRead)
             {
-                LogisticsGame.Spoilable(reg, _spoilItems, _spoilLives);
-                int at = _spoilItems.IndexOf(item);
-                if (at >= 0)
-                {
-                    return _spoilLives[at];
-                }
+                _thereRead = true;
+                LogisticsGame.Spoilable(reg, _otherItems, _otherLives, _otherChilled, _otherColdLives);
             }
-            return SpoilRules.UsualLife(item, LogisticsGame.Weighed(item), false);
+            int at = _otherItems.IndexOf(item);
+            if (at < 0)
+            {
+                return usual;
+            }
+            bool covered = _otherChilled[at] > 0 && _otherChilled[at] >= LogisticsGame.InStock(reg, item) && !CoverChanges(toKey, reg);
+            return covered ? Math.Max(_otherLives[at], _otherColdLives[at]) : _otherLives[at];
         }
 
         // ------------------------------------------------------------------------------------------------- what the pages read

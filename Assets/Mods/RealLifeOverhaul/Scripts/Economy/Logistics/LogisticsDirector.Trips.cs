@@ -29,7 +29,8 @@ namespace RealLifeOverhaul.Economy
         private readonly List<string> _entryItem = new List<string>(32), _poolItem = new List<string>(16);
         private readonly List<int> _poolLeft = new List<int>(16);
 
-        private void TripsStart(int now)
+        // Trips begin to run: at a load, or with the option switched on in the middle of play (the feature itself may have stood all along, for the spoilage or the delivery days).
+        private void TripsStart(int now, bool inPlay)
         {
             for (int i = _trips.Trips.Count - 1; i >= 0; i--)
             {
@@ -43,10 +44,7 @@ namespace RealLifeOverhaul.Economy
             }
             foreach (RouteTimes r in _trips.Routes.Values)
             {
-                if (r.Last < now - TripRules.DayMinutes)
-                {
-                    r.Last = now;   // departures missed while the trips were not running are not made up
-                }
+                TripRules.Resume(r, now, inPlay);
             }
             TripRules.Trim(_trips.Log, LogisticsGame.Day);
         }
@@ -74,7 +72,7 @@ namespace RealLifeOverhaul.Economy
 
         // ------------------------------------------------------------------------------------------------- departures
 
-        // Each route the trips run: its departures due since the last begun, each a trip for every slot of its warehouse that drives.
+        // Each route the trips run: its departures due since the last look, each a trip for every slot of its warehouse that drives.
         private void Schedule(int now)
         {
             List<LogisticsManagerPlan> plans = LogisticsGame.Plans;
@@ -87,20 +85,14 @@ namespace RealLifeOverhaul.Economy
                     continue;
                 }
                 RouteTimes r = Times(plan);
-                if (r.Last == int.MinValue)
-                {
-                    r.Last = now;   // a route first seen: its next departure is its first
-                    continue;
-                }
                 for (int k = 0; k < CatchUpRuns; k++)
                 {
-                    int next = TripRules.Next(r.Last, r.First, r.Runs, r.Gap, _hours, RouteDays(r));
-                    if (next > now)
+                    int due = TripRules.Due(r, now, RouteDays(r), _hours);
+                    if (due < 0)
                     {
                         break;
                     }
-                    r.Last = next;
-                    Depart(plan, from, next);
+                    Depart(plan, from, due);
                 }
             }
         }
@@ -481,6 +473,10 @@ namespace RealLifeOverhaul.Economy
             {
                 stop.Loaded = loaded;
             }
+            if (from != null)
+            {
+                Leaving(from, stop);   // what the goods' age is read by, before they go
+            }
             if (from == null || !LogisticsGame.Deliver(plan, from, stop, _moved, _credited, _wasHeld))
             {
                 Returned(t, plan, from, stop, loaded, TripWhy.StopGone);   // the stop or the route is gone: the goods stay in the warehouse
@@ -625,7 +621,7 @@ namespace RealLifeOverhaul.Economy
             Logger?.Info("Delivery trips: a route's departures set to " + r.Runs + " a day from " + r.First + ":00, every " + r.Gap + " hour(s).");
         }
 
-        /// <summary>Sets the days of the week a route departs from its page (a mask, Monday the lowest bit); kept in the save.</summary>
+        /// <summary>Sets the days of the week a route departs from its page (a mask, Monday the lowest bit), from now on (<see cref="TripRules.Due"/>); kept in the save.</summary>
         public void SetRouteDays(LogisticsManagerPlan plan, int mask)
         {
             if (!TripsOn || !DaysOn || plan == null || string.IsNullOrEmpty(plan.id) || DeliveryDayRules.Clean(mask) == 0)
@@ -634,7 +630,6 @@ namespace RealLifeOverhaul.Economy
             }
             RouteTimes r = Times(plan);
             r.Days = DeliveryDayRules.Clean(mask);
-            r.Last = Math.Max(r.Last, LogisticsGame.Now);   // from now on: never a trip for a chosen day that has passed
             _changes++;
             Logger?.Info("Delivery trips: a route's departures set to days " + r.Days + " (a mask, Monday the lowest bit).");
         }

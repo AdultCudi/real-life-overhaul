@@ -1957,7 +1957,7 @@ internal static partial class Program
               && look.Contains("ColdRoomRules.ShareVolume(CoverStock, CoverWeight, CoverNames, (long)room * ColdRoomRules.RoomTenths, CoverShare)")
               && look.Contains("frozen ? SpoilRules.UsualFrozen(items[i], weighed) : SpoilRules.UsualLife(items[i], weighed, true)")
               && spoilGame.Contains("public static bool IsStore(BuildingRegistration reg) => GameRegistrations.BuildingType(reg) == \"ba:buildingtype_warehouse\";")
-              && MemberText(cold, "private ColdCover CoverFor(BuildingRegistration reg)").Contains("!ColdRoomRules.Keeps(r, LogisticsGame.Day) || !UtilitiesDirector.Supplied(reg, Service.Power)"),
+              && MemberText(cold, "private ColdCover CoverFor(BuildingRegistration reg)").Contains("if (!Covers(r, reg, "),
             "cold store, wiring: a place's cold room is its fridges' rooms (four times as much at a warehouse or a factory with the option on) and its cold room's pieces together, "
             + "shared by the room each product takes; a room that has failed or whose power is cut covers nothing, and a frozen room keeps goods by its longer lives");
         Check(SpoilRules.UsualFrozen("ba:itemname_lettuce", false) == 30 && SpoilRules.UsualFrozen("ba:itemname_milk", false) == 45 && SpoilRules.UsualFrozen("ba:itemname_groundbeef", false) == 90

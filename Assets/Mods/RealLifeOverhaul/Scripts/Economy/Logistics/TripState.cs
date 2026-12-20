@@ -9,7 +9,7 @@ namespace RealLifeOverhaul.Economy
         public int First = TripRules.GameRunHour;
         public int Runs = 1;
         public int Gap = 12;
-        public int Last = int.MinValue;   // the absolute game minute of the last departure begun; MinValue before any
+        public int Last = int.MinValue;   // the absolute game minute up to which its departures have begun (TripRules.Due); MinValue before the first look
         public bool Set;                  // the player chose these; otherwise the defaults are used and may change with the goods
         public int Days = DeliveryDayRules.Every;   // the days of the week the route departs, a mask (Monday the lowest bit); every day until the player chooses
     }
