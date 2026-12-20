@@ -12,7 +12,7 @@ namespace RealLifeOverhaul.Markets
     /// and every player's trades), and plays the very moments the host played. Each set of lines ends with a checksum of the
     /// host's prices (<see cref="Checksum"/>); a guest that comes out different asks for the whole market again.
     ///     the snapshot   the city's line of the market, a new line, the tape's lines from its day, a K line
-    ///     an update      the tape's new lines, a K line
+    ///     an update      the tape's new lines, an F line of the host's moment, a K line
     ///     K day phase n  the checksum of the market at that moment
     /// </summary>
     public static class MarketShare
@@ -23,12 +23,14 @@ namespace RealLifeOverhaul.Markets
         {
             var t = new StringBuilder(128 * 1024);
             t.Append(MarketStore.Write(s, true)).Append('\n');
-            t.Append(tape != null ? tape.From(s.Day) : "F " + s.Day.ToString(Inv) + " " + s.Phase.ToString(Inv) + "\n");
+            t.Append(tape != null ? tape.From(s.Day, s.Now) : "F " + s.Day.ToString(Inv) + " " + s.Phase.ToString(Inv) + "\n");
             Check(t, s);
             return t.ToString();
         }
 
-        /// <summary>The host's new tape lines and a check of where the market stands; null if nothing moved.</summary>
+        /// <summary>
+        /// The host's new tape lines, the moment it has come to (its tape tells none while a load's days are played again) and a check of where the market stands; null if nothing moved.
+        /// </summary>
         public static string Changes(string lines, MarketState s, ref long checkedAt)
         {
             if (string.IsNullOrEmpty(lines) && s.Now == checkedAt)
@@ -36,8 +38,8 @@ namespace RealLifeOverhaul.Markets
                 return null;
             }
             checkedAt = s.Now;
-            var t = new StringBuilder((lines?.Length ?? 0) + 40);
-            t.Append(lines);
+            var t = new StringBuilder((lines?.Length ?? 0) + 60);
+            t.Append(lines).Append("F ").Append(s.Day.ToString(Inv)).Append(' ').Append(s.Phase.ToString(Inv)).Append('\n');
             Check(t, s);
             return t.ToString();
         }
@@ -131,6 +133,13 @@ namespace RealLifeOverhaul.Markets
             host.Trades.AddRange(mine.Trades);
             host.Watch.AddRange(mine.Watch);
             host.Dues.AddRange(mine.Dues);
+            for (int i = 0; i < mine.Waiting.Count; i++)
+            {
+                if (mine.Waiting[i].Books)
+                {
+                    host.Waiting.Add(mine.Waiting[i]);   // a business of their company sold just before they joined: heard when the company is back in a market of its own
+                }
+            }
             host.Bots.AddRange(mine.Bots);
             host.Bonds.Take(mine.Bonds);
             host.Derivs.Take(mine.Derivs);   // the player's own futures and options, on the host's exchange

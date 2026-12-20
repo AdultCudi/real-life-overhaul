@@ -1485,6 +1485,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--shared-city")
+        {
+            Shared();   // (a Going Public session's messages and the parts that go through them alone, the host's market among them: SharedCityChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--gates")
         {
             GateChecks();   // (the vehicle entrances of the copied buildings alone, while working on them: GateChecks.cs)

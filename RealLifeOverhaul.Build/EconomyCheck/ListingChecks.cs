@@ -188,6 +188,7 @@ internal static partial class Program
         ListingTapeChecks();
         ListingSessionChecks();
         ListingDeterminism();
+        ListingLoadChecks();
         ListingCost();
         Console.WriteLine("  a player's company on the market: " + (_run - before) + " checks, " + (_failed - failedBefore) + " failed, " + watch.ElapsedMilliseconds + " ms");
     }

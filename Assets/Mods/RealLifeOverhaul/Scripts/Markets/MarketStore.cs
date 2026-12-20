@@ -14,8 +14,9 @@ namespace RealLifeOverhaul.Markets
     ///   t the account's history, w the watch list, a the account, n the news, d dividends owed, x the index, y the sectors.
     ///   Never in the city's line a host sends: l the player's way to the market and books, u their listed company while set
     ///   aside as a guest and v their firms that listed on their own the same way (a record each), b their bots, f their bonds
-    ///   (BondStore), g worked orders and dividends to put back, q their futures and options (DerivStore). In both lines: m the
-    ///   raw materials exchange (DerivStore).
+    ///   (BondStore), g worked orders and dividends to put back, q their futures and options (DerivStore), j what happened since
+    ///   the market's last moment and waits for its next (an older reader passes over it). In both lines: m the raw materials
+    ///   exchange (DerivStore).
     /// A bot's shares are also written into the player's holding of part p, marked, and taken out again on reading, so an
     /// older reader takes them as the player's own. A bot's capital added or taken out is a deposit or withdrawal marked 1;
     /// worked orders are apart from part o so an older reader never fills one whole. A player's listed company is a k record
@@ -27,6 +28,7 @@ namespace RealLifeOverhaul.Markets
     {
         public const string Key = "reallife:markets";
         public const int Version = 1;
+        private const int WaitingMost = 500;   // events between two moments read back: a night's are a few dozen, more is a damaged line
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -288,6 +290,15 @@ namespace RealLifeOverhaul.Markets
                 t.Append("~z:");
                 DeskStore.Write(t, s);
             }
+            if (!city && s.Waiting.Count > 0)
+            {
+                t.Append("~j:");
+                for (int i = 0; i < s.Waiting.Count; i++)
+                {
+                    t.Append(i > 0 ? ";" : string.Empty).Append(s.Waiting[i].Kind.ToString(Inv));
+                    Join(t, s.Waiting[i].A, s.Waiting[i].B);   // its day and phase are those of the moment that hears it
+                }
+            }
             return t.ToString();
         }
 
@@ -482,6 +493,16 @@ namespace RealLifeOverhaul.Markets
                         break;
                     case 'z':
                         DeskStore.Read(s, body);   // a body this version does not know is ignored, and not written back
+                        break;
+                    case 'j':
+                        foreach (string record in Records(body))
+                        {
+                            string[] c = record.Split('|');
+                            if (c.Length >= 3 && I(c, 0) > 0 && I(c, 0) < MarketInputs.EventCount && s.Waiting.Count < WaitingMost)
+                            {
+                                s.Waiting.Add(new MarketEvent { Day = s.Day, Phase = s.Phase, Kind = I(c, 0), A = I(c, 1), B = I(c, 2) });
+                            }
+                        }
                         break;
                 }
             }
