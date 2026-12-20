@@ -25,12 +25,13 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// What a project of the city's of so many points is worth, cents: the firms' price of the work (FirmsRules.ValueOf), branding at the
-        /// fair price of a designer's day (SectorCatalogue.DesignRole's pay against the engineer's the build rate is set for).
+        /// What a project of the city's of so many points is worth, cents: the firms' price of the work (FirmsRules.ValueOf, plain for a
+        /// business of the player's <paramref name="own"/>), branding at the fair price of a designer's day (SectorCatalogue.DesignRole's
+        /// pay against the engineer's the build rate is set for).
         /// </summary>
-        public static long WorkValue(WorkKind kind, int points)
+        public static long WorkValue(WorkKind kind, int points, bool own = false)
         {
-            long value = FirmsRules.ValueOf(kind, points, false);
+            long value = FirmsRules.ValueOf(kind, points, false, own);
             return kind == WorkKind.Branding ? value * TalentCatalogue.Role(SectorCatalogue.DesignRole).Pay / 1000 : value;
         }
 
@@ -175,8 +176,8 @@ namespace RealLifeOverhaul.Tech
                 }
                 w.Points = kind == WorkKind.Managed ? 0 : PointsFor(kind, client, TechRandom.Mille(ff.Seed, day, 76, i));
                 w.Value = kind == WorkKind.Managed
-                    ? FirmsCatalogue.ManagedMonth * (client == ClientSmall ? SectorCatalogue.ClientSmallWork : client == ClientLarge ? SectorCatalogue.ClientLargeWork : 1000) / 1000
-                    : WorkValue(kind, w.Points);
+                    ? FirmsRules.ValueOf(kind, 0, false, mine) * (client == ClientSmall ? SectorCatalogue.ClientSmallWork : client == ClientLarge ? SectorCatalogue.ClientLargeWork : 1000) / 1000
+                    : WorkValue(kind, w.Points, mine);
                 ff.Contracts.Add(w);
                 offered++;
                 notes?.Add(new WorkNote { Contract = w.Id, Kind = FirmsRules.NoteOffered });
@@ -235,7 +236,8 @@ namespace RealLifeOverhaul.Tech
                 var w = new Contract
                 {
                     Id = ff.Next(), Place = firm.Place, Kind = (int)WorkKind.Incident, Client = m.Client, OwnPlace = m.OwnPlace, Stage = (int)WorkStage.Offered,
-                    End = day + 1, Points = SectorCatalogue.IncidentPoints, Value = FirmsRules.ValueOf(WorkKind.Incident, SectorCatalogue.IncidentPoints, false)
+                    End = day + 1, Points = SectorCatalogue.IncidentPoints,
+                    Value = FirmsRules.ValueOf(WorkKind.Incident, SectorCatalogue.IncidentPoints, false, !string.IsNullOrEmpty(m.OwnPlace))
                 };
                 ff.Contracts.Add(w);
                 notes?.Add(new WorkNote { Contract = w.Id, Kind = FirmsRules.NoteOffered });

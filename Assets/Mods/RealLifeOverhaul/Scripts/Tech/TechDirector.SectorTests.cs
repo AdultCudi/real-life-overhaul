@@ -189,7 +189,7 @@ namespace RealLifeOverhaul.Tech
                 Id = _firmsFile.Next(), Place = firm.File.Place, Kind = (int)kind,
                 Client = FirmsCatalogue.Clients[TechRandom.Range(_firmsFile.Seed, day, 75, 99, 0, FirmsCatalogue.Clients.Length - 1)],
                 Stage = (int)WorkStage.Offered, End = day + FirmsCatalogue.OfferDays, Points = points,
-                Value = kind == WorkKind.Managed ? FirmsCatalogue.ManagedMonth : FirmsRules.ValueOf(kind, points, false)
+                Value = FirmsRules.ValueOf(kind, points, false)
             });
         }
 
