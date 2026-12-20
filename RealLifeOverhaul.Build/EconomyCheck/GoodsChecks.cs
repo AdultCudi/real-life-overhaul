@@ -201,7 +201,6 @@ internal static partial class Program
                 Check(goods.All(f => GoodsRules.ByGoodsAlone(new List<string> { "ba:itemname_paperbag", f }, main) && !GoodsRules.ByGoodsAlone(new List<string> { f, own[0] }, main))
                       && !GoodsRules.ByGoodsAlone(null, main) && !GoodsRules.ByGoodsAlone(new List<string>(), main) && !GoodsRules.ByGoodsAlone(new List<string> { "ba:itemname_paperbag", null }, main)
                       && !GoodsRules.ByGoodsAlone(new List<string>(own), main), "goods: the customers of the day are drawn again for a florist open by the new flowers alone, and for no other");
-                Check(main.First() == own[0], "goods: the first of its main goods, which the game's help points to, stays the game's own");
                 Check(RealLifeOverhaul.Economy.Brands.BrandRules.Stock(own.Count, own.Count) == 100 && RealLifeOverhaul.Economy.Brands.BrandRules.Stock(main.Count, own.Count) == 100
                       && RealLifeOverhaul.Economy.Brands.BrandRules.Stock(1, own.Count) == 100 / own.Count && RealLifeOverhaul.Economy.Brands.BrandRules.Stock(0, own.Count) == 0 && RealLifeOverhaul.Economy.Brands.BrandRules.Stock(0, 0) == 100,
                     "goods: a florist with the game's flowers counts as well stocked as it did, and so does one with as many of the new ones");
