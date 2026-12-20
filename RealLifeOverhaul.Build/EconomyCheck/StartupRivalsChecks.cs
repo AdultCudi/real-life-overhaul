@@ -146,7 +146,7 @@ internal static partial class Program
             s.Appeal = appeal2;
             view.All = s.Pooled ? RivalryRules.PlayerAll(s.W, 1 << s.Niche, (int)SectorMarket.BusinessSoftware, md.All, own, pulled, view.Buyers, md.Buyers, day)
                 : own + Math.Max(0L, md.All - pulled) * NicheRules.RivalShare(view.Buyers, md.Buyers) / 1000;
-            s.Last = SectorRules.SellDay(s.Ff, s.Firm, s.P, s.Crew, 50, day, view, appeal2, aware2, 1000);
+            s.Last = SectorRules.SellDay(s.Ff, s.Firm, s.P, s.Crew, 50000, day, view, appeal2, aware2, 1000);
         }
         for (int i = 0; i < s.V.Startups.Count; i++)
         {

@@ -185,7 +185,7 @@ namespace RealLifeOverhaul.Tech
         public int Web;              // ...of the web designers among them (who build websites too)
         public int Product;          // ...of the product people (each makes a feature's points go further)
         public int Selling;          // points of the sales and account people
-        public int Support;          // how many answer customers
+        public int SupportDays;      // the time of those who answer customers, in thousandths of a full working day (FirmsRules.DayMille)
         public int SeniorShare;      // thousandths of the engineering points from seniors and above
         public int Security;         // the security posture, 0 to 1000: the analysts' skill and certificates, a data protection officer
         public int Reliability;      // 0 to 1000: the site reliability and DevOps people
@@ -196,8 +196,8 @@ namespace RealLifeOverhaul.Tech
         public long SecurityBrought; // what the security people at work bring, thousandths summed with no per person top (the sector's curve; TeamNeedRules reads it)
         public long ReliabilityBrought;   // ...and the site reliability and DevOps people at work
         public int SecurityWorking, ReliabilityWorking;   // how many of them worked yesterday (those the sums above are of)
-        // a support company's people who worked yesterday: agents (any support role but the next two), team leads, support engineers and account managers (Tech/Support)
-        public int Agents, Leads, Fixers, AccountMgrs;
+        // the same time by what they do: agents (any support role but the next two), team leads, support engineers, and beside them the account managers (a support company's: Tech/Support)
+        public int AgentDays, LeadDays, FixerDays, ManagerDays;
     }
 
     /// <summary>Why nobody at a firm can work, or worked yesterday (FirmsRules.Why). The last two are of yesterday only.</summary>

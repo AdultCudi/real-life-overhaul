@@ -44,7 +44,7 @@ internal static partial class Program
 
     private static Crew Team(int engineering, int seniorShare = 500, int faults = 150)
     {
-        return new Crew { Engineering = engineering, SeniorShare = seniorShare, Faults = faults, Security = 300, Reliability = 300, Seats = Math.Max(1, engineering / 8), Support = 2 };
+        return new Crew { Engineering = engineering, SeniorShare = seniorShare, Faults = faults, Security = 300, Reliability = 300, Seats = Math.Max(1, engineering / 8), SupportDays = 2000 };
     }
 
     private static Product Saas(FirmsFile f, Segment segment, int features, long users)
@@ -110,16 +110,16 @@ internal static partial class Program
         long sWon = 0, wWon = 0;
         for (int d = 1; d <= 30; d++)
         {
-            sWon += FirmsRules.Sell(f, firm, strong, Team(16), 20, d, 1, 1000).Won;
-            wWon += FirmsRules.Sell(f, firm, weak, Team(16), 20, d, 1, 1000).Won;
+            sWon += FirmsRules.Sell(f, firm, strong, Team(16), 20000, d, 1, 1000).Won;
+            wWon += FirmsRules.Sell(f, firm, weak, Team(16), 20000, d, 1, 1000).Won;
         }
         Check(sWon > wWon * 2 && sWon > 0, "firms: the stronger product wins more customers (" + sWon + " against " + wWon + ")");
         Product boom = Saas(f, Segment.Business, 10, 0), bust = Saas(f, Segment.Business, 10, 0);
         long boomWon = 0, bustWon = 0;
         for (int d = 1; d <= 30; d++)
         {
-            boomWon += FirmsRules.Sell(f, firm, boom, Team(16), 20, d, 0, 1000).Won;
-            bustWon += FirmsRules.Sell(f, firm, bust, Team(16), 20, d, 3, 1000).Won;
+            boomWon += FirmsRules.Sell(f, firm, boom, Team(16), 20000, d, 0, 1000).Won;
+            bustWon += FirmsRules.Sell(f, firm, bust, Team(16), 20000, d, 3, 1000).Won;
         }
         Check(boomWon > bustWon, "firms: a boom sells more software than a recession");
         Product clean = Saas(f, Segment.Business, 10, 5000), buggy = Saas(f, Segment.Business, 10, 5000);
@@ -127,15 +127,15 @@ internal static partial class Program
         long cLost = 0, bLost = 0;
         for (int d = 1; d <= 30; d++)
         {
-            cLost += FirmsRules.Sell(f, firm, clean, Team(16), 100, 100 + d, 1, 1000).Lost;
-            bLost += FirmsRules.Sell(f, firm, buggy, Team(16), 100, 100 + d, 1, 1000).Lost;
+            cLost += FirmsRules.Sell(f, firm, clean, Team(16), 100000, 100 + d, 1, 1000).Lost;
+            bLost += FirmsRules.Sell(f, firm, buggy, Team(16), 100000, 100 + d, 1, 1000).Lost;
         }
         Check(bLost > cLost, "firms: a buggy product loses more customers (" + cLost + " against " + bLost + ")");
         Product served = Saas(f, Segment.Business, 10, 5000), unserved = Saas(f, Segment.Business, 10, 5000);
         long sl = 0, ul = 0;
         for (int d = 1; d <= 30; d++)
         {
-            sl += FirmsRules.Sell(f, firm, served, Team(16), 100, 200 + d, 1, 1000).Lost;
+            sl += FirmsRules.Sell(f, firm, served, Team(16), 100000, 200 + d, 1, 1000).Lost;
             ul += FirmsRules.Sell(f, firm, unserved, Team(16), 0, 200 + d, 1, 1000).Lost;
         }
         Check(ul > sl, "firms: a product short of support loses more customers");
@@ -150,7 +150,7 @@ internal static partial class Program
         year.Marketing = 2;
         for (int d = 1; d <= 365; d++)
         {
-            FirmsRules.Sell(f, firm, year, Team(16), 10, 300 + d, 1, 1000);
+            FirmsRules.Sell(f, firm, year, Team(16), 10000, 300 + d, 1, 1000);
         }
         long mrr = FirmsRules.MonthlyRevenue(year);
         Check(mrr > 1000000 && mrr < 50000000, "firms: a year on sale makes a small business service worth ten thousand to half a million a month (" + mrr / 100 + ")");
@@ -162,7 +162,7 @@ internal static partial class Program
         long won = 0;
         for (int d = 1; d <= 30; d++)
         {
-            won += FirmsRules.Sell(f, firm, consumer, Team(16), 10, 500 + d, 1, 1000).Won;
+            won += FirmsRules.Sell(f, firm, consumer, Team(16), 10000, 500 + d, 1, 1000).Won;
         }
         Check(consumer.Free > won * 10, "firms: most of a consumer service's users do not pay (" + consumer.Free + " free, " + won + " paying)");
     }
@@ -191,7 +191,7 @@ internal static partial class Program
             long takings = 0;
             for (int d = 11; d <= 375; d++)
             {
-                ProductDay r = FirmsRules.Sell(f, firm, lic, c, 10, d, 1, 1000);
+                ProductDay r = FirmsRules.Sell(f, firm, lic, c, 10000, d, 1, 1000);
                 deals[k] += r.Won;
                 takings += r.Takings;
                 if (r.Won > 0 && firstDeal[k] < 0)
@@ -222,7 +222,7 @@ internal static partial class Program
         bool alike = true;
         for (int d = 2; d <= 200; d++)
         {
-            alike &= FirmsRules.Sell(f1, new Firm { Place = "l" }, a, Team(8), 5, d, 1, 1000).Won == FirmsRules.Sell(f2, new Firm { Place = "l" }, b, Team(8), 5, d, 1, 1000).Won;
+            alike &= FirmsRules.Sell(f1, new Firm { Place = "l" }, a, Team(8), 5000, d, 1, 1000).Won == FirmsRules.Sell(f2, new Firm { Place = "l" }, b, Team(8), 5000, d, 1, 1000).Won;
         }
         Check(alike && a.Users > 0, "firms: a licence's deals follow from its pace alone, the same whatever the save's seed (" + a.Users + " in 200 days)");
 
@@ -238,7 +238,7 @@ internal static partial class Program
         long paying = 0;
         for (int d = 2; d <= 31; d++)
         {
-            paying += FirmsRules.Sell(fc, weakFirm, weak, Team(8), 5, d, 3, 1000).Won;
+            paying += FirmsRules.Sell(fc, weakFirm, weak, Team(8), 5000, d, 3, 1000).Won;
         }
         int least = FirmsRules.Appeal(weak, weakFirm, Team(8));
         Check(least <= 60 && paying > 0 && weak.Free > paying * 10,
@@ -261,7 +261,7 @@ internal static partial class Program
         }
         Check(FirmsRules.CanLaunch(g) && g.Hype > 0, "firms: a small game is built whole and hyped before launch (" + days + " days)");
         FirmsRules.Launch(g, 100);
-        long first = FirmsRules.Sell(f, firm, g, Team(48), 5, 100, 1, 1000).Won, later = FirmsRules.Sell(f, firm, g, Team(48), 5, 100 + FirmsCatalogue.GameHalfLife * 2, 1, 1000).Won;
+        long first = FirmsRules.Sell(f, firm, g, Team(48), 5000, 100, 1, 1000).Won, later = FirmsRules.Sell(f, firm, g, Team(48), 5000, 100 + FirmsCatalogue.GameHalfLife * 2, 1, 1000).Won;
         Check(first > 0 && later < first / 2, "firms: a game's sales fall away after launch (" + first + " to " + later + ")");
         Product lic = FirmsRules.NewProduct(f, "g", ProductKind.Licence, Segment.Consumer, 0, null);
         Check(lic.Segment == (int)Segment.Enterprise, "firms: licences are sold to large companies");
@@ -272,7 +272,7 @@ internal static partial class Program
         long deals = 0, takings = 0;
         for (int d = 1; d <= 200; d++)
         {
-            ProductDay r = FirmsRules.Sell(f, firm, lic, sellers, 10, d, 1, 1000);
+            ProductDay r = FirmsRules.Sell(f, firm, lic, sellers, 10000, d, 1, 1000);
             deals += r.Won;
             takings += r.Takings;
         }
@@ -298,7 +298,7 @@ internal static partial class Program
             for (int d = 1; d <= 1000; d++)
             {
                 a.Users = b.Users = 5000;
-                ProductDay ra = FirmsRules.Sell(f, fragile, a, weak, 100, d, 1, 1000), rb = FirmsRules.Sell(f, solid, b, strong, 100, d, 1, 1000);
+                ProductDay ra = FirmsRules.Sell(f, fragile, a, weak, 100000, d, 1, 1000), rb = FirmsRules.Sell(f, solid, b, strong, 100000, d, 1, 1000);
                 weakOut += ra.Outage ? 1 : 0;
                 strongOut += rb.Outage ? 1 : 0;
                 weakBreach += ra.Breach ? 1 : 0;

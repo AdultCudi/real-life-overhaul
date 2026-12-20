@@ -337,7 +337,7 @@ namespace RealLifeOverhaul.Tech
                     hours += h;
                     int points = MeetingRules.Points(TalentRules.Output(p, person.MainPoints, Save.Day) * FirmsCatalogue.PointsPerDay * h / TalentCatalogue.DayHours / 1000, week);
                     RoleDef r = p.Def;
-                    if (FirmsRules.Join(ref c, r, points, h, p.Level >= TalentCatalogue.Senior, TalentRules.Faults(p, person.MainPoints), ref seniors, ref faultWeighted))
+                    if (FirmsRules.Join(ref c, r, points, h * 60, p.Level >= TalentCatalogue.Senior, TalentRules.Faults(p, person.MainPoints), ref seniors, ref faultWeighted))
                     {
                         c.Wages += (long)p.GameWage * h;
                     }
@@ -570,7 +570,8 @@ namespace RealLifeOverhaul.Tech
                         marketing += p.K == ProductKind.Game ? FirmsCatalogue.MarketingDay[TalentCatalogue.Clamp(p.Marketing, 0, 4)] : 0;
                         continue;
                     }
-                    ProductDay r = SegmentRules.Moving(p, day) ? default(ProductDay) : FirmsRules.Sell(_firmsFile, file, p, c, c.Support, day, cycle, HostingRate(file.Place), SupportHandled(p.Id));
+                    ProductDay r = SegmentRules.Moving(p, day) ? default(ProductDay)
+                        : FirmsRules.Sell(_firmsFile, file, p, c, c.SupportDays, day, cycle, HostingRate(file.Place), SupportHandled(p.Id));
                     firm.Today += r.Takings * level / 1000;
                     hosting += r.Hosting * level / 1000;
                     marketing += r.Marketing;

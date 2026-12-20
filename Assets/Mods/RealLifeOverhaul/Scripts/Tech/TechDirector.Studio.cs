@@ -346,7 +346,7 @@ namespace RealLifeOverhaul.Tech
             int g = StudioRules.Clamp(genre, 0, (int)Genre.Count - 1);
             if (!_crewRead[g])
             {
-                StudioCrew c = StudioRules.CrewOf(_hands, hands, _studio, g, firmCrew.Faults, firmCrew.Support);
+                StudioCrew c = StudioRules.CrewOf(_hands, hands, _studio, g, firmCrew.Faults, firmCrew.SupportDays);
                 c.Engineering = c.Engineering * (1000 - engineCut) / 1000;
                 c = ResearchRules.StudioCrewOf(c, edge);   // what the studio's lab has learned: craft, pace and faults (the crew itself with research off)
                 _crewOf[g] = c;
@@ -489,7 +489,7 @@ namespace RealLifeOverhaul.Tech
             }
             // the players' tickets: what the support people leave unanswered costs the studio's name
             _studioTickets[file.Place] = tickets;
-            file.Reputation = Math.Max(0, file.Reputation - StudioRules.TicketToll(tickets, StudioRules.Answers(firm.Crew.Support)));
+            file.Reputation = Math.Max(0, file.Reputation - StudioRules.TicketToll(tickets, StudioRules.Answers(firm.Crew.SupportDays)));
             SyncProducts();
         }
 

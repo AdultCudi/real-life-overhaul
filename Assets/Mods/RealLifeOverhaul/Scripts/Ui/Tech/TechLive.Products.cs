@@ -319,7 +319,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     string support = TechText.Fill("reallife_tech_product_sales", "customers", TechText.Whole(p.Users), "free", TechText.Whole(p.Free), "monthly",
                         Cents(Level(_d.MonthOf(p))),
-                        "support", _d.SupportNeed(p).ToString(Inv), "have", firm != null ? firm.Crew.Support.ToString(Inv) : "0");
+                        "support", _d.SupportNeed(p).ToString(Inv), "have", FirmsRules.PeopleText(firm != null ? firm.Crew.SupportDays : 0));
                     if (_d.SectorOn)
                     {
                         card.Say(TechText.NextFeature(p, true));

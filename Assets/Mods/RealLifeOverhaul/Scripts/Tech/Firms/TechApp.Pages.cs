@@ -165,7 +165,7 @@ namespace RealLifeOverhaul.Tech
             box.Line(TechText.Fill("reallife_tech_firm_value", "value", TechText.Cents(FirmsRules.Value(m, arr, 0)), "arr", TechText.Cents(arr),
                 "relief", TechText.Cents(FirmsRules.Relief(m.RnD)), "day", (m.ReliefDay + 90).ToString()));
             box.Line(TechText.Fill("reallife_tech_firm_crew", "people", firm.People.ToString(), "engineering", c.Engineering.ToString(), "testing", c.Testing.ToString(), "design", c.Design.ToString(),
-                "product", c.Product.ToString(), "selling", c.Selling.ToString(), "support", c.Support.ToString(),
+                "product", c.Product.ToString(), "selling", c.Selling.ToString(), "support", FirmsRules.PeopleText(c.SupportDays),
                 "spare", firm.Spare < 1000 ? TechText.T("reallife_tech_firm_spare", "share", TechText.Mille(firm.Spare)) : string.Empty));
             NetLine(box, firm);
             _director.OwnDeskLine(box, firm);
@@ -602,7 +602,7 @@ namespace RealLifeOverhaul.Tech
                 SayIf(box, TechText.NextFeature(p, true));
                 box.Line(TechText.Fill("reallife_tech_product_sales", "customers", TechText.Whole(p.Users), "free", TechText.Whole(p.Free),
                     "monthly", TechText.Cents(Level(_director.MonthOf(p))),
-                    "support", _director.SupportNeed(p).ToString(), "have", firm != null ? firm.Crew.Support.ToString() : "0"));
+                    "support", _director.SupportNeed(p).ToString(), "have", FirmsRules.PeopleText(firm != null ? firm.Crew.SupportDays : 0)));
                 SayIf(box, TechText.OffSale(p));
             }
             else
@@ -614,7 +614,7 @@ namespace RealLifeOverhaul.Tech
                 }
                 box.Line(TechText.Fill("reallife_tech_product_sales", "customers", TechText.Whole(p.Users), "free", TechText.Whole(p.Free),
                     "monthly", TechText.Cents(Level(_director.MonthOf(p))),
-                    "support", _director.SupportNeed(p).ToString(), "have", firm != null ? firm.Crew.Support.ToString() : "0"));
+                    "support", _director.SupportNeed(p).ToString(), "have", FirmsRules.PeopleText(firm != null ? firm.Crew.SupportDays : 0)));
                 SayIf(box, TechText.OffSale(p));
                 if (p.K == ProductKind.Licence && p.Stage < 2 && firm != null)
                 {

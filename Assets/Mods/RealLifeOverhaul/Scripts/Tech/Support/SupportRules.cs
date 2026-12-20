@@ -77,13 +77,13 @@ namespace RealLifeOverhaul.Tech
         // ---------------------------------------------------------------- the team
 
         /// <summary>
-        /// Tickets a team answers in a day, in thousandths of a ticket: its agents, and the agents its team leads coach, answering more. A week on the queue (<paramref name="mode"/>) is
+        /// Tickets a team answers in a day, in thousandths of a ticket: its agents by their time, and the agents its team leads coach, answering more. A week on the queue (<paramref name="mode"/>) is
         /// long days, so more is answered; a week on root causes takes part of the agents' day, who reproduce the faults for the engineers.
         /// </summary>
         public static long Capacity(in Crew c, int mode)
         {
-            int covered = Math.Min(c.Agents, c.Leads * SupportCatalogue.AgentsPerLead);
-            long milli = ((long)c.Agents * 1000 + (long)covered * SupportCatalogue.LeadLift) * FirmsCatalogue.TicketsPerPerson;
+            long covered = Math.Min(c.AgentDays, (long)c.LeadDays * SupportCatalogue.AgentsPerLead);
+            long milli = (c.AgentDays * 1000L + covered * SupportCatalogue.LeadLift) * FirmsCatalogue.TicketsPerPerson / 1000;
             return mode == SupportCatalogue.ModeQueue ? milli * (1000 + SupportCatalogue.QueueBoost) / 1000
                 : mode == SupportCatalogue.ModeRoots ? milli * (1000 - SupportCatalogue.RootsCost) / 1000 : milli;
         }
@@ -119,7 +119,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The share of tickets the support engineers take out for good by fixing what raised them, thousandths.</summary>
         public static int Cut(in Crew c, bool roots)
         {
-            long cut = (long)c.Fixers * SupportCatalogue.FixerCutEach * (roots ? SupportCatalogue.RootsBoost : 1000) / 1000;
+            long cut = (long)c.FixerDays * SupportCatalogue.FixerCutEach * (roots ? SupportCatalogue.RootsBoost : 1000) / 1000 / 1000;
             return (int)Math.Min(SupportCatalogue.FixerCutMost, cut);
         }
 
@@ -408,10 +408,10 @@ namespace RealLifeOverhaul.Tech
                 pool.Clear();
                 pool.Own = !pv.Support;
                 pool.Day = day;
-                pool.Agents = pv.Crew.Agents;
-                pool.Leads = pv.Crew.Leads;
-                pool.Fixers = pv.Crew.Fixers;
-                pool.Managers = pv.Crew.AccountMgrs;
+                pool.AgentDays = pv.Crew.AgentDays;
+                pool.LeadDays = pv.Crew.LeadDays;
+                pool.FixerDays = pv.Crew.FixerDays;
+                pool.ManagerDays = pv.Crew.ManagerDays;
                 long capacity = Capacity(pv.Crew, mode);
                 int cut = Cut(pv.Crew, mode == SupportCatalogue.ModeRoots);
                 pool.Cut = cut;
@@ -483,7 +483,7 @@ namespace RealLifeOverhaul.Tech
                     pool.Contracts += it.Kind == 1 ? 1 : 0;
                 }
                 pool.ManagersAsked = asked;
-                pool.AccountCover = asked <= 0 ? 1000 : (int)Math.Min(1000, (long)pv.Crew.AccountMgrs * 1000 * 1000 / asked);
+                pool.AccountCover = asked <= 0 ? 1000 : (int)Math.Min(1000, pv.Crew.ManagerDays * 1000L / asked);
                 for (int i = 0; i < into.Items.Count; i++)
                 {
                     SupportItem it = into.Items[i];

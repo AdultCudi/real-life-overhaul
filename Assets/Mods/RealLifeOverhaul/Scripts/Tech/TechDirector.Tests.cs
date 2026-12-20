@@ -411,10 +411,10 @@ namespace RealLifeOverhaul.Tech
                 for (int t = 0; t < NetSpeedRules.Floors.Length; t++)
                 {
                     int net = FirmsRules.Connection(kind, NetSpeedRules.Floors[t]);
-                    var c = new Crew { Engineering = 1000, Design = 500, Web = 200, Testing = 300, Selling = 77, Support = 3 };
+                    var c = new Crew { Engineering = 1000, Design = 500, Web = 200, Testing = 300, Selling = 77, SupportDays = 3000 };
                     FirmsRules.Connected(ref c, net);
                     curve &= net >= last && net >= NetSpeedRules.Least && net <= NetSpeedRules.Most && c.Engineering == net && c.Design == 500 * net / 1000
-                             && c.Web == 200 * net / 1000 && c.Testing == 300 * net / 1000 && c.Selling == 77 && c.Support == 3;
+                             && c.Web == 200 * net / 1000 && c.Testing == 300 * net / 1000 && c.Selling == 77 && c.SupportDays == 3000;
                     last = net;
                 }
                 curve &= FirmsRules.Connection(kind, NetSpeedRules.Floors[NetSpeedRules.UsualTier]) == 1000 && FirmsRules.Connection(kind, 0) == 1000

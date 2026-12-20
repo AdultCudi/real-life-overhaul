@@ -455,7 +455,7 @@ namespace RealLifeOverhaul.Tech
         {
             Product p = _supportOn ? _firmsFile.ProductOf(product) : null;
             FirmPlace to = FirmOf(place);
-            if (!SupportTakes(p) || to == null || to.File.K != FirmKind.Support || to.Crew.Agents == 0)
+            if (!SupportTakes(p) || to == null || to.File.K != FirmKind.Support || to.Crew.AgentDays == 0)
             {
                 return false;
             }
@@ -589,7 +589,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
-            string why = SupportRules.CannotSign(_support, c, f.Crew.Agents, Save.Day);
+            string why = SupportRules.CannotSign(_support, c, f.Crew.AgentDays, Save.Day);
             if (why != null)
             {
                 key = WhyKey(why);

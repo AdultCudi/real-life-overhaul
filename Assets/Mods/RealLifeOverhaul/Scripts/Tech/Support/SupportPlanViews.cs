@@ -29,12 +29,12 @@ namespace RealLifeOverhaul.Tech
             for (int i = 0; i < SupportCraft.Count; i++)
             {
                 int more = r.More(i), spare = r.Spare(i);
-                string key = i == SupportCraft.Manager && r.Need[i] == 0 && r.Have[i] == 0 ? "reallife_sup_plan_role_none" : more > 0 ? "reallife_sup_plan_role_short"
+                string key = i == SupportCraft.Manager && r.Need[i] == 0 && r.HaveDays[i] == 0 ? "reallife_sup_plan_role_none" : more > 0 ? "reallife_sup_plan_role_short"
                     : spare > 0 ? "reallife_sup_plan_role_spare" : "reallife_sup_plan_role_met";
-                sec.Lines.Add(Line(key, more > 0 ? ViewTone.Warn : ViewTone.Plain, "role", fmt.Text(Names[i]), "need", fmt.Whole(r.Need[i]), "have", fmt.Whole(r.Have[i]),
+                sec.Lines.Add(Line(key, more > 0 ? ViewTone.Warn : ViewTone.Plain, "role", fmt.Text(Names[i]), "need", fmt.Whole(r.Need[i]), "have", FirmsRules.PeopleText(r.HaveDays[i]),
                     "more", fmt.Whole(more), "spare", fmt.Whole(spare)));
             }
-            sec.Lines.Add(Line(r.NextTenths > 0 ? "reallife_sup_plan_fixers" : "reallife_sup_plan_fixers_most", ViewTone.Plain, "role", fmt.Text(Fixer), "have", fmt.Whole(r.Fixers),
+            sec.Lines.Add(Line(r.NextTenths > 0 ? "reallife_sup_plan_fixers" : "reallife_sup_plan_fixers_most", ViewTone.Plain, "role", fmt.Text(Fixer), "have", FirmsRules.PeopleText(r.FixerDays),
                 "cut", SectorViews.Pct(r.Cut, fmt), "agents", Tenths(r.NextTenths, fmt)));
             sec.Lines.Add(Line("reallife_sup_plan_share", r.Share >= 1000 ? ViewTone.Good : ViewTone.Warn, "share", fmt.Mille(r.Share)));
             int hundred = PlanRules.Hundred;

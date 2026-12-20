@@ -117,7 +117,7 @@ internal static partial class Program
                 long first = 0, month = 0, all = 0;
                 for (int d = 100; d < 300; d++)
                 {
-                    long won = FirmsRules.Sell(f, firm, g, c, 5, d, 1, 1000).Won;
+                    long won = FirmsRules.Sell(f, firm, g, c, 5000, d, 1, 1000).Won;
                     first = d == 100 ? won : first;
                     month += d < 130 ? won : 0;
                     all += won;

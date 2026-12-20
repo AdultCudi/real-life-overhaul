@@ -116,7 +116,7 @@ namespace RealLifeOverhaul.Tech
             for (int pi = 0; pi < providers.Count; pi++)
             {
                 SupportProvider pv = providers[pi];
-                if (!pv.Support || pv.Crew.Agents == 0)
+                if (!pv.Support || pv.Crew.AgentDays == 0)
                 {
                     continue;
                 }
@@ -304,8 +304,8 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- the table
 
-        /// <summary>The reason a contract cannot be signed now (the end of a text key), or null. <paramref name="agents"/>: the firm's agents who worked yesterday.</summary>
-        public static string CannotSign(SupportFile f, SupportContract c, int agents, int day)
+        /// <summary>The reason a contract cannot be signed now (the end of a text key), or null. <paramref name="agentDays"/>: the time of the firm's agents (Crew.AgentDays).</summary>
+        public static string CannotSign(SupportFile f, SupportContract c, int agentDays, int day)
         {
             if (c == null || !c.Open)
             {
@@ -320,7 +320,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return "full";
             }
-            return agents <= 0 ? "nobody" : null;
+            return agentDays <= 0 ? "nobody" : null;
         }
 
         /// <summary>The level a contract is signed at by the talks' choice: 0 as the client asked, 1 a level up, 2 a level down, held to the levels there are.</summary>

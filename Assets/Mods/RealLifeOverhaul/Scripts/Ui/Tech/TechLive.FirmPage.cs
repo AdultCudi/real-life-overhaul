@@ -634,7 +634,7 @@ namespace RealLifeOverhaul.Ui
                 Crew c = firm.Crew;
                 var card = new TechCard(_runs, TechText.T("reallife_ui_tech_crew"));
                 card.Say(TechText.Fill("reallife_tech_firm_crew", "people", firm.People.ToString(Inv), "engineering", c.Engineering.ToString(Inv), "testing", c.Testing.ToString(Inv),
-                    "design", c.Design.ToString(Inv), "product", c.Product.ToString(Inv), "selling", c.Selling.ToString(Inv), "support", c.Support.ToString(Inv),
+                    "design", c.Design.ToString(Inv), "product", c.Product.ToString(Inv), "selling", c.Selling.ToString(Inv), "support", FirmsRules.PeopleText(c.SupportDays),
                     "spare", firm.Spare < 1000 ? TechText.T("reallife_tech_firm_spare", "share", TechText.Mille(firm.Spare)) : string.Empty));
                 string net = NetWords(firm, out bool slow);
                 card.Say(net, slow ? UiRole.WarnText : UiRole.None);

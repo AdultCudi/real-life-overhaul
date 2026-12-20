@@ -114,7 +114,7 @@ namespace RealLifeOverhaul.Tech
         public int Reputation = 500;
         public bool Desks = true;        // desk sessions run: the pitch is held at the desk; off, the concept is greenlit on its page
         public long Tickets, Answered;   // support tickets a day from its games' players, and those its support people answer
-        public int Support;              // its support people at work: the figure Answered is made of
+        public int SupportDays;          // its support people's time, thousandths of full days: the figure Answered is made of
         public readonly int[] FeedPeople = new int[(int)Feed.Count];   // its people by the kind of work they do for a game (StudioFeeds), those not working a notice
         public Crew Crew;                // what its people make a day, by craft (the plan page sets it beside what a game needs)
         public int Want;                 // the points a day its plan is worked out for; 0: as the team is
@@ -760,7 +760,7 @@ namespace RealLifeOverhaul.Tech
             if (s.Tickets > 0)
             {
                 Line(own, P + "studio_support", s.Answered >= s.Tickets ? ViewTone.Plain : ViewTone.Warn, "tickets", fmt.Whole(s.Tickets), "answered", fmt.Whole(Math.Min(s.Tickets, s.Answered)),
-                    "have", fmt.Whole(s.Support), "need", fmt.Whole(StudioRules.SupportFor(s.Tickets)));
+                    "have", FirmsRules.PeopleText(s.SupportDays), "need", fmt.Whole(StudioRules.SupportFor(s.Tickets)));
             }
             ViewSection market = v.Section(P + "sec_market");
             if (f != null && f.TrendGenre >= 0 && day < f.TrendUntil)

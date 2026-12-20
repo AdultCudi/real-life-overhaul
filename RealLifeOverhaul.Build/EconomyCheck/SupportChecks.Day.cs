@@ -32,8 +32,8 @@ internal static partial class Program
         long tickets = FirmsRules.TicketsMilli(business), asked = SupportRules.Demand(tickets, SupportCatalogue.Standard, 0);
         bool has = day.Handled.TryGetValue(business.Id, out Handled h);
         int aim = SupportRules.Aim(SupportCatalogue.Standard, 1000, 1000, 1);
-        Check(tickets == 60000 && pool.Demand == asked && pool.Given == asked && pool.Cover == 1000 && pool.Products == 1 && pool.Contracts == 0 && !pool.Own && pool.Agents == 10
-              && pool.Leads == 1 && pool.Managers == 5 && pool.Capacity == SupportRules.Capacity(full, SupportCatalogue.ModeSteady) && pool.AccountCover == 1000 && pool.Day == 11
+        Check(tickets == 60000 && pool.Demand == asked && pool.Given == asked && pool.Cover == 1000 && pool.Products == 1 && pool.Contracts == 0 && !pool.Own && pool.AgentDays == 10000
+              && pool.LeadDays == 1000 && pool.ManagerDays == 5000 && pool.Capacity == SupportRules.Capacity(full, SupportCatalogue.ModeSteady) && pool.AccountCover == 1000 && pool.Day == 11
               && pool.SegDemand[1] == asked && pool.CoverOf(0) == 1000 && f.LastDay == 11,
             "support day: a product handed to a support company asks its pool for its tickets at its level, and a team with the time and the account managers answers them all");
         Check(has && h.Active && !h.Only && h.Level == SupportCatalogue.Standard && h.Cover == 1000 && h.Sat == SupportRules.Step(SupportCatalogue.SatStart, aim) && rec.Sat == h.Sat
@@ -176,13 +176,13 @@ internal static partial class Program
             Offered = 10, OfferEnd = 10 + SupportCatalogue.OfferDays
         };
         f.Contracts.Add(offer);
-        bool reasons = SupportRules.CannotSign(f, null, 3, 10) == "gone" && SupportRules.CannotSign(f, offer, 0, 10) == "nobody" && SupportRules.CannotSign(f, offer, 3, offer.OfferEnd + 1) == "late"
-                       && SupportRules.CannotSign(f, offer, 3, offer.OfferEnd) == null;
+        bool reasons = SupportRules.CannotSign(f, null, 3000, 10) == "gone" && SupportRules.CannotSign(f, offer, 0, 10) == "nobody" && SupportRules.CannotSign(f, offer, 3000, offer.OfferEnd + 1) == "late"
+                       && SupportRules.CannotSign(f, offer, 3000, offer.OfferEnd) == null;
         for (int i = 0; i < SupportCatalogue.ContractsMost; i++)
         {
             SupRunning(f, "s", 1, 10, SupportCatalogue.Basic, 10);
         }
-        reasons &= SupportRules.CannotSign(f, offer, 3, 10) == "full";
+        reasons &= SupportRules.CannotSign(f, offer, 3000, 10) == "full";
         f.Contracts.RemoveRange(1, SupportCatalogue.ContractsMost);
         Check(reasons, "support contract: an offer can be signed while it waits, by a firm with agents and room for it; else the reason is said (gone, late, full, nobody)");
         Check(SupportRules.LevelStep(1, 0) == 1 && SupportRules.LevelStep(1, 1) == 2 && SupportRules.LevelStep(2, 1) == 2 && SupportRules.LevelStep(1, 2) == 0 && SupportRules.LevelStep(0, 2) == 0
@@ -190,7 +190,7 @@ internal static partial class Program
         SupportRules.Sign(offer, 2, SupportCatalogue.Premium, 12);
         Check(offer.Running && !offer.Open && offer.Level == SupportCatalogue.Premium && offer.Months == SupportCatalogue.TermMonths[2]
               && offer.Fee == SupportRules.FeeOf(55, 1, SupportCatalogue.Premium, 2) && offer.Start == 12 && offer.End == 12 + offer.Months * SupMonth && offer.LastBill == 12 && offer.Owed == 0
-              && SupportRules.CannotSign(f, offer, 3, 12) == "gone",
+              && SupportRules.CannotSign(f, offer, 3000, 12) == "gone",
             "support contract: signing sets the level, the term and the fee they make, and the term runs from the day it was signed");
         // its days: each day's service earns a thirtieth of the fee by the cover it got, billed every thirty days and at the end
         var g = new SupportFile();
@@ -878,6 +878,92 @@ internal static partial class Program
 
     // ---------------------------------------------------------------- the roles, the desk and the staff table
 
+    // A support person's time counts as a builder's does: by the hours worked, the owner's at a desk too, and a full working day as one person.
+    private static void SupHours()
+    {
+        RoleDef agent = TalentCatalogue.Role(TalentCatalogue.SupportAgent), lead = TalentCatalogue.Role(TalentCatalogue.SupportLead), fixer = TalentCatalogue.Role(TalentCatalogue.SupportEngineer),
+            manager = TalentCatalogue.Role(TalentCatalogue.AccountManager);
+        long whole = SupportRules.Capacity(SupWorked(480, agent), SupportCatalogue.ModeSteady);
+        Crew eight = SupWorked(60, agent, agent, agent, agent, agent, agent, agent, agent);
+        Check(whole == FirmsCatalogue.TicketsPerPerson * 1000L && SupportRules.Capacity(SupWorked(240, agent), SupportCatalogue.ModeSteady) == whole / 2
+              && SupportRules.Capacity(SupWorked(60, agent), SupportCatalogue.ModeSteady) == whole / 8 && SupportRules.Capacity(eight, SupportCatalogue.ModeSteady) == whole
+              && SupportRules.Capacity(SupWorked(720, agent), SupportCatalogue.ModeSteady) == whole * 3 / 2 && SupportRules.Capacity(SupWorked(0, agent), SupportCatalogue.ModeSteady) == 0,
+            "support hours: an agent answers for the hours worked: half a shift half as many tickets, an hour an eighth, eight people for an hour what one answers in a day, twelve hours one and a half");
+        Crew halfLead = SupWorked(480, agent, agent, agent, agent, agent, agent, agent, agent);
+        halfLead.LeadDays = 500;
+        Crew team = SupWorked(240, agent, lead, fixer, manager);
+        Check(SupportRules.Capacity(halfLead, SupportCatalogue.ModeSteady) == whole * 8 + whole * 4 * SupportCatalogue.LeadLift / 1000 && team.AgentDays == 500 && team.LeadDays == 500
+              && team.FixerDays == 500 && team.ManagerDays == 500 && team.SupportDays == 1500 && SupportRules.Cut(SupWorked(240, fixer, fixer), false) == SupportCatalogue.FixerCutEach,
+            "support hours: a team lead there half the day coaches half as many agents, and an engineer's fixes and an account manager's accounts go by their hours too");
+        // the owner at a desk of their own: by the minute, so a minute sat down is next to nothing and no longer an agent's day
+        OwnerStanding owner = Owner(TalentCatalogue.ItSupport, TalentCatalogue.Mid, 60, 60, 60);
+        Crew minute = SupOwner(owner, 1), hour = SupOwner(owner, 60), day = SupOwner(owner, 480);
+        Check(minute.AgentDays > 0 && SupportRules.Capacity(minute, SupportCatalogue.ModeSteady) < 100 && hour.AgentDays == 125 && day.AgentDays == 1000 && day.SupportDays == 1000,
+            "support hours: the owner's own time at a desk counts by the minute as their people's does, so a minute answers no ticket and a full day an agent's");
+        // a maker's own people: the same time against what its product needs
+        long full = SupLostDays(10000), part = SupLostDays(1250), none = SupLostDays(0), same = SupLost(default(Handled), 10);
+        Check(full == same && part > full && none >= part, "support hours: a maker whose ten support people worked one hour each answers an eighth of what they would in a day, and loses customers for the rest ("
+                                                          + full + " lost with whole days, " + part + " with an hour each, " + none + " with nobody)");
+        // with whole days every figure is what it was when people were counted one by one
+        bool alike = true;
+        for (int a = 0; a <= 40; a++)
+        {
+            for (int l = 0; l <= 5; l++)
+            {
+                Crew c = SupCrew(a, l, a / 3);
+                long milli = (a * 1000L + Math.Min(a, l * SupportCatalogue.AgentsPerLead) * (long)SupportCatalogue.LeadLift) * FirmsCatalogue.TicketsPerPerson;
+                alike &= SupportRules.Capacity(c, SupportCatalogue.ModeSteady) == milli
+                         && SupportRules.Cut(c, false) == Math.Min(SupportCatalogue.FixerCutMost, a / 3 * SupportCatalogue.FixerCutEach)
+                         && SupportRules.Cut(c, true) == Math.Min(SupportCatalogue.FixerCutMost, a / 3 * SupportCatalogue.FixerCutEach * SupportCatalogue.RootsBoost / 1000);
+            }
+        }
+        Check(alike, "support hours: with whole working days a team answers just what it did when its people were counted one by one");
+        Check(FirmsRules.PeopleText(0) == "0" && FirmsRules.PeopleText(4000) == "4" && FirmsRules.PeopleText(4500) == "4.5" && FirmsRules.PeopleText(125) == "0.1" && FirmsRules.PeopleText(2) == "0.1"
+              && FirmsRules.PeopleText(999) == "0.9" && FirmsRules.PeopleText(12340) == "12.3", "support hours: a page writes the time in people, whole or to a tenth, and never nothing for somebody who worked");
+        // the plan: part of a person short is one person to take on, and only whole people are spare
+        SupportPlan plan = SupportRules.Plan(new Crew { AgentDays = 2500, SupportDays = 2500 }, null, 0), over = SupportRules.Plan(new Crew { AgentDays = 5500, SupportDays = 5500 }, null, 0);
+        Check(plan.Need[SupportCraft.Agent] == 4 && plan.More(SupportCraft.Agent) == 2 && plan.Spare(SupportCraft.Agent) == 0 && over.More(SupportCraft.Agent) == 0 && over.Spare(SupportCraft.Agent) == 1,
+            "support hours: the team plan asks for whole people where part of one is missing, and calls only whole people spare");
+    }
+
+    // A crew of support people who each worked so many minutes yesterday, joined as the firm's own people are.
+    private static Crew SupWorked(int minutes, params RoleDef[] roles)
+    {
+        var c = new Crew();
+        int seniors = 0;
+        long faults = 0;
+        foreach (RoleDef r in roles)
+        {
+            FirmsRules.Join(ref c, r, 0, minutes, false, 100, ref seniors, ref faults);
+        }
+        return c;
+    }
+
+    // The owner's crew for their minutes at a desk, joined to a firm with nobody else.
+    private static Crew SupOwner(OwnerStanding owner, int minutes)
+    {
+        Crew own = new Crew(), c = new Crew();
+        int seniors = 0;
+        long faults = 0;
+        OwnDeskRules.Join(ref own, owner, minutes, 4, ref seniors, ref faults);
+        OwnDeskRules.Add(ref c, in own);
+        return c;
+    }
+
+    // What a product loses in a quarter with so much of its maker's support people's time a day (thousandths of full days).
+    private static long SupLostDays(int days)
+    {
+        var f = new FirmsFile { Seed = 5 };
+        var firm = new Firm { Place = "p", Reputation = 500 };
+        Product p = Saas(f, Segment.Business, 10, 50000);
+        long lost = 0;
+        for (int d = 1; d <= 90; d++)
+        {
+            lost += FirmsRules.Sell(f, firm, p, Team(16), days, 100 + d, 1, 1000).Lost;
+        }
+        return lost;
+    }
+
     private static void SupRoles()
     {
         RoleDef agent = TalentCatalogue.Role(TalentCatalogue.SupportAgent), lead = TalentCatalogue.Role(TalentCatalogue.SupportLead), fixer = TalentCatalogue.Role(TalentCatalogue.SupportEngineer),
@@ -901,15 +987,15 @@ internal static partial class Program
         var crew = new Crew();
         int seniors = 0;
         long faults = 0;
-        FirmsRules.Join(ref crew, agent, 10, 8, false, 100, ref seniors, ref faults);
-        FirmsRules.Join(ref crew, TalentCatalogue.Role(TalentCatalogue.ItSupport), 10, 8, false, 100, ref seniors, ref faults);
-        FirmsRules.Join(ref crew, TalentCatalogue.Role(TalentCatalogue.CustomerSuccess), 10, 8, false, 100, ref seniors, ref faults);
-        FirmsRules.Join(ref crew, lead, 10, 8, false, 100, ref seniors, ref faults);
-        FirmsRules.Join(ref crew, fixer, 10, 8, false, 100, ref seniors, ref faults);
-        FirmsRules.Join(ref crew, manager, 10, 8, false, 100, ref seniors, ref faults);
+        FirmsRules.Join(ref crew, agent, 10, 480, false, 100, ref seniors, ref faults);
+        FirmsRules.Join(ref crew, TalentCatalogue.Role(TalentCatalogue.ItSupport), 10, 480, false, 100, ref seniors, ref faults);
+        FirmsRules.Join(ref crew, TalentCatalogue.Role(TalentCatalogue.CustomerSuccess), 10, 480, false, 100, ref seniors, ref faults);
+        FirmsRules.Join(ref crew, lead, 10, 480, false, 100, ref seniors, ref faults);
+        FirmsRules.Join(ref crew, fixer, 10, 480, false, 100, ref seniors, ref faults);
+        FirmsRules.Join(ref crew, manager, 10, 480, false, 100, ref seniors, ref faults);
         FirmsRules.Join(ref crew, agent, 10, 0, false, 100, ref seniors, ref faults);     // did not work yesterday
         FirmsRules.Join(ref crew, manager, 10, 0, false, 100, ref seniors, ref faults);
-        Check(crew.Agents == 3 && crew.Leads == 1 && crew.Fixers == 1 && crew.AccountMgrs == 1 && crew.Support == 5 && crew.Engineering == 0,
+        Check(crew.AgentDays == 3000 && crew.LeadDays == 1000 && crew.FixerDays == 1000 && crew.ManagerDays == 1000 && crew.SupportDays == 5000 && crew.Engineering == 0,
             "support roles: the people who worked yesterday are counted by what they do: agents (IT support and customer success too), team leads, support engineers and account managers");
         string[] primary = SeatRules.PrimaryOf((int)FirmKind.Support);
         Check(primary.Length == 2 && primary[0] == TalentCatalogue.CustomerService && primary[1] == TalentCatalogue.Programmer && SeatRules.Seats((int)FirmKind.Support, agent.GameSkill)

@@ -475,7 +475,7 @@ namespace RealLifeOverhaul.Tech
             s.Reputation = firm.File.Reputation;
             s.Desks = TechBridges.DesksNow();
             s.Tickets = StudioTicketsAt(s.Place);
-            s.Support = firm.Crew.Support;
+            s.SupportDays = firm.Crew.SupportDays;
             s.Crew = firm.Crew;
             s.Want = firm.File.Want;
             for (int i = 0; i < _people.Count; i++)
@@ -483,7 +483,7 @@ namespace RealLifeOverhaul.Tech
                 Profile p = _people[i].File;
                 s.FeedPeople[(int)StudioFeeds.Of(p.Def)] += p.Place == s.Place && p.NoticeEnd == 0 ? 1 : 0;   // who the card can say it lacks (StudioFeeds.Gaps)
             }
-            s.Answered = StudioRules.Answers(firm.Crew.Support);
+            s.Answered = StudioRules.Answers(firm.Crew.SupportDays);
             s.GameName = NameOf;
             return s;
         }

@@ -70,12 +70,29 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// One person's day in a firm's crew by their role: builders' points to engineering (testers' to testing), designers'
-        /// to design, product people's, sellers', and a support person who worked counted once. The same for the firm's
-        /// professionals and for the owner at a desk of their own (OwnDeskRules), so the two can never part. True when the
-        /// pay of that work counts for the research and development relief.
+        /// Minutes at work as a support person's part of a day, thousandths of a full working day: half a shift answers half as much, as half a shift of a builder's builds half as much.
         /// </summary>
-        public static bool Join(ref Crew c, RoleDef r, int points, int hours, bool senior, int faults, ref int seniors, ref long faultWeighted)
+        public static int DayMille(int minutes) => (int)(Math.Max(0, minutes) * 1000L / (TalentCatalogue.DayHours * 60));
+
+        /// <summary>
+        /// Support people's time (thousandths of full days) as a page writes it, in people: "4", or "4.5" where somebody worked part of a day. Cut to a tenth, and never to nothing for
+        /// somebody who worked.
+        /// </summary>
+        public static string PeopleText(int days)
+        {
+            int tenths = days <= 0 ? 0 : Math.Max(1, days / 100);
+            string whole = (tenths / 10).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return tenths % 10 == 0 ? whole : whole + "." + (tenths % 10).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// One person's day in a firm's crew by their role: builders' points to engineering (testers' to testing), designers'
+        /// to design, product people's, sellers', and the time of a support person or an account manager by the minutes they
+        /// worked (<see cref="DayMille"/>). The same for the firm's professionals and for the owner at a desk of their own
+        /// (OwnDeskRules), so the two can never part. True when the pay of that work counts for the research and development
+        /// relief.
+        /// </summary>
+        public static bool Join(ref Crew c, RoleDef r, int points, int minutes, bool senior, int faults, ref int seniors, ref long faultWeighted)
         {
             switch (r.Family)
             {
@@ -108,16 +125,13 @@ namespace RealLifeOverhaul.Tech
                     return true;
                 case Family.Commercial:
                     c.Selling += points;
-                    c.AccountMgrs += r.Id == TalentCatalogue.AccountManager && hours > 0 ? 1 : 0;
+                    c.ManagerDays += r.Id == TalentCatalogue.AccountManager ? DayMille(minutes) : 0;
                     return false;
                 case Family.Support:
-                    c.Support += hours > 0 ? 1 : 0;
-                    if (hours > 0)
-                    {
-                        c.Leads += r.Id == TalentCatalogue.SupportLead ? 1 : 0;
-                        c.Fixers += r.Id == TalentCatalogue.SupportEngineer ? 1 : 0;
-                        c.Agents += r.Id != TalentCatalogue.SupportLead && r.Id != TalentCatalogue.SupportEngineer ? 1 : 0;
-                    }
+                    c.SupportDays += DayMille(minutes);
+                    c.LeadDays += r.Id == TalentCatalogue.SupportLead ? DayMille(minutes) : 0;
+                    c.FixerDays += r.Id == TalentCatalogue.SupportEngineer ? DayMille(minutes) : 0;
+                    c.AgentDays += r.Id != TalentCatalogue.SupportLead && r.Id != TalentCatalogue.SupportEngineer ? DayMille(minutes) : 0;
                     return false;
                 default:
                     return false;
@@ -461,8 +475,11 @@ namespace RealLifeOverhaul.Tech
             return ResearchEffect.Scale(tickets, p.Edge.Tickets);
         }
 
-        /// <summary>A day on sale: customers won and lost, the takings and costs, and the risks (an outage, a breach, the rival shipping).</summary>
-        public static ProductDay Sell(FirmsFile f, Firm firm, Product p, in Crew c, int support, int day, int cycle, int hostingRate, in Handled handled = default)
+        /// <summary>
+        /// A day on sale: customers won and lost, the takings and costs, and the risks (an outage, a breach, the rival shipping). <paramref name="supportDays"/>: the firm's support people by
+        /// their time, thousandths of full days.
+        /// </summary>
+        public static ProductDay Sell(FirmsFile f, Firm firm, Product p, in Crew c, int supportDays, int day, int cycle, int hostingRate, in Handled handled = default)
         {
             var r = new ProductDay();
             int seg = TalentCatalogue.Clamp(p.Segment, 0, 2);
@@ -534,9 +551,9 @@ namespace RealLifeOverhaul.Tech
             {
                 churn = SupportRules.Churn(churn, handled);   // the support companies' rules: its tickets answered, how pleased its customers are, the charge, support only
             }
-            else if (needed > support)
+            else if (needed * 1000L > supportDays)
             {
-                churn = churn * (1000 + Math.Min(FirmsCatalogue.SupportChurnMost, (needed - support) * 1000 / Math.Max(1, needed))) / 1000;
+                churn = churn * (1000 + Math.Min((long)FirmsCatalogue.SupportChurnMost, (needed * 1000L - supportDays) / Math.Max(1, needed))) / 1000;
             }
             churn = churn * (p.Tier == 0 ? 900 : p.Tier == 2 ? 1150 : 1000) / 1000;
             if (p.RivalFeatures > p.Features)

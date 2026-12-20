@@ -239,7 +239,7 @@ internal static partial class Program
             "support sources: the part starts and stops with its option and the firms part, is saved with the rest, and its day runs once in the firms' day under a hot spot of its own, "
             + "before the rivals' day and before the products sell");
         string sectorDay = ModSource(@"Tech\TechDirector.Sector.cs");
-        Check(firms.Contains("FirmsRules.Sell(_firmsFile, file, p, c, c.Support, day, cycle, HostingRate(file.Place), SupportHandled(p.Id))")
+        Check(firms.Contains("FirmsRules.Sell(_firmsFile, file, p, c, c.SupportDays, day, cycle, HostingRate(file.Place), SupportHandled(p.Id))")
               && sectorDay.Contains("SectorRules.Former(_firmsFile, p, day, _sector.YearDays), SupportHandled(p.Id));") && firms.Contains("&& !SupportOnly(p.Id) ? Math.Max(0, p.Share) : 0;")
               && firms.Contains("bool supportOnly = SupportOnly(p.Id);") && ModSource(@"Tech\TechDirector.Assign.cs").Contains("SupportNeed(pr)")
               && ModSource(@"Tech\TechDirector.SectorDesk.cs").Contains("SupportNeed(p)"),

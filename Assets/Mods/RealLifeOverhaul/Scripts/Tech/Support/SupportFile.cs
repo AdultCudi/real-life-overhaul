@@ -156,7 +156,7 @@ namespace RealLifeOverhaul.Tech
     {
         public string Place = string.Empty;
         public bool Own;                          // the maker's own team answering its levelled products, not a support company
-        public int Agents, Leads, Fixers, Managers;
+        public int AgentDays, LeadDays, FixerDays, ManagerDays;   // the team's time by role, thousandths of full days (Crew)
         public long Capacity;                     // milli-tickets a day
         public long Demand, Given;
         public long Load;                         // what was asked before the engineers took their share out, milli-tickets a day at each level's effort
@@ -176,7 +176,7 @@ namespace RealLifeOverhaul.Tech
 
         public void Clear()
         {
-            Agents = Leads = Fixers = Managers = 0;
+            AgentDays = LeadDays = FixerDays = ManagerDays = 0;
             Capacity = Demand = Given = Load = ManagersAsked = 0;
             Cut = 0;
             AccountCover = 1000;

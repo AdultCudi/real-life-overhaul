@@ -15,7 +15,7 @@ A support company is a kind of tech firm that answers customers: the player open
 
 ## The team
 
-`FirmsRules.Join` counts a support company's people who worked the day before into `Crew.Agents`, `Leads`, `Fixers` and `AccountMgrs`. Any role of the Support family but the lead and the engineer is an agent, so an IT support technician and a customer success manager answer as agents do.
+`FirmsRules.Join` adds each person's time of the day before to `Crew.AgentDays`, `LeadDays`, `FixerDays` or `ManagerDays`, in thousandths of a full working day of eight hours (`FirmsRules.DayMille`): eight hours are one person, four are half of one, and the owner's minutes at a desk are counted by the same rule. Every capacity, cut, account and plan is worked from that time, and the pages write it in people (`FirmsRules.PeopleText`: "4", "4.5"). Any role of the Support family but the lead and the engineer is an agent, so an IT support technician and a customer success manager answer as agents do.
 
 - An agent answers 30 tickets a day at basic service (`FirmsCatalogue.TicketsPerPerson`). A team lead coaches 8 agents, and a coached agent answers 15 per cent more (`SupportRules.Capacity`).
 - A support engineer takes 2.5 per cent of the tickets out for good, up to 30 per cent with all of them (`Cut`).

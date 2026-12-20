@@ -69,7 +69,7 @@ namespace RealLifeOverhaul.Tech
                     names[k] = _supFirms[k].File.Name;
                 }
                 card.Step(TechText.T("reallife_sup_card_pick"), SupportActs.PickProvider, _supPickAt, names);
-                if (picked != provider && picked.Crew.Agents == 0)
+                if (picked != provider && picked.Crew.AgentDays == 0)
                 {
                     card.Say("reallife_sup_card_noagents", ViewTone.Warn, "firm", picked.File.Name);
                 }
@@ -97,7 +97,7 @@ namespace RealLifeOverhaul.Tech
             }
             else
             {
-                card.Say("reallife_sup_card_tickets", ViewTone.Plain, "need", TechText.Whole(FirmsRules.SupportNeeded(p)), "have", TechText.Whole(maker.Crew.Support));
+                card.Say("reallife_sup_card_tickets", ViewTone.Plain, "need", TechText.Whole(FirmsRules.SupportNeeded(p)), "have", FirmsRules.PeopleText(maker.Crew.SupportDays));
             }
             if (provider != null)
             {
@@ -109,7 +109,7 @@ namespace RealLifeOverhaul.Tech
             }
             if (picked != null && picked != provider)
             {
-                card.Buttons.Add(new SupportButton { Key = "reallife_sup_button_hand", Act = SupportActs.Hand, Arg = _supPickAt, Enabled = picked.Crew.Agents > 0 });
+                card.Buttons.Add(new SupportButton { Key = "reallife_sup_button_hand", Act = SupportActs.Hand, Arg = _supPickAt, Enabled = picked.Crew.AgentDays > 0 });
             }
             if (handed)
             {
@@ -162,7 +162,7 @@ namespace RealLifeOverhaul.Tech
                 act = SupportActs.Roles;
                 return new ViewLine { Key = "reallife_tech_mkt_next_hire_first", Tone = ViewTone.Bad, Pairs = new[] { "roles", TechText.T(SectorViews.FirstRoles((int)FirmKind.Support)) } };
             }
-            if (f.Crew.Agents == 0)
+            if (f.Crew.AgentDays == 0)
             {
                 act = SupportActs.Roles;
                 return new ViewLine { Key = "reallife_sup_firm_nobody", Tone = ViewTone.Bad, Pairs = Array.Empty<string>() };
@@ -266,8 +266,8 @@ namespace RealLifeOverhaul.Tech
             _supDay.Pools.TryGetValue(place, out SupportPool pool);
             bool asked = pool != null && pool.Day >= 0 && pool.Demand > 0;
             card.Lines.Add(SupportNext(f, out int next));
-            card.Say("reallife_sup_firm_team", c.Agents == 0 ? ViewTone.Warn : ViewTone.Plain, "agents", TechText.Whole(c.Agents), "leads", TechText.Whole(c.Leads), "fixers", TechText.Whole(c.Fixers),
-                     "managers", TechText.Whole(c.AccountMgrs));
+            card.Say("reallife_sup_firm_team", c.AgentDays == 0 ? ViewTone.Warn : ViewTone.Plain, "agents", FirmsRules.PeopleText(c.AgentDays), "leads", FirmsRules.PeopleText(c.LeadDays),
+                     "fixers", FirmsRules.PeopleText(c.FixerDays), "managers", FirmsRules.PeopleText(c.ManagerDays));
             if (asked)
             {
                 card.Say("reallife_sup_firm_pool", pool.Cover >= SupportCatalogue.ProductFine ? ViewTone.Good : pool.Cover >= SupportCatalogue.ProductShort ? ViewTone.Warn : ViewTone.Bad,
@@ -284,13 +284,13 @@ namespace RealLifeOverhaul.Tech
                 {
                     card.Say("reallife_sup_firm_accounts", ViewTone.Warn, "cover", TechText.Mille(pool.AccountCover), "floor", TechText.Mille(1000 - SupportCatalogue.AccountFloor));
                 }
-                if (pool.Fixers > 0)
+                if (pool.FixerDays > 0)
                 {
                     card.Say("reallife_sup_firm_cut", ViewTone.Plain, "cut", TechText.Mille(pool.Cut));
                 }
                 card.Say("reallife_sup_firm_money", ViewTone.Plain, "fees", TechText.Cents(Level(pool.FeesIn)), "outside", TechText.Cents(Level(pool.OutsideIn)));
             }
-            else if (c.Agents > 0)
+            else if (c.AgentDays > 0)
             {
                 card.Say("reallife_sup_firm_idle", ViewTone.Plain, "capacity", TechText.Whole(SupportRules.Capacity(c, SupportCatalogue.ModeSteady) / 1000));
             }
@@ -462,7 +462,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     card.Step(TechText.T("reallife_sup_firm_pick_offer"), SupportActs.PickOffer, _supOfferAt, NamesOf(place, false, offered));
                 }
-                bool can = f.Crew.Agents > 0;
+                bool can = f.Crew.AgentDays > 0;
                 if (desks)
                 {
                     card.Say("reallife_sup_firm_sign_desk", ViewTone.Plain);

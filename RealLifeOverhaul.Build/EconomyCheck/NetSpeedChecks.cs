@@ -99,13 +99,13 @@ internal static partial class Program
         }
         Check(asBefore && FirmsRules.Connection(-3, 25) == FirmsRules.Connection(0, 25) && FirmsRules.Connection(99, 25) == FirmsRules.Connection((int)FirmKind.Count - 1, 25),
             "net speed firms: the usual plan, no plan (the utilities close the firm by the hour) and nothing known all work as before; slower less, faster more; any kind read safely");
-        var c = new Crew { Engineering = 800, Design = 300, Web = 120, Testing = 250, Product = 90, Selling = 70, Support = 4, Seats = 9, Wages = 12345 };
+        var c = new Crew { Engineering = 800, Design = 300, Web = 120, Testing = 250, Product = 90, Selling = 70, SupportDays = 4000, Seats = 9, Wages = 12345 };
         Crew same = c;
         FirmsRules.Connected(ref same, 1000);
         Crew slow = c;
         FirmsRules.Connected(ref slow, FirmsRules.Connection(ai, 25));
         Check(same.Engineering == 800 && same.Testing == 250 && slow.Engineering == 320 && slow.Design == 120 && slow.Web == 48 && slow.Testing == 100
-              && slow.Product == 90 && slow.Selling == 70 && slow.Support == 4 && slow.Seats == 9 && slow.Wages == 12345,
+              && slow.Product == 90 && slow.Selling == 70 && slow.SupportDays == 4000 && slow.Seats == 9 && slow.Wages == 12345,
             "net speed firms: a day's building, design, web and testing points go by the line's share; product, selling, support, seats and wages are left alone");
         // A product built for a month on each line: a slower line finishes fewer features, the usual plan as before.
         int[] features = new int[3];
