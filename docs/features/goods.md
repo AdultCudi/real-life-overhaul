@@ -56,7 +56,7 @@ The models and pictures come from `PropAssets/scripts/goods_models.py` (Blender,
 - **At home and in a business**: the flowers, the tub and the bottle are furniture of the game's decoration kind. The prefab is a copy of the game's flower or gift carrying `GoodsLook`. Without the model (still being read, or missing) a good keeps the game's look and works the same.
 - **Food spoilage**: the game's two flowers are cut flowers to `SpoilRules` and wilt after six days. The mod's goods are not in its table, so they never spoil: the new flowers stand in pots, and the gym goods are sealed.
 - **Seasons and holidays**: tulips, daisies and white lilies sell best in spring, orange lilies, sunflowers and lavender in summer, orchids a little better in winter; roses and the succulent alike all year; gym goods most in winter and least in summer. A good's four seasons add up to its own sales. Valentine's Day and Mother's Day are the 45th and 133rd day of a 365 day year, scaled to the save's year, each with a run-up (ten days of 365, two at least) in which sales climb day by day. Each day the goods' `productSalesRatio` is written from its own value over the season and the holiday (`WriteRatios`); the holidays are in the calendar, and a player with a florist or gift shop of their own gets a notice when a run-up begins.
-- **The option** (`goods`, on): off, the goods leave the shops' kinds, the shelves' lists, the importers, the ranges and the room the player stands in, and their ratios are their own again. The items stay registered, so stock held stays valid.
+- **The option** (`goods`, on): off, the goods leave the shops' kinds, the shelves' lists, the importers, the ranges and the room the player stands in, and their ratios are their own again. They leave the market too, with their entries and the events about them, and the interior designer's list of furniture (`GoodsGame.Market`): an item is no demanded product while they are off, so Market Insider has none and midnight makes none. The entries are made anew when they come back. The items stay registered, so stock held stays valid and goes on selling, as at a demand of 100.
 
 ## The save
 
@@ -85,6 +85,7 @@ Nothing per frame. At the game's start eighteen items made and eighteen small pi
 - That the goods' models stand well on the five shelves and in the hand, and how large they look beside the game's goods.
 - That the signs hang where the hall's own do in every wholesale layout.
 - That the game's lists show the pictures everywhere, and the sum of sales in a real shop.
+- That the interior designer has no new flower, tub or shaker in its list with the option off, also after a switch in a city where it was open before.
 - That a florist with the new flowers alone fills up on the day of a load, and how its longer lists look in BizMan's deliveries and in a logistics plan.
 - A load of a save with goods with the mod taken out: the places the game's check does not look at were found by reading the decompiled game.
 
