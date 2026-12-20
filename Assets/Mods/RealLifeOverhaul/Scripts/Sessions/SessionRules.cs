@@ -206,6 +206,15 @@ namespace RealLifeOverhaul.Sessions
     /// </summary>
     public static class SessionRules
     {
+        /// <summary>
+        /// True when the click on a due session is answered at every free desk of the office: the game's marker could not show the owner's desk
+        /// (the player's own destination or a job has it) and there is more than one desk to take for it.
+        /// </summary>
+        public static bool SpreadClick(bool marked, int freeDesks) => !marked && freeDesks > 1;
+
+        /// <summary>The notice that a session waits: it says "marked" only when the marker really is on the owner's desk.</summary>
+        public static string DueNoteKey(bool marked) => marked ? "reallife_session_note_desk" : "reallife_session_note_desk_any";
+
         public const int StepChoicesMost = 3;      // the game's activity panel takes three keys for choices beside Cancel
         public const int RemindHour = 9;           // the hour of a day the one reminder of the sessions waiting may go
         public const int ManagerLeast = 500;       // thousandths of the owner's strength a manager of no skill brings to a session; all of it at 100
