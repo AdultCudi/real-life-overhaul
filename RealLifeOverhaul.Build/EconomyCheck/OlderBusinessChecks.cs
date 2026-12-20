@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RealLifeOverhaul.Economy;
 using RealLifeOverhaul.Economy.Dealership;
 using SupplierEngine = RealLifeOverhaul.Suppliers.SupplierEngine;
 using SupplierRules = RealLifeOverhaul.Suppliers.SupplierRules;
@@ -7,7 +8,8 @@ using SupplierRules = RealLifeOverhaul.Suppliers.SupplierRules;
 // Money and goods lost or had for nothing in the older businesses, each reproduced here:
 //   1. a Car Showroom with fixed prices: a buyer waiting, or out on a test drive, was held to any asking price set after their offer;
 //   2. the trade auction: a bid in a lot's last hour was never answered, and the trade paid more for the car at once than the lot had cost;
-//   3. suppliers: a business shut down in BizMan, or left behind by a move, kept its contracts, and a whole delivery was charged every week.
+//   3. suppliers: a business shut down in BizMan, or left behind by a move, kept its contracts, and a whole delivery was charged every week;
+//   4. web shop: an order refunded while it was packed lost its goods, which had left the shelves and never came back.
 internal static partial class Program
 {
     private static void OlderBusiness()
@@ -15,6 +17,7 @@ internal static partial class Program
         OlderBizPrice();
         OlderBizAuction();
         OlderBizSuppliers();
+        OlderBizRefund();
     }
 
     // ------------------------------------------------------------------------------------------------- 1: the price a buyer agreed to
@@ -174,5 +177,50 @@ internal static partial class Program
             "older business: a contract that moved with its business runs on, and one left at the building it moved out of ends with the day's pass and is charged no more");
         Check(InOrder(look, "BusinessMoves.Settle();", "CatchUp(day);", "DayPass(day);", "BusinessMoves.Settle();", "SupplierEngine.Hour(_state, _world);"),
             "older business: a move is followed before the day's pass, as before the hour's deliveries, or the contracts would end at the building the business has just left");
+    }
+
+    // ------------------------------------------------------------------------------------------------- 4: the goods of a packed order refunded
+
+    private static void OlderBizRefund()
+    {
+        // A shop with vans of its own: three of a product at a cost of 900 each are packed and wait for a van when the owner refunds the order.
+        var count = new HourCount();
+        var w = new OnlineWorld();
+        WebShop shop = OnlineShop(w, "Or~1", 1, OnlineCatalogue.OwnVans, 1, 1, 2000, 2000, 60, 2000, out Site site, 500);
+        WebOrder order = OnlineOrder(w, shop, 1, 50, 60, 0, 3, 2000);
+        OnlineRules.Pick(shop, site, 51, 1, w.Take, ref count);
+        WebLine line = shop.Lines[0];
+        int id = order.Id, stock = w.Stock[line.Item], goods = shop.Today.Goods, booked = line.BookCost, refunds = shop.Today.Refunds;
+        bool packed = order.Stage == OrderStage.Picked && OnlineRules.Refund(shop, id, w.Put);
+        Check(packed && shop.Orders.Count == 0 && shop.Today.Refunds == refunds + 6000 && w.Stock[line.Item] == stock + 3 && shop.Today.Goods == goods - 3 * 900 && line.BookCost == booked - 3 * 900,
+            "older business: the goods of a packed order refunded by the owner go back on the shelves and off the day's goods, as those of an order no van took do");
+        Check(!OnlineRules.Refund(shop, id, w.Put) && w.Stock[line.Item] == stock + 3, "older business: an order is refunded once, and its goods go back once");
+
+        // No room, or room for one of the three: what stays out is written off, and the customer has the whole price back either way.
+        int[] rooms = { 0, 1 };
+        bool writtenOff = true;
+        foreach (int room in rooms)
+        {
+            var full = new OnlineWorld();
+            WebShop crowded = OnlineShop(full, "Or~2", 1, OnlineCatalogue.OwnVans, 1, 1, 2000, 2000, 60, 2000, out Site tight, 500);
+            int waits = OnlineOrder(full, crowded, 1, 50, 60, 0, 3, 2000).Id;
+            OnlineRules.Pick(crowded, tight, 51, 1, full.Take, ref count);
+            int cost = crowded.Today.Goods;
+            writtenOff &= OnlineRules.Refund(crowded, waits, (item, units, each) => Math.Min(units, room)) && crowded.Orders.Count == 0 && crowded.Today.Refunds == 6000
+                          && crowded.Today.Goods == cost - room * 900;
+        }
+        Check(writtenOff, "older business: where the shelves have no room the goods stay written off, and the order is refunded and over all the same");
+
+        // An order not picked yet has nothing off the shelves, and the goods of one the courier has are gone.
+        var sent = new OnlineWorld();
+        WebShop courier = OnlineShop(sent, "Or~3", 1, OnlineCatalogue.Courier, 1, 1, 2000, 2000, 60, 2000, out Site far, 500);
+        WebOrder gone = OnlineOrder(sent, courier, 1, 50, 60, 0, 2, 2000);
+        OnlineRules.Pick(courier, far, 51, 1, sent.Take, ref count);
+        bool away = gone.Stage == OrderStage.Out;
+        WebOrder waiting = OnlineOrder(sent, courier, 1, 50, 60, 0, 2, 2000);
+        Check(away && OnlineRules.Refund(courier, gone.Id, sent.Put) && OnlineRules.Refund(courier, waiting.Id, sent.Put) && sent.PutUnits == 0 && courier.Today.Refunds == 4000,
+            "older business: nothing goes back on the shelves for an order not yet picked, nor for one that is on its way");
+        Check(InOrder(MemberText(EconomySource(@"Online\OnlineDirector.Extra.cs"), "public bool RefundOrder("), "_stockAt = p;", "OnlineRules.Refund(p.Shop, orderId, _put)", "_stockAt = null;"),
+            "older business: the refund on the Orders tab hands over the shelves of the shop's own place");
     }
 }
