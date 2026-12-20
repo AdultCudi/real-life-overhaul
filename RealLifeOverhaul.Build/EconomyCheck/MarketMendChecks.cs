@@ -18,6 +18,7 @@ internal static partial class Program
         MendRuleSells();
         MendRuleTrades();
         MendRuleFollows();
+        MendGuardSplit();
         MendContractsKept();
     }
 
@@ -426,6 +427,31 @@ internal static partial class Program
         var left = new RuleBot { Id = 3, StockId = 5, Budget = 1000, Cash = 900, PerTrade = 10, Shares = 4, Cost = 4, Status = RuleStatus.Running };
         RuleBots.Follow(left, stock, 4);
         Check(left.OpenTrades == 1 && left.Shares == 4, "markets mend, a rule's shares: shares left over from an older sale count as a trade to sell");
+    }
+
+    // A stop guard's level is a price, so it follows a split of its company as the holding does: at the old one the guard would sell all of it at the next open.
+    private static void MendGuardSplit()
+    {
+        var world = new MarketWorld(635);
+        world.Purse.Money = 500000000000L;
+        MarketEngine m = NewMarket(635, 60, 1, 0, world);
+        int day = TradingOnOrAfter(45);
+        RunTo(m, day - 1);
+        Stock s = Liquid(m, MarketSize.Large);
+        PutHolding(m, s, 100);
+        int level = s.Last;
+        RuleBot guard = RuleBots.NewRule(m.State, RuleKind.StopGuard, s.Id, level, 800, OrderType.Market, 1000, 1, 1500, true, false, false, 1);
+        s.SplitDay = day;
+        s.SplitRatio = 2;
+        RunTo(m, day, MarketCatalogue.PhaseOpen + 3);
+        Check(s.SplitDay == 0 && m.State.Held(s.Id) == 200 && Math.Abs(guard.Level * 2 - level) <= 1 && guard.Closed == 0,
+            "markets mend, a stop guard: its level follows a split, so the new price is no fall and the holding stays (" + m.State.Held(s.Id) + " held, level " + level + " then " + guard.Level + ")");
+        guard.Level = s.Last * 2;
+        RunTo(m, TradingOnOrAfter(day + 1), MarketCatalogue.PhaseOpen + 3);
+        Check(m.State.Held(s.Id) == 0 && guard.Closed == 1, "markets mend, a stop guard: and a price under its stop still sells all that is held (" + m.State.Held(s.Id) + ")");
+        guard.Level = 500;
+        SplitRules.Rules(m.State, s.Id, 1, 5);
+        Check(guard.Level == 2500, "markets mend, a stop guard: shares put together raise its level as they raise the price (" + guard.Level + ")");
     }
 
     // ---------------------------------------------------------------- futures and options

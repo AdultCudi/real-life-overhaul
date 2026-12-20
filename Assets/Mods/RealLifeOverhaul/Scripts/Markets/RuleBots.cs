@@ -34,7 +34,7 @@ namespace RealLifeOverhaul.Markets
         public int Owner;            // 0 the player, 1 a rival
         public int Who;              // the rival's index when Owner is 1
         public int StockId;
-        public int Level = 30;       // RSI, or a price in cents for a grid, or a gap in basis points
+        public int Level = 30;       // RSI, or a price in cents for a grid and a stop guard, or a gap in basis points
         public int GainBp = 800;     // a gain that sells, basis points
         public OrderType Type = OrderType.Market;
         public long Budget;
