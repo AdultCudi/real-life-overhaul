@@ -173,6 +173,7 @@ namespace RealLifeOverhaul.Markets
                 if (city != null)
                 {
                     city.Impact = own.Impact;   // the player's own recent trading
+                    city.Flow = own.Flow;
                     continue;
                 }
                 if (mine.Held(own.Id) != 0 || MarketBots.Held(mine, own.Id) > 0)

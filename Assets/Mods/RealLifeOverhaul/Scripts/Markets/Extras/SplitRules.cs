@@ -295,6 +295,7 @@ namespace RealLifeOverhaul.Markets
             s.LogFair += ln;
             s.Adv /= n;
             s.Impact /= n;
+            s.Flow /= n;
             s.PrevClose = Times(s.PrevClose, n);
             s.Open = Times(s.Open, n);
             s.High = Times(s.High, n);

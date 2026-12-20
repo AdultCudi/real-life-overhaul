@@ -299,7 +299,27 @@ namespace RealLifeOverhaul.Markets
                     Join(t, s.Waiting[i].A, s.Waiting[i].B);   // its day and phase are those of the moment that hears it
                 }
             }
+            if (!city)
+            {
+                Flows(t, s);
+            }
             return t.ToString();
+        }
+
+        // "~r:" the side of the player's recent trading, for the companies they traded in the last hours: usually none, and then no part at all.
+        private static void Flows(StringBuilder t, MarketState s)
+        {
+            bool any = false;
+            for (int i = 0; i < s.Stocks.Count; i++)
+            {
+                if (s.Stocks[i].Flow == 0.0)
+                {
+                    continue;
+                }
+                t.Append(any ? ";" : "~r:").Append(s.Stocks[i].Id.ToString(Inv));
+                D(t, s.Stocks[i].Flow);
+                any = true;
+            }
         }
 
         public static MarketState Read(string text, out int version)
@@ -501,6 +521,17 @@ namespace RealLifeOverhaul.Markets
                             if (c.Length >= 3 && I(c, 0) > 0 && I(c, 0) < MarketInputs.EventCount && s.Waiting.Count < WaitingMost)
                             {
                                 s.Waiting.Add(new MarketEvent { Day = s.Day, Phase = s.Phase, Kind = I(c, 0), A = I(c, 1), B = I(c, 2) });
+                            }
+                        }
+                        break;
+                    case 'r':
+                        foreach (string record in Records(body))
+                        {
+                            string[] c = record.Split('|');
+                            Stock k = c.Length >= 2 ? s.Stock(I(c, 0)) : null;   // the companies stand before it in the line
+                            if (k != null)
+                            {
+                                k.Flow = Clamp(F(c, 1, 0.0), -k.Impact, k.Impact);   // never more than all of the recent trading
                             }
                         }
                         break;

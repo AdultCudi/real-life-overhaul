@@ -619,17 +619,14 @@ namespace RealLifeOverhaul.Markets
             {
                 order.State = OrderState.Filled;
             }
-            // A part of the impact stays in the price as mood. A worked order's slices together move it as one order of
-            // their size (SliceShare), not each as an order of its own.
-            double share = order.Worked ? SliceShare(s.Impact, qty, s.Adv) : Math.Sqrt(qty / Math.Max(1.0, s.Adv));
-            kept = (buying ? 1.0 : -1.0) * MarketCatalogue.ImpactPermanent * MarketCatalogue.ImpactTemporary * DayVol(state, s) * share;
+            kept = Lasting(state, s, buying, qty);   // a part of the impact stays in the price as mood
             if (move)
             {
                 s.Mis += kept;
                 s.Sent += kept;
                 s.DayVolume += qty;
             }
-            s.Impact += qty;   // the player's own recent trading, whatever moves the price
+            Traded(s, buying, qty);   // the player's own recent trading, whatever moves the price
             TradeKind kind = buying ? TradeKind.Bought : TradeKind.Sold;
             if (!order.Worked || !AddToLine(state, order.Id, s.Id, kind, qty, buying ? -value : value, fee, phase))
             {
@@ -642,11 +639,42 @@ namespace RealLifeOverhaul.Markets
             return true;
         }
 
-        /// <summary>A worked slice's lasting move, so the slices of one order move the price as one order of their size.</summary>
+        /// <summary>
+        /// The part of a trade's move that stays in the price (ln): what the player's net trading of the last hour has moved it with this trade in it, less what it had moved it before.
+        /// So the pieces of an order, worked or at a limit, and orders one after another move a price as one order of their size, and shares bought and sold again at once leave it as it was.
+        /// </summary>
+        public static double Lasting(MarketState state, Stock s, bool buying, long qty)
+        {
+            return MarketCatalogue.ImpactPermanent * MarketCatalogue.ImpactTemporary * DayVol(state, s) * SliceShare(s.Flow, buying ? qty : -qty, s.Adv);
+        }
+
+        /// <summary>
+        /// What a trade of so many shares, a sale under nothing, adds to the root of the net trading before it, which is under nothing where more was sold than bought; both over a day's volume.
+        /// </summary>
         public static double SliceShare(double recent, long qty, double adv)
         {
-            double a = Math.Max(1.0, adv), before = Math.Max(0.0, recent);
-            return Math.Sqrt((before + Math.Max(0L, qty)) / a) - Math.Sqrt(before / a);
+            return Root(recent + qty, adv) - Root(recent, adv);
+        }
+
+        private static double Root(double shares, double adv)
+        {
+            double root = Math.Sqrt(Math.Abs(shares) / Math.Max(1.0, adv));
+            return shares < 0.0 ? -root : root;
+        }
+
+        /// <summary>A trade of the player's or of a bot of theirs counted as recent: its size makes their next order dearer, its side is what the price still carries of it.</summary>
+        public static void Traded(Stock s, bool buying, long qty)
+        {
+            s.Impact += qty;
+            s.Flow += buying ? qty : -qty;
+        }
+
+        /// <summary>The player's recent trading in a company a step later: it counts for about an hour.</summary>
+        public static void Fade(Stock s)
+        {
+            const double decay = 1.0 - 1.0 / MarketCatalogue.ImpactMemorySteps;
+            s.Impact = s.Impact > 1.0 ? s.Impact * decay : 0.0;
+            s.Flow = s.Impact > 0.0 ? s.Flow * decay : 0.0;
         }
 
         // A worked order's slice added to that order's history line of the day; false when there is none yet.

@@ -146,11 +146,27 @@ namespace RealLifeOverhaul.Markets
             return true;
         }
 
+        // A step's part for resting limits is shared by all of the player's on one side of a company, the first placed first: what those before this one filled in it.
+        private long Taken(int before, Order o)
+        {
+            long taken = 0L;
+            for (int i = 0; i < before; i++)
+            {
+                Order x = State.Orders[i];
+                if (x.StepQty > 0L && x.StockId == o.StockId && x.Side == o.Side)
+                {
+                    taken += x.StepQty;
+                }
+            }
+            return taken;
+        }
+
         private void OpenOrders(int day)
         {
             for (int i = 0; i < State.Orders.Count; i++)
             {
                 Order o = State.Orders[i];
+                o.StepQty = 0L;
                 Stock s = o.IsOpen ? State.Stock(o.StockId) : null;
                 if (s == null || !s.Listed)
                 {
@@ -172,12 +188,13 @@ namespace RealLifeOverhaul.Markets
                         }
                         break;
                     case OrderType.Limit:
-                        if (buying ? q.Ask <= o.LimitCents : q.Bid >= o.LimitCents)
+                        room -= Taken(i, o);
+                        if (room > 0 && (buying ? q.Ask <= o.LimitCents : q.Bid >= o.LimitCents))
                         {
                             long qty = Closable(o, Math.Min(o.Left, room));
-                            if (qty > 0)
+                            if (qty > 0 && FillNow(s, o, qty, buying ? q.Ask : q.Bid, MarketCatalogue.PhaseOpen))
                             {
-                                FillNow(s, o, qty, buying ? q.Ask : q.Bid, MarketCatalogue.PhaseOpen);
+                                o.StepQty = qty;
                             }
                         }
                         break;
@@ -203,6 +220,7 @@ namespace RealLifeOverhaul.Markets
             for (int i = 0; i < State.Orders.Count; i++)
             {
                 Order o = State.Orders[i];
+                o.StepQty = 0L;
                 Stock s = o.IsOpen && o.Type != OrderType.Market ? State.Stock(o.StockId) : null;
                 if (s == null || !s.Listed || s.BarCount <= 0)
                 {
@@ -218,10 +236,11 @@ namespace RealLifeOverhaul.Markets
                 {
                     if (buying ? askLow <= o.LimitCents : bidHigh >= o.LimitCents)
                     {
-                        long qty = Closable(o, Math.Min(o.Left, room));
-                        if (qty > 0)
+                        room -= Taken(i, o);
+                        long qty = room > 0 ? Closable(o, Math.Min(o.Left, room)) : 0L;
+                        if (qty > 0 && FillNow(s, o, qty, buying ? Math.Min(o.LimitCents, askOpen) : Math.Max(o.LimitCents, Math.Max(1, bidOpen)), phase))
                         {
-                            FillNow(s, o, qty, buying ? Math.Min(o.LimitCents, askOpen) : Math.Max(o.LimitCents, Math.Max(1, bidOpen)), phase);
+                            o.StepQty = qty;
                         }
                     }
                 }

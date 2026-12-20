@@ -11,6 +11,10 @@ internal static partial class Program
     private static void MarketMendChecks()
     {
         MendDividendOwed();
+        MendLastingMove();
+        MendLimitPieces();
+        MendLimitPart();
+        MendPumped();
         MendContractsKept();
     }
 
@@ -81,6 +85,180 @@ internal static partial class Program
             + loaded + " of " + cases + ", " + seen + ")");
         Check(cases >= 4 && again == cases, "markets mend, a short's dividend: an account opened again in between pays it (" + again + " of " + cases + ")");
         Check(LocaleText("en", MarketMoney.DividendOwed).Length > 0 && LocaleText("en", MarketMoney.DividendOwed + "_label").Length > 0, "markets mend, a short's dividend: its line in the bank's list has its text");
+    }
+
+    // ---------------------------------------------------------------- what a trade leaves in the price
+
+    private static double MendScale(MarketEngine m, Stock s) => MarketCatalogue.ImpactPermanent * MarketCatalogue.ImpactTemporary * MarketTrading.DayVol(m.State, s);
+
+    private static void MendLastingMove()
+    {
+        MarketEngine m = InvestMarket(601, 4000000000000L, out MarketWorld _, 3, 20);
+        MarketState st = m.State;
+        Stock s = Liquid(m, MarketSize.Mid), t = Liquid(m, MarketSize.Mid, 1);
+        long most = MarketTrading.MostPerOrder(s);
+        double start = s.Mis;
+        Trade(m, s, OrderSide.Buy, most);
+        double one = s.Mis - start, rule = MendScale(m, s) * Math.Sqrt(most / s.Adv);
+        Check(one > 0.0 && Math.Abs(one - rule) < 1e-12, "markets mend, the lasting move: an order with none of the player's before it leaves in the price what it always did");
+        Trade(m, s, OrderSide.Sell, most);
+        Check(Math.Abs(s.Mis - start) < 1e-12 && s.Flow == 0.0 && s.Impact > most * 1.9, "markets mend, the lasting move: shares bought and sold again at once leave the price as it was, so the trip lifts nothing");
+
+        long part = MarketTrading.MostPerOrder(t) / 10;
+        double was = t.Mis;
+        for (int i = 0; i < 10; i++)
+        {
+            Trade(m, t, OrderSide.Buy, part);
+        }
+        double ten = t.Mis - was, block = MendScale(m, t) * Math.Sqrt(part * 10 / t.Adv);
+        Check(st.Held(t.Id) == part * 10 && Math.Abs(ten - block) < 1e-12,
+            "markets mend, the lasting move: ten orders together leave the move of one order of their size, not ten moves (" + (ten * 100.0).ToString("0.000") + "% and " + (block * 100.0).ToString("0.000") + "%)");
+
+        // The side of the recent trading is the player's own: in their save, never in the city's line, and gone for an older version.
+        string line = MarketStore.Write(st);
+        MarketState back = MarketStore.Read(line, out _);
+        Check(back != null && back.Stock(t.Id).Flow == t.Flow && t.Flow == part * 10 && back.Stock(s.Id).Flow == 0.0 && MarketStore.Write(back) == line, "markets mend, the lasting move: the side of the recent trading is saved and read back as it was");
+        Check(MarketStore.Write(st, true).IndexOf("~r:", StringComparison.Ordinal) < 0, "markets mend, the lasting move: and it is not in the line a host sends its guests");
+        MarketState older = MarketStore.Read(line.Replace("~r:" + Part(line, 'r'), string.Empty), out _);
+        Check(older != null && older.Stock(t.Id).Flow == 0.0 && older.Stock(t.Id).Impact == t.Impact, "markets mend, the lasting move: a save from before loads with none, all else as it was");
+        MarketState odd = MarketStore.Read(line.Replace("~r:" + Part(line, 'r'), "~r:" + t.Id + "|99999999999;0|5;x"), out _);
+        Check(odd != null && odd.Stock(t.Id).Flow == odd.Stock(t.Id).Impact, "markets mend, the lasting move: a damaged figure is held to the recent trading");
+
+        // A market from the save plays and trades on as the one that was never saved.
+        var twin = new MarketEngine(back, MarketTape.Read(m.Tape.Id, m.Tape.Whole()), new MarketWorld(601) { Purse = { Money = 4000000000000L } });
+        int day = st.Day, phase = st.Phase + 6;
+        RunTo(m, day, phase);
+        RunTo(twin, day, phase);
+        Trade(m, t, OrderSide.Sell, part * 4);
+        Trade(twin, back.Stock(t.Id), OrderSide.Sell, part * 4);
+        Check(SamePrices(st, back, out string why) && back.Stock(t.Id).Flow == t.Flow && t.Flow > 0.0 && t.Flow < part * 6, "markets mend, the lasting move: a save and a load in the hour after a trade change nothing in the prices after it (" + why + ")");
+
+        double flow = t.Flow, impact = t.Impact;
+        MarketLife.Split(st, t, 3);
+        bool split = Math.Abs(t.Flow - flow * 3.0) < 1e-6 && Math.Abs(t.Impact - impact * 3.0) < 1e-6;
+        SplitRules.Reverse(st, t, 3, false, out _);
+        Check(split && Math.Abs(t.Flow - flow) < 1e-6 && Math.Abs(t.Impact - impact) < 1e-6, "markets mend, the lasting move: a split and a reverse split count the recent trading again in the new shares, its side with it");
+    }
+
+    // A limit far over the price, placed with the market shut, fills a piece a step through the next day.
+    private static void MendLimitPieces()
+    {
+        double worst = 0.0, least = double.MaxValue;
+        int cases = 0, pieces = 0;
+        foreach (ulong seed in new ulong[] { 602, 603, 604 })
+        {
+            MarketEngine m = InvestMarket(seed, 4000000000000L, out MarketWorld _, 3, 5);
+            RunTo(m, m.State.Day);
+            Stock s = Liquid(m, MarketSize.Mid);
+            long sum = 0;
+            int told = 0;
+            m.TradeSink = (stock, micros, shares) =>
+            {
+                sum += stock == s.Id ? micros : 0;   // what each piece leaves in the price, in millionths
+                told++;
+            };
+            long most = MarketTrading.MostPerOrder(s);
+            Order o = Trade(m, s, OrderSide.Buy, most, OrderType.Limit, s.Last * 2, 0, OrderLife.UntilCancelled);
+            UntilDone(m, o, 6);
+            double ratio = sum / 1000000.0 / (MendScale(m, s) * Math.Sqrt(most / s.Adv));
+            cases += o.State == OrderState.Filled ? 1 : 0;
+            pieces = Math.Max(pieces, told);
+            worst = Math.Max(worst, ratio);
+            least = Math.Min(least, ratio);
+        }
+        Check(cases == 3 && pieces > 20 && worst < 1.6 && least > 0.5,
+            "markets mend, the lasting move: a limit order that fills in pieces leaves about the move of one order of its size, where each piece moved the price as an order of its own (" + pieces + " pieces, "
+            + least.ToString("0.00") + " to " + worst.ToString("0.00") + " times one order's)");
+    }
+
+    // All the player's limits on one side of a company together take no more than a resting order's part of a step's trading, the first placed first.
+    private static void MendLimitPart()
+    {
+        MarketEngine m = InvestMarket(605, 4000000000000L, out MarketWorld _, 3, 5);
+        RunTo(m, m.State.Day);
+        Stock s = Liquid(m, MarketSize.Mid);
+        var orders = new List<Order>();
+        for (int i = 0; i < 4; i++)
+        {
+            orders.Add(Trade(m, s, OrderSide.Buy, MarketTrading.MostPerOrder(s), OrderType.Limit, s.Last * 2, 0, OrderLife.UntilCancelled));
+        }
+        int day = TradingOnOrAfter(m.State.Day + 1), over = 0, steps = 0, jumped = 0;
+        RunTo(m, day, MarketCatalogue.PhaseOpen);
+        for (int k = 1; k <= MarketCatalogue.Steps; k++)
+        {
+            long before = orders.Sum(o => o.Filled);
+            RunTo(m, day, MarketCatalogue.PhaseOpen + k);
+            long now = orders.Sum(o => o.Filled) - before, part = Math.Max(1L, (long)(s.Bars[s.BarCount - 1].V * MarketCatalogue.ParticipationPct / 100.0));
+            steps += now > 0 ? 1 : 0;
+            over += now > part ? 1 : 0;
+            for (int i = 1; i < orders.Count; i++)
+            {
+                jumped += orders[i].Filled > 0 && orders[i - 1].IsOpen ? 1 : 0;
+            }
+        }
+        Check(orders.All(o => o != null) && steps > 40 && over == 0,
+            "markets mend, the limits: four large limits on one side of a company fill no more than a quarter of any step's trading between them (" + over + " of " + steps + " steps over)");
+        Check(orders[0].Filled > 0 && jumped == 0, "markets mend, the limits: and the one placed first fills first");
+    }
+
+    // The reviewer's cycle: ten of the largest limits far over the price, all filled, then the whole holding sold at the market an hour apart; measured against the same market without it.
+    private static void MendPumped()
+    {
+        int cases = 0, gained = 0;
+        string seen = string.Empty;
+        for (ulong seed = 611; seed <= 616; seed++)
+        {
+            MarketEngine m = InvestMarket(seed, 4000000000000L, out MarketWorld _, 3, 5), quiet = InvestMarket(seed, 4000000000000L, out MarketWorld _, 3, 5);
+            RunTo(m, m.State.Day);
+            RunTo(quiet, quiet.State.Day);
+            Stock s = Liquid(m, MarketSize.Mid, (int)(seed % 3)), q = quiet.State.Stock(s.Id);
+            long shares = s.Shares;
+            var orders = new List<Order>();
+            for (int i = 0; i < 10; i++)
+            {
+                orders.Add(Trade(m, s, OrderSide.Buy, MarketTrading.MostPerOrder(s), OrderType.Limit, s.Last * 3, 0, OrderLife.UntilCancelled));
+            }
+            double over = 0.0, spent = 0.0;
+            int day = m.State.Day;
+            for (int days = 0; days < 16 && orders.Any(o => o.IsOpen); days++)
+            {
+                day = TradingOnOrAfter(day + 1);
+                for (int k = 0; k <= MarketCatalogue.Steps; k++)
+                {
+                    long had = orders.Sum(o => o.Filled), paid = orders.Sum(o => o.FilledValue);
+                    RunTo(m, day, MarketCatalogue.PhaseOpen + k);
+                    RunTo(quiet, day, MarketCatalogue.PhaseOpen + k);
+                    long now = orders.Sum(o => o.Filled) - had;
+                    double price = k == 0 || q.BarCount == 0 ? q.Open : q.Bars[q.BarCount - 1].O;
+                    over -= orders.Sum(o => o.FilledValue) - paid - now * price / 100.0;   // paid over what the shares cost in the quiet market at that moment
+                    spent += orders.Sum(o => o.FilledValue) - paid;
+                }
+                RunTo(m, day);
+                RunTo(quiet, day);
+            }
+            double lifted = s.Mid / q.Mid - 1.0;
+            bool bought = orders.All(o => o.State == OrderState.Filled);
+            while (m.State.Held(s.Id) > 0 && day < 60)
+            {
+                day = TradingOnOrAfter(day + 1);
+                for (int k = 6; k < MarketCatalogue.Steps && m.State.Held(s.Id) > 0; k += 12)
+                {
+                    RunTo(m, day, MarketCatalogue.PhaseOpen + k);
+                    RunTo(quiet, day, MarketCatalogue.PhaseOpen + k);
+                    Order o = Trade(m, s, OrderSide.Sell, Math.Min(m.State.Held(s.Id), MarketTrading.MostPerOrder(s)));
+                    over += o.FilledValue - o.Filled * q.Mid;
+                }
+            }
+            if (!bought || !s.Listed || s.BidCents > 0 || s.Shares != shares || m.State.Held(s.Id) != 0)
+            {
+                continue;   // a split or a bid in those days: another case
+            }
+            cases++;
+            gained += over >= 0.0 ? 1 : 0;
+            seen += (seen.Length > 0 ? "; " : string.Empty) + (lifted * 100.0).ToString("0.0") + "% up, " + (over / spent * 100.0).ToString("0.0") + "% made";
+        }
+        Console.WriteLine("  ten limits far over the price, then all of it sold an hour apart: " + seen);
+        Check(cases >= 3 && gained == 0, "markets mend, the pump: ten of the largest limits far over the price, then all of it sold an hour apart, gain nothing against the same market left alone (" + seen + ")");
     }
 
     // ---------------------------------------------------------------- futures and options

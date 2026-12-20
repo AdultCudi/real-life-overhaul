@@ -166,7 +166,7 @@ No Update and no Harmony patch: the orders fill and the bots trade on the market
 | Kind on the ticket | What it is | Fills |
 | --- | --- | --- |
 | At the market | `OrderType.Market` | at once at the offer or the bid, moved by its size |
-| Limit (to buy or to sell) | `OrderType.Limit` | at its limit or the step's first price if better, once the step's range reached it; a quarter of the step's volume at most |
+| Limit (to buy or to sell) | `OrderType.Limit` | at its limit or the step's first price if better, once the step's range reached it; a quarter of the step's volume at most, for all the player's limits on one side of a company together, the first placed first (`MarketEngine.Taken`) |
 | Stop loss | `OrderType.Stop`, `Order.Closing` | once the step's bid (a buy: the offer) reached it, at the market's price the step ends on (`MarketTrading.MarketPrice`): the next price, under the stop after a fast fall; at the open, the open's price (a gap) |
 | Take profit | `OrderType.Limit`, `Order.Closing` | as a limit |
 
@@ -174,6 +174,14 @@ A closing order is placed only on what is held (`OrderWhy.NothingHeld`, `NoShare
 
 Each lasts the day or until cancelled (60 market days), and the Orders tab lists them with the cancel button as before.
 A plain stop (a version before closing orders, or a stop to open a position) now fills the same way: at the next price, not at its own.
+
+**What a trade leaves in the price** (`MarketTrading.Lasting`). A quarter of a trade's own move stays in the price as mood. It is worked out from the player's net trading of the last hour in the company, the shares bought less the shares sold (`Stock.Flow`, which fades with `Stock.Impact`): the root of it over a day's volume with the trade in it, less the same before it.
+
+So the pieces of a limit, the slices of a worked order, several orders and a bot's trades move a price as one order of their size, and shares bought and sold again at once leave it where it was. Until 1.0.53 each piece of a limit counted as an order of its own: one large limit moved the price seven times as far as the same order at the market, and ten of them far over the price lifted a company by a tenth, to be sold there.
+
+The side of the recent trading is part `r` of the save's line, a company and its figure for those traded in the last hours only, never in the city's line; a version that does not know it goes on as with none.
+
+The founder's own deals in their company move its price a deal at a time as before (`MarketEngine.Own`): every machine plays them from the tape, which knows nothing of the hour before, and the year's limit holds them.
 
 **A short over a record day** owes the dividend on the payment day, whatever became of it since: out of the margin account, or, with the shares bought back and the account closed by then, out of the player's cash (`MarketMoney.DividendOwed`, `MarketEngine.PayDue`).
 
@@ -213,7 +221,7 @@ Both are forced from the player's cash (`reallife_transaction_shares_bot_fee`, `
 
 - **What protects the market.** No foresight (the next session's secret does not exist at the close it decides at).
   The spread, the size's move and the commission on every trade.
-  Its trades' lasting move and volume put on the price as the player's (`ImpactPermanent`), counted in the player's recent trading (`Stock.Impact`), so the player's own next trade pays for them too.
+  Its trades' lasting move and volume put on the price as the player's (`MarketTrading.Lasting`), counted in the player's recent trading (`Stock.Impact` and its side, `Stock.Flow`), so the player's own next trade pays for them too.
 
   The player's holding and every bot's together held to a tenth of a company (`MarketBots.Room`).
   No player's company, no company under a bid, nothing listed under 20 market days.

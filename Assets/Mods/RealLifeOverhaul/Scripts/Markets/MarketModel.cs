@@ -82,6 +82,7 @@ namespace RealLifeOverhaul.Markets
         public double Outlook;                   // what the market expects of the business beyond its figures (ln)
         public long Shares;                      // in issue
         public double Impact;                    // the player's recent trading in it, in shares, fading
+        public double Flow;                      // ...and its side: the shares bought less the shares sold, fading with it
         public int PrevClose, Open, High, Low, Last;   // cents; PrevClose is what today's move is from (MarketLife.DayBases)
         public long DayVolume;
 
@@ -224,6 +225,7 @@ namespace RealLifeOverhaul.Markets
         public int DayOf;            // a worked order: the last day it filled a slice...
         public long DayQty, DayValue;    // ...and the shares and money of that day's slices (the day's notification at the close)
         public int SlicePct;         // never saved: that day's largest slice against its step's trading, per cent
+        public long StepQty;         // never saved: what a limit filled in this step, so all the player's limits on a side share one part of its trading
         // A worked order on a cash account settles once a day: a purchase parks a day's money at its first slice and gives
         // back the rest at the close, a sale's takings wait here until the close. Both stay the player's (BrokerWallet).
         public long Parked;          // money parked for today's slices of a purchase, whole units

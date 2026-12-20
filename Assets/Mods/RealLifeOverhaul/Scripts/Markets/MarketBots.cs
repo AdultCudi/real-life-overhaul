@@ -600,16 +600,14 @@ namespace RealLifeOverhaul.Markets
             b.Commission += fee;
             b.Trades++;
             b.MonthTrades++;
-            // The market moves as for the player's own trade, and their recent trading in it grows.
-            double share = Math.Sqrt(qty / Math.Max(1.0, s.Adv));
-            kept = (buying ? 1.0 : -1.0) * MarketCatalogue.ImpactPermanent * MarketCatalogue.ImpactTemporary * MarketTrading.DayVol(state, s) * share;
+            kept = MarketTrading.Lasting(state, s, buying, qty);   // the market moves as for the player's own trade, and their recent trading in it grows
             if (move)
             {
                 s.Mis += kept;
                 s.Sent += kept;
                 s.DayVolume += qty;
             }
-            s.Impact += qty;
+            MarketTrading.Traded(s, buying, qty);
             MarketTrading.AddTrade(state, new Trade { Day = state.Day, Phase = phase, StockId = s.Id, Kind = buying ? TradeKind.Bought : TradeKind.Sold, Qty = qty, PriceCents = cents,
                 Value = buying ? -value : value, Fee = fee, Bot = b.Firm });
             return true;
