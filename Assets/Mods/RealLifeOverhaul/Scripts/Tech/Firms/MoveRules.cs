@@ -25,10 +25,11 @@ namespace RealLifeOverhaul.Tech
         public int Products, Contracts, Clients, People, Ads, Caps, CapsDropped;
         public int Managers, Campaigns;                                   // the firm's named manager, the recruitment office's campaigns
         public int Exits, Stocks, Gains, Rivalry, Founded, Studios, Sectors, Partners, Deploys, Researches, Supports;   // records of the firm's way to the market and the rest (MoveRules.More)
+        public int Terms;                                                 // the contract a firm was sold on, which holds it for its buyer
         public int Dropped;                                               // records at the new building that were the replaced firm's, taken out for the moved firm's
 
         public int Total => Firm + Products + Contracts + Clients + People + Ads + Caps + Managers + Campaigns + Exits + Stocks + Gains + Rivalry + Founded + Studios + Sectors + Partners + Deploys
-                            + Researches + Supports;
+                            + Researches + Supports + Terms;
     }
 
     /// <summary>Whether the Tech parts follow a move now.</summary>
@@ -53,7 +54,8 @@ namespace RealLifeOverhaul.Tech
         // A part that has since come to follow moves too (a version before it left the move's data where it was): marked apart from the four,
         // so a save's older moves are followed by it once, when it starts.
         public const int PartManagers = 16, PartCampaigns = 32, PartExits = 64, PartStudio = 128, PartSector = 256, PartDeploy = 512, PartPartners = 1024, PartResearch = 2048, PartSupport = 4096;
-        public const int PartsMain = 15, PartsAll = 8191;
+        public const int PartTerms = 8192;   // the terms of sales: a firm sold on a contract is found by its building
+        public const int PartsMain = 15, PartsAll = 16383;
         public const int RecordsMost = 16;   // moves kept in the save: enough to know a later one from one already followed
         public const int HopsMost = 8;       // moves in a row followed at once (moved, then moved again before the parts looked)
         public const string DoneKey = "ba:messagetype_dialog_moving_service_done";

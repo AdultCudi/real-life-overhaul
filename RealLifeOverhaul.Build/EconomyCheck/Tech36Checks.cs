@@ -16,6 +16,7 @@ internal static partial class Program
         Tech36Moves();
         Tech36Market();
         Tech36Restore();
+        Tech36Terms();
         Tech36Designers();
         Tech36Manager();
         Tech36Contracts();
@@ -220,11 +221,78 @@ internal static partial class Program
         var old = new TalentFile();
         MoveRules.Record(old, "a~1", "b~1", 5, 5, MoveRules.PartsMain, false, false);
         TalentFile back = TalentStore.Read(TalentStore.Write(old), out _);
-        Check(MoveRules.PartsAll == 8191 && (MoveRules.PartsAll & MoveRules.PartResearch) == MoveRules.PartResearch && (MoveRules.PartsAll & MoveRules.PartPartners) == MoveRules.PartPartners
+        Check(MoveRules.PartsAll == 16383 && MoveRules.PartTerms == 8192 && (MoveRules.PartsAll & MoveRules.PartResearch) == MoveRules.PartResearch && (MoveRules.PartsAll & MoveRules.PartPartners) == MoveRules.PartPartners
               && (MoveRules.PartsAll & MoveRules.PartSupport) == MoveRules.PartSupport && MoveRules.PartSupport == 4096 && (back.Moves[0].Parts & MoveRules.PartPartners) == 0 && back.Moves.Count == 1
               && back.Moves[0].Parts == MoveRules.PartsMain
-              && (back.Moves[0].Parts & (MoveRules.PartExits | MoveRules.PartStudio | MoveRules.PartSector | MoveRules.PartManagers | MoveRules.PartDeploy | MoveRules.PartResearch | MoveRules.PartSupport)) == 0,
+              && (back.Moves[0].Parts & (MoveRules.PartExits | MoveRules.PartStudio | MoveRules.PartSector | MoveRules.PartManagers | MoveRules.PartDeploy | MoveRules.PartResearch | MoveRules.PartSupport | MoveRules.PartTerms)) == 0,
             "tech36 restore: a move an older version followed carries the four parts' bits only, so each new part follows it once when it starts");
+    }
+
+    // A firm sold with the player staying as the boss is its buyer's and is found by its building. Moved, the contract lost it: after the next pay day it ended as gone and the firm was the player's
+    // again, to be sold once more. The contract follows the firm now, a save of an older version the once, and with the startups off the firm is held where it went.
+    private static void Tech36Terms()
+    {
+        var f = new TermFile { Seed = 7 };
+        TermDeal old = HeldBoss(f), boss = HeldBoss(f), other = HeldBoss(f), slice = TermBegin(f, TermPlanOf(TermKind.Slice, 1), TermKind.Slice, 1);
+        old.Place = boss.Place = slice.Place = T36From;
+        other.Place = T36Other;
+        old.State = TermState.Done;
+        old.Handed = true;   // an earlier firm of that building, handed to its buyer long ago
+        MoveCount n = MoveRules.Follow(T36From, T36To, null, new TalentFile(), null, null, 120, new MoveExtras { Terms = f });
+        Check(f.BossOf(T36To) == boss && f.BossOf(T36From) == null && f.BossOf(T36Other) == other && n.Terms == 1 && n.Total == 1,
+            "tech36 terms: a firm sold with the player staying as its boss is held by its contract at the new building, and nothing is held at the old one");
+        Check(old.Place == T36From && slice.Place == T36From, "tech36 terms: a deal whose firm went to its buyer long ago stays as it was written");
+        // over a firm that is on a contract too
+        f = new TermFile { Seed = 7 };
+        boss = HeldBoss(f);
+        other = HeldBoss(f);
+        boss.Place = T36From;
+        other.Place = T36To;
+        n = new MoveCount();
+        MoveRules.More(new MoveExtras { Terms = f }, T36From, T36To, true, true, ref n);
+        Check(f.BossOf(T36To) == boss && other.Place.Length == 0 && f.BossOf(string.Empty) == null && f.BossOf(null) == null && n.Terms == 1 && n.Dropped == 1,
+            "tech36 terms: moved over another firm on a contract, the building is held by the moved firm's contract alone");
+        var ev = new List<TermEvent>();
+        SaleTermRules.Day(f, other, other.Day + 40, default(TermWorld), ev);
+        Check(other.State == TermState.Gone && !other.Live && ev.Exists(e => e.Kind == TermEventKind.Gone) && SaleTermStore.Read(SaleTermStore.Write(f), out _).BossOf(T36To).Id == boss.Id,
+            "tech36 terms: the contract of the firm it replaced ends as gone, as a closed firm's does, also after a save");
+        // what stands at the new building and did not go is kept
+        f = new TermFile { Seed = 7 };
+        boss = HeldBoss(f);
+        other = HeldBoss(f);
+        boss.Place = T36From;
+        other.Place = T36To;
+        n = new MoveCount();
+        MoveRules.More(new MoveExtras { Terms = f }, T36From, T36To, false, false, ref n);
+        Check(f.BossOf(T36To) == other && f.BossOf(T36From) == boss && n.Total == 0, "tech36 terms: where the firm did not move whole, each contract stays with its building");
+        // a save of the version before: the move is marked as followed by every part it knew, and the contract still names the old building
+        var t = new TalentFile();
+        MoveRules.Record(t, T36From, T36To, 110, 9, 8191, true, false);
+        TalentFile back = TalentStore.Read(TalentStore.Write(t), out _);
+        f = new TermFile { Seed = 7 };
+        boss = HeldBoss(f);
+        boss.Place = T36From;
+        var now = new List<BusinessNow> { new BusinessNow { Place = T36To, Kind = 0, Name = "N" } };
+        n = new MoveCount();
+        Check(MoveRules.CatchUpMore(back, MoveRules.PartTerms, null, new MoveExtras { Terms = f }, now, ref n) == 1 && f.BossOf(T36To) == boss && (back.Moves[0].Parts & MoveRules.PartTerms) != 0,
+            "tech36 terms: a contract an older version left at the old building is taken along at the next load");
+        boss.Place = T36From;
+        Check(MoveRules.CatchUpMore(back, MoveRules.PartTerms, null, new MoveExtras { Terms = f }, now, ref n) == 0 && boss.Place == T36From, "tech36 terms: and once");
+        // the startups off: the contract is read from the save under the building it was written at
+        t = new TalentFile();
+        MoveRules.Record(t, T36From, T36To, 110, 9, MoveRules.PartsAll & ~MoveRules.PartTerms, true, false);
+        MoveRules.Record(t, T36To, T36Other, 112, 9, MoveRules.PartsAll & ~MoveRules.PartTerms, true, false);
+        Check(MoveRules.KeptAt(t, T36Other, MoveRules.PartTerms) == T36From && MoveRules.KeptAt(t, T36To, MoveRules.PartTerms) == null && MoveRules.KeptAt(t, T36From, MoveRules.PartTerms) == null
+              && MoveRules.KeptAt(t, "Elm~1", MoveRules.PartTerms) == "Elm~1" && MoveRules.KeptAt(null, T36To, MoveRules.PartTerms) == T36To,
+            "tech36 terms: with the startups off a moved firm is still found under the building its contract names, and a new business at that building is not taken for it");
+        t.Moves[0].Parts |= MoveRules.PartTerms;
+        t.Moves[1].Parts |= MoveRules.PartTerms;
+        Check(MoveRules.KeptAt(t, T36Other, MoveRules.PartTerms) == T36Other, "tech36 terms: once the contracts followed the moves, they are found where the firm stands");
+        string moves = ModSource(@"Tech\TechDirector.Moves.cs"), deal = ModSource(@"Tech\TechDirector.SaleTerms.cs");
+        Check(moves.Contains("_ventureOn && _terms != null ? MoveRules.PartTerms : 0") && moves.Contains("Terms = (parts & MoveRules.PartTerms) != 0 && _ventureOn ? _terms : null")
+              && ModSource(@"Tech\TechDirector.Venture.cs").Contains("CatchUpMoves(MoveRules.PartTerms);")
+              && MemberText(deal, "internal bool ContractHolds(string place)").Contains("MoveRules.KeptAt(_talent, place, MoveRules.PartTerms)"),
+            "tech36 terms: a move followed takes the contract along, the startups part follows the moves it missed when it starts, and the hold asks for the building the contract names");
     }
 
     // The designers' lift of appeal: old and new, for firms of the size that can afford a product.

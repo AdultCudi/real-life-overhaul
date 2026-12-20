@@ -43,13 +43,12 @@ namespace RealLifeOverhaul.Tech
         /// <summary>
         /// True from the day of a sale with a boss contract until the business has actually left the player: while the contract runs, after it ended (resigned, dismissed, at its
         /// term) and while the hand-over is waiting on something. Its owner is the buyer all that time, so nothing is offered, listed, raised or sold for it.
-        /// Read from the save when the venture part is
-        /// off, so switching the option off does not free a firm a contract holds.
+        /// Read from the save when the venture part is off, so switching the option off does not free a firm a contract holds, nor does moving it to another building meanwhile.
         /// </summary>
         internal bool ContractHolds(string place)
         {
             TermFile f = TermsKnown();
-            return f != null && f.BossOf(place) != null;
+            return f != null && f.BossOf(ReferenceEquals(f, _terms) ? place : MoveRules.KeptAt(_talent, place, MoveRules.PartTerms)) != null;
         }
 
         /// <summary>True while a firm is no firm of its own to raise, list or sell: a contract holds it, or it is folded into another's cap table since a merger of their boards.</summary>

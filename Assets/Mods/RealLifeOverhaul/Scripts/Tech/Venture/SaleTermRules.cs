@@ -132,7 +132,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The contract that holds a business, or null.</summary>
         public TermDeal BossOf(string place)
         {
-            for (int i = 0; i < Deals.Count; i++)
+            for (int i = 0; i < Deals.Count && !string.IsNullOrEmpty(place); i++)
             {
                 if (Deals[i].Kind == TermKind.Boss && Deals[i].Live && Deals[i].Place == place)
                 {
