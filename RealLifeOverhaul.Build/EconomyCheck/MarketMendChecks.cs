@@ -11,6 +11,7 @@ internal static partial class Program
     private static void MarketMendChecks()
     {
         MendDividendOwed();
+        MendContractsKept();
     }
 
     // ---------------------------------------------------------------- the dividend on a short
@@ -80,5 +81,46 @@ internal static partial class Program
             + loaded + " of " + cases + ", " + seen + ")");
         Check(cases >= 4 && again == cases, "markets mend, a short's dividend: an account opened again in between pays it (" + again + " of " + cases + ")");
         Check(LocaleText("en", MarketMoney.DividendOwed).Length > 0 && LocaleText("en", MarketMoney.DividendOwed + "_label").Length > 0, "markets mend, a short's dividend: its line in the bank's list has its text");
+    }
+
+    // ---------------------------------------------------------------- futures and options
+
+    // More contracts than a save keeps: the ones that ended first go, never an open one.
+    private static void MendContractsKept()
+    {
+        var book = new DerivBook();
+        void Add(int id, ContractEnd end, int endDay) => book.Contracts.Add(new DerivContract
+        {
+            Id = id, Kind = ContractKind.Call, StockId = 7, Qty = 100, Price = 5000000, Premium = 100000, Mark = 100000, OpenedDay = 10, SettleDay = 90, End = end, EndDay = endDay
+        });
+        int most = DerivStore.ContractsKeptMost;
+        for (int i = 1; i <= most + 60; i++)
+        {
+            Add(i, ContractEnd.Lapsed, i % 2 == 0 ? 40 + i / 20 : 60);   // the odd ones ended on one later day, so the first in the list are not the first that ended
+        }
+        for (int i = 1; i <= 30; i++)
+        {
+            Add(most + 60 + i, ContractEnd.Open, 0);
+        }
+        book.NextId = most + 91;
+        var line = new System.Text.StringBuilder();
+        DerivStore.WriteBook(line, book);
+        var back = new DerivBook();
+        DerivStore.ReadBook(line.ToString(), back);
+        int openKept = back.Contracts.Count(c => c.IsOpen);
+        Check(openKept == 30 && back.Contracts.Count == most && back.NextId == book.NextId, "markets mend, the contracts: with more than the save keeps, every open one is read, the newest among them (" + openKept + " of 30 open, " + back.Contracts.Count + " in all)");
+        List<int> lost = book.Contracts.Where(c => back.Contract(c.Id) == null).Select(c => c.EndDay).ToList();
+        int earliestKept = back.Contracts.Where(c => !c.IsOpen).Min(c => c.EndDay);
+        Check(lost.Count == 90 && lost.All(x => x > 0 && x <= earliestKept), "markets mend, the contracts: those that make room are the ones that ended first (to day " + (lost.Count > 0 ? lost.Max() : 0) + ", kept from day " + earliestKept + ")");
+        var again = new System.Text.StringBuilder();
+        DerivStore.WriteBook(again, back);
+        var twice = new DerivBook();
+        DerivStore.ReadBook(again.ToString(), twice);
+        var third = new System.Text.StringBuilder();
+        DerivStore.WriteBook(third, twice);
+        Check(again.ToString() == third.ToString(), "markets mend, the contracts: a second save and load change nothing");
+        DerivRules.Trim(book, 61);
+        Check(book.Contracts.Count == most && book.Contracts.Count(c => c.IsOpen) == 30 && book.Contracts.Select(c => c.Id).SequenceEqual(back.Contracts.Select(c => c.Id)),
+            "markets mend, the contracts: a close keeps the same ones as a load does, so a save in between changes nothing");
     }
 }

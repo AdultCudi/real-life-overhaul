@@ -265,7 +265,7 @@ namespace RealLifeOverhaul.Markets
             }
         }
 
-        /// <summary>Ended contracts older than the tab keeps them go.</summary>
+        /// <summary>Ended contracts older than the tab keeps them go, and more of them than the save keeps.</summary>
         public static void Trim(DerivBook book, int day)
         {
             for (int i = book.Contracts.Count - 1; i >= 0; i--)
@@ -275,6 +275,29 @@ namespace RealLifeOverhaul.Markets
                 {
                     book.Contracts.RemoveAt(i);
                 }
+            }
+            Cap(book);
+        }
+
+        /// <summary>No more contracts than the save keeps: past that the ones that ended first go, and an open one never does. Once a close and once a load.</summary>
+        public static void Cap(DerivBook book)
+        {
+            while (book.Contracts.Count > DerivStore.ContractsKeptMost)
+            {
+                int first = -1;
+                for (int i = 0; i < book.Contracts.Count; i++)
+                {
+                    DerivContract c = book.Contracts[i];
+                    if (!c.IsOpen && (first < 0 || c.EndDay < book.Contracts[first].EndDay))
+                    {
+                        first = i;
+                    }
+                }
+                if (first < 0)
+                {
+                    return;
+                }
+                book.Contracts.RemoveAt(first);
             }
         }
     }

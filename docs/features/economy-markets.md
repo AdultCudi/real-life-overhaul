@@ -406,6 +406,7 @@ Part `m`, a record a material: name, group, its own price, x, the last price set
 Part `q`: the margin account's header (the next id, the balance, a call's day and amount, commission and results in all), then a record a contract (kind, material or company, units, price or strike, premium, mark, margin, days, the place and its name, the test mark, how it ended, its price, result, units delivered and fees).
 
 A line without them reads with no exchange and no contracts; a market with neither writes exactly what it did.
+Of more contracts than a save keeps (`DerivStore.ContractsKeptMost`, 400) those that ended first make room, at a close and at a load alike (`DerivRules.Cap`); an open one never does.
 
 ### Tests (options page, the stock market's tests)
 
