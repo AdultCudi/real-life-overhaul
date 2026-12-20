@@ -35,7 +35,7 @@ namespace RealLifeOverhaul.Ui
                 p.PickerOpen = _v.PickerOpen && count > 1;
                 bool rivals = _v.SellView == 1;
                 BuildingRegistration reg = at >= 0 ? _regs[at] : null;
-                SaleBreakdown b = reg != null ? _d.Value(reg) : default(SaleBreakdown);
+                SaleBreakdown b = reg != null ? _d.SaleValue(reg) : default(SaleBreakdown);   // of everything its sale sells
                 string chosenPlace = reg != null ? ServicesGame.Place(reg) : null;
                 int offersHere = chosenPlace != null ? _s.OffersFor(chosenPlace) : 0;
                 p.Views = new[]
@@ -92,7 +92,7 @@ namespace RealLifeOverhaul.Ui
             // Why the sale cannot complete now, or null: the director's own refusals, shown before a press instead of after it.
             private string Refusal(BuildingRegistration reg)
             {
-                return ServicesDirector.SaleRefusal(reg, out string key) ? null : ServicesText.T(key);
+                return ServicesDirector.SaleRefusal(reg, out string why) ? null : why;
             }
 
             private void NoBusiness(ServicesSell p)
@@ -137,14 +137,20 @@ namespace RealLifeOverhaul.Ui
                         Format = v => Money((int)Math.Round(v)), EvenAxis = true
                     };
                 }
-                var valued = new List<UiFactLine>(10)
+                var valued = new List<UiFactLine>(12);
+                string all = AllGo(reg);
+                if (all != null)
+                {
+                    valued.Add(UiFactLine.Say(all));   // every figure below is of all of them
+                }
+                valued.AddRange(new[]
                 {
                     UiFactLine.Row(ServicesText.T("reallife_svc_value_base"), ServicesText.T("reallife_svc_value_base_value", "amount", Money(b.Base), "days",
                         VenturesCatalogue.OfferValueDays.ToString(Inv))),
                     UiFactLine.Row(ServicesText.T("reallife_ui_svc_goodwill"), Money(b.Goodwill)),
                     UiFactLine.Say(ServicesText.Fill("reallife_ui_svc_goodwill_by", "type", ServicesText.Percent(b.TypePct), "district", ServicesText.Percent(b.DistrictPct),
                         "economy", ServicesText.Percent(b.ClimatePct), "books", ServicesText.Percent(b.HistoryPct)), UiRole.Muted)
-                };
+                });
                 if (b.QualityPct != 100 || b.InteriorPts != 0 || b.RatingPts != 0 || b.SkillPts != 0)
                 {
                     valued.Add(UiFactLine.Say(ServicesText.Fill("reallife_svc_value_quality", "share", ServicesText.Percent(b.QualityPct), "interior", Points(b.InteriorPts),
@@ -188,6 +194,13 @@ namespace RealLifeOverhaul.Ui
                 }
                 _raises.Clear();
                 p.Raise = new UiFactCardModel { Title = ServicesText.T("reallife_ui_svc_sec_raise"), Heading = true, Lines = raise.ToArray() };
+            }
+
+            // The firms that go with the one on the page when it is sold, in a sentence; null for a business that goes alone.
+            private static string AllGo(BuildingRegistration reg)
+            {
+                string names = ServicesDirector.SaleNames(reg);
+                return names != null ? ServicesText.T("reallife_exit_all_go", "names", names) : null;
             }
 
             private static string Points(int points) => points > 0 ? "+" + points.ToString(Inv) : points.ToString(Inv);
@@ -410,12 +423,25 @@ namespace RealLifeOverhaul.Ui
                     lines.Add(UiFactLine.Tick(refusal, false));
                 }
                 lines.Add(UiFactLine.Section(ServicesText.T("reallife_ui_svc_sec_give_up")));
-                SaleInputs inputs = ServicesGame.Inputs(reg);
-                lines.Add(UiFactLine.Row(ServicesText.T("reallife_ui_svc_row_profit_day"), Money((int)Math.Round(inputs.AvgProfit7))));
-                lines.Add(UiFactLine.Say(ServicesText.T(reg.RentedByPlayer ? "reallife_ui_svc_lease_ends" : "reallife_ui_svc_building_stays", "amount", Money(b.Deposit))));
+                string all = AllGo(reg);
+                if (all != null)
+                {
+                    lines.Add(UiFactLine.Say(all));
+                }
+                lines.Add(UiFactLine.Row(ServicesText.T("reallife_ui_svc_row_profit_day"), Money((int)Math.Round(ServicesDirector.SaleProfit(reg)))));
+                var buildings = new List<string>(2);
+                ServicesDirector.Buildings(reg, b.Deposit, buildings);
+                for (int i = 0; i < buildings.Count; i++)
+                {
+                    lines.Add(UiFactLine.Say(buildings[i]));
+                }
                 lines.Add(UiFactLine.Say(o.ClauseDays > 0
                     ? ServicesText.T("reallife_svc_bid_clause", "days", o.ClauseDays.ToString(Inv), "share", ServicesCatalogue.ClausePenaltyPct.ToString(Inv))
                     : ServicesText.T("reallife_svc_bid_no_clause")));
+                if (o.ClauseDays > 0 && all != null)
+                {
+                    lines.Add(UiFactLine.Say(ServicesText.T("reallife_svc_clause_firms")));
+                }
                 var actions = new List<UiActionModel>(3)
                 {
                     _runs.Button(ServicesText.T("reallife_svc_bid_refuse"), UiButtonKind.Secondary, UiIcon.None, UiAction.Count, () => _d.Refuse(id2))

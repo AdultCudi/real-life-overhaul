@@ -20,6 +20,7 @@ internal static partial class Program
         FoundFeesArticles();
         FoundStages();
         FoundFit();
+        FoundJudged();
         FoundOldSaves();
         FoundExploits();
         FoundWiring();
@@ -258,7 +259,7 @@ internal static partial class Program
             "founding articles: the ladder's third step asks the articles before it removes the founder");
     }
 
-    private static FitInputs Good(long users = 40) => new FitInputs { Appeal = 1200, Soundness = 900, Reputation = 800, Users = users, NicheBuyers = 1000, ChurnBase = 30 };
+    private static FitInputs Good(long users = 40) => new FitInputs { Appeal = 1200, Soundness = 900, Reputation = 800, Users = users, Buyers = 1000, ChurnBase = 30 };
 
     private static void FoundStages()
     {
@@ -335,7 +336,7 @@ internal static partial class Program
         Check(firmValue > baseValue, "founding fit: fit moves the multiple of the existing valuation rules (" + baseValue + " to " + firmValue + ")");
         var f2 = FoundRules.Found("A~1", 5, 0, 0, 0, 0, 0, 0);
         f2.Learned = 500;
-        var weak = new FitInputs { Appeal = 500, Soundness = 300, Reputation = 300, Users = 3, NicheBuyers = 100000, ChurnBase = 30 };
+        var weak = new FitInputs { Appeal = 500, Soundness = 300, Reputation = 300, Users = 3, Buyers = 100000, ChurnBase = 30 };
         f2.Users = 3;
         f2.LostMonth = 3000;
         int t0 = FoundRules.Target(f2, weak);

@@ -127,7 +127,9 @@ namespace RealLifeOverhaul.Tech
             return VentureTerms.Cost(others, lead.T, lead.Who, lead.Invested, pre, lead.Round, VentureCatalogue.BurnByStage[stage] * 30);
         }
 
-        /// <summary>What the firm is worth on the market now, cents at the start's prices: the figure a venture firm's offer is worked from.</summary>
+        /// <summary>
+        /// What the firm is worth on the market now, with the firms folded into its cap table, cents at the start's prices: the figure a venture firm's offer is worked from (<see cref="VcSheet"/>).
+        /// </summary>
         internal long MarketOf(string place)
         {
             FirmPlace firm = FirmOf(place);
@@ -136,7 +138,7 @@ namespace RealLifeOverhaul.Tech
                 return 0L;
             }
             long arr = ArrNet(place);
-            return Math.Max(VentureCatalogue.FloorValue[0], FirmsRules.Value(firm.File, arr, 500));
+            return Math.Max(VentureCatalogue.FloorValue[0], FirmsRules.Value(firm.File, arr, 500)) + SitesValue(place, false);
         }
 
         /// <summary>What the going price of a startup's round would be on its true revenue, before the money, cents at the start's prices.</summary>

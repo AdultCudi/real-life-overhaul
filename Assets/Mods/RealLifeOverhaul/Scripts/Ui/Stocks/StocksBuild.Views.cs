@@ -211,6 +211,7 @@ namespace RealLifeOverhaul.Ui
             {
                 Trade t = s.Trades[s.Trades.Count - 1 - r];
                 Stock k = t.StockId > 0 ? s.Stock(t.StockId) : null;
+                string name = k != null ? k.Name : MarketText.NameOf(t.StockId);   // one this city has not is named by the catalogue
                 int kind = Math.Max(0, Math.Min(TradeKindKeys.Length - 1, (int)t.Kind));
                 BotFirm firm = t.Bot > 0 ? MarketBots.Firm(t.Bot) : null;
                 string what = MarketText.T(TradeKindKeys[kind]) + (t.Test ? InvestText.Mark(MarketText.T("reallife_mkt_test_mark")) : string.Empty)
@@ -218,7 +219,8 @@ namespace RealLifeOverhaul.Ui
                     + (t.Order > 0 ? InvestText.Mark(MarketText.T("reallife_mkt_inv_mark_worked")) : t.Back ? InvestText.Mark(MarketText.T("reallife_mkt_inv_mark_put_back")) : string.Empty);
                 rows[r] = Row(new[]
                 {
-                    k != null ? k.Name : w("reallife_stk_none", "None"), MarketText.Fill("reallife_mkt_day", "day", t.Day.ToString()), Plain(what), t.Qty != 0 ? t.Qty.ToString("N0") : string.Empty,
+                    name.Length > 0 ? name : w("reallife_stk_none", "None"), MarketText.Fill("reallife_mkt_day", "day", t.Day.ToString()), Plain(what),
+                    t.Qty != 0 ? t.Qty.ToString("N0") : string.Empty,
                     t.PriceCents > 0 ? MarketText.Price(t.PriceCents) : string.Empty, MarketText.Money(t.Value), t.Fee > 0 ? MarketText.Money(t.Fee) : string.Empty
                 }, (int)UiIcon.Building, k != null ? k.Ticker : null,
                     new[] { k != null ? UiTokens.Chart((int)k.Sector) : UiRole.None, UiRole.None, UiRole.None, UiRole.None, UiRole.None,

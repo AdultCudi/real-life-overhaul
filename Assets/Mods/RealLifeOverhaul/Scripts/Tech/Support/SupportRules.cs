@@ -3,7 +3,10 @@ using System.Collections.Generic;
 
 namespace RealLifeOverhaul.Tech
 {
-    /// <summary>A firm that can answer for products: a support company, or a maker with its own team. Read from the firms each day.</summary>
+    /// <summary>
+    /// A firm that can answer for products: a support company, or a maker with its own team. Read from the firms each day, with the crew they are judged by (FirmsRules.Standing): a team's days
+    /// off are answered as its last day at work was.
+    /// </summary>
     public struct SupportProvider
     {
         public string Place;
@@ -77,13 +80,13 @@ namespace RealLifeOverhaul.Tech
         // ---------------------------------------------------------------- the team
 
         /// <summary>
-        /// Tickets a team answers in a day, in thousandths of a ticket: its agents, and the agents its team leads coach, answering more. A week on the queue (<paramref name="mode"/>) is
+        /// Tickets a team answers in a day, in thousandths of a ticket: its agents by their time, and the agents its team leads coach, answering more. A week on the queue (<paramref name="mode"/>) is
         /// long days, so more is answered; a week on root causes takes part of the agents' day, who reproduce the faults for the engineers.
         /// </summary>
         public static long Capacity(in Crew c, int mode)
         {
-            int covered = Math.Min(c.Agents, c.Leads * SupportCatalogue.AgentsPerLead);
-            long milli = ((long)c.Agents * 1000 + (long)covered * SupportCatalogue.LeadLift) * FirmsCatalogue.TicketsPerPerson;
+            long covered = Math.Min(c.AgentDays, (long)c.LeadDays * SupportCatalogue.AgentsPerLead);
+            long milli = (c.AgentDays * 1000L + covered * SupportCatalogue.LeadLift) * FirmsCatalogue.TicketsPerPerson / 1000;
             return mode == SupportCatalogue.ModeQueue ? milli * (1000 + SupportCatalogue.QueueBoost) / 1000
                 : mode == SupportCatalogue.ModeRoots ? milli * (1000 - SupportCatalogue.RootsCost) / 1000 : milli;
         }
@@ -119,7 +122,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The share of tickets the support engineers take out for good by fixing what raised them, thousandths.</summary>
         public static int Cut(in Crew c, bool roots)
         {
-            long cut = (long)c.Fixers * SupportCatalogue.FixerCutEach * (roots ? SupportCatalogue.RootsBoost : 1000) / 1000;
+            long cut = (long)c.FixerDays * SupportCatalogue.FixerCutEach * (roots ? SupportCatalogue.RootsBoost : 1000) / 1000 / 1000;
             return (int)Math.Min(SupportCatalogue.FixerCutMost, cut);
         }
 
@@ -128,6 +131,13 @@ namespace RealLifeOverhaul.Tech
         /// </summary>
         public static long Demand(long ticketsMilli, int level, int cut) =>
             ticketsMilli * SupportCatalogue.EffortMille[TalentCatalogue.Clamp(level, 0, SupportCatalogue.Levels - 1)] / 1000 * (1000 - cut) / 1000;
+
+        /// <summary>
+        /// The support people at work a day that a product's tickets ask for at a level, after the engineers' cut. At basic service with no engineers it is
+        /// <see cref="FirmsRules.SupportNeeded"/>, the figure of a product with no say in its support.
+        /// </summary>
+        public static int PeopleFor(long ticketsMilli, int level, int cut) =>
+            (int)Math.Min(1000, (Demand(ticketsMilli, level, cut) / 1000 + FirmsCatalogue.TicketsPerPerson - 1) / FirmsCatalogue.TicketsPerPerson);
 
         /// <summary>The managers an account asks for, in thousandths of a person: standard asks one per so many customers, premium twice that, people and a basic level none.</summary>
         public static long ManagersAsked(long customers, int segment, int level)
@@ -279,8 +289,14 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- the records
 
-        /// <summary>True for a record that says nothing a product has not by default: its own team, basic service, not on support only. Such a record is taken out.</summary>
-        public static bool IsDefault(SupportRec r) => string.IsNullOrEmpty(r.Place) && r.Level == SupportCatalogue.Basic && !r.Only;
+        // A product with no say in its support: its own team, basic service, not on support only.
+        private static bool Plain(SupportRec r) => string.IsNullOrEmpty(r.Place) && r.Level == SupportCatalogue.Basic && !r.Only;
+
+        /// <summary>
+        /// True for a record that says nothing a product has not by default: no say in its support, and its customers as pleased as every product's at the start. Such a record is taken out.
+        /// While they still feel the support the product had before, the record stays, or taking a product back and handing it over again would have them forget it on the spot.
+        /// </summary>
+        public static bool IsDefault(SupportRec r) => Plain(r) && r.Sat == SupportCatalogue.SatStart;
 
         /// <summary>
         /// Puts the records right: a product that is gone, withdrawn or a game loses its record, a hand-over to a firm that is no support company any more (<see cref="IsSupportIn"/>) goes
@@ -357,14 +373,15 @@ namespace RealLifeOverhaul.Tech
         // ---------------------------------------------------------------- the day
 
         /// <summary>
-        /// A whole day of the support companies, before the firms sell: contracts whose product is gone end, offers lapse and are made, every pool is shared out (<see cref="Run"/>), and the
-        /// rivals' products take what their own support does to them. What is billed, earned and told is listed in <paramref name="into"/> for the director to book and say.
-        /// <paramref name="world"/> is the rivals' file, null with their side off.
+        /// A whole day of the support companies, before the firms sell: contracts whose product is gone end, what the ended ones still owe is billed, offers lapse and are made, every pool is
+        /// shared out (<see cref="Run"/>), and the rivals' products take what their own support does to them. What is billed, earned and told is listed in <paramref name="into"/> for the
+        /// director to book and say. <paramref name="world"/> is the rivals' file, null with their side off.
         /// </summary>
         public static void Day(SupportFile f, FirmsFile ff, SectorFile world, IReadOnlyList<SupportProvider> providers, int day, SupportDay into)
         {
             into.Begin(day);
             Gone(f, world, day, into);
+            Settle(f, providers, day, into);
             Offers(f, world, providers, day, into);
             Run(f, ff, providers, day, into, false);
             Rivals(f, world, day);
@@ -407,10 +424,10 @@ namespace RealLifeOverhaul.Tech
                 pool.Clear();
                 pool.Own = !pv.Support;
                 pool.Day = day;
-                pool.Agents = pv.Crew.Agents;
-                pool.Leads = pv.Crew.Leads;
-                pool.Fixers = pv.Crew.Fixers;
-                pool.Managers = pv.Crew.AccountMgrs;
+                pool.AgentDays = pv.Crew.AgentDays;
+                pool.LeadDays = pv.Crew.LeadDays;
+                pool.FixerDays = pv.Crew.FixerDays;
+                pool.ManagerDays = pv.Crew.ManagerDays;
                 long capacity = Capacity(pv.Crew, mode);
                 int cut = Cut(pv.Crew, mode == SupportCatalogue.ModeRoots);
                 pool.Cut = cut;
@@ -482,7 +499,7 @@ namespace RealLifeOverhaul.Tech
                     pool.Contracts += it.Kind == 1 ? 1 : 0;
                 }
                 pool.ManagersAsked = asked;
-                pool.AccountCover = asked <= 0 ? 1000 : (int)Math.Min(1000, (long)pv.Crew.AccountMgrs * 1000 * 1000 / asked);
+                pool.AccountCover = asked <= 0 ? 1000 : (int)Math.Min(1000, pv.Crew.ManagerDays * 1000L / asked);
                 for (int i = 0; i < into.Items.Count; i++)
                 {
                     SupportItem it = into.Items[i];
@@ -526,7 +543,8 @@ namespace RealLifeOverhaul.Tech
             Product p = ff.ProductOf(it.Id);
             if (!dry)
             {
-                r.Sat = Step(r.Sat, Aim(r.Level, it.Cover, pool.AccountCover, p.Segment));
+                // with no say in its support any more, its customers get over what they had before, whatever its team answers: tickets left unanswered raise its churn by themselves
+                r.Sat = Step(r.Sat, Plain(r) ? SupportCatalogue.SatStart : Aim(r.Level, it.Cover, pool.AccountCover, p.Segment));
             }
             r.Cover = it.Cover;
             into.Handled[p.Id] = new Handled { Active = true, Only = r.Only, Level = r.Level, Cover = it.Cover, Sat = r.Sat };
@@ -596,19 +614,25 @@ namespace RealLifeOverhaul.Tech
             bool ending = day >= c.End;
             if (ending || day - c.LastBill >= FirmsCatalogue.MonthDays)
             {
-                if (c.Owed > 0)
-                {
-                    into.Bills.Add(new SupportDay.Bill { Contract = c.Id, Place = c.Place, Cents = c.Owed });
-                    c.Earned += c.Owed;
-                    c.Owed = 0;
-                }
-                c.LastBill = day;
+                Bill(c, day, into);
             }
             if (ending)
             {
                 c.Stage = (int)SupportStage.Ended;
                 into.Notes.Add(new SupportDay.Note { Kind = SupportDay.NoteEnded, Contract = c.Id, Place = c.Place });
             }
+        }
+
+        // What a contract owes so far, put on the day's bills: the director books them with the firm's takings.
+        private static void Bill(SupportContract c, int day, SupportDay into)
+        {
+            if (c.Owed > 0)
+            {
+                into.Bills.Add(new SupportDay.Bill { Contract = c.Id, Place = c.Place, Cents = c.Owed });
+                c.Earned += c.Owed;
+                c.Owed = 0;
+            }
+            c.LastBill = day;
         }
     }
 }

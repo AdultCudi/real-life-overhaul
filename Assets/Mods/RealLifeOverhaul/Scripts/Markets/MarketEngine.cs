@@ -42,7 +42,6 @@ namespace RealLifeOverhaul.Markets
         /// <summary>The player's cash as the market counts it, worked orders' money with the broker still the player's.</summary>
         public readonly BrokerWallet Wallet;
         private long _replayUntil;
-        private readonly List<MarketEvent> _live = new List<MarketEvent>(16);
         private readonly List<MarketEvent> _due = new List<MarketEvent>(16);
         private readonly double[] _weight = new double[Steps + 1];
         private readonly double[] _sectorNews = new double[Sectors];
@@ -97,6 +96,7 @@ namespace RealLifeOverhaul.Markets
         public void HoldAfterLoad()
         {
             _replayUntil = Tape != null ? Tape.Frontier : 0;
+            Tape?.ForgetBooks(State.Now);   // a business the run left behind sold is the player's again
             long until = Math.Max(_replayUntil, State.Now);
             State.HeldDay = (int)(until / 100);
             State.HeldPhase = (int)(until % 100);
@@ -169,7 +169,7 @@ namespace RealLifeOverhaul.Markets
             {
                 return;
             }
-            _live.Add(new MarketEvent { Day = State.Day, Phase = State.Phase, Kind = kind, A = a, B = b });
+            State.Waiting.Add(new MarketEvent { Day = State.Day, Phase = State.Phase, Kind = kind, A = a, B = b });
         }
 
         /// <summary>Plays the market forward to a moment, at most about <paramref name="work"/> company-moments; true when it got there.</summary>
@@ -424,28 +424,60 @@ namespace RealLifeOverhaul.Markets
             _secretDay = day;
         }
 
+        // A moment played before takes its events from the tape. Of what waited, the company's own books wait on for a moment that is played for the first time; the city's news is the
+        // tape's, and what a founder asked for before the load is done if the tape has it. If not, another run went past this moment, and they are told to ask again.
+        private void PassOver()
+        {
+            for (int i = State.Waiting.Count - 1; i >= 0; i--)
+            {
+                MarketEvent e = State.Waiting[i];
+                if (e.Books)
+                {
+                    continue;
+                }
+                State.Waiting.RemoveAt(i);
+                int action = e.Kind - MarketInputs.EventOwn;
+                bool lost = action >= 0 && action < (int)OwnAction.Count;
+                for (int k = 0; lost && k < _due.Count; k++)
+                {
+                    lost = _due[k].Kind != e.Kind || _due[k].A != e.A || _due[k].B != e.B;
+                }
+                Stock s = lost ? State.Stock(e.A) : null;
+                if (s != null && s.Listed && Mine(s))
+                {
+                    Say(new MarketNews { Day = State.Day, Kind = MarketNewsKind.OwnRefused, Stock = s.Id, A = action, B = (int)OwnWhy.Held });
+                }
+            }
+        }
+
         private void ApplyEvents(int day, int phase)
         {
             _due.Clear();
-            if (Replaying)
+            bool replaying = Replaying;
+            if (replaying)
             {
                 Tape?.EventsAt(day, phase, _due);
+                PassOver();
             }
             else
             {
-                for (int i = 0; i < _live.Count; i++)
-                {
-                    MarketEvent e = _live[i];
-                    e.Day = day;
-                    e.Phase = phase;
-                    _due.Add(e);
-                    Tape?.AddEvent(e);
-                }
+                _due.AddRange(State.Waiting);
+                State.Waiting.Clear();
             }
-            _live.Clear();
             for (int i = 0; i < _due.Count; i++)
             {
-                Apply(_due[i]);
+                MarketEvent e = _due[i];
+                e.Day = day;
+                e.Phase = phase;
+                if (Unpaid(e))
+                {
+                    continue;   // not on the tape either: it was not done
+                }
+                if (!replaying)
+                {
+                    Tape?.AddEvent(e);
+                }
+                Apply(e);
             }
         }
 

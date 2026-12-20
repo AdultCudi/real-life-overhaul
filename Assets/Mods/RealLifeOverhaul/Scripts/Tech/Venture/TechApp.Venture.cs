@@ -282,7 +282,8 @@ namespace RealLifeOverhaul.Tech
             {
                 // from the day of the sale the firm is the buyer's in every figure: the cap table the sale ended shows the buyer, whole, and the player's run of it
                 box.Row("reallife_vc_cap_holders", contract.Buyer + " " + TechText.Mille(1000));
-                box.Line(TechText.T("reallife_terms_cap_owner", "firm", firm.File.Name, "buyer", contract.Buyer));
+                // once the contract is over there is no pay: the firm only waits to pass
+                box.Line(contract.Open ? TechText.T("reallife_terms_cap_owner", "firm", firm.File.Name, "buyer", contract.Buyer) : _director.HandWaitWords(contract));
                 Transform own = box.ButtonRow();
                 InfoBox.Button(own, InfoBox.Additional, "reallife_exit_button_page", () =>
                 {

@@ -100,10 +100,16 @@ namespace RealLifeOverhaul.Goods
             }
         }
 
-        // The city stands, and every place of the mod's own districts is back in the save: the rows that waited for one.
+        // The city stands, and every place of the mod's own districts is back in the save: their counters and desks name their goods again, and the rows that
+        // waited for a place go to it.
         private static void RestoreLater(GameInstance save)
         {
-            if (Later.Count == 0 || !ReferenceEquals(_restoredFor, save))
+            if (!ReferenceEquals(_restoredFor, save))
+            {
+                return;
+            }
+            RestoreChildren(save);
+            if (Later.Count == 0)
             {
                 return;
             }
@@ -182,6 +188,9 @@ namespace RealLifeOverhaul.Goods
                 case GoodsRowKind.Manual:
                 case GoodsRowKind.Originals:
                     return BackPricing(save, row);
+                case GoodsRowKind.Bags when row.Street.Length == 0:
+                    BackBags(CargoOf(save, row), row);
+                    return true;
             }
             if (!ByPlace.TryGetValue(GoodsRules.Key(row.Street, row.Number), out BuildingRegistration reg))
             {
@@ -211,6 +220,9 @@ namespace RealLifeOverhaul.Goods
                     break;
                 case GoodsRowKind.Orders:
                     BackOrders(reg, row);
+                    break;
+                case GoodsRowKind.Bags:
+                    BackBags(reg.itemInstances != null && reg.itemInstances.TryGetValue(row.Extra, out ItemInstance piece) && piece != null ? piece.cargoInstances : null, row);
                     break;
                 case GoodsRowKind.Exports:
                     for (int c = 0; _sameDay && reg.factoryExports != null && c < row.Cells.Count; c++)
@@ -315,6 +327,42 @@ namespace RealLifeOverhaul.Goods
                 LoadedBack++;
             }
             return prices;
+        }
+
+        // What a bag holds has its goods' names back, where it still lies where the file had it.
+        private static void BackBags(List<CargoInstance> cargo, GoodsRow row)
+        {
+            for (int c = 0; _sameDay && cargo != null && c < row.Cells.Count; c++)
+            {
+                GoodsCell cell = row.Cells[c];
+                GoodDef good = GoodsCatalogue.ById(cell.Id);
+                List<NestedCargoInstance> held = cell.Index < cargo.Count && cargo[cell.Index] != null ? cargo[cell.Index].nestedCargoInstances : null;
+                NestedCargoInstance thing = held != null && cell.Entry < held.Count ? held[cell.Entry] : null;
+                if (good != null && thing != null && thing.itemName == GoodsCatalogue.StandIn(good))
+                {
+                    thing.itemName = good.Item;
+                    LoadedBack++;
+                }
+            }
+        }
+
+        // The cargo a row of bags without a place lies in: a vehicle's by its id, or what the player carries.
+        private static List<CargoInstance> CargoOf(GameInstance save, GoodsRow row)
+        {
+            if (row.Number == GoodsLine.InHands)
+            {
+                ItemInstance held = HeldIn(save);
+                return held != null ? held.cargoInstances : null;
+            }
+            List<VehicleInstance> vehicles = row.Number == GoodsLine.InVehicle ? save.VehicleInstances : row.Number == GoodsLine.InDriversVehicle ? save.privateDriverVehicleInstances : null;
+            for (int v = 0; vehicles != null && v < vehicles.Count; v++)
+            {
+                if (vehicles[v] != null && vehicles[v].id == row.Extra)
+                {
+                    return vehicles[v].cargoInstances;
+                }
+            }
+            return null;
         }
 
         private static void BackOrders(BuildingRegistration reg, GoodsRow row)

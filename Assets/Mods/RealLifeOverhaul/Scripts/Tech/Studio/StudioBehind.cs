@@ -34,23 +34,26 @@ namespace RealLifeOverhaul.Tech
         /// The parts of a game that today's team leaves behind, in the order of the parts, into <paramref name="into"/> (the parts' count at most). <paramref name="crew"/> is the
         /// studio's points a day by craft and <paramref name="people"/> its people by <see cref="Feed"/>; <paramref name="points"/> the points a day that go into this game (its share
         /// of the studio's time, the pace and any boost in them). A part nobody at the studio feeds is left to the lines that say so (<see cref="StudioFeeds.Gaps"/>).
+        /// <paramref name="partner"/> is the game's partner: its points join the studio's in the mix its people bring, as the day's build takes them (<see cref="PartnerRules.Crew"/>).
         /// </summary>
-        public static int Find(GameDev g, in Crew crew, int[] people, long points, PartBehind[] into)
+        public static int Find(GameDev g, in Crew crew, int[] people, long points, PartBehind[] into, in PartnerHand partner = default)
         {
             if (g == null || !g.Building || g.Work <= 0 || points <= 0 || into == null)
             {
                 return 0;
             }
-            var day = new long[(int)Feed.Count];
-            if (!ByKind(crew, points, day) || day[(int)Feed.Engineering] + day[(int)Feed.Design] + day[(int)Feed.Product] <= 0)
+            var own = new long[(int)Feed.Count];
+            if (!ByKind(crew, points, own) || own[(int)Feed.Engineering] + own[(int)Feed.Design] + own[(int)Feed.Product] <= 0)
             {
                 return 0;   // testers alone build nothing before the polish phase: the page says nobody builds it
             }
+            var day = new long[(int)Feed.Count];
+            With(own, partner, day);
             int n = 0;
             for (int p = 0; p < (int)Part.Count && n < into.Length; p++)
             {
                 long share = g.Work * StudioCatalogue.PartNeed[p] / 1000;
-                if (share <= 0 || Feeding(day, p) <= 0)
+                if (share <= 0 || Feeding(own, p) <= 0)
                 {
                     continue;
                 }
@@ -62,7 +65,7 @@ namespace RealLifeOverhaul.Tech
                 int feeder = Feeder(p);
                 into[n++] = new PartBehind
                 {
-                    Part = p, Built = (int)Math.Min(9999L, g.PartDone[p] * 1000 / share), Ends = ends, Feeder = feeder, More = More(g, day, p, share, feeder, Each(day, people, feeder))
+                    Part = p, Built = (int)Math.Min(9999L, g.PartDone[p] * 1000 / share), Ends = ends, Feeder = feeder, More = More(g, own, p, share, feeder, Each(own, people, feeder), partner)
                 };
             }
             return n;
@@ -81,6 +84,17 @@ namespace RealLifeOverhaul.Tech
             day[(int)Feed.Product] = points * r / all;
             day[(int)Feed.Testing] = points * t / all;
             return true;
+        }
+
+        // The studio's day with its partner's points beside it, by kind of work (PartnerRules.Crew's mix).
+        private static void With(long[] own, in PartnerHand partner, long[] into)
+        {
+            Array.Copy(own, into, own.Length);
+            long more = partner.Beside(own[(int)Feed.Engineering] + own[(int)Feed.Design] + own[(int)Feed.Product] + own[(int)Feed.Testing]);
+            long engineers = more * PartnerCatalogue.CrewEngineering / 1000, designers = more * PartnerCatalogue.CrewDesign / 1000;
+            into[(int)Feed.Engineering] += engineers;
+            into[(int)Feed.Design] += designers;
+            into[(int)Feed.Testing] += more - engineers - designers;
         }
 
         // The points a day the team puts into a part before the polish phase (testers build nothing then).
@@ -133,13 +147,12 @@ namespace RealLifeOverhaul.Tech
             return heads > 0 && all > 0 ? Math.Max(1L, all / heads) : FirmsCatalogue.PointsPerDay;
         }
 
-        // The fewest people of the feeding kind whose points bring the part to the mark by the end: more of them fill it faster and end the game sooner, so it is found by halving.
-        private static int More(GameDev g, long[] day, int part, long share, int feeder, long each)
+        // The fewest people of the feeding kind whose points bring the part to the mark by the end: more of them fill it faster and end the game sooner, so it is found by halving. A partner's
+        // points go by the studio's own, so they are worked out again for each number tried.
+        private static int More(GameDev g, long[] own, int part, long share, int feeder, long each, in PartnerHand partner)
         {
             var with = new long[(int)Feed.Count];
-            Array.Copy(day, with, day.Length);
-            with[feeder] = day[feeder] + each * MostMore;
-            if (Ends(g, with, part, share) < Mark)
+            if (EndsWith(g, own, feeder, each * MostMore, partner, with, part, share) < Mark)
             {
                 return 0;
             }
@@ -147,8 +160,7 @@ namespace RealLifeOverhaul.Tech
             while (lo < hi)
             {
                 int mid = (lo + hi) / 2;
-                with[feeder] = day[feeder] + each * mid;
-                if (Ends(g, with, part, share) >= Mark)
+                if (EndsWith(g, own, feeder, each * mid, partner, with, part, share) >= Mark)
                 {
                     hi = mid;
                 }
@@ -158,6 +170,15 @@ namespace RealLifeOverhaul.Tech
                 }
             }
             return lo;
+        }
+
+        // Where a part ends with so many more of the studio's points of one kind.
+        private static int EndsWith(GameDev g, long[] own, int kind, long more, in PartnerHand partner, long[] with, int part, long share)
+        {
+            own[kind] += more;
+            With(own, partner, with);
+            own[kind] -= more;
+            return Ends(g, with, part, share);
         }
 
         /// <summary>The kind of work whose points go into a part the most: the one a studio takes on to fill it.</summary>

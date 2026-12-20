@@ -205,32 +205,32 @@ internal static partial class Program
     {
         string sale = EconomySource(@"Services\ServicesDirector.Sale.cs"), services = EconomySource(@"Services\ServicesDirector.cs"), old = EconomySource(@"Services\ServicesApp.Sale.cs"),
             kit = ModSource(@"Ui\Services\ServicesLive.Sell.cs"), wires = ModSource(@"Wiring\Wiring.ExitLinks.cs"), priv = ModSource(@"Tech\TechDirector.PrivateSale.cs"),
-            exits = ModSource(@"Tech\TechDirector.Exits.cs"), bridges = EconomySource(@"Services\ServicesGame.cs");
+            exits = ModSource(@"Tech\TechDirector.Exits.cs"), bridges = EconomySource(@"Services\ServicesGame.cs"), all = EconomySource(@"Services\ServicesDirector.Joint.cs");
         string sell = MemberText(sale, "private void Sell(string place"), may = MemberText(sale, "private bool MaySell("), ask = MemberText(sale, "private void Ask(string place");
         Check(may.Contains("m = Money(reg, price, parts, b, true);") && ask.Contains("ServicesText.Holders(m)") && Occurs(sale, "SaleRules.Settle(") == 1
               && old.Contains("_director.Money(reg, o.Price,") && kit.Contains("_d.Money(reg, o.Price,") && !old.Contains("SaleRules.Settle(") && !kit.Contains("SaleRules.Settle("),
             "sale holders: both pages, the question and the sale work the money out in one place");
         Check(old.Contains("_director.Money(reg, b.Value, 0, b)") && kit.Contains("_d.Money(reg, b.Value, 0, b)") && Occurs(old, "ServicesText.Holders(") == 2 && kit.Contains("ServicesText.Holders(m)"),
             "sale holders: both interfaces say what the others get and what the player keeps, at the business's worth and at every offer");
-        Check(InOrder(sell, "HoldShares(place, true);", "Pay(m.Now") && InOrder(sell, "ServicesBridges.PayInvestors(reg)", "HoldShares(_holding, false);")
+        Check(InOrder(sell, "HoldShares(place, true);", "Pay(m.Now") && InOrder(sell, "!InvestorsPaid(firms)", "HoldShares(_holding, false);") && all.Contains("ServicesBridges.PayInvestors(reg)")
               && InOrder(sell, "HoldShares(_holding, false);", "ServicesGame.Complete(") && InOrder(sell, "ServicesGame.Complete(", "ServicesBridges.SharesSettle(place, name")
               && MemberText(services, "private void SaleFault(").Contains("HoldShares(_holding, false);")
               && sell.Contains("ServicesBridges.Sold?.Invoke(place, m.CompanyPart);") && sell.Contains("SaleRules.Record(_state, name, price, m.GainHere, day)"),
             "sale holders: the wallet's floor is lifted before money moves and put back if the sale is called off, and the others are paid once the business has passed");
         Check(InOrder(priv, "PrivateSaleRules.Result(", "VentureGame.Pay(s.Investors") && InOrder(priv, "VentureGame.Pay(s.Partners", "ExitGains.ForSale(") && InOrder(priv, "ExitGains.ForSale(", "StockSold(place")
-              && InOrder(priv, "StockSold(place", "_venture.Caps.Remove(c);") && priv.Contains("e.Offers.Clear();") && priv.Contains("e.Agreed = null;") && priv.Contains("RefreshFloor(day);"),
+              && InOrder(priv, "StockSold(place", "EndCap(c);") && priv.Contains("e.Offers.Clear();") && priv.Contains("e.Agreed = null;") && priv.Contains("RefreshFloor(day);"),
             "sale holders: the gain is noted before the cap table goes, the stock ends, and no offer or agreed sale of the firm is left standing");
-        Check(InOrder(exits, "long held = c != null ? HeldIn(c) : 0L;", "ExitBridges.HandOver(place, o.Name)") && priv.Contains("Prices.Level, HeldIn(c), HasStock(place))") && priv.Contains("Prices.Level, s.Held);"),
+        Check(InOrder(exits, "long held = c != null ? HeldIn(c) : 0L;", "JointSaleRules.HandOver(places, p => Passed(p, o.Name), left)") && priv.Contains("Prices.Level, HeldIn(c), HasStock(place))") && priv.Contains("Prices.Level, s.Held);"),
             "sale holders: the options the staff hold are read while they are still the firm's, before the business passes");
         Check(exits.Contains("VentureGame.Pay(Level(r.OthersPaid), VentureGame.PartnersKey") && ModSource(@"Economy\BizLines.cs").Contains("tech_venture_partners")
               && ModSource(@"Tech\TechDirector.Money.cs").Contains("t.transactionType == VentureGame.PartnersKey"), "sale holders: an accepted offer pays them too, under a bank line of its own that is no taking of money from the firm");
-        foreach (string bridge in new[] { "Survivor", "Shares", "SharesHold", "SharesSettle" })
+        foreach (string bridge in new[] { "Sites", "SitesLeft", "Shares", "SharesHold", "SharesSettle" })
         {
             Check(wires.Contains("ServicesBridges." + bridge + " = ") && wires.Contains("ServicesBridges." + bridge + " = null;") && bridges.Contains("            " + bridge + " = null;"),
                 "sale holders: the bridge " + bridge + " is put in with the exits and taken out with them");
         }
-        Check(services.Contains("ServicesBridges.Survivor(place) ? \"reallife_svc_refuse_sites\"") && wires.Contains("TechDirector.Instance.HasSites(place)"),
-            "sale holders: a firm that carries another on its cap table since a merger of their boards is refused, as the exits refuse it");
+        Check(!(services + sale + all).Contains("reallife_svc_refuse_sites") && wires.Contains("TechDirector.Instance?.BoardSites(place, into);") && all.Contains("ServicesBridges.Sites?.Invoke(place, places);"),
+            "sale holders: a firm that carries another on its cap table since a merger of their boards is sold with it, as the exits sell it");
         foreach (string page in new[] { ModSource(@"Ui\Tech\TechLive.Exits.cs"), ModSource(@"Tech\Venture\TechApp.Exits.cs") })
         {
             Check(page.Contains("SaleTermText.Partners(") && page.Contains("SaleTermText.CashBody("), "sale holders: both Exits pages say what the co-founders and the staff with options get, also in the game's box");
@@ -248,7 +248,7 @@ internal static partial class Program
         string[] keys =
         {
             "reallife_exit_holders_partners", "reallife_exit_note_sold_partners", "reallife_review_title_partners", "reallife_review_plain_title_partners", "reallife_svc_holders_investors",
-            "reallife_svc_holders_keep", "reallife_svc_holders_over", "reallife_svc_holders_at_value", "reallife_svc_refuse_short_holders", "reallife_svc_refuse_sites", "reallife_svc_note_holders",
+            "reallife_svc_holders_keep", "reallife_svc_holders_over", "reallife_svc_holders_at_value", "reallife_svc_refuse_short_holders", "reallife_svc_note_holders",
             "reallife_ui_svc_holders", "reallife_ui_svc_check_holders", "reallife_ui_svc_check_holders_short", "reallife_transaction_tech_venture_partners", "reallife_transaction_tech_venture_partners_label"
         };
         Dictionary<string, string> en = LoadWords(System.IO.Path.Combine(LocalesFolder(), "en.json"));

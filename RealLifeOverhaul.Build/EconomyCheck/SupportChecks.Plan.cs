@@ -167,7 +167,7 @@ internal static partial class Program
                      && r.More(SupportCraft.Agent) == a - 5 && r.Spare(SupportCraft.Agent) == 0 && r.More(SupportCraft.Manager) == m - 1;
             said += (said.Length > 0 ? ", " : string.Empty) + fixers + ": " + a + "+" + l + "+" + m;
         }
-        Check(holds && shares, "support plan: on a day of its own the team the plan names answers every ticket and looks after every account, and the share it gives yesterday's team is the share the day "
+        Check(holds && shares, "support plan: on a day of its own the team the plan names answers every ticket and looks after every account, and the share it gives the team is the share the day "
                                + "answered (engineers: agents, leads and managers " + said + ")");
         Check(needs, "support plan twin: with one agent fewer tickets are left, and with one account manager fewer accounts are; the people to take on are just the difference");
         Check(loads && load0 > 0, "support plan: the work asked is counted before the engineers take their share out, so a plan asks no less of a team for having them twice");
@@ -217,7 +217,7 @@ internal static partial class Program
               && spared.Key == "reallife_sup_plan_role_spare" && TechPointsPair(spared, "spare") == "5" && spared.Tone == ViewTone.Plain && empty.Lines[3].Key == "reallife_sup_plan_role_none"
               && TechPointsLine(asked, "reallife_sup_plan_fixers") != null && TechPointsLine(full, "reallife_sup_plan_fixers_most") != null && TechPointsLine(full, "reallife_sup_plan_fixers") == null
               && TechPointsLine(asked, "reallife_sup_plan_share").Tone == ViewTone.Warn && TechPointsLine(spare, "reallife_sup_plan_share").Tone == ViewTone.Good,
-            "support plan pages: the lines say whom the tickets need, who is short and by how many, who is more than the plan needs, and how much of the work yesterday's team answers");
+            "support plan pages: the lines say whom the tickets need, who is short and by how many, who is more than the plan needs, and how much of the work the team answers");
         ViewLine thumb = TechPointsLine(asked, "reallife_sup_plan_thumb"), note = TechPointsLine(asked, "reallife_sup_plan_note");
         bool rule = TechPointsPair(thumb, "basic") == "4" && TechPointsPair(thumb, "standard") == "5" && TechPointsPair(thumb, "premium") == "9" && TechPointsPair(thumb, "agents") == "8"
                     && TechPointsPair(note, "standard") == "1.5" && TechPointsPair(note, "premium") == "2.5";
@@ -242,7 +242,7 @@ internal static partial class Program
         string app = ModSource(@"Tech\Support\TechApp.Support.cs"), live = ModSource(@"Ui\Tech\TechLive.Support.cs"), page = ModSource(@"Tech\Support\TechDirector.SupportPage.cs");
         string classic = ModSource(@"Tech\Firms\TechApp.Plan.cs"), kit = ModSource(@"Ui\Tech\TechLive.Plan.cs"), plan = ModSource(@"Tech\TechDirector.Plan.cs");
         Check(app.Contains("DrawPlan(box, plan, place);") && live.Contains("right.Add(PlanCard(plan, place));")
-              && page.Contains("SupportPlanViews.Section(SupportRules.Plan(f.Crew, SupportPoolAt(place), f.File.Want), fmt)") && classic.Contains("c.TypeKey ??") && kit.Contains("c.TypeKey ??"),
+              && page.Contains("SupportPlanViews.Section(SupportRules.Plan(f.Team, SupportPoolAt(place), f.File.Want), fmt)") && classic.Contains("c.TypeKey ??") && kit.Contains("c.TypeKey ??"),
             "support plan sources: both interfaces draw the plan on the support company's page with the drawing of every other plan, from the pool as it stands and the number kept with the firm");
         Check(plan.Contains("|| p != null && SupportOnly(p.Id))") && plan.Contains("q.Stage < 2 && !SupportOnly(q.Id) ? Math.Max(0, q.Share) : 0;"),
             "support plan sources: a product on support only has no plan, and takes no share of the points a plan says reach the firm's other products, as on the firm's day");

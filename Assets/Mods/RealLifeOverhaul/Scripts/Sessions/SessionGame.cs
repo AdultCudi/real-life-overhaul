@@ -28,6 +28,7 @@ namespace RealLifeOverhaul.Sessions
     internal static class SessionGame
     {
         private static readonly List<EmployeeStationController> Found = new List<EmployeeStationController>(16);
+        private static readonly List<EmployeeStationController> Frees = new List<EmployeeStationController>(16);   // the office's free desks, as the last OwnDesk found them
         private static readonly HashSet<string> Rostered = new HashSet<string>(StringComparer.Ordinal);
         private static readonly Comparison<EmployeeStationController> ById = CompareById;
 
@@ -116,6 +117,8 @@ namespace RealLifeOverhaul.Sessions
             free = Found.Count;
             Found.Sort(ById);
             EmployeeStationController own = Found.Count > 0 ? Found[0] : null;
+            Frees.Clear();
+            Frees.AddRange(Found);
             Found.Clear();
             Rostered.Clear();
             return own;
@@ -280,7 +283,7 @@ namespace RealLifeOverhaul.Sessions
                 }
                 try
                 {
-                    return entityController != null && ReferenceEquals(entityController, Target);
+                    return entityController != null && (ReferenceEquals(entityController, Target) || Offered(entityController));
                 }
                 catch (Exception e)
                 {
@@ -296,7 +299,7 @@ namespace RealLifeOverhaul.Sessions
                 }
                 try
                 {
-                    if (entityController == null || !ReferenceEquals(entityController, Target))
+                    if (entityController == null || !(ReferenceEquals(entityController, Target) || Offered(entityController)))
                     {
                         return (string.Empty, null);
                     }
@@ -316,6 +319,32 @@ namespace RealLifeOverhaul.Sessions
 
         /// <summary>The owner's desk the player can click for a session now, set by the director; null for none.</summary>
         public static EmployeeStationController Target;
+
+        /// <summary>
+        /// True while the click is answered at every free desk of the office, not only the owner's: set by the director when the game's marker cannot show
+        /// which desk is the owner's. The session is still held at the owner's desk, the same on every machine.
+        /// </summary>
+        public static bool Spread;
+
+        /// <summary>How many free desks the office had when the owner's desk was last looked for.</summary>
+        public static int FreeDesks => Frees.Count;
+
+        /// <summary>True for a free desk of the office while <see cref="Spread"/> is on. Only a short list is looked through, and only on the game's own asks.</summary>
+        public static bool Offered(EntityController entity)
+        {
+            if (!Spread || Target == null || !(entity is EmployeeStationController station))
+            {
+                return false;
+            }
+            for (int i = 0; i < Frees.Count; i++)
+            {
+                if (ReferenceEquals(Frees[i], station))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
 
         /// <summary>What a click on the owner's desk does (the director's).</summary>
         public static Action Clicks;
@@ -359,6 +388,8 @@ namespace RealLifeOverhaul.Sessions
         /// <summary>Takes the entry out of the game's list again.</summary>
         public static void Remove()
         {
+            Spread = false;
+            Frees.Clear();
             try
             {
                 if (_list != null && _behaviour != null)

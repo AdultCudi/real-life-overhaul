@@ -109,19 +109,19 @@ internal static partial class Program
         var c = new Crew();
         int seniors = 0;
         long faults = 0;
-        Check(FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.SoftwareEngineer), 10, 8, true, 100, ref seniors, ref faults) && c.Engineering == 10 && seniors == 10 && faults == 1000,
+        Check(FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.SoftwareEngineer), 10, 480, true, 100, ref seniors, ref faults) && c.Engineering == 10 && seniors == 10 && faults == 1000,
             "own desk crew: an engineer's points build, count as a senior's and weigh their faults, and their pay qualifies for relief");
-        Check(FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.QaTester), 6, 8, true, 100, ref seniors, ref faults) && c.Testing == 6 && c.Engineering == 10 && seniors == 10,
+        Check(FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.QaTester), 6, 480, true, 100, ref seniors, ref faults) && c.Testing == 6 && c.Engineering == 10 && seniors == 10,
             "own desk crew: a tester's points go to testing");
-        Check(!FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.Technician), 9, 8, true, 100, ref seniors, ref faults) && c.Engineering == 10 && c.Testing == 6,
+        Check(!FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.Technician), 9, 480, true, 100, ref seniors, ref faults) && c.Engineering == 10 && c.Testing == 6,
             "own desk crew: a technician adds no points and no relief");
-        Check(FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.WebDesigner), 4, 8, false, 100, ref seniors, ref faults) && c.Design == 4 && c.Web == 4
-              && FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.UxDesigner), 3, 8, false, 100, ref seniors, ref faults) && c.Design == 7 && c.Web == 4,
+        Check(FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.WebDesigner), 4, 480, false, 100, ref seniors, ref faults) && c.Design == 4 && c.Web == 4
+              && FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.UxDesigner), 3, 480, false, 100, ref seniors, ref faults) && c.Design == 7 && c.Web == 4,
             "own desk crew: designers' points go to design, a web designer's to websites too");
-        Check(!FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.SalesExecutive), 5, 8, false, 100, ref seniors, ref faults) && c.Selling == 5
-              && !FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.ItSupport), 0, 3, false, 100, ref seniors, ref faults) && c.Support == 1
-              && !FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.ItSupport), 0, 0, false, 100, ref seniors, ref faults) && c.Support == 1,
-            "own desk crew: sellers' points sell, a support person who worked answers once, one who did not counts nothing");
+        Check(!FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.SalesExecutive), 5, 480, false, 100, ref seniors, ref faults) && c.Selling == 5
+              && !FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.ItSupport), 0, 180, false, 100, ref seniors, ref faults) && c.SupportDays == 375
+              && !FirmsRules.Join(ref c, TalentCatalogue.Role(TalentCatalogue.ItSupport), 0, 0, false, 100, ref seniors, ref faults) && c.SupportDays == 375,
+            "own desk crew: sellers' points sell, a support person answers for the hours they worked, one who did not work counts nothing");
         Check(FirmsRules.Counts(TalentCatalogue.Role(TalentCatalogue.SoftwareEngineer)) && FirmsRules.Counts(TalentCatalogue.Role(TalentCatalogue.UxDesigner))
               && !FirmsRules.Counts(TalentCatalogue.Role(TalentCatalogue.Technician)) && !FirmsRules.Counts(TalentCatalogue.Role(TalentCatalogue.Accountant)) && !FirmsRules.Counts(null),
             "own desk crew: the roles that add to a crew are those Join counts");
@@ -134,7 +134,7 @@ internal static partial class Program
         int points = OwnDeskRules.Join(ref own, s, 300, 4, ref ownSeniors, ref ownFaults);
         Check(points > 0 && points == OwnDeskRules.Points(s, 300, 4) && own.Engineering == points && ownSeniors == points && ownFaults > 0,
             "own desk crew: the owner's engineering counts as a senior's, with their faults weighed in");
-        var firm = new Crew { Engineering = 100, Testing = 20, Design = 30, Web = 10, Product = 5, Selling = 7, Support = 2, Seats = 9, Wages = 12345, Security = 400, Reliability = 300, Faults = 120 };
+        var firm = new Crew { Engineering = 100, Testing = 20, Design = 30, Web = 10, Product = 5, Selling = 7, SupportDays = 2000, Seats = 9, Wages = 12345, Security = 400, Reliability = 300, Faults = 120 };
         var merged = firm;
         OwnDeskRules.Add(ref merged, in own);
         Check(merged.Engineering == 100 + points && merged.Testing == 20 && merged.Design == 30 && merged.Seats == 9 && merged.Wages == 12345 && merged.Security == 400
@@ -346,7 +346,7 @@ internal static partial class Program
         string list = ModSource(@"Meta\FeatureList.Economy.cs");
 
         string crews = MethodText(firms, "private void Crews()");
-        Check(crews.Contains("FirmsRules.Join(ref c, r, points, h, p.Level >= TalentCatalogue.Senior, TalentRules.Faults(p, person.MainPoints), ref seniors, ref faultWeighted)")
+        Check(crews.Contains("FirmsRules.Join(ref c, r, points, h * 60, p.Level >= TalentCatalogue.Senior, TalentRules.Faults(p, person.MainPoints), ref seniors, ref faultWeighted)")
               && !crews.Contains("case Family.Engineering:") && crews.Contains("OwnShare(firm, ref own, ref seniors, ref faultWeighted);")
               && crews.IndexOf("OwnShare(", StringComparison.Ordinal) < crews.IndexOf("c.SeniorShare =", StringComparison.Ordinal)
               && crews.IndexOf("firm.Spare = FirmsGame.Spare(firm.Reg, hours);", StringComparison.Ordinal) < crews.IndexOf("OwnDeskRules.Add(ref c, in own);", StringComparison.Ordinal)

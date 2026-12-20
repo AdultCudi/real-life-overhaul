@@ -5,7 +5,7 @@ namespace RealLifeOverhaul.Tech
 {
     /// <summary>
     /// The professionals in the save: one line under <see cref="Key"/> in <see cref="TechWriter"/>'s format, a header (h) and
-    /// the files (p) and the moves followed (m, which an older version of the mod passes over), fields in the order
+    /// the files (p), the moves followed (m), the firms' managers (g) and the share options by their firm (o; an older version of the mod passes over a part it does not know), fields in the order
     /// <see cref="Write"/> writes them. A file is kept for every professional the game holds, however many (a save of a player's own grows by some forty
     /// employees a day, so any bound would be met in the end, and in silence), and a read of the line stays linear in its size. Only the mod's own
     /// payroll, which the player adds to one decision at a time, is bounded, by <see cref="PayrollMost"/>.
@@ -64,6 +64,20 @@ namespace RealLifeOverhaul.Tech
                     }
                     // appended: a version before reads the line to the ads and no further, one before the reasons to the complaints
                     w.Add(g.WQuit).Add(g.WPoached).Add(g.WBurnt).Add(g.WGripes).Add(g.WWhyOver).Add(g.WWhyNobody).Add(g.WWhyOff);
+                }
+            }
+            bool options = false;
+            for (int i = 0; i < f.People.Count; i++)
+            {
+                Profile p = f.People[i];
+                for (int k = 0; p.Held != null && k < p.Held.Count; k++)
+                {
+                    if (!options)
+                    {
+                        w.Part('o');   // the share options by their firm; a version from before passes the part over and reads the sum in the file
+                        options = true;
+                    }
+                    w.Record().Add(p.Id).Place(p.Held[k].Place).Add(p.Held[k].Shares);
                 }
             }
             return w.ToString();
@@ -178,6 +192,18 @@ namespace RealLifeOverhaul.Tech
                 if (g.Place.Length > 0 && g.Id.Length > 0 && f.ManagerAt(g.Place) == null && f.Managers.Count < ManagersMost)
                 {
                     f.Managers.Add(g);
+                }
+            }
+            Dictionary<string, Profile> files = null;
+            foreach (Fields x in r.Records('o'))
+            {
+                if (files == null)
+                {
+                    f.Index(files = new Dictionary<string, Profile>(f.People.Count, StringComparer.Ordinal));
+                }
+                if (files.TryGetValue(x.Text(), out Profile p))
+                {
+                    StaffOptions.Give(p, x.Place(), x.Int());   // the sum in the file is the lines' own
                 }
             }
             return f;

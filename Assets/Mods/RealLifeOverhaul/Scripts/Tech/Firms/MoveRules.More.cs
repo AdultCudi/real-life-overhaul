@@ -16,6 +16,7 @@ namespace RealLifeOverhaul.Tech
         public DeployFile Deploy;       // the products it has at work for clients
         public ResearchFile Research;   // the firm's lab: its bank, its technologies and its projects
         public SupportFile Support;     // a support company's desk, the products handed to it and its outside contracts
+        public TermFile Terms;          // the contract a firm was sold on, which holds it for its buyer
     }
 
     /// <summary>
@@ -78,6 +79,57 @@ namespace RealLifeOverhaul.Tech
             Deploy(x.Deploy, from, to, whole, replaced, ref n);
             Research(x.Research, from, to, whole, replaced, ref n);
             Support(x.Support, from, to, whole, replaced, ref n);
+            Terms(x.Terms, from, to, whole, replaced, ref n);
+        }
+
+        /// <summary>
+        /// The contract a firm was sold on follows it. A contract holds its firm for the buyer by the building the firm stands at: a firm that moved was held by nobody, so its contract ended as gone
+        /// and the player had the sold firm back, with its price. Only a contract that still holds its firm moves; the other deals name a firm that went to its buyer long ago. The contract
+        /// of a firm the move replaced names no building any more and ends as gone on its pay day, as that of a firm that closed; one that holds the firms of a joint sale goes on with the others.
+        /// </summary>
+        public static void Terms(TermFile f, string from, string to, bool whole, bool replaced, ref MoveCount n)
+        {
+            if (f == null)
+            {
+                return;
+            }
+            TermDeal a = f.BossOf(from), b = f.BossOf(to);
+            if (Over(b != null, a != null, whole, replaced))
+            {
+                b.Leave(to);
+                n.Dropped++;
+                b = null;
+            }
+            if (a != null && b == null)
+            {
+                a.Move(from, to);
+                n.Terms++;
+            }
+        }
+
+        /// <summary>
+        /// The building a part that is off still keeps the records of the firm at <paramref name="place"/> under: where the moves it has not followed began. Null when the records there are those of
+        /// a firm that has since moved away, so what stands there now has none.
+        /// </summary>
+        public static string KeptAt(TalentFile talent, string place, int part)
+        {
+            for (int i = talent != null ? talent.Moves.Count - 1 : -1; i >= 0; i--)
+            {
+                MoveRecord r = talent.Moves[i];
+                if ((r.Parts & part) != 0)
+                {
+                    continue;
+                }
+                if (r.To == place)
+                {
+                    place = r.From;
+                }
+                else if (r.From == place)
+                {
+                    return null;
+                }
+            }
+            return place;
         }
 
         /// <summary>A support company's desk, the products handed to it and its contracts follow it; a replaced firm's at the new building go.</summary>

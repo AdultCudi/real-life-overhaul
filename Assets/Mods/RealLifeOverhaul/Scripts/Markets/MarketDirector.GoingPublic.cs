@@ -79,7 +79,13 @@ namespace RealLifeOverhaul.Markets
                 return true;
             }
             var checks = new List<long>(4);
-            MarketState state = MarketShare.Adopt(_engine.State, text, checks, HostTape(text), out MarketTape tape, out long frontier);
+            int told = _notes.Count, left = 0;
+            MarketState state = MarketShare.Adopt(_engine.State, text, checks, HostTape(text), out MarketTape tape, out long frontier, (s, cents) =>
+            {
+                bool paid = _engine.LeaveBehind(s, cents);
+                left += paid ? 1 : 0;
+                return paid;
+            });
             if (state == null)
             {
                 return false;
@@ -107,11 +113,12 @@ namespace RealLifeOverhaul.Markets
             _checks.Clear();
             _checks.AddRange(checks);
             Behind = false;
-            _notes.Clear();
+            _notes.RemoveRange(0, Math.Min(told, _notes.Count));   // the old market's news goes; what was paid for shares that could not come along is told
             Moved();
             Logger?.Info("Stock market: the host's market is this one now (" + state.Stocks.Count + " companies, day " + state.Day + " phase " + state.Phase + ", its tape to "
                          + tape.FrontierDay + "/" + tape.FrontierPhase + (was != state.Id ? "; this save's own market was another playthrough's" : string.Empty) + "), with this player's "
-                         + state.Positions.Count + " holding(s) and " + state.Orders.Count + " order(s).");
+                         + state.Positions.Count + " holding(s) and " + state.Orders.Count + " order(s)"
+                         + (left > 0 ? "; what they had in " + left + " company(ies) this city has not was paid out" : string.Empty) + ".");
             return true;
         }
 

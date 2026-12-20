@@ -137,7 +137,7 @@ internal static partial class Program
         Check(readers.Count == ResearchCatalogue.ProductChannels && missing.Length == 0, "research sources: every channel of the products is read by the rule the design names, in the file that works the figure" + (missing.Length > 0 ? " (not read: " + missing + ")" : string.Empty));
         // no rule changed its signature: the lines of the listed rules carry only the new factor
         // (the sale's last argument is the support companies': what a product's day is handed of its support, nothing by default)
-        Check(Regex.IsMatch(rules, @"public static ProductDay SellDay\(FirmsFile f, Firm firm, Product p, in Crew c, int support, int day, SectorMarketDay m, int appeal, int awareness, int hostingRate, long former = 0,\s+in Handled handled = default\)")
+        Check(Regex.IsMatch(rules, @"public static ProductDay SellDay\(FirmsFile f, Firm firm, Product p, in Crew c, int supportDays, int day, SectorMarketDay m, int appeal, int awareness, int hostingRate, long former = 0,\s+in Handled handled = default\)")
               && rules.Contains("public static int Appeal(Product p, Firm firm, in Crew c, SectorMarketDay m)") && rules.Contains("public static int Awareness(long marketingDay, long buyers, long customers, int who, int boost)")
               && rivals.Contains("public static void RivalDay(SectorFile f, int day, List<RivalNote> notes)") && rivals.Contains("public static int RivalAppeal(SectorFile f, RivalProduct r, SectorMarketDay m)")
               && firmsRules.Contains("public static long MonthlyRevenue(Product p)") && firmsRules.Contains("public static int SupportNeeded(Product p)")

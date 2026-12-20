@@ -518,12 +518,12 @@ namespace RealLifeOverhaul.Economy
         public static bool CanClean => Instance != null && Instance.CleaningOn && Instance._app != null;
 
         /// <summary>
-        /// Whether a business can be put up for sale now. False with no key: selling is not offered at all (off in the options or stopped). False with a key: it is offered
-        /// but refused now, and the key says why (in a Going Public session, or what stands in the way of the sale). The same refusals the sale's questions give, shown first.
+        /// Whether a business can be put up for sale now. False with no reason: selling is not offered at all (off in the options or stopped). False with one: it is offered
+        /// but refused now, and the words say why (in a Going Public session, or what stands in the way of the sale). The same refusals the sale's questions give, shown first.
         /// </summary>
-        public static bool CanSellPlace(string place, out string reasonKey)
+        public static bool CanSellPlace(string place, out string why)
         {
-            reasonKey = null;
+            why = null;
             ServicesDirector d = Instance;
             if (d == null || d._app == null || !d._running || d._broken || d._saleBroken || !Settings.EconomySale)
             {
@@ -531,10 +531,10 @@ namespace RealLifeOverhaul.Economy
             }
             if (GoingPublic.InSession)
             {
-                reasonKey = "reallife_ui_svc_going_public";
+                why = ServicesText.T("reallife_ui_svc_going_public");
                 return false;
             }
-            return SaleRefusal(ServicesGame.Find(place), out reasonKey);
+            return SaleRefusal(ServicesGame.Find(place), out why);
         }
 
         // A business a contract of a firm's sale holds (Tech/Venture/SaleTermRules): its owner is the buyer, so it is no sale of the player's.
@@ -550,8 +550,8 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // Why a business is nobody's to sell by itself, as a text key, or null: a contract the player signed on its sale holds it until it ends, or its owners are another firm's
-        // since a merger of the two firms' boards, or it is the one whose cap table carries the other.
+        // Why a business is not the player's to sell, as a text key, or null: a contract the player signed on its sale holds it until it ends, or its owners are another firm's since a merger
+        // of the two firms' boards, and it goes with that firm.
         private static string HeldWhy(BuildingRegistration reg)
         {
             if (Held(reg))
@@ -561,26 +561,12 @@ namespace RealLifeOverhaul.Economy
             try
             {
                 string place = ServicesGame.Place(reg);
-                return ServicesBridges.Merged != null && ServicesBridges.Merged(place) ? "reallife_board_why_site_desk"
-                    : ServicesBridges.Survivor != null && ServicesBridges.Survivor(place) ? "reallife_svc_refuse_sites" : null;
+                return ServicesBridges.Merged != null && ServicesBridges.Merged(place) ? "reallife_board_why_site_desk" : null;
             }
             catch (Exception)
             {
                 return null;
             }
-        }
-
-        /// <summary>True when the business can be sold now; otherwise the text key of why not.</summary>
-        public static bool SaleRefusal(BuildingRegistration reg, out string reasonKey)
-        {
-            reasonKey = reg != null ? HeldWhy(reg) : null;
-            if (reasonKey != null)
-            {
-                return false;
-            }
-            SaleBlock block = ServicesGame.Blocked(reg);
-            reasonKey = BlockKeys[(int)block];
-            return block == SaleBlock.None;
         }
 
         /// <summary>The app has been opened: the crew and the clients are read again, so the page shows the floors as they are.</summary>

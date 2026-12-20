@@ -33,7 +33,7 @@ internal static partial class Program
         SectorMarketDay md = f.Markets[SectorRules.MarketOf(p)];
         int appeal = SectorRules.Appeal(p, firm, c, md), aware = SectorRules.Awareness(FirmsCatalogue.MarketingDay[p.Marketing], md.Buyers, SectorRules.Have(p), md.Who, p.Edge.Reach);
         SectorRules.Join(md, SectorRules.Attraction(appeal, aware));
-        return SectorRules.SellDay(ff, firm, p, c, 50, day, md, appeal, aware, 1000);
+        return SectorRules.SellDay(ff, firm, p, c, 50000, day, md, appeal, aware, 1000);
     }
 
     // How many days in so many a product has an outage (or a breach), with no one keeping it up and no security, at an edge: the same seeded rolls, a different chance.
@@ -63,7 +63,7 @@ internal static partial class Program
             p.Free = 0;
             p.Carry = 0;
             firm.Reputation = 700;
-            ProductDay r = SectorRules.SellDay(ff, firm, p, c, 50, day, md, appeal, aware, 1000);
+            ProductDay r = SectorRules.SellDay(ff, firm, p, c, 50000, day, md, appeal, aware, 1000);
             count += (breach ? r.Breach : r.Outage) ? 1 : 0;
         }
         return count;

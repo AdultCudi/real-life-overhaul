@@ -32,9 +32,14 @@ namespace RealLifeOverhaul.Economy
         /// <summary>True while a tech firm, by its place, is on another firm's cap table since a merger of their boards (Tech/Venture): it is not sold by itself. Default: false.</summary>
         public static Func<string, bool> Merged;
 
-        /// <summary>True while a tech firm, by its place, carries other firms on its cap table since a merger of their boards (Tech/Venture): it is not sold by itself either.
-        /// Default: false.</summary>
-        public static Func<string, bool> Survivor;
+        /// <summary>The other firms that go with a tech firm's sale, by its place, added to the list: those on its cap table since a merger of their boards (Tech/Venture). Default: none.</summary>
+        public static Action<string, List<string>> Sites;
+
+        /// <summary>
+        /// Firms sold with another and paid for that the game would not end with it: their places, the name they were sold under, the buyer and the price. They are the buyer's from then on
+        /// and pass as soon as they can (Tech/Venture). Default: nobody.
+        /// </summary>
+        public static Action<List<string>, string, string, int> SitesLeft;
 
         /// <summary>
         /// What the other holders of a tech firm's cap table get of a price (Tech/Venture/PrivateSaleRules): the place, the price, the stock and furniture's worth, and whether the
@@ -76,7 +81,8 @@ namespace RealLifeOverhaul.Economy
         /// </summary>
         public static Func<string, int, int, int, bool> SeesThrough;
 
-        /// <summary>A business sold: its place, the price and the lift its price was made from. The schemes put the part the lift made on the trail. Default: nobody.</summary>
+        /// <summary>A business sold: its place, the price and the lift its price was made from. The schemes put the part the lift made on the trail, and its books are plain again (which is all
+        /// a price of nothing does). Default: nobody.</summary>
         public static Action<string, long, int> SoldBooks;
 
         /// <summary>The save's investors by name (Ventures' own), for a buyer of a business. Default: none, and the catalogue's investment firms buy.</summary>
@@ -96,7 +102,8 @@ namespace RealLifeOverhaul.Economy
             Investors = null;
             Contracted = null;
             Merged = null;
-            Survivor = null;
+            Sites = null;
+            SitesLeft = null;
             Shares = null;
             SharesHold = null;
             SharesSettle = null;

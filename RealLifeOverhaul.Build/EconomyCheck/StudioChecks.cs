@@ -206,7 +206,7 @@ internal static partial class Program
         return new StudioCrew
         {
             Engineering = engineers * FirmsCatalogue.PointsPerDay, Design = designers * FirmsCatalogue.PointsPerDay, Product = product * FirmsCatalogue.PointsPerDay,
-            Testing = testers * FirmsCatalogue.PointsPerDay, CraftEngineering = craft, CraftDesign = craft, CraftProduct = craft, CraftTesting = craft, Faults = 120, Support = 1
+            Testing = testers * FirmsCatalogue.PointsPerDay, CraftEngineering = craft, CraftDesign = craft, CraftProduct = craft, CraftTesting = craft, Faults = 120, SupportDays = 1000
         };
     }
 

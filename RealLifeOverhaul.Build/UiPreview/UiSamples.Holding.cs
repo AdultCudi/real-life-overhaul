@@ -287,7 +287,7 @@ internal static partial class UiSamples
             S = new BoardSide { Place = t.PlaceS, Name = "Lantern Software", Value = 1260000, ProfitDay = 2100, Debt = 90000, GrowthBp = 900, Listed = notice, Staff = 14, Capped = true },
             O = new BoardSide { Place = t.PlaceO, Name = "Quill Systems", Value = 880000, ProfitDay = 1100, Debt = 150000, GrowthBp = 1800, Staff = 9, Capped = true },
             Cash = lost ? 0 : 61600, RatioMille = lost ? 1340 : 1173, PlayerBeforeS = 620, PlayerBeforeO = lost ? 300 : 550, PlayerAfter = lost ? 470 : 612, ControlLost = lost, CoverS = 3100,
-            CoverO = 2200, CoverJoint = 2800, PublicS = notice, Fee = 21400, Integration = 7490, OpinionFee = 10700, Overlap = true
+            CoverO = 2200, CoverJoint = 2800, PublicS = notice, Fee = 21400, Integration = 7490, OpinionFee = 10700, Overlap = true, SeatFree = true
         };
         p.Groups.Add(HoldingBody(BoardRules.KindPlayer, 0, string.Empty, 3, 1, 620, p.PlayerAfter, 1265200, p.PlayerAfter * 2140L));
         p.Groups.Add(HoldingBody(BoardRules.KindVc, 3, "Larchmont Ventures", 2, 2, 250, lost ? 124 : 96, 220000, lost ? 265000 : 205000, lost ? 0 : 55000, 150000, 0, lost ? 0 : 1));

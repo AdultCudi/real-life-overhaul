@@ -49,6 +49,7 @@ namespace RealLifeOverhaul.Pets
         public const int ShelterPlace = 0, ShopPlace = 1, VetPlace = 2, PlaceCount = 3;   // the three places, as PetPlace numbers them
 
         public bool Ready = true;            // pets run for this save
+        public bool AllAgeless;              // the option that no animal grows old or dies is on: it goes before each one's own switch
         public bool Guest;                   // a guest in a Going Public session keeps no pets
         public int Day, DaysPerYear = 28;
         public long Cash;
@@ -61,6 +62,8 @@ namespace RealLifeOverhaul.Pets
         public int Helpers = PetRules.HelpAll;   // who may feed and walk the pets, the player's choice (bits)
         public int AtHome;                        // who of them lives at the home now (bits)
         public bool HasHome, Owned;
+        public bool Boarded;                 // there are pets and no home for them: they are looked after elsewhere and want for nothing
+        public string Home = string.Empty;   // the home they live in, its address in words
         public int Landlord;                 // 0 allows pets, 1 no dogs, 2 none
         public int Capacity, Used, Deposit;
         public readonly string[] Places = new string[PlaceCount];   // where each place stands, in words; null while it has no floor

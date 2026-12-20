@@ -342,7 +342,7 @@ namespace RealLifeOverhaul.Economy.Holding
             Row(into, w("reallife_board_row_exchange"), w("reallife_board_exchange_value", "ratio", N(p.RatioMille), "premium", HoldingView.Signed(t.PremiumBp)));
             Row(into, w("reallife_board_row_cash"),
                 t.CashBp <= 0 ? w("reallife_board_cash_none") : w("reallife_board_cash_value", "cash", money(p.Cash), "percent", HoldingView.Percent(t.CashBp / 10)));
-            Row(into, w("reallife_board_row_seat"), w(t.Seat ? "reallife_board_seat_yes" : "reallife_board_seat_no"));
+            Row(into, w("reallife_board_row_seat"), w(t.Seat && p.SeatFree ? "reallife_board_seat_yes" : "reallife_board_seat_no"));
             Row(into, w("reallife_board_row_staff"), w(t.Staff == 1 ? "reallife_board_staff_cut" : "reallife_board_staff_keep"));
             if (p.Overlap)
             {
@@ -474,7 +474,7 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 Add(into, BtnPremium, 1, false);
                 Add(into, BtnCash, 1, false);
-                if (SeatToGive(b))
+                if (b.Plan.SeatFree)
                 {
                     Add(into, BtnSeat, 1, false);
                 }
@@ -501,19 +501,6 @@ namespace RealLifeOverhaul.Economy.Holding
                 into.Add(new BoardButton { Id = BtnVote, Key = b.AtHouse ? "reallife_xh_go" : ButtonKeys[BtnVote], Weight = 0, Disabled = !b.AtHouse && b.VoteIn > 0 });
             }
             Add(into, BtnWalk, 2, false);
-        }
-
-        // True when the firm that joins has a venture holder: only then is there a seat to offer.
-        private static bool SeatToGive(BoardFacts b)
-        {
-            for (int i = 0; b.Plan != null && i < b.Plan.Groups.Count; i++)
-            {
-                if (b.Plan.Groups[i].Kind == BoardRules.KindVc && (b.Plan.Groups[i].Sides & 2) != 0)
-                {
-                    return true;
-                }
-            }
-            return false;
         }
 
         private static void Add(List<BoardButton> into, int id, int weight, bool disabled)

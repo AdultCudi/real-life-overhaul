@@ -2,14 +2,15 @@ using System;
 using RealLifeOverhaul.Pets;
 using RealLifeOverhaul.Ui;
 
-// The Pets app's samples: a home with a dog, an old cat and a budgie, an illness, a home with no animal, a guest, a rented home that allows no dogs, the cover in its first days,
+// The Pets app's samples: a home with a dog, an old cat and a budgie, an illness, the option that nothing grows old, a home with no animal, a guest, a rented home that allows no
+// dogs, animals whose owner has no home left, the cover in its first days,
 // a show with a dog entered, and the counter at each of its levels. Every sum is worked out by the feature's own rules. Names here are placeholders and never ship.
 internal static partial class UiSamples
 {
     public static readonly string[] PetsStates =
     {
-        "pets", "pets_old", "pets_ill", "pets_none", "pets_guest", "care", "care_rented", "care_none", "vet", "vet_cover", "vet_none", "shows", "shows_none", "counter", "counter_pick",
-        "counter_one", "counter_three", "off"
+        "pets", "pets_old", "pets_ill", "pets_ageless", "pets_none", "pets_guest", "care", "care_rented", "care_none", "care_boarded", "vet", "vet_cover", "vet_none", "shows",
+        "shows_none", "counter", "counter_pick", "counter_one", "counter_three", "off"
     };
 
     public const string PetsShop = "Main%20Street~4", PetsShopTwo = "Elm%20Street~31";
@@ -66,6 +67,7 @@ internal static partial class UiSamples
             return f;
         }
         f.Guest = state == "pets_guest";
+        f.AllAgeless = state == "pets_ageless";
         bool none = state == "pets_none" || state == "pets_guest" || state == "care_none" || state == "vet_none" || state == "shows_none";
         f.Plan = state == "vet_cover" ? PetCatalogue.PlanFull : state == "pets_ill" ? PetCatalogue.PlanBasic : PetCatalogue.PlanNone;
         int since = state == "vet_cover" ? day - 1 : day - 40;
@@ -97,9 +99,11 @@ internal static partial class UiSamples
         f.Due = state == "care_rented" ? PetCatalogue.MealsPerBag : 0;
         f.BagPrice = PetCatalogue.BagPrice + PetCatalogue.BagDeliveryFee;
         f.CanOrder = !f.Guest && f.Due == 0;
-        f.AtHome = state == "care_rented" ? PetRules.HelpPartner | PetRules.YoungChild : PetRules.HelpPartner | PetRules.HelpChild;
+        f.Boarded = state == "care_boarded";
+        f.AtHome = f.Boarded ? 0 : state == "care_rented" ? PetRules.HelpPartner | PetRules.YoungChild : PetRules.HelpPartner | PetRules.HelpChild;
         f.Helpers = PetRules.HelpAll & ~PetRules.HelpChild;
-        f.HasHome = state != "care_none";
+        f.HasHome = state != "care_none" && !f.Boarded;
+        f.Home = f.HasHome ? "214 5th Avenue, Garment District" : string.Empty;
         f.Owned = state != "care_rented";
         f.Landlord = state == "care_rented" ? 1 : 0;
         f.Deposit = state == "care_rented" ? 540 : 0;

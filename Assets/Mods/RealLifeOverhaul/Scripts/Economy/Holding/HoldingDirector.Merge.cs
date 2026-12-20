@@ -109,6 +109,7 @@ namespace RealLifeOverhaul.Economy.Holding
                     continue;
                 }
                 MergeQuote q = QuoteMerge(entity, e.Id);
+                long under = HoldingRules.IntegrationRest(g, entity, e.Id, f.Day);   // what the two still owe on mergers of before: it is paid on with this one's
                 HoldingSub first = e.Members.Count > 0 ? g.Sub(e.Members[0]) : null;
                 MergeWhy why = MergeWhyNow(entity, e.Id);
                 // refused for a firm's investors: whether the two boards can talk instead (the boards' talks, HoldingDirector.Talks.cs)
@@ -116,7 +117,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 f.Partners.Add(new HoldingPartner
                 {
                     Entity = e.Id, Name = EntityName(e.Id), Place = e.Members.Count > 0 ? e.Members[0] : string.Empty, Members = g.MembersOf(e.Id), Distance = q.Distance, Fee = q.Fee,
-                    Integration = q.Integration, Daily = q.Daily, Saved = q.Saved, Why = why, Rest = HoldingRules.RestLeft(g, e.Id, f.Day),
+                    Integration = q.Integration + under, Daily = q.Daily + HoldingRules.IntegrationDaily(under), Saved = q.Saved, Why = why, Rest = HoldingRules.RestLeft(g, e.Id, f.Day),
                     Culture = first != null ? HoldingView.CultureWord(first.Culture, HoldingText.Words) : string.Empty, Board = board,
                     BoardRest = board == BoardWhy.Rest ? PairRest(entity, e.Id, f.Day) : 0
                 });
@@ -193,26 +194,24 @@ namespace RealLifeOverhaul.Economy.Holding
 
         private bool JoinedIn(int entity)
         {
-            for (int i = 0; _file != null && HoldingBridges.Joined != null && i < _file.Subs.Count; i++)
+            try
             {
-                if (_file.Subs[i].Entity != entity)
-                {
-                    continue;
-                }
-                try
-                {
-                    if (HoldingBridges.Joined(_file.Subs[i].Place))
-                    {
-                        return true;
-                    }
-                }
-                catch (Exception e)
-                {
-                    Logger?.Error(e);
-                    return true;   // a fault in the tech sector: nothing is split on a guess
-                }
+                return HoldingRules.SharesTable(_file, entity, HoldingBridges.Joined);
             }
-            return false;
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+                return true;   // a fault in the tech sector: nothing is split on a guess
+            }
+        }
+
+        // Once a day: which companies hold firms of one cap table, kept with them for the days the tech sector cannot be asked (a save from before the mark has it from its first day on).
+        private void JoinedDay()
+        {
+            for (int i = 0; _file != null && i < _file.Concerns.Count; i++)
+            {
+                JoinedIn(_file.Concerns[i].Id);
+            }
         }
 
         private static string DemergeWhyKey(DemergeWhy rule)

@@ -44,7 +44,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public int A, B;                // the companies; A opened the talks
         public string PlaceS = string.Empty, PlaceO = string.Empty;   // the firms: the one that runs the joint company, and the one that joins it
         public int PremiumBp, CashBp;   // the terms of the exchange
-        public bool Seat;               // the joining firm's largest venture holder without a seat is given one
+        public bool Seat;               // the joining firm's largest venture firm is given a seat, when one can be given (BoardPlan.SeatFree)
         public int Staff;               // how the staff are brought together: 0 gently, 1 hard (a cheaper integration, more profit counted on, more mood lost)
         public int Lines;               // 0 every product line kept, 1 two lines in one market become the stronger
         public int Opened, Expires;     // the day the talks began, and the last day they stand
@@ -102,6 +102,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public long Integration;
         public long OpinionFee;         // what a fairness opinion costs
         public bool Overlap;            // the two firms have a product in the same market: <see cref="BoardTalks.Lines"/> has something to do
+        public bool SeatFree;           // the joining firm's largest venture firm sits on neither board yet: <see cref="BoardTalks.Seat"/> has something to do
         public bool Ok => Why == BoardWhy.Ok;
     }
 

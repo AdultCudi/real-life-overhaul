@@ -144,36 +144,13 @@ namespace RealLifeOverhaul.Tech
             bool ai = file.Kind == (int)FirmKind.AiLab || (live != null && live.K == ProductKind.Model);
             int sector = ai ? (int)Venture.Ai : file.Kind == (int)FirmKind.Security ? (int)Venture.Security : (int)Venture.Software;
             FoundedFirm f = FoundRules.Place(file.Place, day, sector, niche, stage, stage >= FoundCatalogue.StageLaunch ? day : 0);
-            f.Users = live != null ? (int)Math.Min(int.MaxValue, SectorRules.Have(live)) : 0;
+            f.Users = live != null ? (int)Math.Min(int.MaxValue, live.Users) : 0;
             _founding.Items.Add(f);
             Logger?.Info("Tech: " + file.Name + " was put at the stage '" + FoundCatalogue.StageKey(stage) + "' with the niche " + niche + ": nothing it has changed.");
         }
 
         // The firm's product on sale with the most customers (in a market a niche serves, if one is asked), and whether another is being made.
-        private Product BestLive(string place, int niche, out bool building)
-        {
-            building = false;
-            Product best = null;
-            for (int i = _firmsFile.FirstAt(place); i >= 0; i = _firmsFile.NextAt(i))
-            {
-                Product p = _firmsFile.Products[i];
-                if (p.Place != place || p.K == ProductKind.Game)
-                {
-                    continue;
-                }
-                building |= p.Stage == 0;
-                int market = SectorRules.MarketOf(p);
-                if (!p.Live || (niche >= 0 && (p.Wide || !NicheRules.Serves(NicheCatalogue.Def(niche), market))))
-                {
-                    continue;
-                }
-                if (best == null || SectorRules.Have(p) > SectorRules.Have(best))
-                {
-                    best = p;
-                }
-            }
-            return best;
-        }
+        private Product BestLive(string place, int niche, out bool building) => FoundRules.BestLive(_firmsFile, place, niche, out building);
 
         // ---------------------------------------------------------------- the niches, read on the day
 
@@ -256,21 +233,10 @@ namespace RealLifeOverhaul.Tech
         /// <summary>
         /// The market a product of a founded firm sells into: the buyers of its niche (and the neighbours opened) in place of the whole market's, the rivals that sell there, the
         /// price its businesses will bear and what the launch channel adds (NicheRules.Market, which the product's page works out the same way). The same market, unchanged, for
-        /// every other product. The caller's appeal, awareness and crew are worked again for the niche, and the firm notes what its page shows of the sale.
+        /// every other product. The caller's appeal, awareness and crew are worked again for the niche.
         /// </summary>
         private SectorMarketDay NicheView(FirmPlace firm, Product p, SectorMarketDay md, int day, long pulled, ref int appeal, ref int aware, ref Crew crew)
-        {
-            SectorMarketDay v = NicheFrame(firm, p, md, day, pulled, _nicheMd, ref appeal, ref aware, ref crew, out _servedNow);
-            if (!ReferenceEquals(v, md))
-            {
-                FoundedFirm f = _founding.Of(firm.File.Place);
-                f.AppealNow = appeal;
-                f.SoundNow = SectorRules.Soundness(p.Bugs, FirmsRules.Allowance(p));
-                f.BuyersNow = v.Buyers;
-                f.ChurnNow = FirmsCatalogue.Churn[TalentCatalogue.Clamp(p.Segment, 0, 2)];
-            }
-            return v;
-        }
+            => NicheFrame(firm, p, md, day, pulled, _nicheMd, ref appeal, ref aware, ref crew, out _servedNow);
 
         /// <summary>
         /// The market a product is weighed in today the sale's way, with nothing noted: the sale writes into its own view (NicheView) and a page into one of its own, so a page reads
@@ -315,17 +281,13 @@ namespace RealLifeOverhaul.Tech
             return serves;
         }
 
-        // What a day of a product sold in its niche came to: customers won and lost are noted for retention, and a partner that resells keeps its cut.
+        // What a day of a product sold in its niche came to: a partner that resells it keeps its cut. Its customers are noted with the firm's day (GoToMarketDay).
         private void NicheSold(FirmPlace firm, Product p, in ProductDay r)
         {
             FoundedFirm f = _founding != null ? _founding.Of(firm.File.Place) : null;
             if (f == null || !f.Counts || f.Niche < 0)
             {
                 return;
-            }
-            if (BestLive(firm.File.Place, f.Niche, out _) == p)
-            {
-                FoundRules.Note(f, r.Won, r.Lost, SectorRules.Have(p));
             }
             int cut = FoundRules.Cut(f.Channel);
             if (cut > 0 && r.Takings > 0 && NicheServes(f, p))
@@ -337,37 +299,34 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- the day of a firm going to market
 
+        // The firm's day has sold its products by now, so the one it is judged by is picked once, with the day's customers, for what is noted and for what is weighed.
         private void GoToMarketDay(FoundedFirm f, FirmPlace firm, int day)
         {
             if (!f.Counts)
             {
                 return;
             }
-            Product p = BestLive(f.Place, f.Niche, out bool building);
-            if (p == null && f.Niche >= 0)
-            {
-                p = BestLive(f.Place, -1, out building);
-            }
+            Product p = FoundRules.Judged(_firmsFile, f);
             if (p != null && f.Stage < FoundCatalogue.StageUsers && f.Stage >= FoundCatalogue.StageBuild)
             {
                 FoundRules.Next(f, FoundCatalogue.StageUsers);
             }
-            var x = new FitInputs
-            {
-                Appeal = f.AppealNow > 0 ? f.AppealNow : 1000, Soundness = f.SoundNow > 0 ? f.SoundNow : p != null ? SectorRules.Soundness(p.Bugs, FirmsRules.Allowance(p)) : 1000,
-                Reputation = firm.File.Reputation, Users = p != null ? SectorRules.Have(p) : 0, NicheBuyers = f.BuyersNow > 0 ? f.BuyersNow : f.Niche >= 0 ? Math.Max(1L, _nicheSoft[f.Niche]) : 1,
-                ChurnBase = f.ChurnNow > 0 ? f.ChurnNow : FirmsCatalogue.Churn[1]
-            };
-            if (p != null && f.Users == 0)
-            {
-                f.Users = (int)Math.Min(int.MaxValue, x.Users);
-            }
-            bool found = FoundRules.Day(f, p != null, x, day);
+            bool found = FoundRules.Day(f, p != null, FoundRules.Weigh(f, p, firm.File.Reputation, p != null ? BuyersOf(f, p) : 1, day), day);
             if (found)
             {
                 TellTech(NotificationType.Success, "reallife_gtm_note_fit", Data("firm", firm.File.Name, "fit", TechText.Mille(f.Fit)), TabFunding, TechApp.CapRow + f.Place);
                 Story("reallife_gtm_news_fit", "firm", firm.File.Name);
             }
+        }
+
+        // The buyers a founded firm's product is weighed by while no sale has weighed it: the niche's for one sold there, its own market's for any other.
+        private long BuyersOf(FoundedFirm f, Product p)
+        {
+            if (NicheServes(f, p))
+            {
+                return _nicheSoft[f.Niche];
+            }
+            return _sectorOn ? _sector.Markets[SectorRules.MarketOf(p)].Buyers : FirmsCatalogue.Market[TalentCatalogue.Clamp(p.Segment, 0, 2)];
         }
 
         // ---------------------------------------------------------------- the pre-seed accelerator
@@ -389,18 +348,26 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // Demo day: venture firms that lead the seed round meet the firm and offer sheets, priced by what it has learned and how far it has come.
+        // Demo day: venture firms that lead the seed round meet the firm and offer sheets, priced by what it has learned and how far it has come, on the whole of what its cap table stands for.
+        // A firm folded into another's cap table since it joined the accelerator has its day for the joint firm, whose round it is then. A firm whose shares trade closes no private round
+        // (TakeSheet), so nobody makes it an offer.
         private void DemoDay(FoundedFirm f, FirmPlace firm, Cap c, int day)
         {
-            if (f.DemoDay <= 0 || f.DemoHeld || day < f.DemoDay || c == null)
+            if (f.DemoDay <= 0 || f.DemoHeld || day < f.DemoDay)
             {
                 return;
             }
+            c = c ?? SiteCap(f.Place);
+            FirmPlace raises = c == null || c.Place == f.Place ? firm : FirmOf(c.Place);
+            if (c == null || raises == null)
+            {
+                return;   // no cap table yet, or the joint firm is not found today: the day waits
+            }
             f.DemoHeld = true;
-            long arr = ArrNet(f.Place);
-            long value = Math.Max(VentureCatalogue.FloorValue[0] * FoundRules.FitFactor(f) / 1000, FirmsRules.Value(firm.File, arr, 500 + FoundRules.GrowthBp(f)));
-            int made = 0;
-            for (int k = 0; k < VentureCatalogue.FirmCount && made < FoundCatalogue.DemoSheets; k++)
+            long value = Math.Max(VentureCatalogue.FloorValue[0] * FoundRules.FitFactor(f) / 1000, FirmsRules.Value(raises.File, ArrNet(c.Place), 500 + FoundRules.GrowthBp(f)))
+                         + SitesValue(c.Place, false);
+            int made = 0, most = HasStock(c.Place) ? 0 : FoundCatalogue.DemoSheets;
+            for (int k = 0; k < VentureCatalogue.FirmCount && made < most; k++)
             {
                 int vc = (k + TechRandom.Range(_venture.Seed, day, 83, 0, 0, VentureCatalogue.FirmCount - 1)) % VentureCatalogue.FirmCount;
                 VcDef def = VentureCatalogue.Firms[vc];
@@ -409,12 +376,12 @@ namespace RealLifeOverhaul.Tech
                     continue;
                 }
                 TermSheet t = FoundRules.DemoSheet(vc, value, f, VentureRules.Mood(HiringGame.Cycle), day);
-                t.T = TermsFor(c, firm, vc, day);   // a demo day's lead asks what it asks at any pitch
+                t.T = TermsFor(c, raises, vc, day);   // a demo day's lead asks what it asks at any pitch
                 c.Sheets.Add(t);
                 made++;
             }
             TellTech(made > 0 ? NotificationType.Success : NotificationType.Info, made > 0 ? "reallife_found_note_demo" : "reallife_found_note_demo_none",
-                Data("firm", firm.File.Name, "count", made.ToString()), TabFunding, TechApp.CapRow + f.Place);
+                Data("firm", firm.File.Name, "count", made.ToString()), TabFunding, TechApp.CapRow + c.Place);
             ChangedTech();
         }
 

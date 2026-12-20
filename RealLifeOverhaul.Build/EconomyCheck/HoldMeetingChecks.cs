@@ -454,7 +454,7 @@ internal static partial class Program
 
         // told where the desk is, or what to buy
         string told = MethodText(desk, "private void DeskTold()");
-        Check(told.Contains("\"reallife_session_note_no_desk\"") && told.Contains("\"reallife_session_note_desk\"") && told.Contains("_mark?.Hide();") && told.Contains("_mark.Show(_desk.transform.position, _markName)")
+        Check(told.Contains("\"reallife_session_note_no_desk\"") && told.Contains("SessionRules.DueNoteKey(shown)") && told.Contains("_mark?.Hide();") && told.Contains("_mark.Show(_desk.transform.position, _markName)")
               && MethodText(desk, "private void DeskClicked()").Contains("\"reallife_session_note_no_desk\""),
             "hold meeting sources: a player in an office where something can be held is told where the desk is (marked) or what to buy or free to have one");
         Check(MethodText(desk, "internal string Begins(SessionDef def, int[] choices, out int minutes)").Contains("\"reallife_session_refused_desks\""),

@@ -248,11 +248,13 @@ namespace RealLifeOverhaul.Economy
                     }
                     int now = ManagerGame.OnSite(reg, name), use = -1;
                     StockSnap snap = m.Snap(name);
-                    if (snap != null && m.SnapDay > 0 && ManagerRules.Counted(turns, partsNow))
+                    if (snap != null && m.SnapDay > 0)
                     {
-                        // What a supply contract brought since the look came in too (Suppliers), so the use is not read too low.
-                        use = ManagerRules.Use(snap.Stock, ManagerRules.WithSupply(ManagerRules.Delivered(turns, snap.Week, line.amountOrderedLastWeek, line.amountOrderedThisWeek),
-                            CompanyBridges.SupplyBroughtAt(reg, name, m.SnapDay, m.SnapHour)), now, hours);
+                        // Orders that come in parts on several days of the week are counted apart from the game's counts (Economy/Logistics). What a supply contract brought
+                        // since the look came in too (Suppliers), so the use is not read too low.
+                        int came = partsNow > 1 ? ManagerRules.DeliveredInParts(turns, m.SnapDay, m.SnapHour, CompanyBridges.PartsCameOf(c, name), line.amountOrderedThisWeek)
+                            : ManagerRules.Delivered(turns, snap.Week, line.amountOrderedLastWeek, line.amountOrderedThisWeek);
+                        use = ManagerRules.Use(snap.Stock, ManagerRules.WithSupply(came, CompanyBridges.SupplyBroughtAt(reg, name, m.SnapDay, m.SnapHour)), now, hours);
                     }
                     if (!change || _rounds.Contains(name) || _lines[name] > 1 || m.Holds(name) || use < 0)
                     {

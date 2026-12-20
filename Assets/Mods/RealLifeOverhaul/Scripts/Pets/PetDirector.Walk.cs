@@ -10,7 +10,8 @@ namespace RealLifeOverhaul.Pets
     /// <summary>
     /// A walk with a dog: started by hand at the dog at home, the dog on a lead beside the player from then on. Out in the street the metres count, the dog stops to sniff
     /// now and then (waiting for it does it good), the walk's sights are told, and another owner out with a dog (one of the city's, CityLife's DogWalkActivity) is met when
-    /// the two come near. It ends on coming home, or by hand anywhere: the dog then trots off home. The city's own dog walkers take their dogs from the small pool kept here.
+    /// the two come near. It ends on coming home (into another home of the player's the pets move with the dog, LookHome), or by hand anywhere: the dog then trots off home.
+    /// The city's own dog walkers take their dogs from the small pool kept here.
     /// All of it runs from the director's second; the bodies move themselves.
     /// </summary>
     public sealed partial class PetDirector
@@ -26,8 +27,8 @@ namespace RealLifeOverhaul.Pets
         private PetBody _walkBody;
         private Transform _grip;                  // the lead's handle in the player's hand
         private Vector3 _walkLast;
-        private float _walkMetres, _walkNextStop, _walkNextMeet, _sniffUntil, _walkStill, _nextSight, _meetUntil;
-        private int _walkStops, _walkMeets, _walkSights, _walkShownTens = -1, _walkCounted;
+        private float _walkMetres, _walkNextStop, _sniffUntil, _walkStill, _nextSight, _meetUntil;
+        private int _walkStops, _walkChances, _walkMeets, _walkSights, _walkShownTens = -1, _walkCounted;
         private bool _walkOut, _walkHidden, _walkWaited, _cardTried;
         private ShiftCard _walkCard;
         private string _walkTitle, _walkLine;
@@ -78,8 +79,7 @@ namespace RealLifeOverhaul.Pets
             _walkLast = player.position;
             _walkMetres = 0f;
             _walkNextStop = PetCatalogue.StopEvery;
-            _walkNextMeet = PetCatalogue.MeetEvery * 0.5f;
-            _walkStops = _walkMeets = _walkSights = _walkCounted = 0;
+            _walkStops = _walkChances = _walkMeets = _walkSights = _walkCounted = 0;
             _walkShownTens = -1;
             _walkOut = _walkHidden = _walkWaited = false;
             _walkStill = 0f;
@@ -138,7 +138,7 @@ namespace RealLifeOverhaul.Pets
                 return;
             }
             bool inside = BuildingManager.IsInsideBuilding;
-            bool home = inside && PetGame.AtHome();
+            bool home = inside && PetGame.InHome(_home);
             if (_walkOut && home)
             {
                 EndWalk(true, "home again");
@@ -219,13 +219,9 @@ namespace RealLifeOverhaul.Pets
                 int line = PetRules.Sight(_s.Seed, p.Id, day, _walkSights++, PetCatalogue.WalkSights);
                 PetText.Say(NotificationType.Info, SightKeys[line % SightKeys.Length], "name", p.Name);
             }
-            if (_walkMetres >= _walkNextMeet)
+            if (PetRules.MeetNow(_s.Seed, p.Id, day, _walkMetres, ref _walkChances) && Settings.PetsCity)
             {
-                _walkNextMeet += PetCatalogue.MeetEvery;
-                if (Settings.PetsCity && PetRules.Meet(_s.Seed, p.Id, day, _walkMeets))
-                {
-                    CityLifeDirector.Instance?.Want((_walkMeets & 1) == 0 ? DogWalkActivity.First : DogWalkActivity.Second);   // another owner is out near here before long
-                }
+                CityLifeDirector.Instance?.Want((_walkChances & 1) != 0 ? DogWalkActivity.First : DogWalkActivity.Second);   // another owner is out near here before long
             }
             if (now < _meetUntil)
             {

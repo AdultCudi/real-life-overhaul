@@ -326,7 +326,8 @@ namespace RealLifeOverhaul.Ui
                 {
                     // from the day of the sale the firm is the buyer's in every figure: the cap table the sale ended shows the buyer, whole
                     card.Row(contract.Buyer, TechText.Mille(1000));
-                    card.Say(TechText.Fill("reallife_terms_cap_owner", "firm", firm.File.Name, "buyer", contract.Buyer));
+                    // once the contract is over there is no pay: the firm only waits to pass
+                    card.Say(contract.Open ? TechText.Fill("reallife_terms_cap_owner", "firm", firm.File.Name, "buyer", contract.Buyer) : _d.HandWaitWords(contract));
                     _m.HeadActions = new[] { Button(TechText.T("reallife_exit_button_page"), UiButtonKind.Secondary, UiAction.Count, Go(v => v.Page = PageExits)) };
                     _m.Left = new[] { card.Build() };
                     return;

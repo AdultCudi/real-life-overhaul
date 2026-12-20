@@ -203,8 +203,11 @@ namespace RealLifeOverhaul.Economy.Holding
         /// </summary>
         public static Func<BoardTalks, BoardMade> BoardMerge;
 
-        /// <summary>True for a business whose tech firm stands on one cap table with another's since their boards merged them: its company is not split. Null with the tech sector off.</summary>
-        public static Func<string, bool> Joined;
+        /// <summary>
+        /// True for a business whose tech firm stands on one cap table with another's since their boards merged them: its company is not split. The answer is null while the startups' part is off
+        /// and cannot say, and the group then goes by what it kept (<see cref="HoldingRules.SharesTable"/>).
+        /// </summary>
+        public static Func<string, bool?> Joined;
 
         /// <summary>The Options' test: two of the market's listed companies merge now, as they do on their own days. The sentence that was told, or null when none could.</summary>
         public static Func<string> RivalMergerNow;

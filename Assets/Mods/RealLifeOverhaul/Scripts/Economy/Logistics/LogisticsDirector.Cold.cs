@@ -37,6 +37,7 @@ namespace RealLifeOverhaul.Economy
         private int _heldOrders;           // order amounts held for the game's deliveries of this hour
         private int _daysLooked = -1;      // the day the places' choices of days were last gone through
         private bool _watchHeld;           // the hour watch is bringing deliveries the game's hour did not reach, with the orders held to their parts
+        private int _coverAhead;           // 1 while a place is read as the next turn of the day will find it (NextTurn), else 0
 
         /// <summary>Whether cold rooms run now: the option on and goods spoiling.</summary>
         public bool ColdOn => _running && _coldOn && _spoilOn;
@@ -75,6 +76,10 @@ namespace RealLifeOverhaul.Economy
             {
                 ColdResume(LogisticsGame.Day);
             }
+            if (!GoingPublic.IsGuest)
+            {
+                DaysApart();   // (a guest's orders and their counts are the host's)
+            }
             if (_daysOn)
             {
                 DaysHour(LogisticsGame.Day, Save.Hour, false);   // a load keeps the days the player chose on the orders
@@ -82,6 +87,17 @@ namespace RealLifeOverhaul.Economy
             else if (!GoingPublic.IsGuest)
             {
                 DaysOff();   // switched off since the save was made: no order is left on a chosen day, where it would bring the whole week (a guest's orders are the host's)
+            }
+        }
+
+        // A save from before the parts were counted apart from the game's own counts of a week (version 1.0.54): this week's are taken out of them, once.
+        private void DaysApart()
+        {
+            int n = _cold.Mixed(LogisticsGame.Day, Save.Hour) ? LogisticsGame.TakeApart(_maskAt, LogisticsGame.Day, Save.Hour, _cold) : 0;
+            _cold.Apart = true;
+            if (n > 0)
+            {
+                Logger?.Info("Delivery days: an older save; what this week's parts brought is counted apart from the game's weekly limits now, for " + n + " product(s).");
             }
         }
 
@@ -140,11 +156,22 @@ namespace RealLifeOverhaul.Economy
                 return default;
             }
             ColdRoom r = _cold.Room(LogisticsGame.Key(reg.Address));
-            if (r == null || !ColdRoomRules.Keeps(r, LogisticsGame.Day) || !UtilitiesDirector.Supplied(reg, Service.Power))
+            if (!Covers(r, reg, LogisticsGame.Day + _coverAhead))
             {
                 return default;
             }
             return new ColdCover { Pieces = ColdRoomRules.Pieces(LogisticsGame.Floor(reg), r.Size), Frozen = r.Frozen };
+        }
+
+        // Whether a room keeps a place's goods at the turn into a day: it works and has power, or stopped on that very day (a failure is rolled and a cut made in the first
+        // seconds after midnight, with the turn of the day: what goes wrong then costs its goods at the next turn, so the player has the day to put it right).
+        private static bool Covers(ColdRoom r, BuildingRegistration reg, int day) => ColdRoomRules.Keeps(r, day) && UtilitiesDirector.Carried(reg, Service.Power, day);
+
+        // Whether the next turn of the day will find a place's room otherwise than today's does: it failed or lost its power today, or it is back by then.
+        private bool CoverChanges(string key, BuildingRegistration reg)
+        {
+            ColdRoom r = _coldOn && _cold != null && _cold.Rooms.Count > 0 ? _cold.Room(key) : null;
+            return r != null && Covers(r, reg, LogisticsGame.Day) != Covers(r, reg, LogisticsGame.Day + 1);
         }
 
         // The utilities' own bill carries a room's power: thousandths of a kWh a room used on a day, none on a day it was out of use.
@@ -610,7 +637,7 @@ namespace RealLifeOverhaul.Economy
             }
             if (before && hour == DeliveryDayRules.DeliveryHour)
             {
-                _heldOrders = LogisticsGame.HoldOrders(_maskAt, day, hour, LogisticsGame.HoldDue, _cold.Late);
+                _heldOrders = LogisticsGame.HoldOrders(_maskAt, day, hour, LogisticsGame.HoldDue, _cold);
             }
         }
 
@@ -647,7 +674,7 @@ namespace RealLifeOverhaul.Economy
         /// </summary>
         public void OrderDelayed(Entities.DeliveryContract contract, int was)
         {
-            if (!_running || _broken || GoingPublic.IsGuest || _cold == null || contract == null || !LogisticsGame.Noted(contract, out string place, out string seller))
+            if (!_running || _broken || GoingPublic.IsGuest || _cold == null || contract == null || !LogisticsGame.Delayable(contract, out string place, out string seller))
             {
                 return;
             }
@@ -661,12 +688,45 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
+        /// The RLO interface's press on the game's own button for an urgent order of a wholesaler's contract. The game refuses one while any delivery is due tomorrow, and with
+        /// chosen days there is one most of the week, though it brings a part only. Where an urgent order brings more than that part the press goes past the refusal to the game's
+        /// question (<see cref="LogisticsGame.PressUrgent(Entities.DeliveryContract, Func{bool})"/>); in every other case it is the game's own press as it is.
+        /// </summary>
+        public static bool Urgent(Entities.DeliveryContract order, Func<bool> press) =>
+            Past(d => LogisticsGame.Sooner(order, d._maskAt, d._cold.Late)) ? LogisticsGame.PressUrgent(order, press) : press();
+
+        /// <summary>The same for an order with an importer.</summary>
+        public static bool Urgent(Entities.ImportPartnership order, Func<bool> press) =>
+            Past(d => LogisticsGame.Sooner(order, d._maskAt, d._cold.Late)) ? LogisticsGame.PressUrgent(order, press) : press();
+
+        private static bool Past(Func<LogisticsDirector, bool> sooner)
+        {
+            LogisticsDirector d = Instance;
+            try
+            {
+                return d != null && d.DaysOn && !d._broken && d._cold.Days.Count > 0 && sooner(d);
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);   // the game's own press then, refusal and all
+                return false;
+            }
+        }
+
+        /// <summary>
         /// The days of the week the game's orders come to a place on, in force on a day, a mask: Monday alone for a place with none chosen (the game's own) and while
         /// delivery days are off. For the mod's managers, who set the week's amount of a place's orders, and the rota planner, which counts what comes on each day
         /// and asks with each stamp it takes: no key is made while no place has days chosen.
         /// </summary>
         public int DaysInForce(BuildingRegistration reg, int day) => DaysOn && _cold.Days.Count > 0 && reg != null && reg.Address != null
             ? DeliveryDayRules.InForce(_cold.Plan(LogisticsGame.Key(reg.Address)), day) : DeliveryDayRules.Weekly;
+
+        /// <summary>
+        /// Pieces of a product the parts of a wholesaler's order have brought since the last Monday at 08:00, for the mod's managers, who work out from it what their
+        /// place uses: they are counted apart from the game's two counts of the order.
+        /// </summary>
+        public int PartsCame(Entities.DeliveryContract contract, string item) => _running && _cold != null && LogisticsGame.Between(contract, out string place, out string seller)
+            ? _cold.CameIn(place, seller, item, HourRules.LatestMonday(LogisticsGame.Day, Save.Hour)) : 0;
 
         /// <summary>
         /// The hour watch is about to bring deliveries the game's own hour did not reach (true), and has brought them (false). The orders of the places with chosen
@@ -682,8 +742,8 @@ namespace RealLifeOverhaul.Economy
                     _watchHeld = false;
                     if (DaysOn && !_broken && Save != null && !LoadScene.isLoading && _cold.Days.Count > 0)
                     {
-                        _heldOrders = LogisticsGame.HoldOrders(_maskAt, Save.Day, Save.Hour, LogisticsGame.HoldMissed, _cold.Late);
-                        _watchHeld = _heldOrders > 0;
+                        _heldOrders = LogisticsGame.HoldOrders(_maskAt, Save.Day, Save.Hour, LogisticsGame.HoldMissed, _cold);
+                        _watchHeld = LogisticsGame.HoldingOrders;
                     }
                     return;
                 }
@@ -788,6 +848,14 @@ namespace RealLifeOverhaul.Economy
                              + (n == _heldOrders ? "PASS" : "FAIL"));
             }
             _heldOrders = 0;
+            try
+            {
+                LogisticsGame.AfterOrders();
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);   // the orders stand as they should: only a message or a note of the week's limit is missing
+            }
         }
 
         // ------------------------------------------------------------------------------------------------- options > tests
@@ -823,7 +891,7 @@ namespace RealLifeOverhaul.Economy
             if (held0)
             {
                 long before = LogisticsGame.OrderSum();
-                int held = LogisticsGame.HoldOrders(_maskAt, LogisticsGame.Day, Save.Hour, LogisticsGame.HoldEvery, _cold.Late), back = LogisticsGame.ReleaseOrders();
+                int held = LogisticsGame.HoldOrders(_maskAt, LogisticsGame.Day, Save.Hour, LogisticsGame.HoldEvery, _cold), back = LogisticsGame.ReleaseOrders();
                 orders = held == back && before == LogisticsGame.OrderSum();
                 Logger?.Info("Delivery days check (the test): " + held + " order amount(s) of the places with chosen days held to today's part and " + back + " put back, the amounts "
                              + (before == LogisticsGame.OrderSum() ? "as they were" : "NOT as they were") + ": " + (orders ? "PASS" : "FAIL"));

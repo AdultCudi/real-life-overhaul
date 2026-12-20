@@ -11,7 +11,9 @@ namespace RealLifeOverhaul.Tech
     {
         public Firm File;
         public BuildingRegistration Reg;
-        public Crew Crew;
+        public Crew Crew;             // what its people did yesterday: the day's work goes by it
+        public Crew Team;             // ...with their last day at work in the place of a day off: its customers' support, its plans and its pages go by this one (FirmsRules.Standing)
+        public TeamDays Days;         // ...and the week that says so: what the firm's file keeps once its day has run
         public int Spare = 1000;      // thousandths of its staff hours free for the sector's work (all but at a game office)
         public int People;
         public int Hours;             // the hours its people worked yesterday
@@ -24,6 +26,12 @@ namespace RealLifeOverhaul.Tech
         public int OwnPoints;         // ...the points they gave the crew, before its connection
         public int OwnRole = -1;      // ...and the role they worked as; -1 when they did not work here or could not count
         public int Contracted;        // the engineering points the client contracts took of its last day, before its products had theirs
+
+        /// <summary>True when yesterday was a day off for those who build, or one with fewer of them, and their last day at work stands in for it.</summary>
+        public bool DayOff => (Days.BuildOff & 1) != 0;
+
+        /// <summary>The points a day its people make between them, all crafts, on a day at work.</summary>
+        public long TeamPoints => (long)Team.Engineering + Team.Design + Team.Product + Team.Testing;
     }
 
     /// <summary>The firms part: each of the player's tech businesses is a firm, worked through each game day after the people's.</summary>
@@ -337,7 +345,7 @@ namespace RealLifeOverhaul.Tech
                     hours += h;
                     int points = MeetingRules.Points(TalentRules.Output(p, person.MainPoints, Save.Day) * FirmsCatalogue.PointsPerDay * h / TalentCatalogue.DayHours / 1000, week);
                     RoleDef r = p.Def;
-                    if (FirmsRules.Join(ref c, r, points, h, p.Level >= TalentCatalogue.Senior, TalentRules.Faults(p, person.MainPoints), ref seniors, ref faultWeighted))
+                    if (FirmsRules.Join(ref c, r, points, h * 60, p.Level >= TalentCatalogue.Senior, TalentRules.Faults(p, person.MainPoints), ref seniors, ref faultWeighted))
                     {
                         c.Wages += (long)p.GameWage * h;
                     }
@@ -393,6 +401,8 @@ namespace RealLifeOverhaul.Tech
                 firm.Net = FirmsRules.Connection(firm.File.Kind, firm.Mbps);
                 FirmsRules.Connected(ref c, firm.Net);
                 firm.Crew = c;
+                firm.Days = FirmsRules.Counted(firm.File.AtWork, c, Save.Day);   // worked out for a page too; only the firms' day keeps it (FirmsDay)
+                firm.Team = FirmsRules.Standing(firm.Days, c);
             }
         }
 
@@ -407,6 +417,10 @@ namespace RealLifeOverhaul.Tech
             AssignDay(day);
             Crews();
             OwnShareChecked(day);
+            for (int i = 0; i < _firms.Count; i++)
+            {
+                _firms[i].File.AtWork = _firms[i].Days;   // each team's week, a day on
+            }
             _taken.Clear();
             _behind.Clear();
             int cycle = HiringGame.Cycle;
@@ -539,6 +553,7 @@ namespace RealLifeOverhaul.Tech
                     int points = shares > 0 && !supportOnly ? (int)((long)engineering * Math.Max(0, p.Share) / shares) : 0;
                     int testing = shares > 0 && !supportOnly ? (int)((long)c.Testing * Math.Max(0, p.Share) / shares) : 0;
                     p.Put = points;
+                    p.Usual = firm.DayOff ? p.Usual : points;
                     rndPoints += points;
                     int before = p.Features;
                     if (_sectorOn && SectorRules.MarketOf(p) >= 0)
@@ -570,7 +585,13 @@ namespace RealLifeOverhaul.Tech
                         marketing += p.K == ProductKind.Game ? FirmsCatalogue.MarketingDay[TalentCatalogue.Clamp(p.Marketing, 0, 4)] : 0;
                         continue;
                     }
-                    ProductDay r = SegmentRules.Moving(p, day) ? default(ProductDay) : FirmsRules.Sell(_firmsFile, file, p, c, c.Support, day, cycle, HostingRate(file.Place), SupportHandled(p.Id));
+                    ProductDay r = SegmentRules.Moving(p, day) ? default(ProductDay)
+                        : FirmsRules.Sell(_firmsFile, file, p, c, c.SupportDays, day, cycle, HostingRate(file.Place), SupportHandled(p.Id));
+                    if (!SegmentRules.Moving(p, day))
+                    {
+                        p.Last = r;   // a founded firm's fit reads the day's customers with the tech markets off too (FoundRules.Weigh)
+                        p.LastDay = day;
+                    }
                     firm.Today += r.Takings * level / 1000;
                     hosting += r.Hosting * level / 1000;
                     marketing += r.Marketing;

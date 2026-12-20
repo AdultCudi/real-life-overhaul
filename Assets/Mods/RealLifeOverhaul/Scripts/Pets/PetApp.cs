@@ -265,13 +265,19 @@ namespace RealLifeOverhaul.Pets
             {
                 box.Note(T("reallife_pet_state_walk"));
             }
-            else if (one.Stage == 2 && !one.Ageless)
+            else if (one.Stage == 2 && !one.Ageless && !f.AllAgeless)
             {
                 box.Note(T("reallife_pet_state_old"));
             }
             box.RowWords(T("reallife_pet_row_room"), Room(f));
-            bool ageless = one.Ageless;
-            box.Switch("reallife_pet_switch_ageless", ageless, on => { Live.Ageless(id, on); Refresh(); });
+            if (f.AllAgeless)
+            {
+                box.Note(T("reallife_pet_ageless_enabled"));   // the option goes before the animal's own switch, which keeps its setting
+            }
+            else
+            {
+                box.Switch("reallife_pet_switch_ageless", one.Ageless, on => { Live.Ageless(id, on); Refresh(); });
+            }
             Transform buttons = box.ButtonRow();
             InfoBox.Button(buttons, InfoBox.Additional, "reallife_pet_btn_rename", () => { Live.Rename(id); Refresh(); });
             InfoBox.Button(buttons, InfoBox.Negative, "reallife_pet_btn_rehome", () => { Live.Rehome(id); Refresh(); });
@@ -322,10 +328,11 @@ namespace RealLifeOverhaul.Pets
             box.SectionWords(T("reallife_pet_sec_house"));
             if (!f.HasHome)
             {
-                box.Line(T("reallife_pet_no_home"), CellTone.Yellow);
+                box.Line(T(f.Boarded ? "reallife_pet_note_boarded" : "reallife_pet_no_home"), CellTone.Yellow);
             }
             else
             {
+                box.RowWords(T("reallife_bld_row_address"), f.Home);
                 box.RowWords(T("reallife_pet_row_room"), Room(f));
                 box.RowWords(T("reallife_pet_row_landlord"), T(f.Owned ? "reallife_pet_landlord_own" : "reallife_pet_landlord_" + Mathf.Clamp(f.Landlord, 0, 2)),
                     !f.Owned && f.Landlord != 0 ? CellTone.Yellow : CellTone.Plain);

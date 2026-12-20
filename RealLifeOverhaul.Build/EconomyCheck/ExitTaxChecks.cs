@@ -140,7 +140,7 @@ internal static partial class Program
         Check(Regex.IsMatch(exits, @"VentureGame\.Give\(Level\(paid\), VentureGame\.ShareSaleKey[\s\S]*?ExitGains\.ForShares\(_gains, c, place, firm\.File\.Name, paid, held, room"),
             "exit tax: the player's vested shares sold after a round, and a listed firm's after the lock-up (one path), note theirs");
         Check(venture.Contains("ExitGains.ForStake(_gains, name, h.Paid, h.Invested") && venture.Contains("PayOutLines(s.Holders, s.Name);"), "exit tax: an angel's stake in a startup of the city sold with it notes its gain");
-        int hand = exits.IndexOf("ExitBridges.HandOver(place, o.Name)"), note = exits.IndexOf("ExitGains.ForSale(");
+        int hand = exits.IndexOf("JointSaleRules.HandOver(places, p => Passed(p, o.Name), left)"), note = exits.IndexOf("ExitGains.ForSale(");
         Check(hand > 0 && note > hand, "exit tax: a sale refused at the hand over notes nothing (the note comes after it)");
         int shares = exits.IndexOf("ExitRules.Sell(c, e, room");
         Check(shares > 0 && exits.IndexOf("if (paid <= 0)", shares) < exits.IndexOf("ExitGains.ForShares(", shares), "exit tax: shares refused (no room, locked up) note nothing");

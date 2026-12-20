@@ -188,8 +188,9 @@ namespace RealLifeOverhaul.Markets
         }
 
         /// <summary>
-        /// The rules written on a company (the player's and the rivals') follow its split: the shares each counts as its own and trades at a time, and a
-        /// grid's price level. A rule's shares are the player's holding's, which the split has changed already; this is the rule's own count of them.
+        /// The rules written on a company (the player's and the rivals') follow its split: the shares each counts as its own and trades at a time, and the
+        /// price level of a grid and of a stop guard, which would sell the whole holding at the new price. A rule's shares are the player's holding's, which the
+        /// split has changed already; this is the rule's own count of them.
         /// </summary>
         public static void Rules(MarketState state, int stockId, int fresh, int old)
         {
@@ -202,7 +203,7 @@ namespace RealLifeOverhaul.Markets
                 }
                 r.Shares = r.Shares * fresh / old;
                 r.PerTrade = r.PerTrade > 0 ? Math.Max(1L, r.PerTrade * fresh / old) : 0L;
-                if (r.Kind == RuleKind.Grid)
+                if (r.Kind == RuleKind.Grid || r.Kind == RuleKind.StopGuard)
                 {
                     r.Level = Scaled(r.Level, old, fresh);
                 }
@@ -295,6 +296,7 @@ namespace RealLifeOverhaul.Markets
             s.LogFair += ln;
             s.Adv /= n;
             s.Impact /= n;
+            s.Flow /= n;
             s.PrevClose = Times(s.PrevClose, n);
             s.Open = Times(s.Open, n);
             s.High = Times(s.High, n);

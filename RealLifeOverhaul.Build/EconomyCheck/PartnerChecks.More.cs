@@ -279,7 +279,7 @@ internal static partial class Program
         // the figures a card quotes are the ones the desk signs on, from the points the firm gives a product even before a day has run since a load (Product.Put is not saved)
         string page = PartnerSource(@"Tech\TechDirector.PartnerPage.cs");
         Check(desk.Contains("int own = PartnerOwn(firm, p);") && page.Contains("s.Own = PartnerOwn(firm, p);") && !desk.Contains("Math.Max(0, p.Put)") && !page.Contains("Math.Max(0, p.Put)")
-              && director.Contains("private int PartnerOwn(FirmPlace firm, Product p)") && director.Contains("if (p.Put >= 0)"), "partners: the card and the desk read the firm's points a day from one place, which answers before the first day of a loaded game");
+              && director.Contains("private int PartnerOwn(FirmPlace firm, Product p)") && director.Contains("firm.DayOff ? p.Usual : p.Put;"), "partners: the card and the desk read the firm's points a day from one place, which answers before the first day of a loaded game");
         Check(desk.Contains("PartnerRules.AdvanceNow(own, terms.Brings, a.Kind, MonthOf(p), d != null ? d.Owed : 0)") && page.Contains("s.Month = p.K == ProductKind.Game ? 0 : MonthOf(p);")
               && desk.Contains("terms.Brings == PartnerCatalogue.BringsMoney && _partners.DealFor(p.Id) == null && MonthOf(p) <= 0") && desk.Contains("Pd + \"why_no_takings\""),
             "partners: the advance at the desk and on the card is paid against the product's takings, and money up front for one that takes nothing is refused with the reason");

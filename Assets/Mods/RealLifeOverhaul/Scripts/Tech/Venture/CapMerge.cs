@@ -14,7 +14,7 @@ namespace RealLifeOverhaul.Tech
     {
         public int PremiumBp;     // what the other firm's holders are given over the fair exchange, basis points (negative: they take less)
         public int CashBp;        // the share of the other firm's outside holders' new shares the player buys from them for cash, basis points
-        public bool Seat;         // the other firm's largest venture holder without a seat is given one
+        public bool Seat;         // the other firm's largest venture firm is given a seat, when it has none (CapMerge.SeatFor)
     }
 
     /// <summary>
@@ -55,6 +55,7 @@ namespace RealLifeOverhaul.Tech
         public bool ControlLost;          // the player holds under half of the joint firm
         public long PrefS, PrefO, PrefJoint;   // preferences carried
         public int CoverS, CoverO, CoverJoint; // value over preferences, thousandths, at most 5000 (5000 when none)
+        public int SeatWho = -1;          // the venture firm a seat can be offered to (CapMerge.SeatFor); -1 for none
 
         public bool Ok => Why == MergeNo.Ok;
     }
@@ -273,9 +274,10 @@ namespace RealLifeOverhaul.Tech
                 f.Why = MergeNo.TooManyLines;
                 return f;
             }
-            if (t.Seat)
+            f.SeatWho = SeatFor(s, o);
+            if (t.Seat && f.SeatWho >= 0)
             {
-                GiveSeat(lines, o);
+                GiveSeat(lines, f.SeatWho);
             }
 
             // the joint table's scalars: the survivor's, the other's brought in
@@ -371,21 +373,54 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        private static void GiveSeat(List<Holder> lines, Cap o)
+        /// <summary>
+        /// The venture firm a seat can be offered to: the joining firm's largest by all its lines there together, while no line of it sits on either board. -1 when it sits already, or when the
+        /// joining firm has no venture firm: friends and family and the accelerator lead no round and take no seat.
+        /// </summary>
+        public static int SeatFor(Cap s, Cap o)
+        {
+            int best = -1;
+            long most = 0;
+            for (int i = 0; i < o.Holders.Count; i++)
+            {
+                int who = o.Holders[i].Who;
+                if (o.Holders[i].Kind != (int)HolderKind.Vc || !VentureCatalogue.Firms[TalentCatalogue.Clamp(who, 0, VentureCatalogue.FirmCount - 1)].Leads)
+                {
+                    continue;
+                }
+                long held = 0;
+                for (int k = 0; k < o.Holders.Count; k++)
+                {
+                    held += o.Holders[k].Kind == (int)HolderKind.Vc && o.Holders[k].Who == who ? o.Holders[k].Shares : 0L;
+                }
+                if (held > most)
+                {
+                    best = who;
+                    most = held;
+                }
+            }
+            return best >= 0 && !Sits(s.Holders, best) && !Sits(o.Holders, best) ? best : -1;
+        }
+
+        private static bool Sits(List<Holder> lines, int vc)
+        {
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (lines[i].Kind == (int)HolderKind.Vc && lines[i].Who == vc && lines[i].Board)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // The seat goes to the venture firm's largest line of the joint table: a line holds a seat, and a firm is given one.
+        private static void GiveSeat(List<Holder> lines, int vc)
         {
             int best = -1;
             for (int i = 0; i < lines.Count; i++)
             {
-                Holder h = lines[i];
-                if (h.Kind == (int)HolderKind.Vc && !h.Board && (best < 0 || h.Shares > lines[best].Shares))
-                {
-                    bool theirs = false;
-                    for (int k = 0; k < o.Holders.Count && !theirs; k++)
-                    {
-                        theirs = o.Holders[k].Kind == (int)HolderKind.Vc && o.Holders[k].Who == h.Who;
-                    }
-                    best = theirs ? i : best;
-                }
+                best = lines[i].Kind == (int)HolderKind.Vc && lines[i].Who == vc && (best < 0 || lines[i].Shares > lines[best].Shares) ? i : best;
             }
             if (best >= 0)
             {
@@ -688,7 +723,7 @@ namespace RealLifeOverhaul.Tech
             a.SalaryFrom = basis.SalaryFrom;
             a.SalaryDrawn = basis.SalaryDrawn;
             a.Loan = (ox ? x.Loan : 0L) + (oy ? y.Loan : 0L);
-            a.LoanDay = ox && x.Loan > 0 ? x.LoanDay : (oy ? y.LoanDay : 0);
+            a.LoanDay = LoanDay(ox ? x : null, oy ? y : null);
             a.LoanUsed = (ox && x.LoanUsed) || (oy && y.LoanUsed);
             a.Dividends = (ox ? x.Dividends : 0L) + (oy ? y.Dividends : 0L);
             a.PackDay = basis.PackDay;
@@ -729,6 +764,13 @@ namespace RealLifeOverhaul.Tech
                 a.Related.Add(y.Related[i]);
             }
             return balance;
+        }
+
+        // The day the one loan of the joint firm counts from: the two loans' days weighed by their sums, so it has earned the interest both had, and neither is owed for days it was not out.
+        private static int LoanDay(FirmAccount x, FirmAccount y)
+        {
+            long a = x != null ? Math.Max(0L, x.Loan) : 0L, b = y != null ? Math.Max(0L, y.Loan) : 0L;
+            return a + b > 0 ? (int)Math.Round(((decimal)a * (x != null ? x.LoanDay : 0) + (decimal)b * (y != null ? y.LoanDay : 0)) / (a + b)) : 0;
         }
 
         /// <summary>

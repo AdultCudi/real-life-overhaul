@@ -295,12 +295,26 @@ namespace RealLifeOverhaul.Economy
             credited.Clear();
             held.Clear();
             LogisticsManagerPlanDestination d = null;
-            for (int i = 0; plan.destinations != null && i < plan.destinations.Count && d == null; i++)
+            int most = -1;
+            for (int i = 0; plan.destinations != null && i < plan.destinations.Count; i++)
             {
                 LogisticsManagerPlanDestination c = plan.destinations[i];
-                d = c != null && c.deliveryTargetAddress != null && Key(c.deliveryTargetAddress) == stop.Place ? c : null;
+                if (c == null || c.stockTargets == null || c.deliveryTargetAddress == null || Key(c.deliveryTargetAddress) != stop.Place)
+                {
+                    continue;
+                }
+                int named = 0;
+                for (int k = 0; k < c.stockTargets.Count; k++)
+                {
+                    named += c.stockTargets[k] != null && stop.Items.Contains(c.stockTargets[k].itemName) ? 1 : 0;
+                }
+                if (named > most)   // a route can list a place twice, each time with goods of its own: the entry that names these
+                {
+                    most = named;
+                    d = c;
+                }
             }
-            if (d == null || d.stockTargets == null)
+            if (d == null)
             {
                 return false;
             }

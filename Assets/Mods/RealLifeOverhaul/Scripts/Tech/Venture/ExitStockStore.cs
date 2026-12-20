@@ -25,6 +25,10 @@ namespace RealLifeOverhaul.Tech
             foreach (StockFirm s in f.Firms)
             {
                 w.Record().Place(s.Place).Add(s.ListDay).Add(s.OpenDay).Add(s.EndDay).Add(s.Ended).Add(s.Old).Add(s.Ticker);
+                if (s.Was.Length > 0)
+                {
+                    w.Place(s.Was).Add(s.WasDay);   // only for a stock that has yet to follow its firm: every other line is as it always was
+                }
             }
             return w.ToString();
         }
@@ -43,7 +47,7 @@ namespace RealLifeOverhaul.Tech
                     break;
                 }
                 var s = new StockFirm { Place = x.Place(), ListDay = x.Int(), OpenDay = Math.Max(0, x.Int()), EndDay = Math.Max(0, x.Int()), Ended = TalentCatalogue.Clamp(x.Int(), 0, StockEnd.Gone),
-                    Old = x.Bool(), Ticker = x.Text() };
+                    Old = x.Bool(), Ticker = x.Text(), Was = x.Place(), WasDay = Math.Max(0, x.Int()) };
                 if (s.Place.Length > 0)
                 {
                     f.Firms.Add(s);

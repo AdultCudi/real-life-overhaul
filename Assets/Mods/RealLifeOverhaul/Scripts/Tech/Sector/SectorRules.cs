@@ -385,9 +385,10 @@ namespace RealLifeOverhaul.Tech
         /// move towards its share of the market's buyers (people faster, companies slower, sellers speeding businesses and
         /// companies), a licence's deals close at its pace while it is under its share, and those past their share drift to
         /// the products that took it; churn, takings, hosting and the risks (an outage, a breach) by the firms' own rules.
-        /// The share is the only cap: no product has a market of its own.
+        /// The share is the only cap: no product has a market of its own. <paramref name="supportDays"/>: the firm's support
+        /// people by their time, thousandths of full days.
         /// </summary>
-        public static ProductDay SellDay(FirmsFile f, Firm firm, Product p, in Crew c, int support, int day, SectorMarketDay m, int appeal, int awareness, int hostingRate, long former = 0,
+        public static ProductDay SellDay(FirmsFile f, Firm firm, Product p, in Crew c, int supportDays, int day, SectorMarketDay m, int appeal, int awareness, int hostingRate, long former = 0,
             in Handled handled = default)
         {
             var r = new ProductDay();
@@ -446,10 +447,10 @@ namespace RealLifeOverhaul.Tech
                 churn = SupportRules.Churn(churn, handled);   // the support companies' rules (Tech/Support)
                 r.ChurnWhy |= handled.Cover < 1000 ? WhySupport : 0;
             }
-            else if (needed > support)
+            else if (needed * 1000L > supportDays)
             {
                 // the whole extra is reached only with nobody answering at all
-                churn = churn * (1000 + Math.Min(FirmsCatalogue.SupportChurnMost, (needed - support) * 1000 / Math.Max(1, needed))) / 1000;
+                churn = churn * (1000 + Math.Min((long)FirmsCatalogue.SupportChurnMost, (needed * 1000L - supportDays) / Math.Max(1, needed))) / 1000;
                 r.ChurnWhy |= WhySupport;
             }
             churn = churn * (p.Tier == 0 ? 900 : p.Tier == 2 ? 1150 : 1000) / 1000;

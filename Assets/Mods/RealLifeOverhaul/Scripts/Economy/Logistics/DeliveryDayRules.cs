@@ -18,14 +18,24 @@ namespace RealLifeOverhaul.Economy
     }
 
     /// <summary>
-    /// A wholesaler's delivery to a place put off (the Business feature's late supplier): the first day it was due and the day it comes now. The game has one
-    /// contract between a wholesaler and a place, so the two keys name the order.
+    /// An order whose next delivery stands on a day of its own, with the first day it was due and the day it comes now: a wholesaler's put off (the Business feature's late
+    /// supplier), an urgent one that passed over a part it was due, or one whose week an urgent order has brought already, which comes again on the Monday after
+    /// (both days that Monday). The game has one contract between a wholesaler and a place, so the two keys name the order; an importer's is named by its own id
+    /// and its importer's key.
     /// </summary>
     public sealed class LateOrder
     {
         public string Place, Seller;
-        public int Due;   // the first day whose delivery was put off
+        public int Due;   // the first day whose part is still to come
         public int Day;   // the day the order comes now; 0 once the note is of no delivery
+    }
+
+    /// <summary>How an order to a place with chosen days comes on a day.</summary>
+    public enum OrderKind
+    {
+        Whole = 0,   // its whole amount: a one-off order, or an urgent one once the week's amount has come
+        Parts,       // the day's part of the week's amount, and those it is owed
+        Rest         // an urgent order while the week still has parts to come: all of them
     }
 
     /// <summary>
@@ -35,7 +45,8 @@ namespace RealLifeOverhaul.Economy
     /// fresher goods and not more of them. A new choice of days counts from the next Monday (<see cref="Choose"/>), so no week's amount comes twice or is
     /// cut short, and a day is never written sooner than tomorrow (<see cref="Written"/>), as the game's own urgent order comes. A delivery another feature
     /// puts off by a day is noted and left on its late day, and brings then every part it was due (<see cref="PutOff"/>, <see cref="Stands"/>,
-    /// <see cref="Parts"/>). While the days stand off the orders (the option off) the game's Monday brings a week whole, and the days count again from the Monday
+    /// <see cref="Parts"/>). The game's urgent order brings tomorrow all that the week still has to come (<see cref="Rest"/>), and the order then stands on the Monday after
+    /// (<see cref="Forward"/>). While the days stand off the orders (the option off) the game's Monday brings a week whole, and the days count again from the Monday
     /// after it (<see cref="Resume"/>). A route's departures use the same masks. Game-free; checked offline (EconomyCheck, LogisticsChecks.Cold.cs).
     /// </summary>
     public static class DeliveryDayRules
@@ -141,6 +152,70 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>The first Monday after a day.</summary>
         public static int NextMonday(int day) => day + 7 - Weekday(day);
+
+        /// <summary>The Monday of a day's own week.</summary>
+        public static int MondayOf(int day) => day - Weekday(day);
+
+        /// <summary>Whether a week's amount comes in parts with these days in force: more than one day a week.</summary>
+        public static bool InParts(int mask) => Count(mask) > 1;
+
+        /// <summary>Whether a chosen day of the week is still to come, the day itself counted.</summary>
+        public static bool Left(int mask, int day) => Clean(mask) >> Weekday(day) != 0;
+
+        /// <summary>
+        /// What a week's amount still has to come from a day to the Sunday, the day's own part counted: what an urgent order for that day brings to a place whose orders
+        /// come in parts. (The days in force change on a Monday only, so one mask holds for the rest of a week.)
+        /// </summary>
+        public static int Rest(int amount, int mask, int day)
+        {
+            int sum = 0;
+            for (int d = day; d < NextMonday(day); d++)
+            {
+                sum += Part(amount, mask, d);
+            }
+            return sum;
+        }
+
+        /// <summary>
+        /// How an order comes on a day by the days in force at its place. <paramref name="come"/>: an urgent order has brought the week's amount already;
+        /// <paramref name="owes"/>: a part of a day before is still to come.
+        /// </summary>
+        public static OrderKind KindOf(bool repeating, bool urgent, bool come, bool owes, int mask, int day) => !repeating ? OrderKind.Whole : !urgent ? OrderKind.Parts
+            : !come && (owes || (InParts(mask) && Left(mask, day))) ? OrderKind.Rest : OrderKind.Whole;
+
+        /// <summary>
+        /// Whether a delivery is passed over today: the order is an urgent one for tomorrow (the player pressed it this morning, with today's delivery still to come) and its place
+        /// has today, or <paramref name="owes"/>, a part put off from a day before was to come. It is owed then, and comes with it (<see cref="PutOff"/>).
+        /// </summary>
+        public static bool PassedOver(bool repeating, bool urgent, bool come, bool owes, int mask, int next, int day) =>
+            repeating && urgent && !come && next == day + 1 && (owes || (InParts(mask) && On(mask, day)));
+
+        /// <summary>
+        /// What a wholesaler's line brings on a day. <paramref name="amount"/> is the amount set on it, <paramref name="week"/> what the game would deliver of that as a
+        /// whole order (less in a shortage, DeliveryHelper.GetOrderAmount): the week's parts are split from it, and where a shortage began after some of them had come
+        /// (<paramref name="came"/>) they bring no more than it still has.
+        /// </summary>
+        public static int Brings(OrderKind kind, int amount, int week, int came, Func<string, int, int> maskAt, string place, int from, int day)
+        {
+            if (kind == OrderKind.Whole)
+            {
+                return amount;
+            }
+            long parts = kind == OrderKind.Parts ? Parts(week, maskAt, place, from, day)
+                : (long)Owed(week, maskAt, place, from, day) + Rest(week, MaskFor(maskAt(place, day)), day);
+            return (int)Math.Min(parts, week < amount ? Math.Max(0, week - came) : int.MaxValue);
+        }
+
+        /// <summary>The parts of the days before one that an order still owes, from the first of them on.</summary>
+        public static int Owed(int amount, Func<string, int, int> maskAt, string place, int from, int day) => from < day ? Parts(amount, maskAt, place, from, day - 1) : 0;
+
+        /// <summary>
+        /// Whether an urgent order for a day brings a place more than the delivery due that day does: the rest of the week's parts, or the whole amount where none is
+        /// left (the week has come, or <paramref name="come"/>: an urgent order brought it). The parts owed (<paramref name="owes"/>) come with either. The game refuses an
+        /// urgent order while any delivery is due tomorrow, and is right to where that delivery brings as much.
+        /// </summary>
+        public static bool Sooner(int amount, int mask, int day, bool come, bool owes) =>
+            (KindOf(true, true, come, owes, mask, day) == OrderKind.Rest ? Rest(amount, mask, day) : Math.Max(0, amount)) > (come ? 0 : Part(amount, mask, day));
 
         /// <summary>
         /// The days in force at a place on a day: the chosen ones from their Monday on, the ones before until then, and the ones before those on the days before
@@ -272,13 +347,14 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// An order put off from the day it had (<paramref name="was"/>) to a later one (<paramref name="now"/>), noted. One put off again before it came keeps
-        /// the first day it was due, so every part it missed still comes; a note of another delivery of the same order (its day is not the one this was due)
-        /// starts anew. Null, and nothing noted, when the day did not move on.
+        /// An order put off from the day it had (<paramref name="was"/>) to a later one (<paramref name="now"/>), noted: by a late supplier, or an urgent one that passed
+        /// a part over or that the money did not cover, which comes again the day after. One put off again before it came keeps the first day it was due, so every part
+        /// it missed still comes; a note of another delivery of the same order (one that has come by the day this was due) starts anew. Null, and nothing noted,
+        /// when the day did not move on.
         /// </summary>
         public static LateOrder PutOff(List<LateOrder> late, string place, string seller, int was, int now)
         {
-            if (late == null || place == null || seller == null || was < 1 || now <= was)
+            if (late == null || string.IsNullOrEmpty(place) || string.IsNullOrEmpty(seller) || was < 1 || now <= was)
             {
                 return null;
             }
@@ -288,13 +364,36 @@ namespace RealLifeOverhaul.Economy
                 note = new LateOrder { Place = place, Seller = seller, Due = was };
                 late.Add(note);
             }
-            else if (note.Day != was)
+            else if (note.Day < was || note.Due > was)
             {
                 note.Due = was;
             }
             note.Day = now;
             return note;
         }
+
+        /// <summary>
+        /// An order whose week has come with an urgent one is noted on the Monday after, which the game has written on it: the hourly writing of the chosen days leaves it
+        /// there (<see cref="Stands"/>), so no part comes a second time, and that Monday brings its own part. Null where the day is no Monday to come.
+        /// </summary>
+        public static LateOrder Forward(List<LateOrder> late, string place, string seller, int day, int monday)
+        {
+            if (late == null || string.IsNullOrEmpty(place) || string.IsNullOrEmpty(seller) || monday <= day || Weekday(monday) != 0)
+            {
+                return null;
+            }
+            LateOrder note = LateOf(late, place, seller);
+            if (note == null)
+            {
+                note = new LateOrder { Place = place, Seller = seller };
+                late.Add(note);
+            }
+            note.Due = note.Day = monday;
+            return note;
+        }
+
+        /// <summary>Whether an order's week has come already by its note: the first part still to come is due in a week after the day's.</summary>
+        public static bool Come(LateOrder note, int day) => note != null && note.Day >= 1 && note.Due >= NextMonday(day);
 
         /// <summary>
         /// Whether a late order still waits for its day: the order has the day noted, and that day's delivery hour is not behind. The hourly writing of the
@@ -308,13 +407,14 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>
         /// Whether a delivery put off to a place is still to come. Its place's choice of days is kept until then, though the place be back on the game's own
-        /// Monday: the parts it was due are worked out from the days that were in force on each of them.
+        /// Monday: the parts it was due are worked out from the days that were in force on each of them. An importer's order may go to any place, and is noted by its
+        /// own id, which is no place's key (those have a '~' before the number): put off, it keeps every place's choice for that day or two.
         /// </summary>
         public static bool Awaited(List<LateOrder> late, string place)
         {
             for (int i = 0; late != null && i < late.Count; i++)
             {
-                if (late[i].Place == place && late[i].Day >= 1)
+                if (late[i].Day >= 1 && (late[i].Place == place || (late[i].Day > late[i].Due && late[i].Place.IndexOf('~') < 0)))
                 {
                     return true;
                 }
@@ -322,8 +422,11 @@ namespace RealLifeOverhaul.Economy
             return false;
         }
 
-        /// <summary>The first day a late order's parts are owed from when it comes on a day: the day noted, where the note is of this delivery; else the day itself.</summary>
-        public static int OwedFrom(LateOrder note, int current, int day) => note != null && note.Day >= 1 && note.Day == current ? Math.Min(note.Due, day) : day;
+        /// <summary>
+        /// The first day an order's parts are owed from when it comes on a day: the day noted, where the delivery of the note has not come yet (its day is the order's, or
+        /// after it where the player ordered urgently in front of a late supplier); else the day itself.
+        /// </summary>
+        public static int OwedFrom(LateOrder note, int current, int day) => note != null && note.Day >= 1 && note.Day >= current ? Math.Min(note.Due, day) : day;
 
         /// <summary>
         /// Whether a held order's amount is put back to its standing one after the delivery: it still has the part written for the day, or less where the game
@@ -333,9 +436,10 @@ namespace RealLifeOverhaul.Economy
         public static bool PutsBack(int now, int part, int standing, bool cut) => now == standing || now == part || (cut && now < part);
 
         /// <summary>
-        /// A wholesaler's delivery kept within the game's weekly limit of a product. The game counts what each delivery after the Monday's brought and cuts
-        /// the order to the limit less that count (BusinessHelper.DeliverWholesaleContract); an order that comes in parts keeps its amount, so each part on
-        /// any day but a Monday is held to what the limit still has. A Monday's is not counted, as in the game, and a limit of 0 is none.
+        /// A wholesaler's whole delivery kept within the game's weekly limit of a product. The game counts what each delivery after the Monday's brought and cuts
+        /// the order to the limit less that count (BusinessHelper.DeliverWholesaleContract); at a place with chosen days an order keeps its amount, so one that comes
+        /// whole on any day but a Monday is held to what the limit still has. A Monday's is not counted, as in the game, and a limit of 0 is none. (The parts of a
+        /// week are the Monday's own amount and not in that count: they are not held to it.)
         /// </summary>
         public static int Within(int want, int weekMost, int orderedThisWeek, bool monday)
         {

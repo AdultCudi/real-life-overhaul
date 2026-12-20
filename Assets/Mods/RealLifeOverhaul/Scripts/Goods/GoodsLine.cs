@@ -104,14 +104,15 @@ namespace RealLifeOverhaul.Goods
         Costs = 8,        // R  the same statement's lines of what the goods cost, taken out, kept whole
         Targets = 9,      // L  a logistics plan's destination: its stock targets of goods taken out
         Manual = 10,      // M  a pricing plan's goods priced by hand: taken out of its set
-        Originals = 11    // O  a pricing plan's prices from before it, of goods: taken out, kept whole
+        Originals = 11,   // O  a pricing plan's prices from before it, of goods: taken out, kept whole
+        Bags = 12         // B  what a shopping bag holds that lies on a shelf, in a vehicle or in what the player carries, written under the game's goods' names
     }
 
     /// <summary>One good in a row: where it was in its list, and what else its kind of row keeps of it.</summary>
     public struct GoodsCell
     {
-        public int Index;     // its place in the list as the list was before the save's step (an order's place, for an order's entry)
-        public int Entry;     // an order's entry within its order; a kept object's place among the objects kept whole; a stock target's amount; 0 elsewhere
+        public int Index;     // its place in the list as the list was before the save's step (an order's place, for an order's entry; a bag's, for what it holds)
+        public int Entry;     // an order's entry within its order; a thing's place in its bag; a kept object's place among the objects kept whole; a stock target's amount; 0 elsewhere
         public string Id;     // the good's id ("rosered")
         public float Price;   // a price row's price; 0 elsewhere
     }
@@ -120,10 +121,10 @@ namespace RealLifeOverhaul.Goods
     public sealed class GoodsRow
     {
         public GoodsRowKind Kind;
-        public string Street = string.Empty;   // a place's street; a plan's id
-        public int Number;                     // a place's number; a logistics destination's number
+        public string Street = string.Empty;   // a place's street; a plan's id; empty for bags that lie in no place
+        public int Number;                     // a place's number; a logistics destination's number; for bags in no place, what they lie in (GoodsLine.InVehicle and on)
         public int Day;                        // the day of a history or statement row; 0 elsewhere
-        public string Extra = string.Empty;    // a logistics destination's street; empty elsewhere
+        public string Extra = string.Empty;    // a logistics destination's street; the id of the shelf or vehicle a bag lies in; empty elsewhere
         public readonly List<GoodsCell> Cells = new List<GoodsCell>(4);
     }
 
@@ -143,6 +144,8 @@ namespace RealLifeOverhaul.Goods
     ///     M|plan|0|0:id,...                             a pricing plan: goods priced by hand
     ///     O|plan|0|index:slot:id,...                    a pricing plan: goods' prices from before it, kept whole
     ///     H|id                                          the good the player carries, written under a game's good's name
+    ///     B|street|number|holder|bag:thing:id,...       the goods in the bags that lie on a piece of a place (its id), written under the game's goods' names;
+    ///                                                   with no street in a vehicle (1), in a private driver's (2) or in what the player carries (3)
     ///
     /// A row or a cell a reader does not know is passed over; a later version may add rows and nothing here changes meaning.
     /// </summary>
@@ -151,7 +154,9 @@ namespace RealLifeOverhaul.Goods
         public const int Version = 1;
         public const string Key = "reallife:goods";              // the rows above
         public const string MarketKey = "reallife:goods_market"; // the objects kept whole (market entries and events, sales lines, prices), in the game's own serializer
-        private const string Letters = "APKSUHXFRLMO";
+        private const string Letters = "APKSUHXFRLMOB";
+
+        public const int InVehicle = 1, InDriversVehicle = 2, InHands = 3;   // what a row of bags without a street lies in: its number in the file, never changed
 
         /// <summary>True for a row that carries a day after its place.</summary>
         public static bool Dated(GoodsRowKind kind)
@@ -159,10 +164,16 @@ namespace RealLifeOverhaul.Goods
             return kind == GoodsRowKind.History || kind == GoodsRowKind.Sales || kind == GoodsRowKind.Costs;
         }
 
-        /// <summary>True for a row whose cells have a number between the index and the id: an order's entry, a kept object's place, an amount.</summary>
+        /// <summary>True for a row whose cells have a number between the index and the id: an order's entry, a place in a bag, a kept object's place, an amount.</summary>
         public static bool Paired(GoodsRowKind kind)
         {
-            return Dated(kind) || kind == GoodsRowKind.Orders || kind == GoodsRowKind.Targets || kind == GoodsRowKind.Originals;
+            return Dated(kind) || kind == GoodsRowKind.Orders || kind == GoodsRowKind.Targets || kind == GoodsRowKind.Originals || kind == GoodsRowKind.Bags;
+        }
+
+        /// <summary>True for a row that names something more after its number: a logistics destination's street, what a bag lies in.</summary>
+        public static bool Named(GoodsRowKind kind)
+        {
+            return kind == GoodsRowKind.Targets || kind == GoodsRowKind.Bags;
         }
 
         /// <summary>True for a row whose cells end in a price.</summary>
@@ -193,7 +204,7 @@ namespace RealLifeOverhaul.Goods
                 {
                     text.Append(row.Day.ToString(CultureInfo.InvariantCulture)).Append('|');
                 }
-                else if (row.Kind == GoodsRowKind.Targets)
+                else if (Named(row.Kind))
                 {
                     text.Append(Escape(row.Extra)).Append('|');
                 }
@@ -270,7 +281,7 @@ namespace RealLifeOverhaul.Goods
                 row.Cells.Add(new GoodsCell { Id = parts[1] });
                 return row;
             }
-            bool dated = Dated(row.Kind), extra = row.Kind == GoodsRowKind.Targets;
+            bool dated = Dated(row.Kind), extra = Named(row.Kind);
             int cellsAt = dated || extra ? 4 : 3;
             if (parts.Length <= cellsAt || !int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out row.Number))
             {

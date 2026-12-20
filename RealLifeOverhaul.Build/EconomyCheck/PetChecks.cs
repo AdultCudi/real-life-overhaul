@@ -16,7 +16,8 @@ using RealLifeOverhaul.Ui;
 // Pets (Scripts/Pets, run with --pets): the kinds and their models in the bundle, the needs (the same over any run of hours), what each act does and refuses, what an animal does
 // next, a day, an illness and whole lives, the vet's bill and the policy, what is on offer, the home and its landlord, the show and its ring, the counter and the rivals, the
 // people round the player, the save (old saves, a newer line, names that try to break a record, a culture with decimal commas), the joints and the walk against the modelling
-// script's own table, the pages and every button, the sources and the texts. Every rule here is the shipped one, called as the director calls it.
+// script's own table, the pages and every button, the sources and the texts. Every rule here is the shipped one, called as the director calls it. The time they do not live
+// through, an age that stands still, the home that is theirs and what is had only once are in PetChecks.Time.cs.
 internal static partial class Program
 {
     private static void Pets()
@@ -35,7 +36,13 @@ internal static partial class Program
         PetStoreChecks();
         PetRigChecks();
         PetPoseChecks();
+        PetWaitChecks();
+        PetAgelessChecks();
+        PetOwnHomeChecks();
+        PetOnceChecks();
+        PetThingsChecks();
         PetPageChecks();
+        PetShownChecks();
         PetSourceChecks();
         PetTextChecks();
     }
@@ -437,18 +444,21 @@ internal static partial class Program
         Check(within, "pets cover: never less than nothing, never more than the bill");
         Check(PetRules.Premium(1, 3, 1) == 12 * 2 + 18 && PetRules.Premium(2, 1, 0) == 24 && PetRules.Premium(0, 3, 0) == 0 && PetRules.Premium(3, 3, 0) == 0,
             "pets cover: the premium is per animal, an old one half as much again");
-        // Over a life the full policy is no way to earn: with the illnesses of an ordinary life it pays back less than it takes and the bills cost.
+        // Over a life the full policy is no way to earn: with the illnesses of an ordinary life it pays back less than it takes and the bills cost. Each animal really ages, to
+        // the day its span is over (the last one is counted out before it starts, so no rule can make the life an endless one), and every illness is cured on its day.
         long paidIn = 0, paidOut = 0, bills = 0;
+        int whole = 0;
         for (int n = 0; n < 120; n++)
         {
             var save = new PetSave { Seed = 50 + n };
             PetRecord a = PetRules.Arrive(save, new PetOffer { Kind = n % 6, AgeDays = 70, Seed = n * 31 + 5, Price = 100 }, "Pip", 200, year);
-            int yearPaid = 0;
-            for (int d = 201; PetRules.AgeDays(a, d) < a.LifeDays; d++)
+            int yearPaid = 0, end = a.Born + a.LifeDays;
+            bool alive = true;
+            for (int d = 201; d < end && alive; d++)
             {
                 a.Food = 80;
                 a.LastTouch = d;
-                PetRules.Day(a, d, year, save.Seed, true);
+                alive = (PetRules.Day(a, d, year, save.Seed, false) & PetDay.Died) == 0;
                 yearPaid = d % year == 0 ? 0 : yearPaid;
                 paidIn += d % 5 == 0 ? PetRules.Premium(2, 1, PetRules.Senior(a, d) ? 1 : 0) : 0;   // a month of five days
                 if (a.Ill != 0 || PetRules.CheckDue(a, d, year))
@@ -461,7 +471,9 @@ internal static partial class Program
                     PetRules.Treat(a, d, year);
                 }
             }
+            whole += alive && PetRules.AgeDays(a, end) == a.LifeDays ? 1 : 0;
         }
+        Check(whole == 120, "pets cover: each of those lives is lived to its last day, its old age with it (" + whole + " of 120)");
         Check(paidOut < paidIn && paidOut > paidIn / 12 && paidOut < bills, "pets cover: over whole lives it pays back " + paidOut + " of " + paidIn + " taken, on bills of " + bills);
     }
 
@@ -687,7 +699,7 @@ internal static partial class Program
                 PlanPaid = 321, ShowDay = 412,
             ShowPet = 3, ShowLast = 392, ShowPlace = 2, Trophies = 1, CounterPlace = "Main Street~4", CounterLevel = 2, CounterDay = 399, CounterTotal = 48210, CounterGroomDay = 400,
                 CounterGrooms = 2, Helpers = 5,
-            Deposit = 360, Told = 49, RemarkDay = 390, Metres = 9120, Lost = 1, OfferWeek = 57, OfferTaken = 514, LandlordDay = 380
+            Deposit = 360, Told = 49, RemarkDay = 390, Metres = 9120, Lost = 1, OfferWeek = 57, OfferTaken = 514, LandlordDay = 380, HomePlace = "Elm%20Street~31"
         };
         var p = new PetRecord
         {
@@ -695,7 +707,7 @@ internal static partial class Program
                 Bond = 516, Training = 67,
             Ill = 1, IllSince = 398, LastCheck = 350, JabsUntil = 410, LastFed = 399, LastPlay = 398, LastGroom = 397, LastWalk = 396, LastTouch = 395, Walks = 31, Metres = 9001, Toys = 2,
                 Ageless = true, Shows = 4,
-            Wins = 2, Carer = 3, WarnedOld = 1, Ate = 9580
+            Wins = 2, Carer = 3, WarnedOld = 1, Ate = 9580, Stroked = 9591
         };
         s.Pets.Add(p);
         s.Pets.Add(new PetRecord { Id = 5, Kind = 8, Name = "Pip", TraitA = 0, TraitB = 1, LifeDays = 900 });
@@ -735,6 +747,12 @@ internal static partial class Program
             Thread.CurrentThread.CurrentCulture = was;
         }
         // Old saves, newer ones and broken ones.
+        const string first = "v=1^h:77|400|9610|4|9|0|0|17|380|900|0|120|7|57|0|0^p:3|0|1|200|260|750|0|4|80|70|90|10|100|300|40|0|0|380|440|400|399|398|397|400|5|900|1|0|0|0|0|0|9600|"
+            + "Biscuit^i:1|390|405|0|6|60^s:0|0|392|0|4^c:0|0|0||0|0^k:398|100|36|Biscuit";
+        PetSave early = PetStore.Read(first, out version);
+        Check(version == 1 && early != null && early.Pets.Count == 1 && early.Pets[0].Name == "Biscuit" && early.Pets[0].Ate == 9600 && early.Pets[0].Stroked == 0
+              && early.HomePlace.Length == 0 && PetStore.Write(early) == first.Replace("|Biscuit^i:", "|Biscuit|0^i:"),
+            "pets save: a line of the first release is read whole, with no home kept and no stroke yet, and written with the new field after the name");
         Check(PetStore.Load(null, out _) == null && PetStore.Load(new Dictionary<string, string>(), out _) == null && PetStore.Read("", out _) == null
             && PetStore.Read("rubbish", out _) == null, "pets save: a save from before has no pets and no fault");
         string newer = line.Replace("v=1", "v=2") + "^z:of|a|later|version";

@@ -299,11 +299,11 @@ internal static partial class Program
         var crew = new Crew();
         int seniors = 0;
         long faultWeighted = 0;
-        FirmsRules.Join(ref crew, TalentCatalogue.Role(TalentCatalogue.ResearchScientist), 8, 8, false, 100, ref seniors, ref faultWeighted);
-        FirmsRules.Join(ref crew, TalentCatalogue.Role(TalentCatalogue.MlEngineer), 8, 8, false, 100, ref seniors, ref faultWeighted);
-        FirmsRules.Join(ref crew, TalentCatalogue.Role(TalentCatalogue.DataScientist), 8, 8, false, 100, ref seniors, ref faultWeighted);
-        FirmsRules.Join(ref crew, TalentCatalogue.Role(TalentCatalogue.SoftwareEngineer), 8, 8, false, 100, ref seniors, ref faultWeighted);
-        FirmsRules.Join(ref crew, TalentCatalogue.Role(TalentCatalogue.QaTester), 8, 8, false, 100, ref seniors, ref faultWeighted);
+        FirmsRules.Join(ref crew, TalentCatalogue.Role(TalentCatalogue.ResearchScientist), 8, 480, false, 100, ref seniors, ref faultWeighted);
+        FirmsRules.Join(ref crew, TalentCatalogue.Role(TalentCatalogue.MlEngineer), 8, 480, false, 100, ref seniors, ref faultWeighted);
+        FirmsRules.Join(ref crew, TalentCatalogue.Role(TalentCatalogue.DataScientist), 8, 480, false, 100, ref seniors, ref faultWeighted);
+        FirmsRules.Join(ref crew, TalentCatalogue.Role(TalentCatalogue.SoftwareEngineer), 8, 480, false, 100, ref seniors, ref faultWeighted);
+        FirmsRules.Join(ref crew, TalentCatalogue.Role(TalentCatalogue.QaTester), 8, 480, false, 100, ref seniors, ref faultWeighted);
         Check(crew.Lab == 8 * 600 + 8 * 250 + 8 * 250 && crew.Engineering == 32 && crew.Testing == 8 && ResearchCatalogue.LabWeight(TalentCatalogue.SoftwareEngineer) == 0 && ResearchCatalogue.LabWeight(-1) == 0,
             "research points: a scientist puts 0.6 of a day's points into the lab, a machine learning engineer or a data scientist a quarter, others none, and every one's product points stay in the firm's engineering ("
             + crew.Lab + " thousandths)");

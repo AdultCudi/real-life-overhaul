@@ -69,6 +69,7 @@ namespace RealLifeOverhaul.Sessions
             _roster = roster;
             _desk = SessionGame.OwnDesk(manager, reg, out _desks, out _free);
             SessionGame.Target = _desk;
+            SessionGame.Spread = false;   // DeskTold says whether the marker could show the desk; with none the click is offered at every free desk
             Logger?.Info("Sessions check (desk): " + _here.Name + ": " + _desks + " computer workstation(s), " + _free + " nobody is rostered at; the owner's desk "
                          + (_desk != null ? "is the first of those by the layout's ids at " + _desk.transform.position.ToString("F1", CultureInfo.InvariantCulture) : "is missing")
                          + ": " + (_desk != null || _free == 0 ? "PASS" : "FAIL"));
@@ -131,6 +132,11 @@ namespace RealLifeOverhaul.Sessions
                 _mark?.Hide();
                 return;
             }
+            _markName = _markName ?? SessionText.T("reallife_session_mark");
+            bool shown = !SessionGame.Near(_desk) && _mark != null && _mark.Show(_desk.transform.position, _markName);
+            // The game's one destination marker may be the player's own (the HQ as a destination) or a job's: then the desk cannot be pointed out, so the notice
+            // says so and the click answers at every free desk. The session is still held at the one fixed desk.
+            SessionGame.Spread = SessionRules.SpreadClick(shown, SessionGame.FreeDesks);
             if (_toldDesk.Add(_here.Place))
             {
                 if (shortBy > 0)
@@ -138,11 +144,9 @@ namespace RealLifeOverhaul.Sessions
                     SessionGame.Tell(NotificationType.Warning, "reallife_session_status_desks",
                         new Dictionary<string, string>(2) { { "missing", SessionText.Whole(shortBy) }, { "need", SessionText.Whole(_desks + shortBy) } }, 15f);
                 }
-                SessionGame.Tell(NotificationType.Info, "reallife_session_note_desk",
+                SessionGame.Tell(NotificationType.Info, SessionRules.DueNoteKey(shown),
                     new Dictionary<string, string>(3) { { "business", _here.Name }, { "session", first }, { "count", SessionText.Whole(due) } }, 15f);
             }
-            _markName = _markName ?? SessionText.T("reallife_session_mark");
-            bool shown = _desk != null && !SessionGame.Near(_desk) && _mark != null && _mark.Show(_desk.transform.position, _markName);
             Note("desk at " + _here.Name + ": " + due + " session(s) due, the desk is "
                  + (shown ? "marked on the game's destination marker" : "within reach or the marker is taken by something else"));
         }
@@ -166,6 +170,7 @@ namespace RealLifeOverhaul.Sessions
                 Logger?.Info("Sessions: the owner's desk let go (" + why + ").");
             }
             SessionGame.Target = null;
+            SessionGame.Spread = false;
             _desk = null;
             _deskAt = null;
             _items = -1;
@@ -283,6 +288,7 @@ namespace RealLifeOverhaul.Sessions
             }
             _panel = panel;
             _markDue = false;
+            SessionGame.Spread = false;
             _mark?.Hide();
             Note("the panel is open at " + _here.Name + ": " + shown + " of " + n + " kind(s) drawn, opening on " + (first + 1));
             Ui.SessionKit.Show(panel);   // the RLO interface over the panel's pages while they are chosen; the panel keeps the flow and the seat

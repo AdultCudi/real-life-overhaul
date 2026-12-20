@@ -335,7 +335,7 @@ internal static partial class Program
         int first = -1;
         for (int d = 11; d <= 10 + days; d++)
         {
-            long won = FirmsRules.Sell(f, firm, lic, c, 10, d, 1, 1000).Won;
+            long won = FirmsRules.Sell(f, firm, lic, c, 10000, d, 1, 1000).Won;
             first = won > 0 && first < 0 ? d - 10 : first;
         }
         users = lic.Users;
@@ -372,7 +372,7 @@ internal static partial class Program
             SectorRules.Join(md, pull);
             target = SectorRules.Target(md, pull);
             promised = promised == 0 ? FirmsRules.LicenceDealDays(SectorRules.LicenceRate(appeal, md.Spend, c.Selling)) : promised;
-            ProductDay r = SectorRules.SellDay(ff, firm, p, c, 50, day, md, appeal, aware, 1000);
+            ProductDay r = SectorRules.SellDay(ff, firm, p, c, 50000, day, md, appeal, aware, 1000);
             first = r.Won > 0 && first < 0 ? day - 1 : first;
         }
         return p;
@@ -569,7 +569,7 @@ internal static partial class Program
         ViewSection wholePage = SectorViews.Market(small.File, small.Licence, small.Appeal, small.Aware, fmt, small.Whole.Selling);   // the whole market's inputs, as the page once took
         ViewSection nichePage = SectorViews.Market(small.File, small.Licence, small.NicheAppeal, small.NicheAware, fmt, small.Niche.Selling, small.View);
         ViewLine full = TechPointsLine(nichePage, "reallife_tech_mkt_product_deals_full");
-        ProductDay day = SectorRules.SellDay(new FirmsFile { Seed = 5 }, small.Firm, small.Licence, small.Niche, 50, 2, small.View, small.NicheAppeal, small.NicheAware, 1000);
+        ProductDay day = SectorRules.SellDay(new FirmsFile { Seed = 5 }, small.Firm, small.Licence, small.Niche, 50000, 2, small.View, small.NicheAppeal, small.NicheAware, 1000);
         Check(!ReferenceEquals(small.View, whole) && small.Served == 1 << NicheCatalogue.Headquarters && small.View.Buyers == 6 && small.WholeTarget > 5 && small.NicheTarget <= 5
               && TechPointsLine(wholePage, "reallife_tech_product_deals_none") != null
               && full != null && TechPointsPair(full, "target") == small.NicheTarget.ToString(CultureInfo.InvariantCulture) && TechPointsPair(full, "have") == "5"
@@ -586,7 +586,7 @@ internal static partial class Program
         var sale = new FirmsFile { Seed = 5 };
         for (int d = 1; d <= promised + 10 && first < 0; d++)
         {
-            first = SectorRules.SellDay(sale, roomy.Firm, roomy.Licence, roomy.Niche, 50, d + 1, roomy.View, roomy.NicheAppeal, roomy.NicheAware, 1000).Won > 0 ? d : first;
+            first = SectorRules.SellDay(sale, roomy.Firm, roomy.Licence, roomy.Niche, 50000, d + 1, roomy.View, roomy.NicheAppeal, roomy.NicheAware, 1000).Won > 0 ? d : first;
         }
         Check(pace != null && promised > 0 && first == promised && roomy.Niche.Selling == roomy.Whole.Selling + 24 && promised < plainDays && roomy.NicheTarget > 0,
             "tech points niche: in a niche with room and a sales channel adding the founder's selling points, the page's days to a deal (" + promised + ") are the days to the sale's first (" + first

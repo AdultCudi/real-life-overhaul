@@ -98,6 +98,26 @@ namespace RealLifeOverhaul.Pets
         /// <summary>Where a place stands now (for the marker and the pages); false while it has no floor.</summary>
         public static bool Where(int kind, out FloorWhere where) => FloorsDirector.Where(Of(kind), out where);
 
+        /// <summary>Changes when one of the three is given a floor, loses it or moves to another; 0 while none has one. The city map asks it every few seconds, so it makes nothing.</summary>
+        public static long Stamp
+        {
+            get
+            {
+                long stamp = 0L;
+                for (int kind = 0; kind < PetFacts.PlaceCount; kind++)
+                {
+                    if (Where(kind, out FloorWhere at))
+                    {
+                        unchecked
+                        {
+                            stamp = stamp * 31L + ((at.Street.GetHashCode() * 1000003L + at.Number) * 64L + at.Floor) * 4L + kind + 1L;
+                        }
+                    }
+                }
+                return stamp;
+            }
+        }
+
         public override void Arrive(FloorVisit visit)
         {
             _on = this;

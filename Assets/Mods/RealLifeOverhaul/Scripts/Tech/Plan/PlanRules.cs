@@ -17,13 +17,16 @@ namespace RealLifeOverhaul.Tech
         public bool Studio;               // a game built by the studio's rules (its five parts); else the firms' own build rule, which builds a game outside a studio too
         public bool Living;               // the tech markets' curves give the designers' lift and the product people's boost (SectorRules); else the firms' own (FirmsRules)
         public int Focus;                 // Focus: the firm's share of engineers' time for features, fixes and debt (not a studio's game)
-        public Crew Crew;                 // the firm's points a day by craft, as it makes them now
+        public Crew Crew;                 // the firm's points a day by craft, as it makes them on a day at work
         public int[] People;              // the firm's people by craft (PlanCraft), null for none
         public int Wanted;                // the points a day the player wants (the whole team's); 0: the team as it is
         public long Left;                 // the work points left to the next release; 0 when there is none to name
         public long Now;                  // the points a day that reach this work today (a game's build points, a product's share of the engineers'); under 0: all the team makes
+        public PartnerHand Partner;       // the partner that puts points in beside them, by the firm's own; none by default
+        public int Owe;                   // the work points an AI model's re-launch still owes, paid from the whole of a day's points before any go into a feature (SegmentRules.Pay)
         public int Extra;                 // thousandths added to feature points beside the product people's boost (what a lab has learned); not a studio's game
         public int Debt;                  // the firm's debt, thousandths: it slows features; not a studio's game
+        public int DaysAWeek;             // the days of a week those who build are at work; 0: all seven. The days a plan names are days on the calendar (PlanRules.OnCalendar)
     }
 
     /// <summary>A plan: for every 100 points of a day's work, how many each craft makes, set beside what the team makes now and what is short.</summary>
@@ -43,7 +46,7 @@ namespace RealLifeOverhaul.Tech
         public readonly long[] Each = new long[PlanCraft.Count];      // points a day one person of the craft makes (the team's average, or a middle-level person's with none)
         public int[] Parts;                                           // a studio's game: points of every 100 by part (design, tech, art, content, polish); null otherwise
         public long Reach;                                            // the points a day that reach this work today (PlanInput.Now, or all the team makes)
-        public int DaysNow, DaysWanted;                               // days to the next release at today's pace and with the plan's team; 0 when none to name
+        public int DaysNow, DaysWanted;                               // days to the next release at today's pace and with the plan's team, days off among them; 0 when none to name
         public readonly int[] FocusDays = new int[PlanRules.Focuses];  // days to the next release at each focus with today's team; 0 when none to name (not a studio's game)
         public readonly int[] FocusTest = new int[PlanRules.Focuses];  // testers' points of every 100 at each focus (not a studio's game)
         public int FromCraft = -1, ToCraft = -1, Move;                // people who could move from the craft with the most spare to the one with the most short; -1 none
@@ -387,6 +390,13 @@ namespace RealLifeOverhaul.Tech
             return Math.Max(0L, left - p.Progress);
         }
 
+        /// <summary>
+        /// Days of work as days on the calendar, for a team at work so many days of a week (0 or seven: every day), to the nearest: ten days of a team that works from Monday to Friday are
+        /// fourteen.
+        /// </summary>
+        public static int OnCalendar(int days, int daysAWeek) => daysAWeek <= 0 || daysAWeek >= FirmsCatalogue.WeekDays ? days
+            : (int)Math.Min(99999L, ((long)days * FirmsCatalogue.WeekDays + daysAWeek / 2) / daysAWeek);
+
         // ---------------------------------------------------------------- a plan
 
         /// <summary>The plan for a kind of product at a focus and a pace, beside what the team makes now.</summary>
@@ -448,31 +458,52 @@ namespace RealLifeOverhaul.Tech
                 r.ToCraft = to;
                 r.Move = Math.Min(r.MorePeople[to], r.SparePeople[from]);
             }
-            r.Reach = input.Now >= 0 ? input.Now : studio ? haveAll : r.Have[PlanCraft.Build];
+            long own = input.Now >= 0 ? input.Now : studio ? haveAll : r.Have[PlanCraft.Build];
+            r.Reach = own + input.Partner.Beside(own);
             if (studio)
             {
-                GameDays(r, input.Left, haveAll);
+                GameDays(r, input, own, haveAll);
             }
             else
             {
-                ServiceDays(r, input, faults);
+                ServiceDays(r, input, own, faults);
             }
             return r;
         }
 
         // A studio's game: every craft's points are work, so the days are the work left over the points that reach it, and the plan's team reaches it in the same share.
-        private static void GameDays(PlanResult r, long left, long haveAll)
+        private static void GameDays(PlanResult r, in PlanInput input, long own, long haveAll)
         {
-            if (left <= 0)
+            if (input.Left <= 0)
             {
                 return;
             }
-            r.DaysNow = StudioRules.DaysLeft(left, r.Reach);
-            r.DaysWanted = StudioRules.DaysLeft(left, haveAll > 0 && r.Reach > 0 ? r.Wanted * r.Reach / haveAll : r.Wanted);
+            r.DaysNow = OnCalendar(StudioRules.DaysLeft(input.Left, r.Reach), input.DaysAWeek);
+            r.DaysWanted = OnCalendar(StudioRules.DaysLeft(input.Left, Planned(input, own, r.Wanted, haveAll)), input.DaysAWeek);
+        }
+
+        // The points a day a plan's team brings to the work: they reach it in the same share as today's team's (all of them where none do now), with what a partner puts in beside so many.
+        private static long Planned(in PlanInput input, long own, long planned, long have)
+        {
+            long brings = have > 0 && own > 0 ? planned * own / have : planned;
+            return brings + input.Partner.Beside(brings);
+        }
+
+        // The days to the next release with so many of the engineers' points a day, as the build counts them (FirmsRules.Build): what a re-launch still owes is paid first, from the whole of a
+        // day's points, and what is left of the day it is paid off goes into the feature.
+        private static int DaysOf(in PlanInput input, long points, int focus, int boost)
+        {
+            long features = FeaturePoints(points, focus, boost, input.Debt);
+            if (input.Owe <= 0 || features <= 0)
+            {
+                return StudioRules.DaysLeft(input.Left, features);
+            }
+            long owing = input.Owe / points, rest = input.Owe % points, begun = rest > 0 ? FeaturePoints(points - rest, focus, boost, input.Debt) : 0;
+            return (int)Math.Min(99999L, owing + (rest > 0 ? 1 : 0) + (input.Left > begun ? StudioRules.DaysLeft(input.Left - begun, features) : 0));
         }
 
         // The firms' rule: the engineers' points that reach the product become feature points by the focus, the boost and the debt; and what each focus makes of today's team.
-        private static void ServiceDays(PlanResult r, in PlanInput input, int faults)
+        private static void ServiceDays(PlanResult r, in PlanInput input, long own, int faults)
         {
             long have = r.Have[PlanCraft.Build];
             int boostNow = Boost(have, r.Have[PlanCraft.Product], input.Living) + input.Extra;
@@ -484,15 +515,14 @@ namespace RealLifeOverhaul.Tech
                 ServiceMix(f, faults, r.Wanted, input.Living, at);
                 Per100Of(at, per);
                 r.FocusTest[f] = per[PlanCraft.Test];
-                r.FocusDays[f] = input.Left > 0 ? StudioRules.DaysLeft(input.Left, FeaturePoints(r.Reach, f, boostNow, input.Debt)) : 0;
+                r.FocusDays[f] = input.Left > 0 ? OnCalendar(DaysOf(input, r.Reach, f, boostNow), input.DaysAWeek) : 0;
             }
             if (input.Left <= 0)
             {
                 return;
             }
             r.DaysNow = r.FocusDays[r.Focus];
-            long planned = have > 0 && r.Reach > 0 ? r.Need[PlanCraft.Build] * r.Reach / have : r.Need[PlanCraft.Build];
-            r.DaysWanted = StudioRules.DaysLeft(input.Left, FeaturePoints(planned, r.Focus, boostPlan, input.Debt));
+            r.DaysWanted = OnCalendar(DaysOf(input, Planned(input, own, r.Need[PlanCraft.Build], have), r.Focus, boostPlan), input.DaysAWeek);
         }
     }
 }

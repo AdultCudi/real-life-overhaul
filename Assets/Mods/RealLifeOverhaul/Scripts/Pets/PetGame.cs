@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BAModAPI;
 using Buildings;
+using Entities;
 using Helpers;
 using RealLifeOverhaul.Family;
 using UnityEngine;
@@ -12,6 +13,7 @@ namespace RealLifeOverhaul.Pets
     public struct PetHome
     {
         public BuildingRegistration Reg;
+        public string Place;         // "street~number", as the save keeps it
         public string Street;
         public int Number, Sqm;
         public bool Owned;
@@ -52,38 +54,69 @@ namespace RealLifeOverhaul.Pets
         public static int DaysPerYear => GameCalendar.DaysPerYear;
         public static int MonthDays => Math.Max(1, GameCalendar.MonthDays);
 
-        /// <summary>The player's home (the family's, else the first they rent or own); Valid false for none.</summary>
-        public static PetHome Home()
+        private static readonly List<BuildingRegistration> HomeRegs = new List<BuildingRegistration>(4);
+        private static readonly List<string> HomePlaces = new List<string>(4);
+
+        /// <summary>
+        /// The home the pets live in (PetRules.HomeOf), Valid false for a player with no home at all. <paramref name="own"/>, the home kept as theirs, is moved on by where the
+        /// player is now (PetRules.HomeKept). False, with both left as they were, when the game could not be read. One pass over the save's registrations: asked each hour, when
+        /// the player comes into another building, for a page and at a desk.
+        /// </summary>
+        public static bool Home(ref string own, ref PetHome home, bool animals, bool dog)
         {
-            var home = new PetHome();
             try
             {
-                BuildingRegistration reg = FamilyPlaces.Home();
-                if (reg == null)
+                FamilyPlaces.Homes(HomeRegs);
+                HomePlaces.Clear();
+                for (int i = 0; i < HomeRegs.Count; i++)
                 {
-                    return home;
+                    HomePlaces.Add(PlaceOf(HomeRegs[i]));
                 }
-                Building b = BuildingHelper.GetBuilding(reg.Address);
-                if (b == null)
-                {
-                    return home;
-                }
-                home.Reg = reg;
-                home.Street = b.StreetName;
-                home.Number = b.StreetNumber;
-                home.Sqm = FamilyPlaces.Sqm(reg);
-                home.Owned = reg.BuildingOwnedByPlayer;
-                home.RentPerDay = reg.RentPerDay;
+                FamilySave s = FamilyState.S;
+                string family = string.IsNullOrEmpty(s.HomeStreet) ? string.Empty : BusinessState.PlaceKey(s.HomeStreet, s.HomeNumber);
+                int here = HomeRegs.IndexOf(Inside());
+                string kept = PetRules.HomeKept(HomePlaces, family, own, here >= 0 ? HomePlaces[here] : string.Empty, animals, dog);
+                int at = PetRules.HomeOf(HomePlaces, family, kept);
+                home = at >= 0 ? HomeAt(HomeRegs[at]) : default;
+                own = kept;
+                return true;
             }
             catch (Exception e)
             {
                 Logger?.Error(e);
-                home = default;
+                return false;
             }
-            return home;
+            finally
+            {
+                HomeRegs.Clear();
+            }
         }
 
-        public static bool AtHome() => FamilyPlaces.AtHome();
+        private static string PlaceOf(BuildingRegistration reg)
+        {
+            Building b = BuildingHelper.GetBuilding(reg.Address);
+            return BusinessState.PlaceKey(b.StreetName, b.StreetNumber);
+        }
+
+        private static PetHome HomeAt(BuildingRegistration reg)
+        {
+            Building b = BuildingHelper.GetBuilding(reg.Address);
+            return new PetHome
+            {
+                Reg = reg, Place = PlaceOf(reg), Street = b.StreetName, Number = b.StreetNumber, Sqm = FamilyPlaces.Sqm(reg), Owned = reg.BuildingOwnedByPlayer,
+                RentPerDay = reg.RentPerDay
+            };
+        }
+
+        /// <summary>The building the player is in now, or null in the street.</summary>
+        public static BuildingRegistration Inside()
+        {
+            BuildingManager manager = BuildingManager.IsInsideBuilding ? InstanceBehavior<BuildingManager>.Instance : null;
+            return manager != null ? manager.buildingRegistration : null;
+        }
+
+        /// <summary>Whether the player is in the pets' home, while it is still theirs.</summary>
+        public static bool InHome(PetHome home) => home.Valid && GoingPublic.Mine(home.Reg) && ReferenceEquals(Inside(), home.Reg);
 
         public static bool Guest => GoingPublic.IsGuest;
 
@@ -200,6 +233,20 @@ namespace RealLifeOverhaul.Pets
 
         /// <summary>What the shop took a day lately, at the start's prices.</summary>
         public static int ShopDay(BuildingRegistration reg) => reg != null ? AtStart(BusinessGame.DailyRevenue(reg)) : 0;
+
+        /// <summary>Whether the shop took anything on a day that is over, by its own line in the game's order history (one is written each midnight, for a shut day too).</summary>
+        public static bool Traded(BuildingRegistration reg, int day)
+        {
+            List<OrderHistoryEntry> history = reg != null ? reg.orderHistory : null;
+            for (int i = history != null ? history.Count - 1 : -1; i >= 0; i--)
+            {
+                if (history[i] != null && history[i].dayNumber == day)
+                {
+                    return history[i].totalRevenue > 0f;
+                }
+            }
+            return false;
+        }
 
         /// <summary>The district a shop stands in, as the game names it (a key), or empty.</summary>
         public static string District(BuildingRegistration reg) => (reg != null ? GameRegistrations.District(reg) : null) ?? string.Empty;

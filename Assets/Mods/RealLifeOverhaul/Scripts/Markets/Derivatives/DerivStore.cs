@@ -16,7 +16,7 @@ namespace RealLifeOverhaul.Markets
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         public const int MaterialsMost = 400;
-        public const int ContractsKeptMost = 400;
+        public const int ContractsKeptMost = 400;   // the ended ones make room (DerivRules.Cap), never an open one
 
         public static void WriteMaterials(StringBuilder t, List<RawMaterial> materials)
         {
@@ -119,7 +119,7 @@ namespace RealLifeOverhaul.Markets
             into.CallAmount = Math.Max(0L, Long(At(h, 3)));
             into.Commission = Math.Max(0L, Long(At(h, 4)));
             into.Realised = Long(At(h, 5));
-            for (int r = 1; r < records.Length && into.Contracts.Count < ContractsKeptMost; r++)
+            for (int r = 1; r < records.Length; r++)
             {
                 string[] c = records[r].Split('|');
                 if (c.Length < 20)
@@ -148,6 +148,7 @@ namespace RealLifeOverhaul.Markets
                 next = Math.Max(next, id + 1);
             }
             into.NextId = next;
+            DerivRules.Cap(into);   // written oldest first, so the newest, the open ones among them, are at the end: all are read before any goes
         }
 
         /// <summary>A text with the line's dividers taken out; the colon of the game's names stays.</summary>

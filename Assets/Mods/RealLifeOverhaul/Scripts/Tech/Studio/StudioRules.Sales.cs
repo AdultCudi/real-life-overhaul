@@ -468,8 +468,8 @@ namespace RealLifeOverhaul.Tech
             return g.Active * (accounts ? StudioCatalogue.TicketsPerThousand : StudioCatalogue.TicketsPerThousandOnce) / 1000;
         }
 
-        /// <summary>The tickets a day a number of support people answer.</summary>
-        public static long Answers(int support) => (long)Math.Max(0, support) * StudioCatalogue.TicketsPerSupport;
+        /// <summary>The tickets a day support people answer in their time (thousandths of full days: Crew.SupportDays).</summary>
+        public static long Answers(int supportDays) => (long)Math.Max(0, supportDays) * StudioCatalogue.TicketsPerSupport / 1000;
 
         /// <summary>The support people a day's tickets need, rounded up.</summary>
         public static int SupportFor(long tickets) => (int)Math.Min(100000L, (Math.Max(0L, tickets) + StudioCatalogue.TicketsPerSupport - 1) / StudioCatalogue.TicketsPerSupport);

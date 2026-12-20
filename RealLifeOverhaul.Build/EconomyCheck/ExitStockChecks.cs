@@ -429,23 +429,33 @@ internal static partial class Program
         t.Length = 0;
         MarketTape.WriteEnv(t, e);
         Check(MarketTape.ReadEnv(t.ToString(), out MarketEnv none) && none.Firms == 0, "tape: a day whose firms have gone is written without them");
-        // a replay plays the same days: the tape keeps the firm's figures
+        // a load plays the same days again, and the firm's own figures are read again from its books (MarketEngine.OwnToday): its founder's cash is settled by them
         SxFirm p = SxMake(7106, 50000, 8000);
         RunTo(p.Engine, p.Day + 20);
         string text = p.Engine.Tape.Whole();
         Check(text.Contains("," + p.Stock.Id + ","), "tape: the firm's stock is in the tape's days");
-        MarketState saved = MarketStore.Read(MarketStore.Write(p.State), out _);
-        long sumLast = p.Stock.Last;
-        double revQ = p.Stock.Own.RevQ;
+        string saved = MarketStore.Write(p.State);
+        int secrets = p.World.Secrets;
         RunTo(p.Engine, p.Day + 40);
-        var twinWorld = new StockWorld(7106);
-        saved.Me = SxMe;
-        twinWorld.State = () => saved;
-        var twin = new MarketEngine(saved, MarketTape.Read(p.Engine.Tape.Id, p.Engine.Tape.Whole()), twinWorld);
-        twin.HoldAfterLoad();
-        RunTo(twin, p.Engine.State.Day);
-        Stock again = saved.Stock(p.Stock.Id);
+        Stock Loaded(double[] feed, string tape, int drawn)
+        {
+            var world = new StockWorld(7106) { Fallback = feed, Secrets = drawn };
+            MarketState s = MarketStore.Read(saved, out _);
+            s.Me = SxMe;
+            world.State = () => s;
+            var engine = new MarketEngine(s, MarketTape.Read(p.Engine.Tape.Id, tape), world);
+            engine.HoldAfterLoad();
+            RunTo(engine, p.Engine.State.Day);
+            return s.Stock(p.Stock.Id);
+        }
+        string whole = p.Engine.Tape.Whole();
+        Stock again = Loaded(p.World.Fallback, whole, p.World.Secrets);
         Check(again != null && again.Last == p.Stock.Last && again.Own.RevQ == p.Stock.Own.RevQ && again.Shares == p.Stock.Shares,
-            "tape: a load replays the firm's days as they were played, from the figures the tape kept (" + p.Stock.Last + ", " + (again != null ? again.Last : 0) + ")");
+            "tape: a load replays the firm's days as they were played (" + p.Stock.Last + ", " + (again != null ? again.Last : 0) + ")");
+        double[] poorer = { 21000, -3000 };
+        Stock other = Loaded(poorer, whole, p.World.Secrets), never = Loaded(poorer, text, secrets);
+        Check(other != null && never != null && other.Last == never.Last && other.Own.RevQ == never.Own.RevQ && other.Own.Rps == never.Own.Rps && other.Own.RevQ < p.Stock.Own.RevQ,
+            "tape: with other books in this run the firm's stock follows them, as if the run left behind had never been (" + (other != null ? other.Last : 0) + ", " + (never != null ? never.Last : 0)
+            + "; that run's " + p.Stock.Last + ")");
     }
 }

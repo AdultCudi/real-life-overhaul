@@ -69,12 +69,14 @@ internal static partial class Program
 
         int accept = exits.IndexOf("internal bool ExitAccept(", StringComparison.Ordinal);
         string body = accept >= 0 ? exits.Substring(accept, Math.Min(4600, exits.Length - accept)) : string.Empty;
-        Check(body.Contains("ExitBridges.WhyNotHand(place)") && body.Contains("Notifications.ShowError(why)") && body.IndexOf("WhyNotHand", StringComparison.Ordinal) < body.IndexOf("ExitBridges.HandOver ==", StringComparison.Ordinal),
+        string joint = ModSource(@"Tech\TechDirector.JointSale.cs");
+        Check(InOrder(body, "SaleWhy(places, boss, out string at)", "RefuseSale(places, at, why);", "ExitBridges.HandOver ==") && MemberText(joint, "private string SaleWhy(").Contains("ExitBridges.WhyNotHand(p)")
+              && MemberText(joint, "private void RefuseSale(").Contains("Notifications.ShowError(why)"),
             "exit hand-over: a sale that cannot be made names its reason before any money or staff moves");
 
         int session = exits.IndexOf("internal bool ExitSession(", StringComparison.Ordinal);
         string held = session >= 0 ? exits.Substring(session) : string.Empty;
-        int why = held.IndexOf("WhyNotHand(place)", StringComparison.Ordinal), agree = held.IndexOf("ExitAgree(place, o, terms)", StringComparison.Ordinal);
+        int why = held.IndexOf("SaleWhy(places, terms.Kind == TermKind.Boss, out string at)", StringComparison.Ordinal), agree = held.IndexOf("ExitAgree(place, o, terms)", StringComparison.Ordinal);
         int call = held.IndexOf("ExitAccept(place, o.Id, terms)", StringComparison.Ordinal);
         Check(why > 0 && agree > why && call > agree && held.Contains("why == InsideRefusal") && held.Contains("\"reallife_tech_desk_exit_offer_agreed\""),
             "exit hand-over: the desk session sits inside the firm, so the player's word is kept with its terms and the sale completes when they step outside; any other refusal is named before trying");

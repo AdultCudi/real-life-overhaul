@@ -184,7 +184,14 @@ namespace RealLifeOverhaul.Markets
             else if (due.Cents < 0)
             {
                 long money = (-due.Cents + 99) / 100;   // rounded up: what a short owes the lender
-                State.Account.Cash -= money;
+                if (State.Account.Margin)
+                {
+                    State.Account.Cash -= money;
+                }
+                else
+                {
+                    Wallet.Force(money, MarketMoney.DividendOwed, s != null ? s.Name : string.Empty);   // the shares bought back and the account closed since its record day: it is owed all the same
+                }
                 State.Account.DividendsPaid += money;
                 if (p != null)
                 {
@@ -407,6 +414,95 @@ namespace RealLifeOverhaul.Markets
             s.GoneCents = Math.Max(0, centsEach);
             s.BidCents = 0;
             s.SplitDay = 0;
+            PayHolders(s, day);
+            // Its history goes but for its last day: the save keeps no charts of companies that are gone.
+            if (s.Daily.Count > 1)
+            {
+                s.Daily.RemoveRange(0, s.Daily.Count - 1);
+            }
+            s.Monthly.Clear();
+            s.BarCount = s.LastBarCount = 0;
+            // A dividend it already owes the player is still paid on its day: it is in the dues.
+            if (kind == MarketNewsKind.Count)
+            {
+                kind = reason == GoneReason.TakenOver ? MarketNewsKind.BidDone : reason == GoneReason.Delisted ? MarketNewsKind.Delisted : MarketNewsKind.Failure;
+            }
+            Say(new MarketNews { Day = day, Kind = kind, Stock = s.Id, A = s.GoneCents, C = by });   // by: the holding it merged into (MergerVote), else nobody
+        }
+
+        /// <summary>
+        /// A company of this market that the city its player joins has not (<see cref="MarketShare.Adopt"/>): whatever of the player's stands on it cannot come along, so it is paid out at
+        /// <paramref name="cents"/> a share as when a company leaves. No price, index or fund moves. False if nothing stood on it. Once a join; a pass over the player's few orders and contracts.
+        /// </summary>
+        public bool LeaveBehind(Stock s, int cents)
+        {
+            if (s == null || !Stands(s.Id))
+            {
+                return false;
+            }
+            s.Status = StockStatus.Gone;
+            s.Reason = GoneReason.Delisted;
+            s.GoneDay = State.Day;
+            s.GoneCents = Math.Max(0, cents);
+            PayHolders(s, State.Day);
+            return true;
+        }
+
+        /// <summary>
+        /// Whatever of the player's still stands on a company that has left is paid what its holders were: an older version carried a Going Public guest's shares into a city without the company
+        /// and left them there, never paid and never to be sold. Returns how many companies. Once a load.
+        /// </summary>
+        public int PayGone()
+        {
+            Finish();
+            int paid = 0;
+            for (int i = 0; i < State.Stocks.Count; i++)
+            {
+                Stock s = State.Stocks[i];
+                if (!s.Listed && Stands(s.Id))
+                {
+                    PayHolders(s, State.Day);
+                    paid++;
+                }
+            }
+            return paid;
+        }
+
+        // Whether the player has shares (or a short), an open order or option, or a trading bot's shares and orders in a company.
+        private bool Stands(int id)
+        {
+            if (State.Held(id) != 0)
+            {
+                return true;
+            }
+            for (int i = 0; i < State.Orders.Count; i++)
+            {
+                if (State.Orders[i].IsOpen && State.Orders[i].StockId == id)
+                {
+                    return true;
+                }
+            }
+            for (int i = 0; i < Book.Contracts.Count; i++)
+            {
+                if (Book.Contracts[i].IsOpen && Book.Contracts[i].StockId == id)
+                {
+                    return true;
+                }
+            }
+            for (int i = 0; i < State.Bots.Count; i++)
+            {
+                Bot b = State.Bots[i];
+                if (b.Holding(id) != null || b.Picks.Contains(id) || b.Pending.Exists(o => o.StockId == id))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // The holders of a company that is gone paid what is left of it, a short closed at the same price; its options are settled and its orders go.
+        private void PayHolders(Stock s, int day)
+        {
             Position p = State.Position(s.Id);
             if (p != null && p.Shares != 0)
             {
@@ -451,19 +547,6 @@ namespace RealLifeOverhaul.Markets
                     }
                 }
             }
-            // Its history goes but for its last day: the save keeps no charts of companies that are gone.
-            if (s.Daily.Count > 1)
-            {
-                s.Daily.RemoveRange(0, s.Daily.Count - 1);
-            }
-            s.Monthly.Clear();
-            s.BarCount = s.LastBarCount = 0;
-            // A dividend it already owes the player is still paid on its day: it is in the dues.
-            if (kind == MarketNewsKind.Count)
-            {
-                kind = reason == GoneReason.TakenOver ? MarketNewsKind.BidDone : reason == GoneReason.Delisted ? MarketNewsKind.Delisted : MarketNewsKind.Failure;
-            }
-            Say(new MarketNews { Day = day, Kind = kind, Stock = s.Id, A = s.GoneCents, C = by });   // by: the holding it merged into (MergerVote), else nobody
         }
 
         // The next pipeline company; when it is empty, one gone two years or more may come back.

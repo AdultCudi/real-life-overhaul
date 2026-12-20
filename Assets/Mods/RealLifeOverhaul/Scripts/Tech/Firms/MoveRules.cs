@@ -25,10 +25,11 @@ namespace RealLifeOverhaul.Tech
         public int Products, Contracts, Clients, People, Ads, Caps, CapsDropped;
         public int Managers, Campaigns;                                   // the firm's named manager, the recruitment office's campaigns
         public int Exits, Stocks, Gains, Rivalry, Founded, Studios, Sectors, Partners, Deploys, Researches, Supports;   // records of the firm's way to the market and the rest (MoveRules.More)
+        public int Terms;                                                 // the contract a firm was sold on, which holds it for its buyer
         public int Dropped;                                               // records at the new building that were the replaced firm's, taken out for the moved firm's
 
         public int Total => Firm + Products + Contracts + Clients + People + Ads + Caps + Managers + Campaigns + Exits + Stocks + Gains + Rivalry + Founded + Studios + Sectors + Partners + Deploys
-                            + Researches + Supports;
+                            + Researches + Supports + Terms;
     }
 
     /// <summary>Whether the Tech parts follow a move now.</summary>
@@ -53,7 +54,8 @@ namespace RealLifeOverhaul.Tech
         // A part that has since come to follow moves too (a version before it left the move's data where it was): marked apart from the four,
         // so a save's older moves are followed by it once, when it starts.
         public const int PartManagers = 16, PartCampaigns = 32, PartExits = 64, PartStudio = 128, PartSector = 256, PartDeploy = 512, PartPartners = 1024, PartResearch = 2048, PartSupport = 4096;
-        public const int PartsMain = 15, PartsAll = 8191;
+        public const int PartTerms = 8192;   // the terms of sales: a firm sold on a contract is found by its building
+        public const int PartsMain = 15, PartsAll = 16383;
         public const int RecordsMost = 16;   // moves kept in the save: enough to know a later one from one already followed
         public const int HopsMost = 8;       // moves in a row followed at once (moved, then moved again before the parts looked)
         public const string DoneKey = "ba:messagetype_dialog_moving_service_done";
@@ -292,7 +294,7 @@ namespace RealLifeOverhaul.Tech
             Firms(firms, from, to, day, ref n);
             People(talent, from, to, ref n);
             Ads(hiring, from, to, ref n);
-            Caps(venture, from, to, n.Firm > 0, n.Closed > 0, ref n);
+            Caps(venture, from, to, n.Firm > 0, n.Closed > 0, ref n, talent);
             Managers(talent, from, to, n.Firm > 0, n.Closed > 0, ref n);
             Campaigns(hiring, from, to, ref n);
             More(more, from, to, n.Firm > 0, n.Closed > 0, ref n);
@@ -371,9 +373,9 @@ namespace RealLifeOverhaul.Tech
         /// <summary>
         /// The cap table follows. Where the firm's record moved (<paramref name="whole"/>) it takes the place of one at the new
         /// building, and the cap table of a firm the move replaced (<paramref name="replaced"/>) goes with that firm; otherwise one
-        /// already at the new building is kept and the old one is left as it is.
+        /// already at the new building is kept and the old one is left as it is. The share options of it go with a cap table, whoever of <paramref name="people"/> holds them.
         /// </summary>
-        public static void Caps(VentureFile v, string from, string to, bool whole, bool replaced, ref MoveCount n)
+        public static void Caps(VentureFile v, string from, string to, bool whole, bool replaced, ref MoveCount n, TalentFile people = null)
         {
             if (v == null)
             {
@@ -383,12 +385,14 @@ namespace RealLifeOverhaul.Tech
             if (b != null && (replaced || (whole && a != null)))
             {
                 v.Caps.Remove(b);
+                StaffOptions.End(people?.People, to);
                 n.CapsDropped++;
                 b = null;
             }
             if (a != null && b == null)
             {
                 a.Place = to;
+                StaffOptions.Follow(people?.People, from, to);
                 n.Caps++;
             }
             for (int i = 0; i < v.Caps.Count; i++)
@@ -466,7 +470,7 @@ namespace RealLifeOverhaul.Tech
                 }
                 else if (part == PartVenture)
                 {
-                    Caps(venture, r.From, r.To, r.Whole, r.Replaced, ref n);
+                    Caps(venture, r.From, r.To, r.Whole, r.Replaced, ref n, talent);
                 }
                 else if (part == PartPeople)
                 {

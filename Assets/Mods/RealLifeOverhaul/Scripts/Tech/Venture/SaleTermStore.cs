@@ -29,7 +29,11 @@ namespace RealLifeOverhaul.Tech
                 w.Record().Add(d.Id).Add(d.Kind).Add(d.State).Add(d.Day).Add(d.EndDay).Place(d.Place).Add(d.Firm).Add(d.Buyer).Add(d.BuyerId).Add(d.BuyerKind).Add(d.Price).Add(d.Now)
                     .Add(d.Deferred).Add(d.Mrr0).Add(d.Cust0).Add(d.Paid).Add(d.Most).Add(d.Seen).Add(d.Index).Add(d.CIndex).Add(d.Stock).Add(d.Shares).Add(d.ShareCents).Add(d.LockTo)
                     .Add(d.Mille).Add(d.Measure).Add(d.Target).Add(d.EarnState).Add(d.Due).Add(d.Further).Add(d.Salary).Add(d.Grant).Add(d.Years).Add(d.Vested).Add(d.Strikes)
-                    .Add(d.Review).Add(d.Handed).Add(d.Synced).Add(d.Absent);
+                    .Add(d.Review).Add(d.Handed).Add(d.Synced).Add(d.Absent).Add(d.Sites.Count);
+                for (int i = 0; i < d.Sites.Count; i++)
+                {
+                    w.Place(d.Sites[i]);
+                }
             }
             w.Part('t');
             foreach (HeldLine l in f.Held)
@@ -65,6 +69,14 @@ namespace RealLifeOverhaul.Tech
                     EarnState = TalentCatalogue.Clamp(x.Int(), 0, 2), Due = x.Int(), Further = Math.Max(0L, x.Long()), Salary = Math.Max(0L, x.Long()), Grant = Math.Max(0L, x.Long()),
                     Years = Math.Max(0, x.Int()), Vested = Math.Max(0, x.Int()), Strikes = Math.Max(0, x.Int()), Review = x.Int(), Handed = x.Bool(), Synced = x.Int(), Absent = Math.Max(0, x.Int())
                 };
+                for (int n = TalentCatalogue.Clamp(x.Int(), 0, SaleTermCatalogue.SitesMost); n > 0; n--)
+                {
+                    string site = x.Place();   // none in a save from before a joint firm could be sold
+                    if (!string.IsNullOrEmpty(site) && !d.Holds(site))
+                    {
+                        d.Sites.Add(site);
+                    }
+                }
                 if (d.Id > 0 && f.Of(d.Id) == null)
                 {
                     f.Deals.Add(d);

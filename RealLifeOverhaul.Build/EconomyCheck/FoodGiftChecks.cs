@@ -143,7 +143,8 @@ internal static partial class Program
         Check(give.Contains("public static bool GiveWanted => SpoilWanted && Settings.LivingSpoilageGive;") && evening.Contains("if (!GiveWanted || p.GaveDay == today")
               && spoil.Contains("if (GiveWanted && onSite < had)") && spoil.Replace("\r\n", "\n").Contains("if (GiveWanted)\n"),
             "food gifts: with the option off nothing is given, no sale is counted and nothing is saved, so the game goes on exactly as without it");
-        Check(evening.Contains("FoodGiftRules.DueTomorrow(kv.Value, life, coldLife, _spoilChilled[at], today)") && evening.Contains("SpoilRules.Take(kv.Value, gone, null)")
+        Check(evening.Contains("FoodGiftRules.DueTomorrow(kv.Value, life, p.ColdLives.TryGetValue(kv.Key, out int coldLife) ? coldLife : 0, p.Chilled.TryGetValue(kv.Key, out int cold) ? cold : 0, today)")
+              && evening.Contains("SpoilRules.Take(kv.Value, gone, null)")
               && evening.Contains("LogisticsGame.Discard(reg, kv.Key, due, out int paid)") && evening.Contains("p.GaveDay = today;") && evening.Contains("FoodGiftRules.Earning(gone, sold)")
               && evening.Contains("FoodGiftRules.ValueOf(FoodGiftRules.Earning(gone, sold), gone, paid)") && !evening.Contains("SellingPrice") && !evening.Contains("1250")
               && evening.Contains("LogisticsBridges.FoodGiftReady"),

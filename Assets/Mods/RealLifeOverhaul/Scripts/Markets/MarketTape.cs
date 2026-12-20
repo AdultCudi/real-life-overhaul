@@ -119,9 +119,17 @@ namespace RealLifeOverhaul.Markets
             KeepEnv(day, env);
         }
 
-        /// <summary>Every event from a moment on, forgotten: what a guest played alone after it last followed is not the host's.</summary>
+        /// <summary>
+        /// Every event from a moment on, forgotten: what a guest played alone after it last followed is not the host's. The furthest moment comes back with them, as the host tells how far it
+        /// is now: what a copy knew beyond that is of days the guest played alone, or of a run the host has left by a load.
+        /// </summary>
         public void Forget(long from)
         {
+            if (Frontier > from)
+            {
+                FrontierDay = (int)(from / 100);
+                FrontierPhase = (int)(from % 100);
+            }
             _events.RemoveAll(e => MarketState.Time(e.Day, e.Phase) >= from);
             _traded.Clear();
             for (int i = 0; i < _events.Count; i++)
@@ -135,8 +143,24 @@ namespace RealLifeOverhaul.Markets
             Changes++;
         }
 
-        /// <summary>The tape from a day on, as file lines: what a guest needs to play the host's market from that day.</summary>
-        public string From(int day)
+        /// <summary>
+        /// What the player's own company booked from a moment on (<see cref="MarketEvent.Books"/>), forgotten: a save is loaded, and the run that sold a business or paid for an audit after that
+        /// moment is left behind. Played again its price would be shared out of cash nobody paid in, and once more when the business is sold in this run. A walk over the events, once at a load.
+        /// </summary>
+        public void ForgetBooks(long from)
+        {
+            if (_events.RemoveAll(e => e.Books && MarketState.Time(e.Day, e.Phase) >= from) > 0)
+            {
+                KeepEventLines();
+                Changes++;
+            }
+        }
+
+        /// <summary>
+        /// The tape from a day on, as file lines: what a guest needs to play the host's market from that day. Its furthest moment is the host's own, <paramref name="now"/>: a host that plays
+        /// days again after a load puts its own companies' days right as it comes to them, and a guest ahead of it would play them as they were.
+        /// </summary>
+        public string From(int day, long now = long.MaxValue)
         {
             var t = new StringBuilder(256);
             var days = new List<int>(_secrets.Keys);
@@ -163,7 +187,8 @@ namespace RealLifeOverhaul.Markets
                     AppendEvent(t, e);
                 }
             }
-            AppendFrontier(t);
+            long until = Math.Min(now, Frontier);
+            t.Append("F ").Append((until / 100).ToString(Inv)).Append(' ').Append((until % 100).ToString(Inv)).Append('\n');
             return t.ToString();
         }
 

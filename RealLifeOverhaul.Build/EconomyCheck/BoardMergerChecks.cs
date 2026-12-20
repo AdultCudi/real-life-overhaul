@@ -22,6 +22,7 @@ internal static partial class Program
         BoardSourceChecks();
         BoardPageAll();
         BoardMarketChecks();
+        BoardOwnerAll();
     }
 
     private static Holder BoardLine(HolderKind kind, long shares, long invested = 0, int who = 0, int round = 0, bool board = false, Terms t = null, bool preference = true)
@@ -519,7 +520,7 @@ internal static partial class Program
         string rules = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Economy/Holding/BoardRules.cs")), merge = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Tech/Venture/CapMerge.cs"));
         Check(!rules.Contains("using UnityEngine") && !merge.Contains("using UnityEngine") && !rules.Contains("RealLifeOverhaul.Tech") && !rules.Contains("TechRandom"), "board sources: the rules name no Unity and the group's rules name no other feature");
         string boards = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Tech/TechDirector.Boards.cs")), venture = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Tech/TechDirector.Venture.cs"));
-        Check(boards.Contains("CapMerge.JoinRights(joint, ss, oo, day);") && boards.Contains("SwapOptions(oo, f.Ratio);") && boards.Contains("CapMerge.Swap(p.Options, ratio)")
+        Check(boards.Contains("CapMerge.JoinRights(joint, ss, oo, day);") && boards.Contains("StaffOptions.Follow(_talent?.People, oo.Place, placeS, f.Ratio);")
             && venture.Contains("private static bool OfCap(Cap c, string place) => place == c.Place || c.Sites.Contains(place);") && venture.Contains("if (OfCap(c, p.Place))"),
             "board sources: both boards' records and the joining firm's staff options come into the joint table, and new options go to the people of every firm in it");
         // a merged firm is not sold by itself, says so in its own words, and feeds one set of books

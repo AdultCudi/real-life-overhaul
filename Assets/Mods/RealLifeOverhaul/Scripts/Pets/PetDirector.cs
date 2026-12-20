@@ -34,6 +34,9 @@ namespace RealLifeOverhaul.Pets
         private bool _wasOn;
         private JobProps _handProps;
         private JobBody _hands;      // the player's own body, for kneeling down to an animal
+        private PetHome _home;       // where the pets live, as of the last look (LookHome)
+        private bool _homeKnown;     // ...and whether the game could be asked at all
+        private BuildingRegistration _insideReg;   // the building the player was in at the last look, null in the street
 
         private static GameInstance Save => SaveGameManager.Current;
         private static bool Verbose => Meta.Dev.Verbose;
@@ -179,15 +182,25 @@ namespace RealLifeOverhaul.Pets
                     Touch();
                 }
                 RemoveApp();
+                if (_s.LastStamp != PetGame.Stamp)
+                {
+                    PetRules.Wait(_s, PetGame.Day, PetGame.Stamp);   // the pets wait in the save as they are while its clock goes on
+                }
                 return;
             }
-            _wasOn = true;
+            if (!_wasOn)
+            {
+                _wasOn = true;
+                LookHome();
+            }
             if (_app == null && !_gaveUp)
             {
                 Install();
             }
             PetPlace.Up();
+            HomeSeen();
             Hours();
+            ShowLook();
             PlayerController player = PlayerHelper.PlayerController;
             if (player != null)
             {
@@ -214,8 +227,24 @@ namespace RealLifeOverhaul.Pets
                 Logger?.Warn("Pets: the save's line of pets could not be read (" + PetStore.Key + "); no pets are shown, and the line is kept in the save as it is.");
             }
             _s = loaded ?? new PetSave { Seed = new System.Random().Next(1, int.MaxValue) };
-            _s.LastDay = _s.LastDay > 0 ? _s.LastDay : PetGame.Day;
-            _s.LastStamp = _s.LastStamp > 0 ? _s.LastStamp : PetGame.Stamp;
+            int day = PetGame.Day, stamp = PetGame.Stamp;
+            _s.LastDay = _s.LastDay > 0 ? _s.LastDay : day;
+            _s.LastStamp = _s.LastStamp > 0 ? _s.LastStamp : stamp;
+            if (stamp - _s.LastStamp > PetRules.AwayHours)
+            {
+                PetRules.Wait(_s, day, stamp);   // played without the pets since its line was written: none of that time was theirs
+            }
+            for (int i = 0; i < _s.Pets.Count; i++)
+            {
+                if (Ageless || _s.Pets[i].Ageless)
+                {
+                    PetRules.Keep(_s.Pets[i], day, 0, PetGame.DaysPerYear);   // (one kept by an older version, whose years ran on, is told before its age may take it)
+                }
+            }
+            _home = default;
+            _homeKnown = false;
+            _insideReg = null;
+            LookHome();
             _beforeTests = null;
             LoadTests(save);
             Touch();
@@ -266,59 +295,107 @@ namespace RealLifeOverhaul.Pets
             }
         }
 
+        // ---- the home
+
+        // Where the pets live, looked up again: each hour, when the player comes into another building or goes out, for a page and at a desk.
+        private PetHome LookHome()
+        {
+            string own = _s.HomePlace;
+            if (PetGame.Home(ref own, ref _home, _s.Pets.Count > 0, _walkPet != 0 && _walkOut))
+            {
+                _homeKnown = true;
+                if (own != _s.HomePlace)
+                {
+                    _s.HomePlace = own;
+                    if (Verbose)
+                    {
+                        Logger?.Info("Pets check (the pets' home): they live at " + own + " from now on: " + (_home.Valid ? "PASS" : "FAIL") + ".");
+                    }
+                }
+            }
+            return _home;
+        }
+
+        // The player has come into another building, or gone out of one: a home of theirs may be the pets' from now on.
+        private void HomeSeen()
+        {
+            BuildingRegistration inside = PetGame.Inside();
+            if (ReferenceEquals(inside, _insideReg))
+            {
+                return;
+            }
+            _insideReg = inside;
+            string before = _s.HomePlace;
+            LookHome();
+            if (_s.HomePlace != before)
+            {
+                Touch();
+            }
+        }
+
+        // Whether the pets have no home of the player's to live in now. Never said of a game that could not be asked.
+        private bool Boarded => _homeKnown && PetRules.Boarded(_s.Pets.Count, _home.Valid, PetGame.Guest);
+
+        // Told once when the player is left without a home for their pets, and again only after they have had one.
+        private void Board(bool boarded)
+        {
+            if (boarded == ((_s.Told & PetRules.ToldBoard) != 0))
+            {
+                return;
+            }
+            _s.Told ^= PetRules.ToldBoard;
+            if (boarded)
+            {
+                PetText.Say(NotificationType.Warning, "reallife_pet_note_boarded");
+            }
+        }
+
         // ---- the clock
 
-        // The hour's round: needs run down, the carers see to what they can, the day's work is queued once a day.
+        // The hour's round: needs run down, the carers see to what they can, the day's work is queued once a day. Of a longer jump the pets live the last days, and with no home to
+        // live in none of it: the rest goes by without them.
         private void Hours()
         {
-            if (!Mine)
+            int day = PetGame.Day, stamp = PetGame.Stamp;
+            if (!Mine || stamp == _s.LastStamp)
             {
                 return;
             }
-            int stamp = PetGame.Stamp;
-            if (stamp == _s.LastStamp)
+            LookHome();
+            bool boarded = Boarded;
+            Board(boarded);
+            int last = _s.LastDay, dpy = PetGame.DaysPerYear;
+            if (boarded || stamp < _s.LastStamp)
             {
-                return;
+                PetRules.Wait(_s, day, stamp);   // (a clock that went back, as in an older save: nothing runs backwards)
             }
-            int from = _s.LastStamp, to = Math.Min(stamp, from + 24 * 4);
-            if (stamp < from)
+            else if (stamp - _s.LastStamp > PetRules.LivedDays * 24)
             {
-                _s.LastStamp = stamp;   // the clock went back (a loaded older save): nothing runs backwards
-                return;
+                PetRules.Wait(_s, day - PetRules.LivedDays, stamp - PetRules.LivedDays * 24);
             }
-            int dpy = PetGame.DaysPerYear;
-            for (int h = from + 1; h <= to; h++)
+            int waited = _s.LastDay;
+            for (int h = _s.LastStamp + 1; h <= stamp; h++)
             {
                 for (int i = 0; i < _s.Pets.Count; i++)
                 {
                     PetRules.Run(_s.Pets[i], h - 1, h);   // (an hour at a time, so that a meal in the middle of a skip counts from its own hour)
                 }
-                int hour = h % 24;
-                Carers(h / 24, hour);
-                if (hour == PetCatalogue.ShowHour)
-                {
-                    ShowMissed(h / 24);
-                }
+                Carers(h / 24, h % 24);
             }
             _s.LastStamp = stamp;
-            int day = PetGame.Day;
-            if (day != _s.LastDay)
+            _s.LastDay = day;
+            for (int d = Math.Max(last + 1, day - PetRules.LivedDays); d <= day; d++)
             {
-                int firstDay = Math.Max(_s.LastDay + 1, day - 4);
-                _s.LastDay = day;
-                for (int d = firstDay; d <= day; d++)
-                {
-                    QueueDay(d, dpy);
-                }
+                QueueDay(d, dpy, d > waited);
             }
             Touch();
         }
 
-        // A day's round, a piece a frame: the household first, then each pet, the shop's counter last.
-        private void QueueDay(int day, int dpy)
+        // A day's round, a piece a frame: the household first, then each pet, the shop's counter last. A day the pets did not live through is the counter's only.
+        private void QueueDay(int day, int dpy, bool lived)
         {
-            int at = 0;
-            int phase = 0;
+            int at = lived ? 0 : int.MaxValue;
+            int phase = lived ? 0 : 1;
             DaySpread.Shared.Add(this, "Pets: the day " + day, () =>
             {
                 if (!Mine)
@@ -343,7 +420,8 @@ namespace RealLifeOverhaul.Pets
                 CounterDay(day);
                 if (Verbose)
                 {
-                    Logger?.Info("Pets check (day " + day + "): " + _s.Pets.Count + " pets lived the day, " + _s.Meals + " meals in the cupboard: " + (Sound() ? "PASS" : "FAIL") + ".");
+                    Logger?.Info("Pets check (day " + day + "): " + (lived ? _s.Pets.Count + " pets lived the day, " : "the pets were waiting, ") + _s.Meals
+                                 + " meals in the cupboard: " + (Sound() ? "PASS" : "FAIL") + ".");
                 }
                 Touch();
                 return true;
@@ -372,7 +450,7 @@ namespace RealLifeOverhaul.Pets
             PetDay events = PetRules.Day(p, day, dpy, _s.Seed, Ageless);
             if ((events & PetDay.Died) != 0)
             {
-                Died(p, day, p.Ill == (int)PetIllness.Serious && PetRules.AgeDays(p, day) < p.LifeDays ? 1 : 0);
+                Died(p, day, (events & PetDay.OfIllness) != 0 ? 1 : 0);
                 return true;
             }
             string name = p.Name;
@@ -429,7 +507,6 @@ namespace RealLifeOverhaul.Pets
                 _s.ShowDay = _s.ShowPet = 0;
             }
             RemoveBody(p.Id);
-            HomeChanged();
             if (_s.Pets.Count == 0)
             {
                 ReturnDeposit();
@@ -455,19 +532,14 @@ namespace RealLifeOverhaul.Pets
                 _s.DueDay = 0;
                 PetText.Say(NotificationType.Info, "reallife_pet_note_bag", "n", PetText.Whole(arrived));
             }
-            if (_s.ShowDay > 0 && _s.ShowDay < day)
-            {
-                _s.ShowDay = _s.ShowPet = 0;   // a show that went by while the clock jumped
-            }
             if (_s.Pets.Count == 0)
             {
                 _s.PlanMissed = 0;
                 return;
             }
-            Premium(day, dpy);
-            PetHome home = PetGame.Home();
-            Landlord(home, day);
-            int atHome = home.Valid && PetBridges.AtHome != null ? PetBridges.AtHome(home.Street, home.Number) : 0;
+            Premium(day);
+            Landlord(_home, day);
+            int atHome = AtHome(_home);
             bool happy = false;
             for (int i = 0; i < _s.Pets.Count; i++)
             {
@@ -495,6 +567,9 @@ namespace RealLifeOverhaul.Pets
                     "until", PetText.Hour(PetCatalogue.ShowHour));
             }
         }
+
+        // Who of the household lives at a home (PetRules' bits); nobody at none.
+        private static int AtHome(PetHome home) => home.Valid && PetBridges.AtHome != null ? PetBridges.AtHome(home.Street, home.Number) : 0;
 
         // A rented home's landlord, for a player who moved with their animals: the deposit asked where none is held and given back in a home of their own, and a month's
         // fee for an animal the home does not allow.
@@ -554,8 +629,7 @@ namespace RealLifeOverhaul.Pets
             {
                 return;
             }
-            PetHome home = PetGame.Home();
-            int atHome = home.Valid && PetBridges.AtHome != null ? PetBridges.AtHome(home.Street, home.Number) : 0;
+            int atHome = AtHome(_home);
             int who = PetRules.Helper(atHome, _s.Helpers);
             if (who == 0)
             {
@@ -622,14 +696,8 @@ namespace RealLifeOverhaul.Pets
             return _s != null ? PetRules.Premium(plan, Math.Max(1, _s.Pets.Count), Math.Min(old, Math.Max(1, _s.Pets.Count))) : 0;
         }
 
-        private void Premium(int day, int dpy)
+        private void Premium(int day)
         {
-            int year = day / Math.Max(8, dpy);
-            if (_s.PlanYear != year)
-            {
-                _s.PlanYear = year;
-                _s.PlanPaid = 0;
-            }
             if (_s.Plan == 0 || day < _s.PlanDue)
             {
                 return;
@@ -689,12 +757,6 @@ namespace RealLifeOverhaul.Pets
             _s.PlanSince = day;
             _s.PlanDue = day + PetGame.MonthDays;
             _s.PlanMissed = 0;
-            int year = day / Math.Max(8, PetGame.DaysPerYear);
-            if (_s.PlanYear != year)
-            {
-                _s.PlanYear = year;
-                _s.PlanPaid = 0;
-            }
             PetText.Say(NotificationType.Info, "reallife_pet_note_cover_taken", "plan", PetText.PlanName(plan), "amount", PetText.Money(premium),
                 "days", PetText.Whole(PetCatalogue.PlanWait));
             if (Verbose)

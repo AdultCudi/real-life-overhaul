@@ -350,10 +350,12 @@ namespace RealLifeOverhaul.Tech
             {
                 market = NicheView(firm, p, market, day, SectorRules.Attraction(appeal, aware), ref appeal, ref aware, ref selling);   // a founded firm sells into its niche
             }
-            ProductDay r = SectorRules.SellDay(_firmsFile, file, p, selling, c.Support, day, market, appeal, aware, hostingRate,
+            ProductDay r = SectorRules.SellDay(_firmsFile, file, p, selling, c.SupportDays, day, market, appeal, aware, hostingRate,
                                                SectorRules.Former(_firmsFile, p, day, _sector.YearDays), SupportHandled(p.Id));
             p.Last = r;   // yesterday's won and lost, by cause, for the product's page
             p.LastDay = day;
+            p.LastAppeal = appeal;   // ...and how the market it sold in weighed it, for its founded firm's fit and the rivals in its niche
+            p.LastBuyers = market.Buyers;
             if (_founding != null)
             {
                 NicheSold(firm, p, r);

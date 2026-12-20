@@ -308,7 +308,8 @@ internal static partial class Program
         Check(Math.Abs(sumSlices - Math.Sqrt(total / adv)) < 1e-9 && sumSlices < sumOrders / 5.0,
             "worked: with nothing faded between them its slices move the price as one order of their whole size, far less than as orders of their own ("
             + sumSlices.ToString("0.0000") + " against " + sumOrders.ToString("0.0000") + ")");
-        Check(MarketTrading.SliceShare(-50.0, 100, 0.0) == Math.Sqrt(100.0) && MarketTrading.SliceShare(1000.0, -7, 1000.0) == 0.0, "worked: no recent trading under nothing, no volume under one, no slice under nothing");
+        Check(MarketTrading.SliceShare(0.0, 100, 0.0) == Math.Sqrt(100.0) && MarketTrading.SliceShare(0.0, -100, 400.0) == -0.5 && MarketTrading.SliceShare(100.0, -100, 400.0) == -0.5 && MarketTrading.SliceShare(-100.0, 200, 400.0) == 1.0,
+            "worked: no volume under one, and a sale after a purchase of its size takes that purchase's whole move back, a purchase after a sale the same");
     }
 
     // Why a trust's holding limit stays a tenth of its shares: the wall a player met was one order's most, which a worked

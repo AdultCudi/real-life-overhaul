@@ -1,14 +1,21 @@
-1.0.53
+1.0.54
+
+New
+- A tech firm that others merged into can be sold again, with all its firms for one price.
 
 Fixed
-- The photos of a city you play in Going Public are no longer deleted after 30 days.
-- A save written during a birth or an adoption no longer loses the child.
-- A job offer or a job you accepted no longer disappears from a save with many old applications.
-- Your other children keep their places at university and their degrees when a new head of the family takes over.
-- A car left with the private driver keeps its custom work.
-- A business you shut down no longer gets and pays for deliveries from its suppliers.
-- Refunding a packed web shop order puts its goods back on the shelves.
-- A roommate's last week of rent is still paid when you give up the home on a rent day.
-- A buyer at your car showroom is no longer held to a higher price you set after their offer.
-- Other dealers now answer a bid you make in the last hour of a trade car auction.
-- After running from the police, the fine on the spot is no more than you can pay, and the court counts all of it.
+- A listed firm's share price no longer falls after a merger, and the shareholders still vote while the stock market is switched off.
+- A firm you sold on a contract stays its buyer's when you move it to another building.
+- Cold goods keep the days they had left when you move them, and power that is back by midnight saves a cold room's stock.
+- Orders that come in parts on your chosen days bring the whole week's amount, and urgent orders work with them.
+- Two delivery routes to the same shop no longer bring double.
+- Animals wait at the shelter while you have no home, and no harm comes to them while pets are switched off.
+- An animal set to never grow old no longer ages, and animals live in the home you chose for them.
+- Rivals earn money from the gym goods and flowers they sell, and a florist that sells only the new flowers gets customers.
+- Blueprints with the new goods work for everybody. One shared from 1.0.52 or 1.0.53 must be saved and uploaded again.
+- A support team that works Monday to Friday is no longer marked down for its weekend.
+- A client contract that ends early now pays for the days you served.
+- When your desk at the HQ cannot be marked, the notice says so and any free desk there takes the session.
+- Alerts of your shops in Uptown and Cedar Heights clear again, also those stuck in your save.
+- A trading rule on the stock market sells only the shares it bought, and its setting "Most open" works now.
+- A stop guard no longer sells everything when a company splits its shares, and a large limit order no longer moves the price too far.

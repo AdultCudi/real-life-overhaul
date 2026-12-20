@@ -631,10 +631,10 @@ namespace RealLifeOverhaul.Ui
             {
                 FirmPlace firm = _firm;
                 Firm m = firm.File;
-                Crew c = firm.Crew;
+                Crew c = firm.Team;
                 var card = new TechCard(_runs, TechText.T("reallife_ui_tech_crew"));
                 card.Say(TechText.Fill("reallife_tech_firm_crew", "people", firm.People.ToString(Inv), "engineering", c.Engineering.ToString(Inv), "testing", c.Testing.ToString(Inv),
-                    "design", c.Design.ToString(Inv), "product", c.Product.ToString(Inv), "selling", c.Selling.ToString(Inv), "support", c.Support.ToString(Inv),
+                    "design", c.Design.ToString(Inv), "product", c.Product.ToString(Inv), "selling", c.Selling.ToString(Inv), "support", FirmsRules.PeopleText(c.SupportDays),
                     "spare", firm.Spare < 1000 ? TechText.T("reallife_tech_firm_spare", "share", TechText.Mille(firm.Spare)) : string.Empty));
                 string net = NetWords(firm, out bool slow);
                 card.Say(net, slow ? UiRole.WarnText : UiRole.None);
@@ -658,7 +658,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     return TechText.T("reallife_tech_firm_net_grace");
                 }
-                int next = NetSpeedRules.NextFloor(mbps);
+                int next = FirmsRules.LiftFrom(kind, mbps);
                 if (mbps == 0)
                 {
                     slow = true;
@@ -667,8 +667,8 @@ namespace RealLifeOverhaul.Ui
                 int work = FirmsRules.Connection(kind, mbps);
                 slow = work < 1000;
                 string lift = next > 0 ? TechText.T("reallife_tech_firm_net_lift", "mbps", next.ToString(Inv), "work", TechText.Mille(FirmsRules.Connection(kind, next)))
-                    : TechText.T("reallife_tech_firm_net_top");
-                return TechText.Fill("reallife_tech_firm_net", "mbps", mbps.ToString(Inv), "work", TechText.Mille(work), "lift", lift);
+                    : NetSpeedRules.NextFloor(mbps) > 0 ? string.Empty : TechText.T("reallife_tech_firm_net_top");   // a faster plan there is, and it would lift nothing here
+                return TechText.Fill("reallife_tech_firm_net", "mbps", mbps.ToString(Inv), "work", TechText.Mille(work), "lift", lift).TrimEnd();
             }
 
             private void Awards()

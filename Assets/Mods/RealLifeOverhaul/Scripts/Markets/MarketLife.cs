@@ -302,6 +302,7 @@ namespace RealLifeOverhaul.Markets
             s.LogFair -= ln;
             s.Adv *= ratio;
             s.Impact *= ratio;
+            s.Flow *= ratio;
             s.PrevClose = Div(s.PrevClose, ratio);
             s.Open = Div(s.Open, ratio);
             s.High = Div(s.High, ratio);

@@ -289,7 +289,7 @@ internal static partial class Program
             SectorMarketDay md = f.Markets[m];
             int appeal = SectorRules.Appeal(p, firm, c, md), aware = SectorRules.Awareness(FirmsCatalogue.MarketingDay[p.Marketing], md.Buyers, SectorRules.Have(p), md.Who, 0);
             SectorRules.Join(md, SectorRules.Attraction(appeal, aware));
-            SectorRules.SellDay(ff, firm, p, c, 50, day, md, appeal, aware, 1000);
+            SectorRules.SellDay(ff, firm, p, c, 50000, day, md, appeal, aware, 1000);
         }
         return p;
     }
@@ -330,7 +330,7 @@ internal static partial class Program
         int appeal = SectorRules.Appeal(over, firm, c, md), aware = SectorRules.Awareness(0, md.Buyers, over.Users, md.Who, 0);
         SectorRules.Join(md, SectorRules.Attraction(appeal, aware));
         long before = over.Users;
-        ProductDay r = SectorRules.SellDay(ff, firm, over, c, 50, 2, md, appeal, aware, 1000);
+        ProductDay r = SectorRules.SellDay(ff, firm, over, c, 50000, 2, md, appeal, aware, 1000);
         Check(r.Lost > 0 && over.Users < before && over.Users > before * 97 / 100, "sector day: a product past its share loses customers to the others a little a day, not at once (" + before + " to " + over.Users + ")");
     }
 

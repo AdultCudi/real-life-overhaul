@@ -1377,7 +1377,7 @@ internal static partial class Program
             "suppliers buyer: what a contract brought counts as come when a manager works out what was used");
         string decide = ModSource(@"Economy\Company\CompanyDirector.ManagerDecisions.cs");
         Check(decide.Contains("ManagerRules.LessComing(fair, coming)") && decide.Contains("ManagerRules.LessComing(amount, coming)") && decide.Contains("CompanyBridges.SupplyComingAt(reg, name, day + 1, day + (toDelivery + 23) / 24 + ManagerRules.WeekAhead)")
-              && decide.Contains("ManagerRules.WithSupply(ManagerRules.Delivered(") && decide.Contains("CompanyBridges.SupplyBroughtAt(reg, name, m.SnapDay, m.SnapHour)"),
+              && decide.Contains("ManagerRules.WithSupply(came, CompanyBridges.SupplyBroughtAt(reg, name, m.SnapDay, m.SnapHour))") && decide.Contains(": ManagerRules.Delivered("),
             "suppliers buyer: the company's stock decision goes through those rules with the contracts' own counts");
         var st = new SupplierState();
         var lateOne = new Contract { Id = 1, Supplier = 1, Place = SupplyShop, Weeks = 4, Due = 50, Slip = 2 };

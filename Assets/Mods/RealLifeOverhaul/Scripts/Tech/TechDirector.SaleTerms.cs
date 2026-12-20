@@ -43,13 +43,12 @@ namespace RealLifeOverhaul.Tech
         /// <summary>
         /// True from the day of a sale with a boss contract until the business has actually left the player: while the contract runs, after it ended (resigned, dismissed, at its
         /// term) and while the hand-over is waiting on something. Its owner is the buyer all that time, so nothing is offered, listed, raised or sold for it.
-        /// Read from the save when the venture part is
-        /// off, so switching the option off does not free a firm a contract holds.
+        /// Read from the save when the venture part is off, so switching the option off does not free a firm a contract holds, nor does moving it to another building meanwhile.
         /// </summary>
         internal bool ContractHolds(string place)
         {
             TermFile f = TermsKnown();
-            return f != null && f.BossOf(place) != null;
+            return f != null && f.BossOf(ReferenceEquals(f, _terms) ? place : MoveRules.KeptAt(_talent, place, MoveRules.PartTerms)) != null;
         }
 
         /// <summary>True while a firm is no firm of its own to raise, list or sell: a contract holds it, or it is folded into another's cap table since a merger of their boards.</summary>
@@ -110,12 +109,33 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The contract that holds a business, or null.</summary>
         internal TermDeal ContractOf(string place) => _ventureOn && _terms != null ? _terms.BossOf(place) : null;
 
-        /// <summary>A firm's figures for the written targets: its month of takings (what a listing counts as its month), and its paying customers.</summary>
+        /// <summary>
+        /// A firm's figures for the written targets: its month of takings (what a listing counts as its month), and its paying customers. Those of the firms on its cap table are counted with them,
+        /// since they go with its sale.
+        /// </summary>
         internal void TermFigures(FirmPlace firm, out long takings, out long customers)
         {
-            takings = firm != null ? Math.Max(firm.File.Revenue30, ArrNet(firm.File.Place) / 12) : 0;
-            customers = 0;
-            for (int i = 0; firm != null && _firmsFile != null && i < _firmsFile.Products.Count; i++)
+            takings = customers = 0;
+            if (firm == null)
+            {
+                return;
+            }
+            AddFigures(firm, ref takings, ref customers);
+            Cap c = _venture != null ? _venture.CapOf(firm.File.Place) : null;
+            for (int i = 0; c != null && i < c.Sites.Count; i++)
+            {
+                AddFigures(FirmOf(c.Sites[i]), ref takings, ref customers);
+            }
+        }
+
+        private void AddFigures(FirmPlace firm, ref long takings, ref long customers)
+        {
+            if (firm == null)
+            {
+                return;
+            }
+            takings += Math.Max(firm.File.Revenue30, ArrNet(firm.File.Place) / 12);
+            for (int i = 0; _firmsFile != null && i < _firmsFile.Products.Count; i++)
             {
                 Product p = _firmsFile.Products[i];
                 customers += p.Place == firm.File.Place && p.Live ? Math.Max(0L, p.Users) : 0;
@@ -163,9 +183,9 @@ namespace RealLifeOverhaul.Tech
         // ---------------------------------------------------------------- the sale on these terms
 
         // What the accepted terms do once the money is in: the deal is written down, the shares are put in the player's portfolio under their lock, and the notice says it all once.
-        private void TermsBegin(TermPlan plan, TermChoice choice, ExitOffer o, string place, string name, int day, long mrr, long customers, int level)
+        private void TermsBegin(TermPlan plan, TermChoice choice, ExitOffer o, List<string> places, string name, int day, long mrr, long customers, int level)
         {
-            TermDeal d = SaleTermRules.Begin(_terms, plan, choice, place, name, o.Name, o.BuyerId, o.Buyer, day, mrr, customers);
+            TermDeal d = SaleTermRules.Begin(_terms, plan, choice, places[0], name, o.Name, o.BuyerId, o.Buyer, day, mrr, customers, places);
             if (plan.Kind == TermKind.Shares && !GrantShares(plan.Stock, plan.Shares, plan.ShareCents, d.LockTo))
             {
                 // The market could not take them after all: the player is paid what they were worth, and the deal is closed with nothing standing.
@@ -213,6 +233,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     continue;
                 }
+                DealFirms(d);
                 TermWorld w = TermWorldOf(d);
                 FirmPlace firm = d.Kind == TermKind.Boss ? FirmOf(d.Place) : null;
                 d.Absent = d.Kind == TermKind.Boss && firm == null ? d.Absent + 1 : 0;
@@ -243,14 +264,14 @@ namespace RealLifeOverhaul.Tech
         {
             var w = new TermWorld();
             FirmPlace firm = d.Kind == TermKind.Boss && d.Live ? FirmOf(d.Place) : null;
-            if (firm != null)
+            if (firm != null && DealFigures(d, firm, out w.Takings, out w.Customers))
             {
                 w.FirmHere = true;
-                TermFigures(firm, out w.Takings, out w.Customers);
             }
-            else if (d.Kind == TermKind.Boss && d.Live && d.Absent < SaleTermCatalogue.AbsentMost)
+            else if (d.Kind == TermKind.Boss && d.Live && (firm != null || d.Absent < SaleTermCatalogue.AbsentMost))
             {
-                w.FirmHere = true;   // not found today, which a poor read of the firms can do: the contract waits, with the figures of the sale, before it is called gone
+                // one of its firms is not found today, which a poor read of the firms can do: the contract waits, with the figures of the sale, before it is called gone
+                w.FirmHere = true;
                 w.Takings = d.Mrr0;
                 w.Customers = d.Cust0;
             }
@@ -347,7 +368,7 @@ namespace RealLifeOverhaul.Tech
             }
             int since = d.Synced;
             d.Synced = day;
-            long sum = FirmProfitSum(firm, days);
+            long sum = FirmProfitSum(firm, days) + DealProfit(d, days);
             SaleTermRules.Hold(_terms, since + 1, day, sum / 100);   // its owner's profit is out of the player's taxable takings
             if (sum > 0)
             {
@@ -393,6 +414,7 @@ namespace RealLifeOverhaul.Tech
 
         // A contract that has ended gives its business to the buyer as the sale does: whenever the game allows, tried on each day until it does. The days up to the hand-over are
         // settled with the buyer first, while the firm can still be read, and what stands in the way is named to the player (once, and again when it changes or a week has passed).
+        // The firms of a joint sale pass together, once all of them can; one the game would not take after the first had gone stays on the deal and is tried again.
         private readonly Dictionary<int, KeyValuePair<string, int>> _handNote = new Dictionary<int, KeyValuePair<string, int>>(4);
         private readonly HashSet<TermDeal> _mendTold = new HashSet<TermDeal>();
         private long _feeBack;
@@ -401,57 +423,63 @@ namespace RealLifeOverhaul.Tech
         {
             if (firm == null || firm.Reg == null)
             {
-                d.Handed = d.Absent >= SaleTermCatalogue.AbsentMost;   // gone from the player's hands for good, not merely missing from a poor read of the firms
+                // gone from the player's hands for good, not merely missing from a poor read of the firms; a deal that holds others goes on with them (DealFirms)
+                d.Handed = d.Sites.Count == 0 && d.Absent >= SaleTermCatalogue.AbsentMost;
                 return;
             }
             int day = Save != null ? Save.Day : d.Seen;
-            string why = ExitBridges.WhyNotHand(d.Place);
-            if (why == null && (ExitBridges.HandOver == null || ExitBridges.HandOverReady == null || !ExitBridges.HandOverReady(d.Place)))
-            {
-                why = SaleTermRules.WhyBoss;
-            }
+            List<string> places = DealPlaces(d);
+            var left = new List<string>(0);
+            string name = DealName(d, d.Place), why = DealWhy(d, places, out string at);
             if (why == null)
             {
                 TermRemit(d, firm, day);   // the buyer's profit or loss up to today is settled before the firm leaves
-                if (!ExitBridges.HandOver(d.Place, d.Buyer))
-                {
-                    why = ExitBridges.GenericRefusal;
-                }
-                else if (ExitBridges.StillHeld != null && ExitBridges.StillHeld(d.Place))
-                {
-                    why = ExitBridges.GenericRefusal;   // said done, and the business is still the player's: never taken as handed over
-                    Logger?.Warn("Tech: the hand-over of " + d.Firm + " said it was done but the business is still the player's; it is tried again tomorrow.");
-                }
+                why = JointSaleRules.HandOver(places, p => Passed(p, d.Buyer), left) ? null : ExitBridges.GenericRefusal;
             }
             if (why != null)
             {
-                TellHandWait(d, why, day);
+                TellHandWait(d, at, why, day);
                 return;
             }
-            d.Handed = true;
-            _handNote.Remove(d.Id);
-            FirmExit e = _exits != null ? _exits.Exit(d.Place, false) : null;
-            if (e != null)
+            for (int i = 0; i < places.Count; i++)
             {
-                e.Offers.Clear();
+                if (left.Contains(places[i]))
+                {
+                    continue;
+                }
+                ClearOffers(places[i]);
+                if (left.Count > 0)
+                {
+                    d.Leave(places[i]);   // the deal goes on for the ones that wait
+                }
             }
             RefreshFloor(Save.Day);
-            Notifications.Show(NotificationType.Info, "reallife_terms_note_handed", Data("firm", d.Firm, "buyer", d.Buyer), 12f, null, null, true, false);
-            Logger?.Info("Tech: " + d.Firm + " was handed to " + d.Buyer + " when the contract of deal " + d.Id + " ended (state " + d.State + ").");
+            Notifications.Show(NotificationType.Info, "reallife_terms_note_handed", Data("firm", name, "buyer", d.Buyer), 12f, null, null, true, false);
+            Logger?.Info("Tech: " + name + " was handed to " + d.Buyer + " when the contract of deal " + d.Id + " ended (state " + d.State + ")"
+                         + (places.Count > 1 ? ", with " + (places.Count - 1 - left.Count) + " other firm(s); " + left.Count + " wait." : "."));
+            if (left.Count > 0)
+            {
+                TellHandWait(d, d.Place, ExitBridges.GenericRefusal, day);
+            }
+            else
+            {
+                d.Handed = true;
+                _handNote.Remove(d.Id);
+            }
             ChangedTech();
         }
 
-        // The hand-over that cannot be made yet: told when the cause first shows, when it changes, and once a week while it lasts. Never every day.
-        private void TellHandWait(TermDeal d, string why, int day)
+        // The hand-over that cannot be made yet, with the firm of the deal that waits: told when the cause first shows, when it changes, and once a week while it lasts. Never every day.
+        private void TellHandWait(TermDeal d, string at, string why, int day)
         {
-            string wait = SaleTermRules.WaitKey(why);
-            if (_handNote.TryGetValue(d.Id, out KeyValuePair<string, int> told) && told.Key == wait && day - told.Value < 7)
+            string wait = SaleTermRules.WaitKey(why), cause = at + "|" + wait, name = DealName(d, at);
+            if (_handNote.TryGetValue(d.Id, out KeyValuePair<string, int> told) && told.Key == cause && day - told.Value < 7)
             {
                 return;
             }
-            _handNote[d.Id] = new KeyValuePair<string, int>(wait, day);
-            Notifications.Show(NotificationType.Warning, "reallife_terms_note_hand_wait", Data("firm", d.Firm, "buyer", d.Buyer, "why", TechText.T(wait)), 14f, null, null, true, false);
-            Logger?.Info("Tech: " + d.Firm + " cannot be handed to " + d.Buyer + " on day " + day + " (" + why + "); it is tried again each day.");
+            _handNote[d.Id] = new KeyValuePair<string, int>(cause, day);
+            Notifications.Show(NotificationType.Warning, "reallife_terms_note_hand_wait", Data("firm", name, "buyer", d.Buyer, "why", TechText.T(wait)), 14f, null, null, true, false);
+            Logger?.Info("Tech: " + name + " cannot be handed to " + d.Buyer + " on day " + day + " (" + why + "); it is tried again each day.");
         }
 
         // ---------------------------------------------------------------- a save that had it wrong (1.0.19)

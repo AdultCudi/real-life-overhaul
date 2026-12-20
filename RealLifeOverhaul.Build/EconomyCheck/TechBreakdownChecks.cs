@@ -23,6 +23,8 @@ internal static partial class Program
         TechPlanMix52();
         TechPlanTeam52();
         TechPlanDays52();
+        TechPlanOwed52();
+        TechPlanPartner52();
         TechPlanGame52();
         TechPlanShape52();
         TechBehind52();
@@ -69,6 +71,7 @@ internal static partial class Program
         TechProfitRules.Set(100, 200);
         Check(value0 > 0 && FirmsRules.ValueOf(WorkKind.Integration, 200, false) == value0 * 2 && FirmsRules.ValueOf(WorkKind.Integration, 200, true) == tender0 * 2,
             "income options: a contract's and a tender's value follow the other companies' figure");
+        Profit52Work();
         var ai = new Startup { Sector = (int)Venture.Ai, Mrr = 3000000, Cash = 90000000, Burn = 200000, ClaimBp = 2000 };
         var soft = new Startup { Sector = (int)Venture.Software, Mrr = 3000000, Cash = 90000000, Burn = 200000 };
         TechProfitRules.Set(100, 100);
@@ -159,6 +162,128 @@ internal static partial class Program
               && tree.Contains("\"tech_profit_ai\"") && tree.Contains("\"tech_profit_other\""),
             "income options: both are sliders of the tech firms' options, with a value in each preset (the realistic one the rules' own)");
         Check(ModSource("Tech/TechDirector.cs").Contains("TechProfitRules.Set(Settings.TechProfitAi, Settings.TechProfitOther);"), "income options: the director hands the two figures to the rules");
+    }
+
+    // Every offer of the days' rules at the options, by "who asks/what kind": the sum of their values and how many there were. The same seeds each time, so two calls differ by the options alone.
+    private static Dictionary<string, long> Profit52Offers(int ai, int other, bool living)
+    {
+        TechProfitRules.Set(ai, other);
+        var sums = new Dictionary<string, long>(StringComparer.Ordinal);
+        var own = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("cafe~1", "Corner Cafe") };
+        foreach (FirmKind kind in new[] { FirmKind.Security, FirmKind.Consultancy, FirmKind.WebAgency, FirmKind.Design })
+        {
+            var ff = new FirmsFile { Seed = 31 + (int)kind };
+            var f = new SectorFile { Seed = 31 + (int)kind };
+            ff.Firms.Add(new Firm { Place = "firm~1", Kind = (int)kind, Reputation = 900 });
+            var crews = new List<Crew> { new Crew { Selling = 40 } };
+            for (int d = 1; d <= 900; d++)
+            {
+                if (living)
+                {
+                    SectorRules.Offers(ff, f, d, 1, crews, own, null);
+                }
+                else
+                {
+                    FirmsRules.Offers(ff, d, crews, own, null);
+                }
+                foreach (Contract w in ff.Contracts)
+                {
+                    string key = (w.Council ? "council" : string.IsNullOrEmpty(w.OwnPlace) ? "city" : "own") + "/" + w.K;
+                    sums.TryGetValue(key, out long sum);
+                    sums[key] = sum + w.Value;
+                }
+                ff.Contracts.Clear();
+            }
+        }
+        // a security firm's managed clients attacked, one of them a business of the player's
+        var sf = new FirmsFile { Seed = 8 };
+        sf.Firms.Add(new Firm { Place = "guard~1", Kind = (int)FirmKind.Security });
+        for (int i = 0; i < 2; i++)
+        {
+            sf.Contracts.Add(new Contract
+            {
+                Id = sf.Next(), Place = "guard~1", Kind = (int)WorkKind.Managed, Client = "Client " + i, OwnPlace = i == 1 ? "cafe~1" : string.Empty, Stage = (int)WorkStage.Active, Value = 1
+            });
+        }
+        for (int d = 1; d <= 900; d++)
+        {
+            SectorRules.Incidents(sf, d, null);
+            for (int i = sf.Contracts.Count - 1; i >= 2; i--)
+            {
+                string key = (string.IsNullOrEmpty(sf.Contracts[i].OwnPlace) ? "city" : "own") + "/attack";
+                sums.TryGetValue(key, out long sum);
+                sums[key] = sum + sf.Contracts[i].Value;
+                sf.Contracts.RemoveAt(i);
+            }
+        }
+        // a model and a service put to work for a listed company, a department and a business of the player's
+        var shops = new List<DeployOwn> { new DeployOwn { Place = "shop~1", Name = "Corner Grocers", Trade = ClientTrade.Grocer, Year = 400000000 } };
+        foreach (ProductKind made in new[] { ProductKind.Model, ProductKind.Saas })
+        {
+            for (int d = 100; d < 700; d++)
+            {
+                Deployment deal = DeployRules.OfferNow(new DeployFile { Seed = 31 }, DepInput(DepProduct(kind: made, features: 20), DepFirm(FirmKind.Consultancy, 1000), DepStrong()), shops, d, 0);
+                string key = (deal == null ? "none" : deal.K == DeployClass.Own ? "own" : "city") + "/" + made + " at work";
+                sums.TryGetValue(key, out long sum);
+                sums[key] = sum + (deal != null ? deal.Value : 0);
+            }
+        }
+        TechProfitRules.Set(TechProfitRules.Normal, TechProfitRules.Normal);
+        return sums;
+    }
+
+    // The option is on what the firms take in from outside: every kind of work offered by the city or the council follows it, a monthly service as any other, and what a business of the
+    // player's own is asked is the plain price whatever the option says.
+    private static void Profit52Work()
+    {
+        foreach (bool living in new[] { true, false })
+        {
+            Dictionary<string, long> plain = Profit52Offers(100, 100, living), dear = Profit52Offers(300, 400, living);
+            bool city = true, own = true, alone = true;
+            int cityKinds = 0, ownKinds = 0;
+            string wrong = string.Empty;
+            foreach (KeyValuePair<string, long> k in plain)
+            {
+                long times = k.Key == "city/Model at work" ? 3 : 4;
+                long with = dear.TryGetValue(k.Key, out long v) ? v : -1;
+                bool mine = k.Key.StartsWith("own/", StringComparison.Ordinal);
+                bool right = mine ? with == k.Value : Math.Abs(with - k.Value * times) <= k.Value / 1000;   // a sum of offers each rounded down by a client's size
+                city &= mine || right;
+                own &= !mine || right;
+                alone &= k.Value > 0;
+                cityKinds += mine ? 0 : 1;
+                ownKinds += mine ? 1 : 0;
+                wrong += right ? string.Empty : " " + k.Key + " " + k.Value + " then " + with;
+            }
+            string side = living ? " (the shared market)" : " (the plain market)";
+            Check(city && alone && cityKinds >= 9 && plain.ContainsKey("city/Managed") && plain.ContainsKey("council/Managed"),
+                "income options: at 400 every kind of work the city and the council offer is worth four times as much, a monthly service too, and a model at work three times at 300"
+                + side + ": " + cityKinds + " kinds" + wrong);
+            Check(own && ownKinds >= 7 && plain.ContainsKey("own/Managed") && plain.ContainsKey("own/attack") && plain.ContainsKey("own/Model at work") && plain.ContainsKey("own/Saas at work"),
+                "income options: what a business of the player's own is asked is the plain price whatever the options say" + side + ": " + ownKinds + " kinds" + wrong);
+        }
+        // an own deal from before this rule, signed with the option in it, renews at the plain price and a little more; a company's at what it pays and a little more
+        DeployBrief b = Array.Find(DeployCatalogue.Briefs, x => x.Trade == ClientTrade.Grocer && x.Lane == DeployLane.Lift);
+        Firm firm = DepFirm(FirmKind.Consultancy, 500);
+        DeployInput input = DepInput(DepProduct(features: 20), firm, DepStrong());
+        foreach (DeployClass cls in new[] { DeployClass.Own, DeployClass.Listed })
+        {
+            var deals = new DeployFile { Seed = 8 };
+            Deployment d = DepOffer(deals, input, b, 100, cls);
+            long price = d.Value;
+            d.Value = price * 4;
+            DeployRules.Sign(deals, d, DeployForm.Flat, false, false, input.Marks, 100, 1, firm);
+            for (int day = 101; day <= d.End; day++)
+            {
+                d.Gave = DeployRules.SupportOf(d);
+                DeployRules.Day(deals, d, input, day, 1, null);
+            }
+            Deployment again = deals.Deals.Find(x => x.Renews == d.Id);
+            long from = cls == DeployClass.Own ? price : price * 4;
+            Check(again != null && again.Value == from * (1000 + DeployCatalogue.RenewalMore) / 1000,
+                "income options: " + (cls == DeployClass.Own ? "a deal with a business of the player's own that was signed at the option renews at the plain price"
+                : "a company's deal renews at what it was agreed at") + ", a little more (" + price + ", " + (again != null ? again.Value : -1) + ")");
+        }
     }
 
     private const int Profit52Days = 60;
@@ -775,8 +900,11 @@ internal static partial class Program
                 string[] records = parts[i].Substring(2).Split(';');
                 for (int r = 0; r < records.Length; r++)
                 {
-                    int cut = records[r].LastIndexOf('|');
-                    records[r] = cut > 0 ? records[r].Substring(0, cut) : records[r];
+                    for (int fields = parts[i][0] == 'f' ? 2 : 1; fields > 0; fields--)   // a firm's pace wanted and, since, its last day at work; a product's whole market choice
+                    {
+                        int cut = records[r].LastIndexOf('|');
+                        records[r] = cut > 0 ? records[r].Substring(0, cut) : records[r];
+                    }
                 }
                 parts[i] = parts[i].Substring(0, 2) + string.Join(";", records);
             }
@@ -844,8 +972,9 @@ internal static partial class Program
             "wide pages: both interfaces offer the choice, say it on the product's page, and start the next product in the firm's industry again");
         Check(pages.Contains("TechText.SegmentLimit(") && live.Contains("TechText.SegmentLimit("), "limit: both interfaces say plainly if the customer figure is a hard limit");
         string views = ModSource("Tech/Studio/StudioViews.cs");
-        Check(views.Contains("StudioBehind.Find(g, s.Crew, s.FeedPeople, points, BehindParts)") && views.Contains("Plan(v, s, mine, s.PointsADay, fmt);")
-              && views.Contains("Plan(v, s, Math.Max(0L, g.Work - g.Done), points, fmt);"), "studio pages: the concept and the game's page hand the plan the page's own points a day");
+        Check(views.Contains("StudioBehind.Find(g, s.Crew, s.FeedPeople, points, BehindParts, partner)") && views.Contains("Plan(v, s, mine, s.PointsADay, fmt);")
+              && views.Contains("Plan(v, s, Math.Max(0L, g.Work - g.Done), points, fmt, partner);"),
+            "studio pages: the concept and the game's page hand the plan the page's own points a day, and a game's page its partner to the plan and to the warning alike");
         string venture = ModSource("Tech/Venture/TechApp.Venture.cs"), ventureKit = ModSource("Ui/Tech/TechLive.Venture.cs");
         Check(!venture.Contains("s.Burn, s.Mrr)") && !ventureKit.Contains("s.Burn, s.Mrr)") && venture.Contains("VentureRules.Shown(s, known)") && ventureKit.Contains("VentureRules.Shown(s, known)"),
             "income pages: a startup's revenue and runway are the same figures in both interfaces, at the option");

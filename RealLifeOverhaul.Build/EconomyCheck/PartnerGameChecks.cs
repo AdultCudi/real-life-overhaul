@@ -108,7 +108,7 @@ internal static partial class Program
         StudioCrew with = PartnerRules.Crew(team, 100, 500);
         Check(with.Engineering - team.Engineering == 120 && with.Design - team.Design == 50 && with.Testing - team.Testing == 30 && with.Product == team.Product
               && with.CraftEngineering == team.CraftEngineering && with.CraftDesign == team.CraftDesign && with.CraftProduct == team.CraftProduct && with.CraftTesting == team.CraftTesting
-              && with.Faults == team.Faults && with.Support == team.Support,
+              && with.Faults == team.Faults && with.SupportDays == team.SupportDays,
             "partner crew: the points join the engineers, designers and testers 60, 25 and 15 per cent, divided by the game's share, and the crafts and the faults stay the studio's");
         StudioCrew again = Crew(3, 2, 1, 1, 60);
         Check(team.Engineering == again.Engineering && team.Design == again.Design && team.Testing == again.Testing, "partner crew: the studio's own crew is a copy that is never written");
@@ -287,14 +287,16 @@ internal static partial class Program
         string niche = PartnerSource(@"Tech\Founding\NicheRules.cs"), founding = PartnerSource(@"Tech\TechDirector.Founding.cs");
         Check(niche.Contains("PartnerRules.BoostWith(FoundRules.Boost(f.Channel), partner) + f.Wom") && niche.Contains("out int served, int partner = 0)") && founding.Contains("PartnerBoost(p));"),
             "partner pricing wiring: a founded firm's niche counts a partner's sales beside its launch channel's");
-        string[] sites = { @"Tech\TechDirector.Exits.cs", @"Tech\TechDirector.Deals.cs", @"Tech\TechDirector.Founding.cs", @"Tech\TechDirector.Terms.cs", @"Tech\TechDirector.SaleTerms.cs" };
+        string[] sites = { @"Tech\TechDirector.Exits.cs", @"Tech\TechDirector.JointSale.cs", @"Tech\TechDirector.Deals.cs", @"Tech\TechDirector.Founding.cs", @"Tech\TechDirector.Terms.cs", @"Tech\TechDirector.SaleTerms.cs" };
         bool priced = true;
         foreach (string site in sites)
         {
             string text = PartnerSource(site);
             priced &= text.Contains("ArrNet(") && !text.Contains("FirmsRules.Arr(_firmsFile");
         }
-        Check(priced && Regex.Matches(PartnerSource(@"Tech\TechDirector.Exits.cs"), Regex.Escape("ArrNet(")).Count == 5,
+        string exits = PartnerSource(@"Tech\TechDirector.Exits.cs"), joint = PartnerSource(@"Tech\TechDirector.JointSale.cs");
+        Check(priced && Regex.Matches(exits, Regex.Escape("ArrNet(")).Count == 3 && Regex.Matches(exits, Regex.Escape("long mrr = JointMonth(place);")).Count == 2
+              && Regex.Matches(joint, Regex.Escape("ArrNet(")).Count == 2 && InOrder(joint, "private long JointMonth(string place)", "long month = ArrNet(place) / 12;", "month += ArrNet(c.Sites[i]) / 12;", "return month;"),
             "partner pricing wiring: every sale, listing, round, offer and market worth is priced on the revenue less the partner's share");
         string pages = PartnerSource(@"Tech\Firms\TechApp.Pages.cs") + PartnerSource(@"Ui\Tech\TechLive.FirmPage.cs");
         Check(pages.Contains("FirmsRules.Arr(") && !pages.Contains("ArrNet("), "partner pricing wiring: the pages still show the whole revenue");

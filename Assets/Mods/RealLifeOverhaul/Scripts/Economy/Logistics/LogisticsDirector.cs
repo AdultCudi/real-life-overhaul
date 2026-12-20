@@ -169,6 +169,10 @@ namespace RealLifeOverhaul.Economy
                 Logger?.Info("Delivery trips: " + (trips ? "on" : "off") + "; food spoilage: " + (spoil ? "on" : "off") + ".");
             }
             bool daysWere = _daysOn, coldWas = _coldOn;
+            if (trips && !_tripsOn)
+            {
+                TripsStart(LogisticsGame.Now, true);   // the option went on: nothing is made up for the time without trips
+            }
             _tripsOn = trips;
             _spoilOn = spoil;
             _coldOn = spoil && ColdWanted;
@@ -215,7 +219,7 @@ namespace RealLifeOverhaul.Economy
             _coldOn = _spoilOn && ColdWanted;
             _daysOn = DaysWanted;
             LogisticsGame.Forget();
-            TripsStart(LogisticsGame.Now);
+            TripsStart(LogisticsGame.Now, false);
             SpoilStart();
             ColdStart();
             Logger?.Info("Delivery trips and food spoilage: started with " + _trips.Routes.Count + " route(s) kept, " + _trips.Trips.Count + " trip(s) on the road or waiting, "

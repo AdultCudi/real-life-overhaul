@@ -40,6 +40,7 @@ namespace RealLifeOverhaul.Tech
         public long Partners;            // what the co-founders and the staff with options are paid for their shares
         public bool Fraud;
         public string HandRefusal;       // the key a hand-over refusal has (SaleBlock), or null for nothing in the way
+        public string HandFirm;          // the firm of a joint sale that refusal is about; null for a firm that goes alone
         public bool BuyerStartup, SharesBuyable, CanBoss;
         public long BuyerCash;
     }
@@ -50,6 +51,7 @@ namespace RealLifeOverhaul.Tech
         public int Topic;
         public string Key;
         public string Sub;                // the key of a short phrase a line takes in its words ("the game is busy"), or null
+        public string Firm;               // the name of the firm a line is about, where that may not be the one on offer; else null
         public bool Warn;
         public long A, B, C;              // cents
         public int N, M;                  // days, years, thousandths: counts that are not money
@@ -120,7 +122,9 @@ namespace RealLifeOverhaul.Tech
             }
             else if (f.HandRefusal != null)
             {
-                into.Add(Line(ReviewTopic.Title, ReviewKeys.TitleBlock, true, SaleTermRules.WaitKey(f.HandRefusal)));
+                ReviewLine block = Line(ReviewTopic.Title, ReviewKeys.TitleBlock, true, SaleTermRules.WaitKey(f.HandRefusal));
+                block.Firm = f.HandFirm;
+                into.Add(block);
             }
             else
             {

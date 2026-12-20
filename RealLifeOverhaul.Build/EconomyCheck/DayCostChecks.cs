@@ -542,7 +542,7 @@ internal static partial class Program
             ["FirmsDay"] = day,
             ["AssignDay"] = MethodText(ModSource(@"Tech\TechDirector.Assign.cs"), "private void AssignDay(int day)"),
             ["StudioFirm"] = MethodText(ModSource(@"Tech\TechDirector.Studio.cs"), "private void StudioFirm("),
-            ["BestLive"] = MethodText(ModSource(@"Tech\TechDirector.Founding.cs"), "private Product BestLive("),
+            ["FoundRules.BestLive"] = MethodText(ModSource(@"Tech\Founding\FoundRules.cs"), "public static Product BestLive("),
             ["ArrNet"] = MethodText(ModSource(@"Tech\TechDirector.Partners.cs"), "internal long ArrNet(string place)"),
             ["FirmsRules.Arr"] = MethodText(ModSource(@"Tech\Firms\FirmsRules.cs"), "public static long Arr("),
             ["SectorRules.Former"] = MethodText(ModSource(@"Tech\Sector\SectorRules.cs"), "public static long Former(")

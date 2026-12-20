@@ -62,7 +62,7 @@ namespace RealLifeOverhaul.Tech
             f.Engaged |= f.Placed;
             int selling = TechBridges.SkillNow(TalentCatalogue.Selling), relationships = TechBridges.SkillNow(TalentCatalogue.Relationships);
             int analysis = TechBridges.SkillNow(TalentCatalogue.Analysis), sense = TechBridges.SkillNow(TalentCatalogue.ProductSense);
-            Product live = BestLive(place, -1, out _);
+            Product live = FoundRules.Judged(_firmsFile, f);   // the one the firm's fit goes by
             switch (stage)
             {
                 case FoundCatalogue.StageDiscovery:
@@ -139,10 +139,11 @@ namespace RealLifeOverhaul.Tech
                     int tier = Math.Max(0, Math.Min(2, choice));
                     int going = f.Niche >= 0 ? NicheNow(f.Niche).Going : 1000;
                     int bears = (int)((long)going * FoundRules.Bear(f) / 1000);
+                    bool whole = live != null && !NicheServes(f, live);   // it sells nothing in its niche, so the price is that of all it sells, as for a firm without one
                     for (int i = 0; i < _firmsFile.Products.Count; i++)
                     {
                         Product p = _firmsFile.Products[i];
-                        if (p.Place == place && p.Live && p.K != ProductKind.Game && (f.Niche < 0 || NicheServes(f, p)))
+                        if (p.Place == place && p.Live && p.K != ProductKind.Game && (whole || NicheServes(f, p)))
                         {
                             p.Tier = tier;
                         }

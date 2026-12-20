@@ -287,26 +287,13 @@ namespace RealLifeOverhaul.Markets
             {
                 return done;
             }
-            var f = new ListingFile { Stage = ListingStage.Listed, StockId = s.Id };
-            for (int i = 0; b.Books != null && i < b.Books.Length && f.Books.Count < 12; i++)
-            {
-                if (b.Books[i].Days > 0)
-                {
-                    f.Books.Add(b.Books[i]);
-                }
-            }
-            ListingFirm.WithMonth(f, b.RevDay, b.ProfitDay, State.Day, Year);
-            ListingRules.Books(f, State.Day, Year, out double revY, out double niY, out double revQ, out double niQ, out double growth);
+            ListingFirm.Rates(b, State.Day, Year, out double revY, out double niY, out double revQ, out double niQ, out double growth);
             if (revY <= 0.0)
             {
                 return done;
             }
-            double was = s.LogFair;
             ListingRules.Seed(s, State.Env, Year, revY, niY, revQ, niQ, s.Debt, growth);
-            s.LogFair = MarketLife.LogFairOf(s, State.Env, State.Day, Year);
-            double moved = s.LogFair - was;
-            s.Mis -= moved;   // the price stays where it was: only what it is measured against is mended
-            s.Sent -= moved;
+            ListingFirm.Keep(s, State.Env, State.Day, Year);   // the price stays where it was: only what it is measured against is mended
             return done | FirmMend.Books;
         }
 
@@ -354,17 +341,22 @@ namespace RealLifeOverhaul.Markets
             return left;
         }
 
-        /// <summary>Shares made for the founder of a firm (a merger gives the player some of its): the founder's line and the number in issue grow by them. True if it was listed.</summary>
-        public bool JoinFirm(int stockId, long shares)
+        /// <summary>
+        /// A firm of the player's joins one that trades (a merger of their boards): every share made for its holders is in issue at once, the founder's on the founder's line, and its business is
+        /// in the stock's figures from the same moment (<see cref="ListingFirm.Join"/>). New shares with no business behind them would be worth less each: the price would fall at the next
+        /// open and come back only as the joining firm's days were counted. True if it was listed.
+        /// </summary>
+        public bool JoinFirm(in FirmJoin j)
         {
             Finish();
-            Stock s = State.Stock(stockId);
-            if (s == null || !s.Listed || s.Own == null || !s.Own.Firm || shares <= 0)
+            Stock s = State.Stock(j.StockId);
+            if (s == null || !s.Listed || s.Own == null || !s.Own.Firm || j.Founder < 0 || j.Others < 0)
             {
                 return false;
             }
-            s.Own.Founder += shares;
-            ReweighShares(s, s.Shares + shares);
+            s.Own.Founder += j.Founder;
+            ReweighShares(s, s.Shares + j.Founder + j.Others);
+            ListingFirm.Join(s, State.Env, State.Day, Year, j.Books, j.Debt);
             return true;
         }
 

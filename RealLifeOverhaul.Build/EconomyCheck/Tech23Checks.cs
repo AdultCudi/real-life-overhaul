@@ -177,7 +177,7 @@ internal static partial class Program
         var live = new GameDev { Genre = online, Active = 2000000, Model = (int)GameModel.Premium };
         Check(StudioRules.Tickets(once) * StudioCatalogue.TicketsPerThousand == StudioRules.Tickets(live) * StudioCatalogue.TicketsPerThousandOnce && StudioRules.Tickets(once) < StudioRules.Tickets(live),
             "tech23 studio: a game bought once and played alone raises a fifth of an online game's tickets");
-        Check(StudioRules.Answers(3) == 180 && StudioRules.SupportFor(180) == 3 && StudioRules.SupportFor(181) == 4 && StudioRules.SupportFor(0) == 0 && StudioRules.Answers(-2) == 0,
+        Check(StudioRules.Answers(3000) == 180 && StudioRules.Answers(1500) == 90 && StudioRules.SupportFor(180) == 3 && StudioRules.SupportFor(181) == 4 && StudioRules.SupportFor(0) == 0 && StudioRules.Answers(-2) == 0,
             "tech23 studio: one support person answers " + StudioCatalogue.TicketsPerSupport + " tickets and the people a day's tickets need are rounded up");
         // the campaign waits for the run-up to launch, then spends its share and keeps hype rising
         GameDev g = MadeGame(70, Genre.Action, Platform.Pc, ScaleCatalogue.BudgetTypical[1], 60, 0, 0);
@@ -202,7 +202,7 @@ internal static partial class Program
             "tech23 studio: the post-launch review's desk page names the game it is about");
         Check(MemberText(ModSource("Tech/TechDirector.FirmsApp.cs"), "internal void Forget(int id)").Contains("p.Stage < 2") && ModSource("Tech/Studio/StudioViews.cs").Contains("StudioAct.Forget"),
             "tech23 studio: only a withdrawn product can be removed from the list, a game's record with it");
-        var screen = StudioViews.Studio(new StudioFile(), new StudioPlace { Place = StudioPlace, Name = "Kestrel Works", Tickets = 600, Answered = 120, Support = 2 }, 900, new SectorWords());
+        var screen = StudioViews.Studio(new StudioFile(), new StudioPlace { Place = StudioPlace, Name = "Kestrel Works", Tickets = 600, Answered = 120, SupportDays = 2000 }, 900, new SectorWords());
         bool agree = false;
         foreach (ViewLine l in screen.Sections[0].Lines)
         {

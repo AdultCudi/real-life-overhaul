@@ -623,7 +623,8 @@ namespace RealLifeOverhaul.Economy.Holding
                 t.Last = SittingResult.Agreed;
                 t.LastKind = staffNo ? 1 : 0;   // the staff's answer is kept for the day of the merger
                 key = "reallife_board_sit_notice";
-                pairs = new[] { "a", a, "b", b, "days", Num(HoldingCatalogue.TalksNoticeDays), "day", HoldingText.Day(t.VoteDay), "chance", HoldingView.Percent(PublicChance(_verdicts)) };
+                pairs = new[] { "a", a, "b", b, "days", Num(HoldingCatalogue.TalksNoticeDays), "day", HoldingText.Day(t.VoteDay), "chance",
+                    HoldingView.Percent(BoardRules.VoteChance(p, t, day, _verdicts)) };
                 Sat(t, p, o, overall, true);
                 Changed();
                 return true;
@@ -650,18 +651,6 @@ namespace RealLifeOverhaul.Economy.Holding
             Sat(t, p, o, overall, false);
             Changed();
             return true;
-        }
-
-        private static int PublicChance(List<BoardVerdict> verdicts)
-        {
-            for (int i = 0; i < verdicts.Count; i++)
-            {
-                if (verdicts[i].Votes)
-                {
-                    return verdicts[i].Chance;
-                }
-            }
-            return 1000;
         }
 
         private static string GroupName(BoardPlan p, int kind, int who)
@@ -795,12 +784,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 into.Add(new PaperOffer { Note = true, Name = name, Detail = HoldingText.T("reallife_board_paper_wait", "days", Num(t.VoteDay - day), "day", HoldingText.Day(t.VoteDay)) });
                 return true;
             }
-            int chance = 0;
-            if (p != null && p.Ok)
-            {
-                BoardRules.Verdicts(p, t, BoardRules.EmphasisNone, day, _verdicts);
-                chance = PublicChance(_verdicts);
-            }
+            int chance = p != null && p.Ok ? BoardRules.VoteChance(p, t, day, _verdicts) : 0;
             string blocked = VoteBlocked();
             into.Add(new PaperOffer
             {
@@ -824,6 +808,13 @@ namespace RealLifeOverhaul.Economy.Holding
                 return;
             }
             BoardActions.AskVote(this, b, again);
+        }
+
+        /// <summary>True while the boards of the firm at a place have agreed a merger its shareholders vote on next, for the tech sector: no round of it is raised meanwhile.</summary>
+        public static bool AgreedAt(string place)
+        {
+            HoldingDirector d = Instance;
+            return d != null && ActsFor(d) && TalksOn && d._file != null && BoardRules.Agreed(d._file.Talks, place);
         }
 
         // ------------------------------------------------------------------------------------------------- the merger
@@ -872,6 +863,7 @@ namespace RealLifeOverhaul.Economy.Holding
             long fee = p.Fee;
             HoldingGame.Take(fee, HoldingGame.MergeKey, nameRun + " + " + nameJoin, f.HqPlace, true);   // the cap tables are one already: the fee is owed whatever the cash says now
             MergeDone done = HoldingRules.Merge(f, run, join, day, false, HoldingRules.IntegrationDaily(p.Integration));
+            f.Entity(run).Joined = true;   // two firms of it share one cap table: kept with the company, for when the tech sector cannot be asked
             int points = done.Points + (t.Staff == 1 ? HoldingCatalogue.TrimMood : 0) + (staffNo ? HoldingCatalogue.StaffNoMood : 0);
             int staff = Lift(places, -points, out int shops);
             if (points > 0 && staff > 0)
@@ -1072,8 +1064,9 @@ namespace RealLifeOverhaul.Economy.Holding
             b.Fee = p.Fee;
             b.Cash = p.Cash;
             b.OpinionFee = p.OpinionFee;
-            b.Integration = p.Integration;
-            b.Daily = HoldingRules.IntegrationDaily(p.Integration);
+            long under = HoldingRules.IntegrationRest(g, EntityAt(t.PlaceS, t.A), EntityAt(t.PlaceO, t.B), day);   // what the two still owe on mergers of before
+            b.Integration = p.Integration + under;
+            b.Daily = HoldingRules.IntegrationDaily(p.Integration) + HoldingRules.IntegrationDaily(under);
             if (!p.Ok)
             {
                 return;
@@ -1082,7 +1075,7 @@ namespace RealLifeOverhaul.Economy.Holding
             b.CanSwap = !p.PublicS && t.State == TalksState.Open;
             BoardRules.Verdicts(p, t, BoardRules.EmphasisNone, day, _verdicts);
             b.Overall = BoardRules.Overall(_verdicts, false);
-            b.ChanceVote = PublicChance(_verdicts);
+            b.ChanceVote = BoardRules.PublicChance(_verdicts);
             for (int i = 0; i < _verdicts.Count; i++)
             {
                 b.Owners.Add(OwnerOf(p, _verdicts[i]));

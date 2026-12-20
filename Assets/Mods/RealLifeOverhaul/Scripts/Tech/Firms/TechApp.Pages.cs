@@ -49,7 +49,7 @@ namespace RealLifeOverhaul.Tech
                 row.Set(0, m.Name);
                 row.Set(1, TechText.FirmName(m.K));
                 row.Set(2, firm.People.ToString(), firm.People);
-                row.Set(3, firm.Crew.Engineering.ToString(), firm.Crew.Engineering);
+                row.Set(3, firm.Team.Engineering.ToString(), firm.Team.Engineering);
                 row.Set(4, products.ToString(), products);
                 row.Set(5, contracts.ToString(), contracts);
                 Cents(row, 6, m.Revenue30);
@@ -122,7 +122,7 @@ namespace RealLifeOverhaul.Tech
                 box.Line(TechText.T("reallife_tech_firm_net_grace"));
                 return;
             }
-            int next = NetSpeedRules.NextFloor(mbps);
+            int next = FirmsRules.LiftFrom(kind, mbps);
             if (mbps == 0)
             {
                 box.Line(TechText.T("reallife_tech_firm_net_none", "mbps", next.ToString(), "work", TechText.Mille(FirmsRules.Connection(kind, next))), CellTone.Yellow);
@@ -130,8 +130,8 @@ namespace RealLifeOverhaul.Tech
             }
             int work = FirmsRules.Connection(kind, mbps);
             string lift = next > 0 ? TechText.T("reallife_tech_firm_net_lift", "mbps", next.ToString(), "work", TechText.Mille(FirmsRules.Connection(kind, next)))
-                : TechText.T("reallife_tech_firm_net_top");
-            box.Line(TechText.Fill("reallife_tech_firm_net", "mbps", mbps.ToString(), "work", TechText.Mille(work), "lift", lift), work < 1000 ? CellTone.Yellow : CellTone.Plain);
+                : NetSpeedRules.NextFloor(mbps) > 0 ? string.Empty : TechText.T("reallife_tech_firm_net_top");   // a faster plan there is, and it would lift nothing here
+            box.Line(TechText.Fill("reallife_tech_firm_net", "mbps", mbps.ToString(), "work", TechText.Mille(work), "lift", lift).TrimEnd(), work < 1000 ? CellTone.Yellow : CellTone.Plain);
         }
 
         internal static void Step(InfoBox box, bool done, string key, string needs)
@@ -151,7 +151,7 @@ namespace RealLifeOverhaul.Tech
                 return;   // under Living population the firm's page is the sector's screen (TechApp.Sector)
             }
             Firm m = firm.File;
-            Crew c = firm.Crew;
+            Crew c = firm.Team;
             string place = m.Place;
             box.Title(m.Name);
             box.Subtitle(TechText.FirmName(m.K));
@@ -165,7 +165,7 @@ namespace RealLifeOverhaul.Tech
             box.Line(TechText.Fill("reallife_tech_firm_value", "value", TechText.Cents(FirmsRules.Value(m, arr, 0)), "arr", TechText.Cents(arr),
                 "relief", TechText.Cents(FirmsRules.Relief(m.RnD)), "day", (m.ReliefDay + 90).ToString()));
             box.Line(TechText.Fill("reallife_tech_firm_crew", "people", firm.People.ToString(), "engineering", c.Engineering.ToString(), "testing", c.Testing.ToString(), "design", c.Design.ToString(),
-                "product", c.Product.ToString(), "selling", c.Selling.ToString(), "support", c.Support.ToString(),
+                "product", c.Product.ToString(), "selling", c.Selling.ToString(), "support", FirmsRules.PeopleText(c.SupportDays),
                 "spare", firm.Spare < 1000 ? TechText.T("reallife_tech_firm_spare", "share", TechText.Mille(firm.Spare)) : string.Empty));
             NetLine(box, firm);
             _director.OwnDeskLine(box, firm);
@@ -602,7 +602,7 @@ namespace RealLifeOverhaul.Tech
                 SayIf(box, TechText.NextFeature(p, true));
                 box.Line(TechText.Fill("reallife_tech_product_sales", "customers", TechText.Whole(p.Users), "free", TechText.Whole(p.Free),
                     "monthly", TechText.Cents(Level(_director.MonthOf(p))),
-                    "support", _director.SupportNeed(p).ToString(), "have", firm != null ? firm.Crew.Support.ToString() : "0"));
+                    "support", _director.SupportNeed(p).ToString(), "have", FirmsRules.PeopleText(firm != null ? firm.Team.SupportDays : 0)));
                 SayIf(box, TechText.OffSale(p));
             }
             else
@@ -614,7 +614,7 @@ namespace RealLifeOverhaul.Tech
                 }
                 box.Line(TechText.Fill("reallife_tech_product_sales", "customers", TechText.Whole(p.Users), "free", TechText.Whole(p.Free),
                     "monthly", TechText.Cents(Level(_director.MonthOf(p))),
-                    "support", _director.SupportNeed(p).ToString(), "have", firm != null ? firm.Crew.Support.ToString() : "0"));
+                    "support", _director.SupportNeed(p).ToString(), "have", FirmsRules.PeopleText(firm != null ? firm.Team.SupportDays : 0)));
                 SayIf(box, TechText.OffSale(p));
                 if (p.K == ProductKind.Licence && p.Stage < 2 && firm != null)
                 {

@@ -92,9 +92,21 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--joint-sale")
+        {
+            JointSaleAll();   // a firm that merged with others is sold with all of them: every one asked, handed over and paid for once, and the save in the middle alone (JointSaleChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--holding")
         {
             HoldingAll();   // the holding company's group, pool and head office alone (HoldingChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--district-tasks")
+        {
+            DistrictTaskChecks();   // the to-do tasks of the mod's districts put back at a load given a row in the objectives window, alone (DistrictTaskChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -226,6 +238,12 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--session-card")
         {
             SessionCard();   // the desk session's card: every state of a page, the card closing with the panel and on Esc, the two features at one desk, the keys, the clock (SessionCardChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--hq-desk")
+        {
+            HqDesk();   // the desk of an HQ: the click at every free desk and a notice that says marked only when it is (HqDeskChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -932,6 +950,7 @@ internal static partial class Program
         }
         if (args.Length == 1 && args[0] == "--util-pay")
         {
+            Utilities();          // (the accounts, a cut and what stands in the cold: UtilitiesChecks.cs)
             UtilitiesPayAll();    // Pay all now and paying ticked bills in the Utilities app: the rules, the questions, one bank line each, nothing twice (OwnWorkPayChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
@@ -1482,6 +1501,18 @@ internal static partial class Program
         {
             Listing();   // (the player's own company on the market alone, while working on it: ListingChecks.cs)
             ListSector();
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--shared-city")
+        {
+            Shared();   // (a Going Public session's messages and the parts that go through them alone, the host's market among them: SharedCityChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--market-mend")
+        {
+            MarketMendChecks();   // (the stock market's faults found after 1.0.52 alone, while working on them: MarketMendChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -2444,6 +2475,7 @@ internal static partial class Program
         Brands();
         HoldingAll();
         BoardMergerAll();   // the boards' talks: two cap tables made one, what the owners say, the sitting and the vote (BoardMergerChecks.cs)
+        JointSaleAll();   // ...and the sale of the firm they made, with every firm of it (JointSaleChecks.cs)
         Tables();
         Roommates();
         Banks();
@@ -2649,6 +2681,7 @@ internal static partial class Program
         DayCost();      // forty tech firms: the day's look-ups by number and by firm against the walks they replace, their time and growth, a press at the Exchange House's desk (DayCostChecks.cs)
         EndScale();     // the end game at scale: each venture's costs, upkeep, staff and income by size, the payback, old saves phased in, the option off (EndScaleChecks.cs)
         Sessions();     // the desk sessions: the registry, the schedule and furniture, managers' seeded choices, reminders, the save's line, the weekly team meeting and its week, the sources, the texts (SessionChecks.cs)
+        HqDesk();       // the desk of an HQ: the click at every free desk and a notice that says marked only when it is (HqDeskChecks.cs)
         HoldMeeting(false);   // "Hold meeting" at the owner's desk: the sessions table, every state of what a firm can lack, a stuck save, the panel's redraw and walk, the texts (HoldMeetingChecks.cs)
         TechScale();    // the tech money scale: budgets, audience to sales and the bands, costs, one market, a studio over ten years against the end game, the one month rule (TechScaleChecks.cs)
         UiKit();        // the interface kit: tokens, fonts, text, motion, focus, every registered screen at every frame, language and look, the rules failing once, sources, texts, timings (UiChecks.cs)
@@ -2830,6 +2863,7 @@ internal static partial class Program
         ShowFlats();    // show flats and renovations: viewings, buyers and prices, a refit's hours, grade and quote, the fittings' decor, the lines, the game's residential designs, the sources, the texts (ShowFlatsChecks.cs)
         Redevelop();    // redevelopment: refurnishing with the game's designs and its price, an AI business's new layout, the lines, the sources, the texts (RedevelopChecks.cs)
         DistrictSaveChecks();   // the district save: whose a place is, what each record does, put back where it stood, the store's line, nothing at all for a game with none (DistrictSaveChecks.cs)
+        DistrictTaskChecks();   // the district's tasks put back at the city load given a row in the objectives window (DistrictTaskChecks.cs)
         DistrictSaveZipChecks();   // the district save's payload in pieces: the same records and the same bytes back as the old line, on any workers, a bad piece caught (DistrictSaveZipChecks.cs)
         UptownNoticeChecks();   // the whole-building diagnostic is never a notice, and an older line still loads (UptownNoticeChecks.cs)
         UptownLifeChecks();   // Uptown as a district of the game: its values, its map quad, its lots, its line, the district save, every table by district (UptownLifeChecks.cs)

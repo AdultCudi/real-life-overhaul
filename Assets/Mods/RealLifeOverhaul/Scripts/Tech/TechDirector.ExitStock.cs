@@ -100,11 +100,9 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>What a firm that trades owes on its bridge loan, whole units of money at today's prices; the market follows it as the stock's debt.</summary>
-        internal long StockDebt(string place)
-        {
-            Cap c = _ventureOn ? _venture.CapOf(place) : null;
-            return c != null ? Level(Math.Max(0L, c.Bridge)) / 100 : 0L;
-        }
+        internal long StockDebt(string place) => _ventureOn ? StockDebt(_venture.CapOf(place)) : 0L;
+
+        private long StockDebt(Cap c) => c != null ? Level(Math.Max(0L, c.Bridge)) / 100 : 0L;
 
         /// <summary>A firm's worth for an offer, cents at the start's prices: its shares at the market's last price once it trades, else by its books.</summary>
         private long StockWorth(string place, long byBooks)
@@ -270,6 +268,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>
         /// The firm's stock found again after a move it did not follow: a listed firm whose stock is not on the market, though its business moved into the place, has the stock that was under
         /// an earlier place of the firm renamed, or, if the sweep took it off the market for the move (a version before the moves were followed), listed again as it stood.
+        /// A cap table that moved to another firm while the market could not be asked (<see cref="StockFile.Later"/>) has its stock looked for under the old firm's place first.
         /// True if the market gave one back.
         /// </summary>
         private bool StockFollowMoves(string place)
@@ -279,6 +278,19 @@ namespace RealLifeOverhaul.Tech
                 return false;
             }
             string at = place, came = null;
+            StockFirm rec = _stock.Of(place);
+            if (rec != null && rec.Was.Length > 0)
+            {
+                at = rec.Was;
+                if (StockBridges.Move(at, place, rec.WasDay, false) != StockBridges.StockMove.None)
+                {
+                    Logger?.Info("Tech: the cap table moved from " + at + " to " + place + " on day " + rec.WasDay + " while the market could not be asked; its stock names the new firm now.");
+                    rec.Was = string.Empty;
+                    ChangedTech();
+                    StockMend(place, 0);
+                    return true;
+                }
+            }
             for (int hop = 0; hop <= MoveRules.HopsMost; hop++)
             {
                 MoveRecord r = MoveInto(at, came);
@@ -342,6 +354,16 @@ namespace RealLifeOverhaul.Tech
             {
                 StockReconcile(c, place, info, day);
             }
+        }
+
+        /// <summary>
+        /// A firm joins the one at a place whose shares trade: the stock is given every share the joint cap table makes and the joining firm's business with them, at once, so a share is worth as
+        /// much after the merger as before it. Called while the joining firm's cap table is still its own: the market reads its statements at the buildings that table names.
+        /// </summary>
+        private bool StockJoined(string place, string joins, Cap joint)
+        {
+            StockInfo now = StockOf(place);
+            return now.Live && StockBridges.Join != null && StockBridges.Join(ExitStockRules.Joining(joint, now, joins, StockDebt(joint)));
         }
 
         // ---------------------------------------------------------------- making the stock

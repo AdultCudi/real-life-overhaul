@@ -25,7 +25,7 @@ namespace RealLifeOverhaul.Markets
             }
         }
 
-        private MarketEnv _openEnv;
+        private MarketEnv _openEnv, _openOwn;   // the day as every company reads it; as the player's own companies' books have it (OwnToday)
         private int _openFrom, _openShut, _openRate, _openIndex;
         private double _openNight, _openVariance, _openVs, _openMarketNews, _openMarketMood, _openMarketNewsVar;
 
@@ -37,6 +37,12 @@ namespace RealLifeOverhaul.Markets
             {
                 env = _world.Env(day);
                 Tape?.AddEnv(day, env);
+                _openOwn = env;
+            }
+            else
+            {
+                _openOwn = env;
+                OwnToday(day, ref env);
             }
             _openRate = State.RateSeenBp;
             _openIndex = State.IndexLast;
@@ -408,7 +414,6 @@ namespace RealLifeOverhaul.Markets
             }
             double ownScale = vs * Math.Sqrt(OwnVariance(variance) * w);
             double fade = Kappa * w, bidFade = BidKappa * w;
-            double decay = 1.0 - 1.0 / MarketCatalogue.ImpactMemorySteps;
             for (int i = 0; i < State.Stocks.Count; i++)
             {
                 Stock s = State.Stocks[i];
@@ -445,7 +450,7 @@ namespace RealLifeOverhaul.Markets
                 Bar(s, day, k, before, after, sd);
                 if (s.Impact > 0.0)
                 {
-                    s.Impact = s.Impact > 1.0 ? s.Impact * decay : 0.0;
+                    MarketTrading.Fade(s);
                 }
             }
             State.Extras.Fade(fade);   // the player's own push fades as the mood does (usually nothing to fade)

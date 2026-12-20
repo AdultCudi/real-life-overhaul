@@ -165,6 +165,12 @@ namespace RealLifeOverhaul.Economy.Holding
             }
         }
 
+        /// <summary>True while the boards of the firm at a place have agreed the terms and its shareholders' vote is still to come: its owners are the ones the boards asked until then.</summary>
+        public static bool Agreed(BoardTalks t, string place)
+        {
+            return t != null && t.State == TalksState.Notice && !string.IsNullOrEmpty(place) && (t.PlaceS == place || t.PlaceO == place);
+        }
+
         /// <summary>True if a fairness opinion bought on <paramref name="opinionDay"/> still stands on <paramref name="day"/> and the premium is inside the band it calls fair.</summary>
         public static bool Backed(int opinionDay, int premiumBp, int day)
         {
@@ -243,6 +249,29 @@ namespace RealLifeOverhaul.Economy.Holding
                 }
             }
             return (int)chance;
+        }
+
+        /// <summary>The public's chance among the answers, in thousandths; 1000 for a firm with no public, whose vote passes.</summary>
+        public static int PublicChance(List<BoardVerdict> verdicts)
+        {
+            for (int i = 0; i < verdicts.Count; i++)
+            {
+                if (verdicts[i].Votes)
+                {
+                    return verdicts[i].Chance;
+                }
+            }
+            return 1000;
+        }
+
+        /// <summary>
+        /// The chance, in thousandths, that the shareholders say yes at their vote if it were held now: the one a notice and a paper tell. The case made at a sitting moves the boards that heard
+        /// it and not the shareholders, who vote weeks later, so no emphasis counts here (<see cref="Vote"/> is rolled on the same answers).
+        /// </summary>
+        public static int VoteChance(BoardPlan p, BoardTalks t, int day, List<BoardVerdict> into)
+        {
+            Verdicts(p, t, EmphasisNone, day, into);
+            return PublicChance(into);
         }
 
         // ------------------------------------------------------------------------------------------------- the sitting and the vote

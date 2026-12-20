@@ -414,6 +414,16 @@ namespace RealLifeOverhaul.Markets
         private long PlaceRule(RuleBot rule, int stockId, bool buy, long qty, int limitCents, OrderType type, out long value)
         {
             value = 0L;
+            if (!buy)
+            {
+                // Of what is held and no other open order is to sell, as much as one order may be: a larger one is refused, at every open and without a word.
+                Stock s = State.Stock(stockId);
+                qty = s != null ? Math.Min(qty, Math.Min(MarketTrading.MostPerOrder(s), State.Held(stockId) - MarketTrading.Reserved(State, stockId, OrderSide.Sell))) : 0L;
+                if (qty <= 0)
+                {
+                    return 0L;
+                }
+            }
             TradeLog.RuleMark = rule.Id;
             try
             {

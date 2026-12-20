@@ -10,9 +10,11 @@ namespace RealLifeOverhaul.Goods
     /// The goods (docs/features/goods.md) in a city. When the city stands, and whenever the option or a Going Public session's
     /// rule changes what is allowed, the goods are given to or taken from the shops' kinds, the shelves, the importers and the
     /// market (GoodsGame.Apply). Each day their sales ratios follow the season and the two holidays, and the wholesale stores'
-    /// and the rivals' ranges are made again, ten places a step, both behind the turn of the day (Core/DaySpread). When the
-    /// player walks into a wholesale store or a rival's shop that lists goods, its spare shelves sell them. No Update:
-    /// a once-a-second look compares a few numbers. What a save keeps of the goods is GoodsGame.Save's; this only sees that
+    /// and the rivals' ranges are made again, ten places a step, both behind the turn of the day (Core/DaySpread); once the game
+    /// has valued the rivals' shops for the day, what they earned with the goods is added, a shop a step. When the player walks
+    /// into a wholesale store or a rival's shop that lists goods, its spare shelves sell them. No Update:
+    /// a once-a-second look compares a few numbers, and the installation firms' few orders with those of the look before: a shop
+    /// a firm has furnished from a blueprint gets its goods. What a save keeps of the goods is GoodsGame.Save's; this only sees that
     /// what a save's step took out of the game's lists is back in them a frame later, should the game's own word that the file
     /// is written not have come.
     /// </summary>
@@ -22,17 +24,20 @@ namespace RealLifeOverhaul.Goods
         private static readonly int HotTick = HotSpots.Slot("Goods: GoodsDirector.Tick");
         private static readonly int HotDay = HotSpots.Slot("Goods: the day's ratios");
         private static readonly int HotLists = HotSpots.Slot("Goods: the shops' ranges");
+        private static readonly int HotEarn = HotSpots.Slot("Goods: the rivals' day");
         private static readonly int HotEnter = HotSpots.Slot("Goods: GoodsDirector.OnEnter");
 
         public static IModLogger Logger;
         public static GoodsDirector Instance { get; private set; }
 
         private readonly WaitForSecondsRealtime _wait = new WaitForSecondsRealtime(1f);
-        private Func<bool> _dayStep, _listsStep;
+        private readonly EarnDay _earn = new EarnDay();
+        private Func<bool> _dayStep, _listsStep, _earnStep;
         private Action<Address> _onEnter, _enterSeen;
         private GameInstance _appliedFor;
         private bool _on;         // the goods trade in this city (the option and the session's rule at the last apply)
         private bool _planned;    // the day's pass over the shops has its plan
+        private bool _earnPlanned;   // the pass over what the rivals earned has its plan
         private bool _afterSave;  // a look a frame after a save is under way
         private int _day = -1;    // the day whose ratios and ranges are made or queued
 
@@ -42,11 +47,24 @@ namespace RealLifeOverhaul.Goods
         /// <summary>The goods trade in this city.</summary>
         public static bool On => Applied && Instance._on;
 
+        /// <summary>The day of the rivals' shops still lacks what they earned with the goods. A guest of a Going Public session leaves the rivals' books to its host.</summary>
+        public static bool Owes
+        {
+            get
+            {
+                GameInstance save = SaveGameManager.Current;
+                return On && Instance.Keeps && Instance._earn.Owed(save.Day, save.Hour);
+            }
+        }
+
+        private bool Keeps => _on && !FrameGuard.Off && !GoingPublic.IsGuest;
+
         private void Awake()
         {
             Instance = this;
             _dayStep = DayStep;
             _listsStep = ListsStep;
+            _earnStep = EarnStep;
             _onEnter = Guard.Wrap<Address>(FrameGuard, OnEnter);
             StartCoroutine(Guard.Routine(Tick()));
         }
@@ -67,7 +85,7 @@ namespace RealLifeOverhaul.Goods
         {
             while (true)
             {
-                yield return _wait;
+                yield return Hurry() ? null : _wait;
                 if (GoodsGame.SaveOpen)
                 {
                     GoodsGame.AfterSave();   // whatever is switched off: nothing a save's step took out stays out
@@ -86,6 +104,14 @@ namespace RealLifeOverhaul.Goods
                     Guard.Fail(FrameGuard, e, this);
                 }
             }
+        }
+
+        // After midnight, while the game values the rivals' shops (some dozens of frames): the goods' part follows in the next one, not up to a second later, since
+        // the passes that take the day's costs off wait for it.
+        private bool Hurry()
+        {
+            GameInstance save = SaveGameManager.Current;
+            return save != null && ReferenceEquals(_appliedFor, save) && Keeps && _earn.Waits(save.Day, save.Hour);
         }
 
         private void Look()
@@ -111,6 +137,12 @@ namespace RealLifeOverhaul.Goods
                 _day = save.Day;
                 Queue();
             }
+            if (Keeps && _earn.Start(save.Day, save.Hour, RivalBooks.Valuing))
+            {
+                _earnPlanned = false;
+                DaySpread.Shared.Add(this, "Goods: the rivals' day", _earnStep, Time.frameCount, HotEarn);
+            }
+            GoodsGame.LookAtOrders(save, _on);
         }
 
         // The city stands, or what is allowed changed: the goods in or out, the day's ratios written, the shops' ranges queued.
@@ -121,6 +153,7 @@ namespace RealLifeOverhaul.Goods
             _on = on;
             _appliedFor = save;
             _day = save.Day;
+            _earn.Begin(save.Day);
             GoodsGame.Apply(on);
             GoodsGame.WriteRatios(on, save.Day);
             if (on)
@@ -155,6 +188,7 @@ namespace RealLifeOverhaul.Goods
                     GoodsGame.WriteRatios(_on, save.Day);
                     if (_on)
                     {
+                        GoodsGame.FlowersMain(save);   // nothing to do unless the city's layouts were still being read when the goods came
                         GoodsTests.TellRunUp(save);
                     }
                 }
@@ -195,6 +229,40 @@ namespace RealLifeOverhaul.Goods
                 Guard.Fail(FrameGuard, e, this);
             }
             _planned = false;
+            _earn.Ready(save.Day);
+            return true;
+        }
+
+        // What the rivals' shops earned with the goods: its plan in one step (a walk over the city's places), then a shop a step. It ends by itself when the day does.
+        private bool EarnStep()
+        {
+            GameInstance save = SaveGameManager.Current;
+            try
+            {
+                if (save != null && ReferenceEquals(_appliedFor, save) && Keeps && _earn.Goes(save.Day, save.Hour))
+                {
+                    if (!_earnPlanned)
+                    {
+                        GoodsGame.EarnPlan(save);
+                        _earnPlanned = true;
+                        return false;
+                    }
+                    if (!GoodsGame.EarnStep(save.Day))
+                    {
+                        return false;
+                    }
+                    if (Meta.Dev.Verbose)
+                    {
+                        Logger?.Info("Goods: day " + save.Day + ", " + GoodsGame.EarnedShops + " of the rivals' shops earned " + GoodsGame.EarnedMoney.ToString("0") + " with the goods.");
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Guard.Fail(FrameGuard, e, this);
+            }
+            _earnPlanned = false;
+            _earn.Done();
             return true;
         }
 

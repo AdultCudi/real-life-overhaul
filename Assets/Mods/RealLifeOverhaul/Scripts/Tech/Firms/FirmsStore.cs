@@ -38,7 +38,7 @@ namespace RealLifeOverhaul.Tech
                 }
                 w.Record().Place(m.Place).Add(m.Kind).Add(m.Founded).Add(m.Focus).Add(m.Debt).Add(m.Reputation).Add(m.RegisteredUntil).Add(m.Breaches).Add(m.Outages).Add(m.RnD).Add(m.ReliefDay)
                     .Add(m.Revenue30).Add(days.ToString()).Add(m.OwnDay).Add(m.OwnMinutes).Add(m.OwnPrevDay).Add(m.OwnPrevMinutes).Add(m.Prev30).Add(m.PrevDays)
-                    .Add(selfDays.ToString()).Add(m.Self30).Add(m.SelfPrev30).Add(m.Assign).Add(m.Prev60).Add(m.Prev60Days).Add(m.Want);
+                    .Add(selfDays.ToString()).Add(m.Self30).Add(m.SelfPrev30).Add(m.Assign).Add(m.Prev60).Add(m.Prev60Days).Add(m.Want).Add(AtWork(m.AtWork));
             }
             w.Part('p');
             foreach (Product p in f.Products)
@@ -55,6 +55,58 @@ namespace RealLifeOverhaul.Tech
                     .Add(c.Deal).Add(c.Brief).Add(c.NeedSecurity).Add(c.NeedReliability).Add(c.Lag).Add(c.Owed).Add(c.PayDay).Add(c.CreepMille).Add(c.Changes).Add(c.Extra).Add(c.Fair);
             }
             return w.ToString();
+        }
+
+        // A team's last day at work and its week, one field with its numbers by commas; empty with no day counted.
+        private static string AtWork(in TeamDays t)
+        {
+            if (t.Day <= 0)
+            {
+                return string.Empty;
+            }
+            var numbers = new[]
+            {
+                t.Day, t.Engineering, t.Design, t.Product, t.Testing, t.Faults, t.Lab, t.BuildAway, t.BuildOff, t.SupportDays, t.AgentDays, t.LeadDays, t.FixerDays, t.ManagerDays,
+                t.AnswerAway, t.AnswerOff
+            };
+            return string.Join(",", Array.ConvertAll(numbers, n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
+        private static TeamDays AtWork(string text)
+        {
+            string[] x = text.Split(',');
+            int at = 0;
+            const int Week = (1 << FirmsCatalogue.WeekDays) - 1;
+            var t = new TeamDays { Day = Number(x, ref at) };
+            if (t.Day <= 0)
+            {
+                return default(TeamDays);
+            }
+            t.Engineering = Number(x, ref at);
+            t.Design = Number(x, ref at);
+            t.Product = Number(x, ref at);
+            t.Testing = Number(x, ref at);
+            t.Faults = Number(x, ref at);
+            t.Lab = at < x.Length && long.TryParse(x[at], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out long lab) ? Math.Max(0L, lab) : 0;
+            at++;
+            t.BuildAway = Number(x, ref at) & Week;
+            t.BuildOff = Number(x, ref at) & Week;
+            t.SupportDays = Number(x, ref at);
+            t.AgentDays = Number(x, ref at);
+            t.LeadDays = Number(x, ref at);
+            t.FixerDays = Number(x, ref at);
+            t.ManagerDays = Number(x, ref at);
+            t.AnswerAway = Number(x, ref at) & Week;
+            t.AnswerOff = Number(x, ref at) & Week;
+            return t;
+        }
+
+        // The next of a field's numbers, never under nothing; 0 where it is cut off.
+        private static int Number(string[] x, ref int at)
+        {
+            string text = at < x.Length ? x[at] : string.Empty;
+            at++;
+            return int.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int n) ? Math.Max(0, n) : 0;
         }
 
         public static FirmsFile Read(string text, out int version)
@@ -101,6 +153,7 @@ namespace RealLifeOverhaul.Tech
                 m.Prev60 = Math.Max(0, x.Long());   // the third month, appended last: a save from before it has none, and counts no growth until a month of it has gathered
                 m.Prev60Days = Math.Max(0, Math.Min(TechStatusRules.ThirdFromDays, x.Int()));
                 m.Want = Math.Max(0, Math.Min(PlanRules.Most, x.Int()));   // appended last: a save from before the plan page has none, and the plan is for the team as it is
+                m.AtWork = AtWork(x.Text());   // appended last: a save from before it has none, and every day is judged as it is until the first one at work is counted
                 if (f.Firms.Count < FirmsCatalogue.FirmsMost)
                 {
                     f.Firms.Add(m);

@@ -122,13 +122,21 @@ namespace RealLifeOverhaul.Utilities
         /// <summary>A place has a service now; true for a place the utilities do not know (nothing to cut).</summary>
         public static bool Supplied(BuildingRegistration reg, Service service)
         {
-            UtilitiesDirector d = Instance;
-            if (d == null || !d._loaded || reg == null || !Settings.Utilities)
-            {
-                return true;
-            }
-            Account a = d._state.Find(UtilitiesGame.Place(reg), service);
+            Account a = AccountAt(reg, service);
             return a == null || UtilitiesRules.Supplied(a, UtilitiesGame.Today);
+        }
+
+        /// <summary>Whether a place's cold still kept its goods, or will, at the turn into a day (<see cref="UtilitiesRules.Carried"/>); true for a place the utilities do not know.</summary>
+        public static bool Carried(BuildingRegistration reg, Service service, int day)
+        {
+            Account a = AccountAt(reg, service);
+            return a == null || UtilitiesRules.Carried(a, day);
+        }
+
+        private static Account AccountAt(BuildingRegistration reg, Service service)
+        {
+            UtilitiesDirector d = Instance;
+            return d == null || !d._loaded || reg == null || !Settings.Utilities ? null : d._state.Find(UtilitiesGame.Place(reg), service);
         }
 
         /// <summary>The city's power bill carries a place's power: the utilities run and the place has a power account (so a cold room's electricity is on its bill).</summary>

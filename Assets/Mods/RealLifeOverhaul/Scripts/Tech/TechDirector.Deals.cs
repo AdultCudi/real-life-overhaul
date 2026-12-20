@@ -175,6 +175,17 @@ namespace RealLifeOverhaul.Tech
             return c;
         }
 
+        // A firm whose boards have agreed a merger waits for its shareholders' vote before anybody new joins its owners: they would be merged without a word. Said why.
+        private static bool AgreedRefused(string place)
+        {
+            if (!TechBridges.MergerAgreedAt(place))
+            {
+                return false;
+            }
+            Notifications.ShowError("reallife_board_why_agreed");
+            return true;
+        }
+
         /// <summary>A raise started for a firm: venture firms ask to meet over the next days.</summary>
         internal bool StartRaise(string place)
         {
@@ -182,6 +193,10 @@ namespace RealLifeOverhaul.Tech
             if (firm != null && ContractRefused(place, firm.File.Name))
             {
                 return false;   // a round is the owner's to raise: a firm a contract holds raises nothing
+            }
+            if (AgreedRefused(place))
+            {
+                return false;
             }
             Cap c = firm != null ? CapFor(place, true) : null;
             if (c == null || Save == null || c.RaiseUntil > 0 || StockRaiseRefused(place, firm.File.Name))
@@ -272,6 +287,10 @@ namespace RealLifeOverhaul.Tech
             {
                 c.Sheets.Clear();   // a firm whose shares trade closes no private round: the shares in issue are the stock's
                 return false;
+            }
+            if (AgreedRefused(place))
+            {
+                return false;   // a raise from before this rule: its sheets stand until they lapse
             }
             TermSheet t = c.Sheets[index];
             long money = VentureRules.Accept(c, t, FirmMrr(place) * 1000 / Math.Max(1, Prices.Level), Save.Day);

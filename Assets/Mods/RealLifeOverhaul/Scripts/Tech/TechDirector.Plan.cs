@@ -38,10 +38,10 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// A firm's plan for a product built by the firms' rule, as a section of a page (PlanViews): the firm's own people by craft and the points they make a day, beside what the
-        /// plan wants at the pace the player set, and the days to the release with the points that reach the product. <paramref name="p"/> is the product, or null on the new
-        /// product's page, where <paramref name="scope"/> is the size chosen for a game. Null where the firm has no plan to give, for a product on support only, and for a studio's game,
-        /// whose pages write their own (StudioViews). COST: a pass over the people and the firm's products when a page is written.
+        /// A firm's plan for a product built by the firms' rule, as a section of a page (PlanViews): the firm's own people by craft and the points they make on a day at work, beside what the
+        /// plan wants at the pace the player set, and the days to the release with the points that reach the product, their days off among them. <paramref name="p"/> is the product, or null
+        /// on the new product's page, where <paramref name="scope"/> is the size chosen for a game. Null where the firm has no plan to give, for a product on support only, and for a studio's
+        /// game, whose pages write their own (StudioViews). COST: a pass over the people and the firm's products when a page is written.
         /// </summary>
         internal ViewSection PlanSection(FirmPlace firm, ProductKind kind, Product p, int scope, IStudioFormat fmt, bool withChoice)
         {
@@ -54,20 +54,22 @@ namespace RealLifeOverhaul.Tech
             bool full = p != null && !living && p.K != ProductKind.Game && p.Features >= FirmsCatalogue.FeaturesMost;   // the firms' own rule builds no feature past its most
             var input = new PlanInput
             {
-                Kind = kind, Living = living, Focus = firm.File.Focus, Crew = firm.Crew, Wanted = firm.File.Want,
+                Kind = kind, Living = living, Focus = firm.File.Focus, Crew = firm.Team, Wanted = firm.File.Want, DaysAWeek = FirmsRules.DaysAWeek(firm.Days),
                 Left = full ? 0 : p != null ? PlanRules.PointsLeft(p) : PlanRules.PointsToLaunch(kind, scope),
-                People = new[] { t.Builders + t.Ml, t.Designers, t.Product, t.Testers }, Now = PlanReach(firm, p), Extra = living && p != null ? p.Edge.Pace : 0, Debt = firm.File.Debt
+                People = new[] { t.Builders + t.Ml, t.Designers, t.Product, t.Testers }, Now = PlanReach(firm, p), Partner = PartnerHandOf(p), Owe = p != null ? p.Owe : 0,
+                Extra = living && p != null ? p.Edge.Pace : 0, Debt = firm.File.Debt
             };
             return PlanViews.Section(PlanRules.Build(input), TechText.ProductName(kind), fmt, withChoice);
         }
 
-        // The engineers' points a day that reach a product: what its last day gave it, else (no day since the save was loaded, or a product not started yet) its share of the points the
-        // firm's contracts leave, by the weights of the firm's products, a new one at the weight every product starts with. One on support only takes no share, as on the firm's day.
+        // The firm's own engineers' points a day that reach a product: what its last day at work gave it, else (no day since the save was loaded, or a product not started yet) its share of the points
+        // the firm's contracts leave, by the weights of the firm's products, a new one at the weight every product starts with. One on support only takes no share, as on the firm's day.
         private long PlanReach(FirmPlace firm, Product p)
         {
-            if (p != null && p.Put >= 0)
+            int given = p == null ? -1 : firm.DayOff ? p.Usual : p.Put;
+            if (given >= 0)
             {
-                return p.Put;
+                return given;
             }
             long shares = p == null ? new Product().Share : 0;
             for (int i = _firmsFile.FirstAt(firm.File.Place); i >= 0; i = _firmsFile.NextAt(i))
@@ -75,7 +77,7 @@ namespace RealLifeOverhaul.Tech
                 Product q = _firmsFile.Products[i];
                 shares += q.Place == firm.File.Place && q.Stage < 2 && !SupportOnly(q.Id) ? Math.Max(0, q.Share) : 0;
             }
-            long free = Math.Max(0L, firm.Crew.Engineering - firm.Contracted), mine = p == null ? new Product().Share : Math.Max(0, p.Share);
+            long free = Math.Max(0L, firm.Team.Engineering - firm.Contracted), mine = p == null ? new Product().Share : Math.Max(0, p.Share);
             return shares > 0 ? free * mine / shares : 0;
         }
     }

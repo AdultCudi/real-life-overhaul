@@ -10,7 +10,7 @@ namespace RealLifeOverhaul.Tech
         public int CraftEngineering, CraftDesign, CraftProduct, CraftTesting;   // 0 to 100, weighed by each person's points
         public int ExtraEngineering, ExtraDesign, ExtraProduct;   // thousandths of a point of craft more than the figures above, what a lab learned (ResearchRules.StudioCrewOf); 0 for a crew as it is
         public int Faults;                                   // thousandths: how often their work needs doing again (TalentRules.Faults)
-        public int Support;                                  // support people at work (each answers StudioCatalogue.TicketsPerSupport tickets a day)
+        public int SupportDays;                              // its support people's time, thousandths of full days (a full day answers StudioCatalogue.TicketsPerSupport tickets)
     }
 
     /// <summary>
@@ -238,9 +238,9 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>A studio's people as a crew for a game of one genre: points by family and the craft each builds with.</summary>
-        public static StudioCrew CrewOf(StudioHand[] hands, int count, StudioFile f, int genre, int faults, int support)
+        public static StudioCrew CrewOf(StudioHand[] hands, int count, StudioFile f, int genre, int faults, int supportDays)
         {
-            var c = new StudioCrew { Faults = faults, Support = support };
+            var c = new StudioCrew { Faults = faults, SupportDays = supportDays };
             long ce = 0, cd = 0, cp = 0, ct = 0;
             for (int i = 0; hands != null && i < count && i < hands.Length; i++)
             {

@@ -164,6 +164,19 @@ namespace RealLifeOverhaul.GameUi
             return box == null || PanelPickRules.KeyFree(true, HasInteract(box));
         }
 
+        /// <summary>Whether the mod's second interact key may act while the box is as it is (<see cref="PanelPickRules.SecondKeyFree"/>). Asked on a press.</summary>
+        public static bool SecondInteractFree()
+        {
+            if (!OverlayUI.IsVisible)
+            {
+                return true;
+            }
+            UIs uis = InstanceBehavior<UIs>.Instance;
+            OverlayUI box = uis != null ? uis.overlayUI : null;
+            bool own = box != null && box.GetCurrentOverlayType == typeof(WorldPanel);
+            return PanelPickRules.SecondKeyFree(true, own, own && HasInteract(box));
+        }
+
         private static bool HasInteract(OverlayUI box)
         {
             Type type = box.GetCurrentOverlayType;

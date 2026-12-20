@@ -224,7 +224,7 @@ internal static partial class Program
             {
                 SectorMarketDay md = f.Markets[SectorRules.MarketOf(q)];
                 int appeal = SectorRules.Appeal(q, firm, c, md), aware = SectorRules.Awareness(0, md.Buyers, SectorRules.Have(q), md.Who, 0);
-                SectorRules.SellDay(ff, firm, q, c, 50, day, md, appeal, aware, 1000);
+                SectorRules.SellDay(ff, firm, q, c, 50000, day, md, appeal, aware, 1000);
             }
         }
         Check(p.Users > before * 95 / 100 && p.Users < before * 105 / 100 && app.Users + app.Free > beforeApp * 95 / 100,

@@ -124,7 +124,7 @@ internal static partial class Program
             "agreed sale: the game's exit building event sets the flag the one-second timer reads, through the guard, kept on the event as the other features keep theirs");
         Check(director.Contains("KeepMoney();") && Regex.IsMatch(director, @"KeepMoney\(\);\s*if \(_exits != null\)\s*\{\s*KeepAgreed\(\);"),
             "agreed sale: the timer asks only while the exits run, and a look is one flag test while no sale waits");
-        Check(finish.Contains("ExitBridges.WhyNotHand(e.Place)") && finish.Contains("ExitAccept(e.Place, offer, e.Agreed.Terms)") && finish.IndexOf("WhyNotHand", StringComparison.Ordinal) < finish.IndexOf("ExitAccept(", StringComparison.Ordinal)
+        Check(finish.Contains("SaleWhy(places, false, out string at)") && finish.Contains("ExitAccept(e.Place, offer, e.Agreed.Terms)") && finish.IndexOf("SaleWhy(", StringComparison.Ordinal) < finish.IndexOf("ExitAccept(", StringComparison.Ordinal)
               && finish.Contains("BusyRefusal") && finish.Contains("InsideRefusal") && finish.Contains("reallife_exit_note_agreed_blocked"),
             "agreed sale: it completes through ExitAccept after the same refusal check, names what stands in the way once, waits a second while the game is busy and says nothing while the player is inside again");
         Check(Regex.IsMatch(exits, @"_agreeTry = AnyAgreed\(\);") && exits.Contains("DropAgreedHandler();") && Regex.IsMatch(exits, @"AgreedDay\(day\);[^\r\n]*\s*FirmExitsDay\(day\);"),
@@ -176,6 +176,6 @@ internal static partial class Program
               && LocaleText("en", "reallife_exit_note_agreed_blocked").Contains("{why}") && LocaleText("en", "reallife_exit_note_agreed_lapsed").Contains("{day}"),
             "agreed sale: the texts carry the figures the code fills in");
         string agreed = ModSource(@"Tech\TechDirector.ExitAgreed.cs");
-        Check(Regex.IsMatch(agreed, @"Data\(""firm"", firm\.File\.Name, ""buyer"", e\.Agreed\.Name, ""why"", TechText\.T\(why\)\)"), "agreed sale: a refusal at the moment of leaving is the refusal's own words, in the notice");
+        Check(agreed.Contains("Data(\"firm\", firm.File.Name, \"buyer\", e.Agreed.Name, \"why\", at != null ? SaleWhyWords(places, at, why) : TechText.T(why))"), "agreed sale: a refusal at the moment of leaving is the refusal's own words, in the notice");
     }
 }

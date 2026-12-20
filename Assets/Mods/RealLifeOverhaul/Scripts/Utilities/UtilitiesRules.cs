@@ -112,6 +112,30 @@ namespace RealLifeOverhaul.Utilities
             }
         }
 
+        /// <summary>
+        /// Whether what stands in a place's cold is still kept at the turn into a day: supplied, or cut on that very day, so a cut made in the minute after midnight costs
+        /// nothing at once and power asked for that day, which is there by the next turn, saves it all. An account that connects on the day counts whether the day's turn
+        /// (<see cref="Turn"/>) has been made or not, as does a temporary supply that runs out on it.
+        /// </summary>
+        public static bool Carried(Account a, int day)
+        {
+            if (a == null || Supplied(a, day))
+            {
+                return a != null;
+            }
+            switch (a.State)
+            {
+                case SupplyState.Cut:
+                    return a.ConnectDay == day;        // the day it was cut
+                case SupplyState.Pending:
+                    return day >= a.ConnectDay || day == a.OpenedDay;
+                case SupplyState.Temporary:
+                    return day == a.TemporaryUntil;    // the cut is made today
+                default:
+                    return false;
+            }
+        }
+
         /// <summary>A day's use added to the month's, with the temporary surcharge while supplied that way.</summary>
         public static void AddDay(Account a, long use, int level, int day)
         {

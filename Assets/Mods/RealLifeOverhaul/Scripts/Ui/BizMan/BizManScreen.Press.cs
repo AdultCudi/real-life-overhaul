@@ -432,7 +432,12 @@ namespace RealLifeOverhaul.Ui
                 case BizManPages.DoMarkSale: return Click(Calling(PageOf<RealEstateSettings>(b, BizManRules.RealEstate), "SetForSale"), "put the building up for sale (the game asks first)");
                 case BizManPages.DoCancelSale: return Click(Calling(PageOf<RealEstateSettings>(b, BizManRules.RealEstate), "CancelForSale"), "take the building off the market");
                 case BizManPages.DoOrder: return Click(Contract(b)?.orderButton, "start the deliveries");
-                case BizManPages.DoUrgent: return Click(Contract(b)?.urgentOrderButton, "an urgent order (the game asks first)");
+                case BizManPages.DoUrgent:
+                {
+                    BizManContractSettings deal = Contract(b);   // (with a part due tomorrow the game refuses its own press, so the delivery days see to it)
+                    return Economy.LogisticsDirector.Urgent(Get<Entities.DeliveryContract>(GameContract.DealContract, deal),
+                        () => Click(deal?.urgentOrderButton, "an urgent order (the game asks first)"));
+                }
                 case BizManPages.DoCancelContract: return Click(Contract(b)?.cancelContractButton, "stop the deliveries");
                 case BizManPages.DoEndContract: return Click(Contract(b)?.endContractButton, "end the contract (the game asks first)");
                 case BizManPages.DoClassic: return ToClassic(b);
