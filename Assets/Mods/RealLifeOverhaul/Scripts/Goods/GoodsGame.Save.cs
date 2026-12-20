@@ -16,8 +16,9 @@ namespace RealLifeOverhaul.Goods
     /// (its CompatibilityItemValidator) takes unknown items out of the shops, the vehicles, the delivery contracts and the
     /// importers' orders, and pays for stored stock and furniture; but it does not look at the market's entries and events, a
     /// place's list of what it offers, its prices, its sales of past days and the income statements made from them, its orders
-    /// and exports of the day, a logistics plan's stock targets, a pricing plan's lists, or what the player carries, and the
-    /// game then faults over a name it does not know (at midnight, in BizMan, in EconoView, at the till). So, whatever the
+    /// and exports of the day, a logistics plan's stock targets, a pricing plan's lists, what the player carries, or what lies
+    /// in a shopping bag that was put down, and the game then faults over a name it does not know (at midnight, in BizMan, in
+    /// EconoView, at the till, at the fridge). So, whatever the
     /// option says and whatever is switched off, the file a save writes names no good in those places: at the game's "a save is
     /// being written" they are taken out (or, where the day's money hangs on them, written under the game's good each stands in
     /// for), with a line in the mod's section of the save that says where each was; the moment the file is written everything
@@ -41,6 +42,7 @@ namespace RealLifeOverhaul.Goods
         };
         private static readonly Action<object, string> NameChild = (o, name) => ((AttachableChild)o).childItemName = name;
         private static readonly Action<object, string> NameExport = (o, name) => ((FactoryExport)o).itemName = name;
+        private static readonly Action<object, string> NameNested = (o, name) => ((NestedCargoInstance)o).itemName = name;
         private static readonly Func<OrderHistoryEntry.ItemReport, string> ReportName = r => r.itemName;
         private static readonly Func<FinancialSummary.BusinessIncomeStatement.TransactionGroupEntry, string> LineName = l => l.ItemName;
         private static readonly Func<OriginalStorePrice, string> OriginalName = o => o.itemName;
@@ -108,6 +110,7 @@ namespace RealLifeOverhaul.Goods
                     }
                 }
                 TakeHands(save);
+                TakeBags(save);
                 TakeStatements(save);
                 TakePlans(save);
                 Carry(save);
@@ -244,10 +247,10 @@ namespace RealLifeOverhaul.Goods
             }
         }
 
-        // One place: what it offers, its prices, its past days' sales, and its orders and exports of the day.
+        // One place: what stands in it, what it offers, its prices, its past days' sales, and its orders and exports of the day.
         private static void TakePlace(BuildingRegistration reg)
         {
-            TakeChildren(reg);
+            TakePieces(reg);
             TakeNames(reg, reg.cachedAvailableProducts);
             TakePrices(reg, reg.retailPrices, GoodsRowKind.Prices);
             TakePrices(reg, reg.storedRetailPrices, GoodsRowKind.Kept);
@@ -291,27 +294,88 @@ namespace RealLifeOverhaul.Goods
             }
         }
 
-        // A counter or a desk keeps the names of the things standing on it, and the game asks each hour what they are where a till or a computer stands there. Its check
-        // at a load takes the good itself out of the place and leaves the name, and it then faults over it: the shop's hours are lost, and in a skip of time the clock
-        // stands still. So the file names the game's good there. No row is needed: the thing itself says what it is at the next load (RestoreChildren).
-        private static void TakeChildren(BuildingRegistration reg)
+        private static void TakePieces(BuildingRegistration reg)
         {
             if (reg.itemInstances == null)
             {
                 return;
             }
-            foreach (ItemInstance holder in reg.itemInstances.Values)
+            foreach (ItemInstance piece in reg.itemInstances.Values)
             {
-                for (int s = 0; holder != null && holder.stackedItems != null && s < holder.stackedItems.Count; s++)
+                if (piece != null)
                 {
-                    AttachableChild child = holder.stackedItems[s];
-                    GoodDef good = child != null ? GoodsCatalogue.Of(child.childItemName) : null;
-                    if (good != null)
-                    {
-                        Journal.Rename(child, NameChild, child.childItemName, GoodsCatalogue.StandIn(good));
-                    }
+                    TakeChildren(piece);
+                    TakeBags(piece.cargoInstances, reg.StreetName, reg.StreetNumber, piece.id);
                 }
             }
+        }
+
+        // A counter or a desk keeps the names of the things standing on it, and the game asks each hour what they are where a till or a computer stands there. Its check
+        // at a load takes the good itself out of the place and leaves the name, and it then faults over it: the shop's hours are lost, and in a skip of time the clock
+        // stands still. So the file names the game's good there. No row is needed: the thing itself says what it is at the next load (RestoreChildren).
+        private static void TakeChildren(ItemInstance holder)
+        {
+            for (int s = 0; holder.stackedItems != null && s < holder.stackedItems.Count; s++)
+            {
+                AttachableChild child = holder.stackedItems[s];
+                GoodDef good = child != null ? GoodsCatalogue.Of(child.childItemName) : null;
+                if (good != null)
+                {
+                    Journal.Rename(child, NameChild, child.childItemName, GoodsCatalogue.StandIn(good));
+                }
+            }
+        }
+
+        // The bags that lie in no place: in a vehicle of the player's, in a private driver's, in a box or on a hand truck the player carries.
+        private static void TakeBags(GameInstance save)
+        {
+            TakeBags(save.VehicleInstances, GoodsLine.InVehicle);
+            TakeBags(save.privateDriverVehicleInstances, GoodsLine.InDriversVehicle);
+            ItemInstance held = HeldIn(save);
+            TakeBags(held != null ? held.cargoInstances : null, string.Empty, GoodsLine.InHands, string.Empty);
+        }
+
+        private static void TakeBags(List<VehicleInstance> vehicles, int where)
+        {
+            for (int v = 0; vehicles != null && v < vehicles.Count; v++)
+            {
+                if (vehicles[v] != null)
+                {
+                    TakeBags(vehicles[v].cargoInstances, string.Empty, where, vehicles[v].id);
+                }
+            }
+        }
+
+        // What a bag holds that was put down is cargo inside cargo, where the game's check at a load does not look: a bag of goods in a car or on a shelf would keep
+        // names it does not know, show them raw and fault at a fridge. So the file names the game's goods there; the row says what each was.
+        private static void TakeBags(List<CargoInstance> cargo, string street, int number, string holder)
+        {
+            GoodsRow row = null;
+            for (int c = 0; cargo != null && c < cargo.Count; c++)
+            {
+                List<NestedCargoInstance> held = cargo[c] != null ? cargo[c].nestedCargoInstances : null;
+                for (int k = 0; held != null && k < held.Count; k++)
+                {
+                    GoodDef good = held[k] != null ? GoodsCatalogue.Of(held[k].itemName) : null;
+                    if (good == null)
+                    {
+                        continue;
+                    }
+                    if (row == null)
+                    {
+                        row = new GoodsRow { Kind = GoodsRowKind.Bags, Street = street ?? string.Empty, Number = number, Extra = holder ?? string.Empty };
+                        Rows.Add(row);
+                    }
+                    row.Cells.Add(new GoodsCell { Index = c, Entry = k, Id = good.Id });
+                    Journal.Rename(held[k], NameNested, held[k].itemName, GoodsCatalogue.StandIn(good));
+                }
+            }
+        }
+
+        // What the player has in the hands, or null.
+        private static ItemInstance HeldIn(GameInstance save)
+        {
+            return save.charactersData != null && save.charactersData.Count > 0 && save.charactersData[0] != null ? save.charactersData[0].itemInHands : null;
         }
 
         private static GoodsRow RowFor(BuildingRegistration reg, GoodsRowKind kind)
@@ -406,7 +470,7 @@ namespace RealLifeOverhaul.Goods
         // the hands is cargo, which the game's own check sees to.
         private static void TakeHands(GameInstance save)
         {
-            ItemInstance held = save.charactersData != null && save.charactersData.Count > 0 && save.charactersData[0] != null ? save.charactersData[0].itemInHands : null;
+            ItemInstance held = HeldIn(save);
             GoodDef good = held != null ? GoodsCatalogue.Of(held.itemName) : null;
             if (good == null)
             {
@@ -544,7 +608,7 @@ namespace RealLifeOverhaul.Goods
             for (int r = Later.Count - 1; r >= 0; r--)
             {
                 GoodsRow row = Later[r];
-                bool old = row.Kind == GoodsRowKind.Orders || row.Kind == GoodsRowKind.Exports || row.Kind == GoodsRowKind.Hands
+                bool old = row.Kind == GoodsRowKind.Orders || row.Kind == GoodsRowKind.Exports || row.Kind == GoodsRowKind.Hands || row.Kind == GoodsRowKind.Bags
                            || (row.Kind == GoodsRowKind.History && row.Day < save.Day - HistoryDays)
                            || ((row.Kind == GoodsRowKind.Sales || row.Kind == GoodsRowKind.Costs) && row.Day < save.Day - StatementDays);
                 bool whole = GoodsLine.Dated(row.Kind) || row.Kind == GoodsRowKind.Originals;

@@ -477,7 +477,7 @@ internal static partial class Program
                     row.Street = n == 0 ? "Fifth Avenue" : n == 1 ? "50% | of\na \"street\", 7:3" : n == 2 ? string.Empty : "Rua S\u00E3o Jo\u00E3o ~ \u82CF\u5DDE\u8857";
                     row.Number = kind == GoodsRowKind.Manual || kind == GoodsRowKind.Originals ? 0 : 1 + n * 111;
                     row.Day = GoodsLine.Dated(kind) ? 40 + n : 0;
-                    row.Extra = kind == GoodsRowKind.Targets ? (n == 1 ? "A|B%7C" : "Main Street") : string.Empty;
+                    row.Extra = !GoodsLine.Named(kind) ? string.Empty : n == 1 ? "A|B%7C" : kind == GoodsRowKind.Bags ? "0+fq3ue0OWJHKUuoBWKQ==" : "Main Street";
                 }
                 for (int c = 0; c < (kind == GoodsRowKind.Hands ? 1 : 1 + n * 3); c++)
                 {
@@ -509,7 +509,8 @@ internal static partial class Program
         Check(line.StartsWith(GoodsLine.Version + "|417\n", StringComparison.Ordinal) && GoodsLine.Key == "reallife:goods" && GoodsLine.MarketKey == "reallife:goods_market",
             "goods: the line carries its version, under the mod's own keys");
         string letters = string.Concat(rows.Where((r, i) => i % 4 == 0).Select(r => GoodsLine.Write(1, new[] { r }).Split('\n')[1][0]));
-        Check(letters == "APKSUHXFRLMO", "goods: each kind of row keeps its letter for good (" + letters + ")");
+        Check(letters == "APKSUHXFRLMOB", "goods: each kind of row keeps its letter for good (" + letters + ")");
+        Check(GoodsLine.InVehicle == 1 && GoodsLine.InDriversVehicle == 2 && GoodsLine.InHands == 3, "goods: and so does what a bag without a place lies in");
         foreach (string broken in new[] { null, string.Empty, "x", "1", "|", "0|5", "-1|5", "x|5", "1|x", "{}" })
         {
             Check(!GoodsLine.Read(broken, out int none, back) && none == 0 && back.Count == 0, "goods: a line that is none (" + (broken ?? "nothing") + ") gives nothing");
@@ -520,6 +521,11 @@ internal static partial class Program
         Check(GoodsLine.Read(mixed, out day, back) && day == 88 && back.Count == 4 && back[0].Cells.Count == 2 && back[0].Cells[1].Index == 9 && back[1].Cells.Count == 1 && back[1].Cells[0].Price == 12.5f
               && back[2].Cells.Count == 1 && back[2].Day == 80 && back[3].Kind == GoodsRowKind.Hands && back[3].Cells[0].Id == "shaker",
             "goods: a broken cell, a broken row and a later version's row are passed over, the rest is read");
+        const string bags = "1|12\nB||1|0+fq3ue0OWJHKUuoBWKQ==|0:0:rosered,0:x:daisy,2:1:shaker\nB|Main|5|piece|0:-1:daisy\nB||1|0:0:rosered\nB||3||1:4:proteinbar";
+        Check(GoodsLine.Read(bags, out day, back) && back.Count == 2 && back[0].Kind == GoodsRowKind.Bags && back[0].Street.Length == 0 && back[0].Number == GoodsLine.InVehicle && back[0].Extra == "0+fq3ue0OWJHKUuoBWKQ=="
+              && back[0].Cells.Count == 2 && back[0].Cells[1].Index == 2 && back[0].Cells[1].Entry == 1 && back[0].Cells[1].Id == "shaker" && back[1].Number == GoodsLine.InHands && back[1].Extra.Length == 0
+              && back[1].Cells[0].Entry == 4,
+            "goods: the rows of bags say whose car or shelf each lies in, and a broken one is passed over");
         Check(GoodsLine.Write(3, new[] { null, new GoodsRow { Kind = GoodsRowKind.Offered }, new GoodsRow { Kind = (GoodsRowKind)40 } }) == "1|3", "goods: a row without goods is not written");
         Check(GoodsLine.Place(3, 10) == 3 && GoodsLine.Place(10, 4) == 4 && GoodsLine.Place(-1, 4) == 4 && GoodsLine.Place(0, 0) == 0, "goods: an entry goes back to its place, or to the end of a shorter list");
     }
@@ -855,12 +861,21 @@ internal static partial class Program
               && Occurs(director, "GoodsGame.SaveEnd") == 1 && director.Contains("if (GoodsGame.SaveOpen)"), "goods: each save keeps their names out of its file, and they are back in the game's lists after it");
         Check(Block(game, "public static void Ready(GameInstance save)").Contains("Restore(save)") && Block(game, "public static void Apply(bool on)").Contains("RestoreLater(save)")
               && loads.Contains("GoodsLine.Read(text, out int day, Rows)"), "goods: a load puts back what the save kept aside, before its city is built and again when it stands");
-        Check(Block(saves, "private static void TakePlace(BuildingRegistration reg)").Contains("TakeChildren(reg);")
-              && Block(saves, "private static void TakeChildren(BuildingRegistration reg)").Contains("Journal.Rename(child, NameChild, child.childItemName, GoodsCatalogue.StandIn(good));")
+        string pieces = Block(saves, "private static void TakePieces(BuildingRegistration reg)");
+        Check(Block(saves, "private static void TakePlace(BuildingRegistration reg)").Contains("TakePieces(reg);") && pieces.Contains("TakeChildren(piece);")
+              && Block(saves, "private static void TakeChildren(ItemInstance holder)").Contains("Journal.Rename(child, NameChild, child.childItemName, GoodsCatalogue.StandIn(good));")
               && InOrder(Block(loads, "private static void Restore(GameInstance save)"), "RestoreChildren(save);", "save.modData == null")
               && InOrder(Block(loads, "private static void RestoreLater(GameInstance save)"), "RestoreChildren(save);", "Later.Count == 0")
               && Block(loads, "private static void RestoreChildren(GameInstance save)").Contains("child.childItemName = there.itemName;"),
             "goods: a counter or a desk with a good beside its till or computer names the game's good in the file, so the shop trades on without the mod, and has its own back at a load");
+        string inBags = Block(saves, "private static void TakeBags(GameInstance save)");
+        Check(pieces.Contains("TakeBags(piece.cargoInstances, reg.StreetName, reg.StreetNumber, piece.id);") && Block(saves, "private static void OnSave()").Contains("TakeBags(save);")
+              && inBags.Contains("TakeBags(save.VehicleInstances, GoodsLine.InVehicle);") && inBags.Contains("TakeBags(save.privateDriverVehicleInstances, GoodsLine.InDriversVehicle);") && inBags.Contains("GoodsLine.InHands")
+              && Block(saves, "private static void TakeBags(List<CargoInstance> cargo, string street, int number, string holder)").Contains("Journal.Rename(held[k], NameNested, held[k].itemName, GoodsCatalogue.StandIn(good));"),
+            "goods: what a shopping bag holds on a shelf, in a vehicle or in the hands names the game's goods in the file");
+        Check(Block(saves, "private static void Carry(GameInstance save)").Contains("row.Kind == GoodsRowKind.Bags") && Block(loads, "private static bool Back(GameInstance save, GoodsRow row)").Contains("BackBags(CargoOf(save, row), row);")
+              && Block(loads, "private static void BackBags(List<CargoInstance> cargo, GoodsRow row)").Contains("_sameDay && cargo != null") && loads.Contains("thing.itemName == GoodsCatalogue.StandIn(good)"),
+            "goods: and has its goods back at the load, on the day it was written and where the bag still lies");
         Check(InOrder(Block(game, "private static void Entries(GameInstance save)"), "int newest = Newest(save);", "Known(entry, newest, save.Day);", "Known(entry ?? EntryOf(save, Made[i].itemName), newest, save.Day);")
               && Block(game, "private static void Known(ProductMarketEntry entry, int newest, int today)").Contains("GoodsRules.LastSold(entry.demandValues[v].lastDaySold, newest, today)"),
             "goods: the days the market last sold each of them are read as the goods come to a city, so no night makes a hype event for every one in every district");

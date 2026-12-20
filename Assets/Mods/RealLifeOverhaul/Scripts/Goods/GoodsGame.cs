@@ -188,8 +188,7 @@ namespace RealLifeOverhaul.Goods
                 it.saturation = good.Saturation;
                 it.energy = good.Energy;
             }
-            // No good carries the game's food delivery tag: a delivery's bag is cargo inside cargo, which the game's own check of a
-            // save's item names does not look into, so a save taken without the mod would keep a name it does not know.
+            // No good carries the game's food delivery tag: what the delivery firm brings, and what the courier's job carries, stay the game's own meals.
             if (stands)
             {
                 try
