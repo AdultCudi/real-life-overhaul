@@ -45,6 +45,7 @@ namespace RealLifeOverhaul
                 HourWatch.Bringing = Bringing;
                 HourWatch.Standing = LogisticsGame.StandingOf;
                 CompanyBridges.OrderDays = (reg, day) => LogisticsDirector.Instance != null ? LogisticsDirector.Instance.DaysInForce(reg, day) : DeliveryDayRules.Weekly;
+                CompanyBridges.PartsCame = (order, item) => LogisticsDirector.Instance != null ? LogisticsDirector.Instance.PartsCame(order, item) : 0;
                 _made = _search = null;
                 _begun = false;
                 _slices = _waits = 0;
@@ -57,6 +58,7 @@ namespace RealLifeOverhaul
                 HourWatch.Bringing = null;
                 HourWatch.Standing = null;
                 CompanyBridges.OrderDays = null;
+                CompanyBridges.PartsCame = null;
                 _made = _search = null;
                 _begun = false;
             }

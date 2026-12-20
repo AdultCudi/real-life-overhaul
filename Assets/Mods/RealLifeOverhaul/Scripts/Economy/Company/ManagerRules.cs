@@ -637,13 +637,13 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// Whether the game's counts tell what came since a look. Where a place's orders come on several days of the week (delivery days) the parts after the
-        /// Monday's may be counted to the week before (the hour watch keeps the week's limit whole that way), so a look made since the last Monday's turn cannot
-        /// tell them from that Monday's: the use is not known until a Monday has turned, one week at the most.
+        /// The same at a place whose orders come in parts on several days of the week (delivery days). The parts are counted apart from the game's counts, by the week
+        /// (<paramref name="parts"/>: this week's), so what came since a look is those and what other orders brought this week. -1 unless the look was made after the last
+        /// delivery hour of the week before: how much of a week's parts had come by a look is not kept, so the use is known a week later.
         /// </summary>
-        public static bool Counted(int turns, int deliveriesAWeek)
+        public static int DeliveredInParts(int turns, int lookDay, int lookHour, int parts, int thisWeekNow)
         {
-            return turns > 0 || deliveriesAWeek <= 1;
+            return turns == 1 && HoursToDelivery(lookDay, lookHour) <= 24 ? Math.Max(0, parts) + Math.Max(0, thisWeekNow) : -1;
         }
 
         /// <summary>Thousandths of a unit used a day since a look; -1 with too few hours to tell.</summary>

@@ -21,6 +21,7 @@ internal static partial class Program
         SpoilPace();
         SpoilCold();
         ColdStoreChecks();   // LogisticsChecks.Cold.cs: cold rooms, delivery days and the planner
+        OrderPartsChecks();   // LogisticsChecks.Parts.cs: orders in parts against the game's weekly counts, urgent ones, shortages and the importers' limits
         FoodGifts();
         SendNowCap();
         StockSent();
