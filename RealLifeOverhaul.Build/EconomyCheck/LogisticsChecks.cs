@@ -24,6 +24,7 @@ internal static partial class Program
         OrderPartsChecks();   // LogisticsChecks.Parts.cs: orders in parts against the game's weekly counts, urgent ones, shortages and the importers' limits
         FoodGifts();
         SendNowCap();
+        SendNowLeaves();
         StockSent();
         LogisticsTexts();
         LogisticsPage();
@@ -31,6 +32,18 @@ internal static partial class Program
 
     // BizMan's Send now, once a game day for each route: a second send on the day is refused, the next day is allowed, a route
     // is counted alone, the save line reads back (its day only), and a save from before it counts every route as not sent today.
+    private static void SendNowLeaves()
+    {
+        string trips = ModSource(@"Economy\Logistics\LogisticsDirector.Trips.cs"), send = MemberText(trips, "public int SendNow(LogisticsManagerPlan plan)");
+        string once = MemberText(trips, "public int SendNowOnce(string id)"), leave = MemberText(trips, "private void Leave(Trip t)");
+        Check(InOrder(send, "if (_slots[s].Stops <= 0 || _trips.OutTrip(fromKey, s) != null || (t != null && t.Plan != plan.id))", "continue;", "_trips.Trips.Add(t);",
+                  "t.Depart = LogisticsGame.Now;", "Leave(t);", "left += t.Out ? 1 : 0;", "return left;")
+              && !send.Contains("Depart(plan") && InOrder(once, "int sent = plan != null ? SendNow(plan) : 0;", "if (sent > 0)", "SendNowLimit.Sent(id, LogisticsGame.Day);")
+              && Occurs(leave, "_trips.Trips.Remove(t);") == 4 && Occurs(leave, "t.Out = true;") == 1 && Occurs(leave, "return;") == 4,
+            "send now: each free vehicle loads and leaves in the press itself, so the player reads how many really left, one on the road is not counted, and the day's one send is used only when "
+            + "one left");
+    }
+
     private static void SendNowCap()
     {
         SendNowLimit.Reset();

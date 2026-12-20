@@ -132,10 +132,10 @@ namespace RealLifeOverhaul.Economy
         }
 
         // A departure of the route: one trip waiting for each slot that drives, leaving now or as soon as its vehicle is back.
-        private int Depart(LogisticsManagerPlan plan, Warehouse from, int at)
+        private void Depart(LogisticsManagerPlan plan, Warehouse from, int at)
         {
             string fromKey = LogisticsGame.Key(from.Address);
-            int count = LogisticsGame.Slots(from, _slots), made = 0;
+            int count = LogisticsGame.Slots(from, _slots);
             for (int s = 0; s < count; s++)
             {
                 if (_slots[s].Stops <= 0)
@@ -148,13 +148,14 @@ namespace RealLifeOverhaul.Economy
                 }
                 Trip road = _trips.OutTrip(fromKey, s);
                 _trips.Trips.Add(new Trip { Plan = plan.id, From = fromKey, Slot = s, Depart = road != null ? Math.Max(at, road.Back) : at });
-                made++;
                 _changes++;
             }
-            return made;
         }
 
-        /// <summary>Send now: every free vehicle of the route leaves at once with what its stops need. Returns the trips begun.</summary>
+        /// <summary>
+        /// Send now: every free vehicle of the route leaves at once with what its stops need. Whether one can (its driver at work, something its stops lack in the warehouse)
+        /// is found out in the press itself and not by the next second's look, so the answer is what happened; one on the road is not free. Returns the vehicles that left.
+        /// </summary>
         public int SendNow(LogisticsManagerPlan plan)
         {
             Warehouse from = TripsOn ? LogisticsGame.From(plan) : null;
@@ -162,17 +163,32 @@ namespace RealLifeOverhaul.Economy
             {
                 return 0;
             }
-            int made = Depart(plan, from, LogisticsGame.Now);
-            if (made > 0)
+            string fromKey = LogisticsGame.Key(from.Address);
+            int count = LogisticsGame.Slots(from, _slots), left = 0;
+            for (int s = 0; s < count; s++)
             {
-                Logger?.Info("Delivery trips: " + made + " trip(s) sent now on a route from " + LogisticsGame.NameOf(from) + ".");
+                Trip t = _trips.Waiting(fromKey, s);   // a departure of this very second, else one of its own
+                if (_slots[s].Stops <= 0 || _trips.OutTrip(fromKey, s) != null || (t != null && t.Plan != plan.id))
+                {
+                    continue;   // no vehicle with a driver, or it is out, or about to leave on another route's trip
+                }
+                if (t == null)
+                {
+                    t = new Trip { Plan = plan.id, From = fromKey, Slot = s };
+                    _trips.Trips.Add(t);
+                }
+                t.Depart = LogisticsGame.Now;
+                _changes++;
+                Leave(t);   // (it reads the slots again, which are the same)
+                left += t.Out ? 1 : 0;
             }
-            return made;
+            Logger?.Info("Delivery trips: " + left + " vehicle(s) sent now on a route from " + LogisticsGame.NameOf(from) + ".");
+            return left;
         }
 
         /// <summary>
-        /// Send now as trips for the route with this id, once a game day for each route (SendNowLimit): -1 when it was sent today already, else the trips begun
-        /// (0 when the route is gone or no vehicle could leave). The one call both interfaces' Send now runs once the game's question is answered.
+        /// Send now as trips for the route with this id, once a game day for each route (SendNowLimit): -1 when it was sent today already, else the vehicles that left
+        /// (0 when the route is gone or no vehicle could leave, which does not use up the day). The one call both interfaces' Send now runs once the game's question is answered.
         /// </summary>
         public int SendNowOnce(string id)
         {
