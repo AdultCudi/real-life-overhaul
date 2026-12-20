@@ -563,6 +563,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetSave.cs" Link="Mod\Pets\PetSave.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetStore.cs" Link="Mod\Pets\PetStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetRules.cs" Link="Mod\Pets\PetRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetRules.Home.cs" Link="Mod\Pets\PetRules.Home.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetRig.cs" Link="Mod\Pets\PetRig.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetFacts.cs" Link="Mod\Pets\PetFacts.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Ventures\PetPages.cs" Link="Mod\Ventures\PetPages.cs" />

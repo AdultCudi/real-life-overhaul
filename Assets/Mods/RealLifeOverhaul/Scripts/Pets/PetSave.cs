@@ -26,6 +26,7 @@ namespace RealLifeOverhaul.Pets
         public int Carer;           // who fed it last: 0 the player, 1 the partner, 2 the household's staff, 3 a roommate, 4 a child
         public int WarnedOld;       // 1 once it was told that this pet is old, 2 once that it is slowing
         public int Ate;             // the hour stamp of its last meal
+        public int Stroked;         // the hour stamp of the last stroke that did it good
 
         public PetKindDef Def => PetCatalogue.Kind(Kind);
         public PetSpecies Species => PetCatalogue.SpeciesOf(Kind);
@@ -80,6 +81,7 @@ namespace RealLifeOverhaul.Pets
         public int OfferWeek;       // the week the bits below are of
         public int OfferTaken;      // the animals on offer that week the player took home: a bit a slot, the shelter's from bit 0 and the pet shop's from bit 8
         public int LandlordDay;     // the last day a landlord charged for an animal the home does not allow
+        public string HomePlace = string.Empty;   // the home the animals live in ("street~number"), empty for none yet (PetRules.HomeKept)
 
         public bool Any => Pets.Count > 0;
 

@@ -70,11 +70,9 @@ namespace RealLifeOverhaul.Insurance
             {
                 h.Plan = 0;
             }
-            else if (h.Plan > 0 && h.Plan <= InsuranceCatalogue.Tiers)
+            else
             {
-                premiums += h.Premium[h.Plan - 1];
-                paid += h.PaidYear;
-                inForce++;
+                InsuranceRules.AddCover(h.Plan, h.Premium, h.PaidYear, ref premiums, ref paid, ref inForce);
             }
 
             PetCoverFact pets = f.Pets;
@@ -84,11 +82,9 @@ namespace RealLifeOverhaul.Insurance
             {
                 pets.Plan = 0;
             }
-            else if (pets.Plan > 0 && pets.Plan <= PetCoverFact.Plans)
+            else
             {
-                premiums += pets.Premium[pets.Plan - 1];
-                paid += pets.PaidYear;
-                inForce++;
+                InsuranceRules.AddCover(pets.Plan, pets.Premium, pets.PaidYear, ref premiums, ref paid, ref inForce);
             }
 
             SyncHomes(day);

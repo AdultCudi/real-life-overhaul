@@ -473,6 +473,14 @@ namespace RealLifeOverhaul
                     }
                 }
             });
+            // Pets: the animal shelter, the pet shop and the vet's practice, each on a floor of a building.
+            _links.Add(new Link
+            {
+                Id = "pet_places", TitleKey = "reallife_pet_header", Colour = new Color(0.84f, 0.42f, 0.36f), Icon = MapIcon.Heart, Found = true,
+                Enabled = () => Settings.Pets,
+                Stamp = () => Pets.PetDirector.On ? Pets.PetPlace.Stamp : 0L,   // they come and go with their floors
+                Fill = PetPlaces
+            });
             // Civic: each district's polling place, from the start of the campaign until the count.
             _links.Add(new Link
             {
@@ -648,6 +656,26 @@ namespace RealLifeOverhaul
                 Alias = employer,
                 AliasUnder = At(T("reallife_map_row_job_offices"), address)
             });
+        }
+
+        // The animal shelter, the pet shop and the vet's practice: each at its building's door, by its name with the floor, the building lit on the open map and the name found in
+        // the map's search. One with no floor yet is left out.
+        private static void PetPlaces(List<MapPlace> places)
+        {
+            for (int kind = 0; kind < Pets.PetFacts.PlaceCount; kind++)
+            {
+                if (!Pets.PetPlace.Where(kind, out Floors.FloorWhere at))
+                {
+                    continue;
+                }
+                string name = T(Pets.PetPlace.KeyOf(kind)), where = Pets.PetDirector.PlaceWords(kind);
+                places.Add(new MapPlace(at.Door, At(name, where))
+                {
+                    Lit = at.Building,   // (the building keeps its holder's card; the place is one of its floors)
+                    Alias = name,
+                    AliasUnder = At(T("reallife_pet_header"), where)
+                });
+            }
         }
 
         // The buildings with a post open: one marker each, under the employer's name and the number of posts, its building lit on the open map.

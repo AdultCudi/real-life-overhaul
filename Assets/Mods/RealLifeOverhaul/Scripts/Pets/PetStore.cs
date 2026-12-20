@@ -8,7 +8,7 @@ namespace RealLifeOverhaul.Pets
     /// <summary>
     /// The pets in the save: one line of modData under <see cref="Key"/>, game-free.
     ///
-    ///     v=1^h:seed|lastDay|lastStamp|nextId|meals|due|dueDay|...^p:pet;pet^m:memory;memory^i:insurance^s:shows^c:counter^k:claim;claim
+    ///     v=1^h:seed|lastDay|lastStamp|nextId|meals|due|dueDay|...^p:pet;pet^m:memory;memory^i:insurance^s:shows^c:counter^w:home^k:claim;claim
     ///
     /// Parts are divided by '^' and begin with a letter and a colon; records inside a part by ';', fields by '|', and a name is escaped so no name can break a record. Every
     /// field has its place for good: a pet's name is its 34th field and a memory's its 7th, so a newer version adds fields at the end of a record, or a part with a new letter,
@@ -19,7 +19,8 @@ namespace RealLifeOverhaul.Pets
     {
         public const string Key = "reallife:pets";
         public const int Version = 1;
-        public const int PetFields = 34, NameAt = 33;
+        public const int PetFields = 35, NameAt = 33;   // a pet's fields as they are written, and the place of its name
+        public const int PetLeast = 34;                 // ...and the fields of the first version, the least a pet is read from
         public const int PlaceMost = 96;
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -50,7 +51,7 @@ namespace RealLifeOverhaul.Pets
                     Join(t, p.Id, p.Kind, p.Male ? 1 : 0, p.Born, p.Adopted, p.LifeDays, p.TraitA, p.TraitB, p.Food, p.Fun, p.Coat, p.Mess, p.Health, p.Bond, p.Training, p.Ill, p.IllSince,
                         p.LastCheck, p.JabsUntil, p.LastFed, p.LastPlay, p.LastGroom, p.LastWalk, p.LastTouch, p.Walks, p.Metres, p.Toys, p.Ageless ? 1 : 0, p.Shows, p.Wins, p.Carer,
                         p.WarnedOld, p.Ate);
-                    t.Append('|').Append(Uri.EscapeDataString(p.Name ?? string.Empty));
+                    t.Append('|').Append(Uri.EscapeDataString(p.Name ?? string.Empty)).Append('|').Append(p.Stroked.ToString(Inv));
                 }
             }
             if (s.Memories.Count > 0)
@@ -72,6 +73,10 @@ namespace RealLifeOverhaul.Pets
             Join(t, s.CounterLevel, s.CounterDay);
             t.Append('|').Append(s.CounterTotal.ToString(Inv)).Append('|').Append(Uri.EscapeDataString(s.CounterPlace ?? string.Empty)).Append('|');
             Join(t, s.CounterGroomDay, s.CounterGrooms);
+            if (!string.IsNullOrEmpty(s.HomePlace))
+            {
+                t.Append("^w:").Append(Uri.EscapeDataString(s.HomePlace));
+            }
             if (s.Claims.Count > 0)
             {
                 t.Append("^k:");
@@ -136,6 +141,9 @@ namespace RealLifeOverhaul.Pets
                     case 'c':
                         Counter(s, body);
                         break;
+                    case 'w':
+                        s.HomePlace = Words(body, PlaceMost);
+                        break;
                     case 'k':
                         Claims(s, body);
                         break;
@@ -184,7 +192,7 @@ namespace RealLifeOverhaul.Pets
             for (int r = 0; r < records.Length && s.Pets.Count < PetCatalogue.MostPets; r++)
             {
                 string[] f = records[r].Split('|');
-                if (f.Length < PetFields)
+                if (f.Length < PetLeast)
                 {
                     continue;
                 }
@@ -223,7 +231,8 @@ namespace RealLifeOverhaul.Pets
                     Carer = N(f, 30, 0, 0, 4),
                     WarnedOld = N(f, 31, 0, 0, 2),
                     Ate = N(f, 32, 0, 0),
-                    Name = Words(f[NameAt], PetRules.NameMost)
+                    Name = Words(f[NameAt], PetRules.NameMost),
+                    Stroked = N(f, NameAt + 1, 0, 0)
                 };
                 if (p.TraitB == p.TraitA)
                 {

@@ -494,6 +494,20 @@ namespace RealLifeOverhaul.Insurance
             return note;
         }
 
+        /// <summary>
+        /// A cover another feature holds (Health's plan, the pets' policy) in the page's three figures: its premium and its place among the covers in force while a plan runs (from
+        /// 1, 0 for none), and what it has paid this year whether or not it still runs: the bills it answered stay in the history of claims.
+        /// </summary>
+        public static void AddCover(int plan, int[] premiums, long paidYear, ref long month, ref long paid, ref int inForce)
+        {
+            paid += paidYear;
+            if (plan > 0 && plan <= premiums.Length)
+            {
+                month += premiums[plan - 1];
+                inForce++;
+            }
+        }
+
         /// <summary>What the policies have paid out in the year a day is in, from the history.</summary>
         public static long PaidInYear(InsuranceState s, int day, int yearDays)
         {

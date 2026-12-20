@@ -90,7 +90,7 @@ Unverified (the game could not be run): how the name plate looks beside a marker
 
 ## Rows added since the table above was written
 
-`World/MapLinks.cs` has these rows as well. Each is ticked by default. With them and Law's police stations the list has nineteen rows of the mod's, and the district view adds its ten layers through `MapPlaces.RegisterChoice` ([Districts](../features/districts.md)). The glyphs `Paper`, `Tower`, `Cloud`, `Coin`, `House`, `Heart` and `Mortarboard` were added to `MapIcon` for these rows and for the notifications.
+`World/MapLinks.cs` has these rows as well. Each is ticked by default. With them `MapLinks` declares 21 rows, and seven features register one of their own (Law's police stations, the landmarks, the schools, the brands, the rivals, the saved places and City Offices); the district view adds its ten layers through `MapPlaces.RegisterChoice` ([Districts](../features/districts.md)). The glyphs `Paper`, `Tower`, `Cloud`, `Coin`, `House`, `Heart` and `Mortarboard` were added to `MapIcon` for these rows and for the notifications.
 
 | row (id) | places | glyph | in the street |
 |---|---|---|---|
@@ -102,6 +102,7 @@ Unverified (the game could not be run): how the name plate looks beside a marker
 | Your cloud (`tech_cloud`) | the player's data centres: the cloud's regions | Cloud | no |
 | Employers' offices (`job_offices`) | each employer's office (its help-wanted board) by the employer's name, where reviews are held and shifts clocked on to, and the architects' practice by the door of the building its floor is in, with the floor (`TradesDirector.PracticePin`) | Briefcase | no |
 | Newspaper kiosks (`newspaper_kiosks`) | the City Ledger's kiosks near the home (`LedgerDirector`) | Paper | yes |
+| Pets (`pet_places`) | the animal shelter, the pet shop and the vet's practice, each by the door of the building its floor is in, with the floor (`PetPlace.Where`), and found by its name | Heart | no |
 | City Offices (`floors`) | a building taken by the floors core for places that found no spare floor ([Floors](../features/floors.md)), registered by `Floors/FloorsDirector.Book`, there only while one is taken | Briefcase | yes |
 
 Every building the mod claims as its own (`Core/SpecialBuildings`: the university, City Utilities, the courthouse, the tech companies' towers, the hotels, the police stations, a building taken for places on floors) has a row of its own, as the game's special buildings have theirs. NavCheck's `MapRowCheck.cs` checks that every claimed building has its row.
