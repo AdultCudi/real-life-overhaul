@@ -17,7 +17,7 @@ namespace RealLifeOverhaul.Ui
         // A firm's.
         public const int Capital = 0, Size = 1, Stop = 2, Loss = 3, Scope = 4, PickAt = 5, PickOn = 6, PayPct = 7, Every = 8, Change = 9;
         // A rule's.
-        public const int RuleStock = 0, RuleKind = 1, Level = 2, Gain = 3, OrderKind = 4, Budget = 5, PerTrade = 6, RuleStop = 7, OpenOnly = 8, RuleReinvest = 9, Tell = 10, MaxOpen = 11;
+        public const int RuleStock = 0, RuleKind = 1, Level = 2, Gain = 3, OrderKind = 4, Budget = 5, PerTrade = 6, RuleStop = 7, RuleReinvest = 9, Tell = 10, MaxOpen = 11;
         // The order the ticket sheet asks about: the company, buying (1) or selling (0), its kind (market, limit, stop loss, take profit), a typed price in cents (0: the quote's),
         // how long it lasts (0 the day, 1 until cancelled) and the shares.
         public const int TStock = 0, TBuy = 1, TKind = 2, TPrice = 3, TLife = 4, TQty = 5;

@@ -15,6 +15,9 @@ internal static partial class Program
         MendLimitPieces();
         MendLimitPart();
         MendPumped();
+        MendRuleSells();
+        MendRuleTrades();
+        MendRuleFollows();
         MendContractsKept();
     }
 
@@ -259,6 +262,170 @@ internal static partial class Program
         }
         Console.WriteLine("  ten limits far over the price, then all of it sold an hour apart: " + seen);
         Check(cases >= 3 && gained == 0, "markets mend, the pump: ten of the largest limits far over the price, then all of it sold an hour apart, gain nothing against the same market left alone (" + seen + ")");
+    }
+
+    // ---------------------------------------------------------------- the player's rules
+
+    // A market with a rule on a company that pays a dividend: what it buys on one market day and what is held on the next, once the dividend is cut and the rule sells.
+    private static (long Bought, long Left, RuleBot Rule, MarketEngine Market, Stock Stock, int Day) MendRule(ulong seed, long perTrade, long budgetShares, bool margin, long others,
+        Action<MarketEngine, RuleBot, Stock> between = null)
+    {
+        var world = new MarketWorld(seed);
+        world.Purse.Money = 500000000000L;
+        MarketEngine m = NewMarket(seed, 60, 1, 0, world);
+        int day = TradingOnOrAfter(45);
+        RunTo(m, day - 1);
+        Stock s = Liquid(m, MarketSize.Large);
+        if (margin)
+        {
+            m.State.Account.Margin = true;
+            m.State.Account.Cash = 100000000L;
+        }
+        if (others > 0)
+        {
+            PutHolding(m, s, others);
+        }
+        s.DpsCents = 40;
+        RuleBot rule = RuleBots.NewRule(m.State, RuleKind.Dividend, s.Id, 0, 800, OrderType.Market, (budgetShares * 2 + 1) * s.Last / 200, perTrade, 500, true, false, false, 1);
+        RunTo(m, day, MarketCatalogue.PhaseOpen + 3);
+        long bought = rule.Shares;
+        between?.Invoke(m, rule, s);
+        s.DpsCents = 0;
+        day = TradingOnOrAfter(day + 1);
+        RunTo(m, day, MarketCatalogue.PhaseOpen + 3);
+        return (bought, m.State.Held(s.Id), rule, m, s, day);
+    }
+
+    private static void MendRuleSells()
+    {
+        // (a) the budget buys fewer shares than a trade of the rule: it sells those and no others.
+        var plain = MendRule(621, 50, 16, false, 0);
+        Check(plain.Bought >= 10 && plain.Bought <= 18 && plain.Left == 0 && plain.Rule.Shares == 0 && plain.Rule.OpenTrades == 0 && plain.Rule.Closed == 1 && plain.Rule.Cost == 0,
+            "markets mend, a rule's sale: one whose budget bought fewer shares than a trade sells them all, where its order for a whole trade was refused at every open (" + plain.Bought + " bought, " + plain.Left + " left)");
+        var mixed = MendRule(622, 50, 16, false, 100);
+        Check(mixed.Bought >= 10 && mixed.Bought <= 18 && mixed.Left == 100, "markets mend, a rule's sale: the player's own shares of the company stay (" + mixed.Left + " of 100)");
+        var borrowed = MendRule(623, 50, 16, true, 0);
+        Check(borrowed.Bought >= 10 && borrowed.Bought <= 18 && borrowed.Left == 0, "markets mend, a rule's sale: on a margin account it leaves nothing sold short (" + borrowed.Left + ")");
+
+        // (b) the trade's size changed on its sheet after it bought.
+        var larger = MendRule(624, 10, 30, true, 0, (m, r, s) => r.PerTrade = 100);
+        Check(larger.Bought == 10 && larger.Left == 0, "markets mend, a rule's sale: a larger trade set after a purchase is for the next one, the sale is of what it holds (" + larger.Left + ")");
+
+        // (c) its shares sold by hand: there is nothing for it to sell, its budget is free again, and it buys when its rule says so.
+        var byHand = MendRule(625, 10, 30, true, 0, (m, r, s) => Trade(m, s, OrderSide.Sell, 10));
+        Check(byHand.Bought == 10 && byHand.Left == 0 && byHand.Rule.Shares == 0 && byHand.Rule.OpenTrades == 0 && Math.Abs(byHand.Rule.Cash - byHand.Rule.Budget) <= 2 && byHand.Rule.Closed == 0,
+            "markets mend, a rule's sale: shares the player sold by hand are not sold again, and what they cost is in its budget again (" + byHand.Left + " held, " + byHand.Rule.Cash + " of " + byHand.Rule.Budget + ")");
+        byHand.Stock.DpsCents = 40;
+        RunTo(byHand.Market, TradingOnOrAfter(byHand.Day + 1), MarketCatalogue.PhaseOpen + 3);
+        Check(byHand.Rule.Shares == 10 && byHand.Market.State.Held(byHand.Stock.Id) == 10 && byHand.Rule.OpenTrades == 1, "markets mend, a rule's sale: and it buys again on the next day its rule says so");
+
+        // (d) more than one order may be of: some a day until it is done, one trade closed at the end.
+        var world = new MarketWorld(626);
+        world.Purse.Money = 500000000000L;
+        MarketEngine big = NewMarket(626, 60, 1, 0, world);
+        int day = TradingOnOrAfter(45);
+        RunTo(big, day - 1);
+        Stock k = Liquid(big, MarketSize.Large);
+        long all = MarketTrading.MostPerOrder(k) * 5 / 2;
+        Position held = PutHolding(big, k, all);
+        RuleBot rule = RuleBots.NewRule(big.State, RuleKind.Dividend, k.Id, 0, 800, OrderType.Market, held.Cost * 2, all, 500, true, true, false, 1);
+        rule.Shares = all;
+        rule.Cost = held.Cost;
+        rule.Cash -= held.Cost;
+        rule.OpenTrades = 1;
+        k.DpsCents = 0;
+        long budget = rule.Budget;
+        RunTo(big, day, MarketCatalogue.PhaseOpen + 3);
+        long first = all - big.State.Held(k.Id);
+        bool half = first > 0 && first < all && rule.Shares == all - first && rule.OpenTrades == 1 && rule.Closed == 0 && rule.Budget == budget;
+        int days = 1;
+        for (; days < 6 && big.State.Held(k.Id) > 0; days++)
+        {
+            day = TradingOnOrAfter(day + 1);
+            RunTo(big, day, MarketCatalogue.PhaseOpen + 3);
+        }
+        Check(half && days >= 3 && big.State.Held(k.Id) == 0 && rule.Shares == 0 && rule.OpenTrades == 0 && rule.Closed == 1 && rule.Budget == rule.Cash,
+            "markets mend, a rule's sale: more shares than one order may be of go over some days, as one trade, and the gains are put back when the last is sold (" + first + " of " + all + " the first day, " + days + " days)");
+    }
+
+    // "Most open": a purchase a day up to that many, and all of them sold when the rule says so.
+    private static void MendRuleTrades()
+    {
+        foreach (int most in new[] { 1, 3 })
+        {
+            var world = new MarketWorld(631);
+            world.Purse.Money = 500000000000L;
+            MarketEngine m = NewMarket(631, 60, 1, 0, world);
+            int day = TradingOnOrAfter(45);
+            RunTo(m, day - 1);
+            Stock s = Liquid(m, MarketSize.Large);
+            RuleBot rule = RuleBots.NewRule(m.State, RuleKind.Dividend, s.Id, 0, 800, OrderType.Market, 200L * s.Last / 100, 10, 500, true, false, false, most);
+            string held = string.Empty;
+            for (int i = 0; i < 5; i++)
+            {
+                s.DpsCents = 40;
+                RunTo(m, day, MarketCatalogue.PhaseOpen + 3);
+                held += (held.Length > 0 ? ", " : string.Empty) + m.State.Held(s.Id);
+                day = TradingOnOrAfter(day + 1);
+            }
+            bool full = rule.OpenTrades == most && rule.Shares == 10 * most && m.State.Held(s.Id) == 10 * most && rule.Closed == 0;
+            s.DpsCents = 0;
+            RunTo(m, day, MarketCatalogue.PhaseOpen + 3);
+            Check(full && held == (most == 1 ? "10, 10, 10, 10, 10" : "10, 20, 30, 30, 30") && m.State.Held(s.Id) == 0 && rule.OpenTrades == 0 && rule.Closed == most,
+                "markets mend, a rule's trades: with " + most + " as the most open it buys a trade a day up to that and sells them all at its sign (" + held + ", then " + m.State.Held(s.Id) + ", " + rule.Closed + " closed)");
+        }
+        // Its budget is the cap whatever the most open says.
+        var rich = new MarketWorld(632);
+        rich.Purse.Money = 500000000000L;
+        MarketEngine e = NewMarket(632, 60, 1, 0, rich);
+        int from = TradingOnOrAfter(45);
+        RunTo(e, from - 1);
+        Stock k = Liquid(e, MarketSize.Large);
+        RuleBot small = RuleBots.NewRule(e.State, RuleKind.Dividend, k.Id, 0, 800, OrderType.Market, 26L * k.Last / 100, 10, 500, true, false, false, 8);
+        long spent = 0;
+        for (int i = 0; i < 6; i++)
+        {
+            k.DpsCents = 40;
+            RunTo(e, from, MarketCatalogue.PhaseOpen + 3);
+            spent = Math.Max(spent, small.Cost);
+            from = TradingOnOrAfter(from + 1);
+        }
+        Check(small.Shares > 10 && small.Shares < 30 && spent <= small.Budget && small.OpenTrades >= 2, "markets mend, a rule's trades: however many may be open, its budget is the most it spends (" + small.Shares + " shares for " + spent + " of " + small.Budget + ")");
+
+        // The sheet offers only what does something: every rule trades at the open, so there was nothing for "Only while open" to choose.
+        string sheet = ModSource(@"Ui\Stocks\StocksBuild.Pages.cs"), screen = ModSource(@"Ui\Stocks\StocksScreen.Sheet.cs"), ids = ModSource(@"Ui\Stocks\StocksSheets.cs");
+        Check(sheet.Contains("StocksSheets.MaxOpen") && !sheet.Contains("only_open") && !screen.Contains("StocksSheets.OpenOnly") && !ids.Contains("OpenOnly") && !ModSource(@"Ui\UiScreens.Stocks.cs").Contains("only_open"),
+            "markets mend, a rule's trades: its sheet has the most open, and no switch that does nothing");
+    }
+
+    // The shares a rule counts as its own against the one holding they lie in.
+    private static void MendRuleFollows()
+    {
+        var stock = new Stock { Id = 5, Status = StockStatus.Listed, Last = 20000, Open = 20000 };   // bought at 100 each, worth 200 each now
+        RuleBot Three() => new RuleBot { Id = 1, StockId = 5, Budget = 10000, Cash = 7000, Cost = 3000, Shares = 30, OpenTrades = 3, MaxOpen = 3, PerTrade = 10, Peak = 13000, Status = RuleStatus.Running };
+        RuleBot same = Three(), some = Three(), few = Three(), none = Three();
+        RuleBots.Follow(same, stock, 45);
+        RuleBots.Follow(some, stock, 11);
+        RuleBots.Follow(few, stock, 10);
+        RuleBots.Follow(none, stock, 0);
+        Check(same.Shares == 30 && same.OpenTrades == 3 && same.Cash == 7000 && same.Peak == 13000, "markets mend, a rule's shares: with all of them still held nothing changes");
+        Check(some.Shares == 11 && some.OpenTrades == 2 && some.Cost == 1100 && some.Cash == 8900 && few.Shares == 10 && few.OpenTrades == 1 && none.Shares == 0 && none.OpenTrades == 0 && none.Cash == 10000 && none.Cost == 0,
+            "markets mend, a rule's shares: those sold by hand come off it with their part of the cost, and a part of a trade left is still a trade (" + some.OpenTrades + ", " + few.OpenTrades + ", " + none.OpenTrades + ")");
+        RuleBots.Mark(some, stock);
+        RuleBots.Mark(none, stock);
+        Check(some.DrawdownBp == 0 && none.DrawdownBp == 0, "markets mend, a rule's shares: and their leaving it is no fall of the rule's (" + some.DrawdownBp + ", " + none.DrawdownBp + ")");
+        var gone = Three();
+        RuleBots.Follow(gone, null, 0);
+        Check(gone.Shares == 0 && gone.OpenTrades == 0 && gone.Cash == 10000, "markets mend, a rule's shares: a company that is not in the market leaves the rule with its budget, not with shares for ever");
+        var old = new RuleBot { Id = 2, StockId = 5, Budget = 1000, Cash = 900, PerTrade = 10, OpenTrades = 1, Status = RuleStatus.Running };
+        RuleBots.Follow(old, stock, 10);
+        bool stays = old.OpenTrades == 1 && old.Cash == 900;
+        RuleBots.Follow(old, stock, 0);
+        Check(stays && old.OpenTrades == 0 && old.Cash == 1000, "markets mend, a rule's shares: a rule from before it kept its shares holds its trade while any are held, and none when they are gone");
+        // A sale cut short once left shares with no trade to them: they are sold before it buys again.
+        var left = new RuleBot { Id = 3, StockId = 5, Budget = 1000, Cash = 900, PerTrade = 10, Shares = 4, Cost = 4, Status = RuleStatus.Running };
+        RuleBots.Follow(left, stock, 4);
+        Check(left.OpenTrades == 1 && left.Shares == 4, "markets mend, a rule's shares: shares left over from an older sale count as a trade to sell");
     }
 
     // ---------------------------------------------------------------- futures and options

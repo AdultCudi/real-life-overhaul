@@ -220,7 +220,6 @@ namespace RealLifeOverhaul.Ui
                 v[StocksSheets.Budget] = r.Budget;
                 v[StocksSheets.PerTrade] = r.PerTrade;
                 v[StocksSheets.RuleStop] = Nearest(StocksBuild.RuleStops, r.StopBp);
-                v[StocksSheets.OpenOnly] = r.OpenOnly ? 1 : 0;
                 v[StocksSheets.RuleReinvest] = r.Reinvest ? 1 : 0;
                 v[StocksSheets.Tell] = r.Tell ? 1 : 0;
                 v[StocksSheets.MaxOpen] = r.MaxOpen;
@@ -235,7 +234,6 @@ namespace RealLifeOverhaul.Ui
             v[StocksSheets.PerTrade] = 10;
             v[StocksSheets.Budget] = BudgetFor(stock, 10);
             v[StocksSheets.RuleStop] = Nearest(StocksBuild.RuleStops, 500);
-            v[StocksSheets.OpenOnly] = 1;
             v[StocksSheets.Tell] = 1;
             v[StocksSheets.MaxOpen] = 1;
         }
@@ -1021,7 +1019,7 @@ namespace RealLifeOverhaul.Ui
                 StocksBuild.RuleCompanies(s, _parts.Companies);
                 int id = _parts.Companies.Count > 0 ? _parts.Companies[(int)Math.Max(0, Math.Min(_parts.Companies.Count - 1, v[StocksSheets.RuleStock]))] : 0;
                 RuleBot made = RuleBots.NewRule(s, kind, id, (int)v[StocksSheets.Level], gain, type, v[StocksSheets.Budget], v[StocksSheets.PerTrade], stop,
-                    v[StocksSheets.OpenOnly] != 0, v[StocksSheets.RuleReinvest] != 0, v[StocksSheets.Tell] != 0, (int)v[StocksSheets.MaxOpen]);
+                    true, v[StocksSheets.RuleReinvest] != 0, v[StocksSheets.Tell] != 0, (int)v[StocksSheets.MaxOpen]);
                 if (made == null)
                 {
                     Refused(Words("reallife_stk_sh_rules_full", "You run as many rules as you can."));
@@ -1044,7 +1042,6 @@ namespace RealLifeOverhaul.Ui
                 r.Type = type;
                 r.PerTrade = Math.Max(1L, v[StocksSheets.PerTrade]);
                 r.MaxOpen = (int)Math.Max(1, v[StocksSheets.MaxOpen]);
-                r.OpenOnly = v[StocksSheets.OpenOnly] != 0;
                 r.Reinvest = v[StocksSheets.RuleReinvest] != 0;
                 r.Tell = v[StocksSheets.Tell] != 0;
             }

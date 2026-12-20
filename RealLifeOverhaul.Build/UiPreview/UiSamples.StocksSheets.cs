@@ -328,7 +328,7 @@ internal static partial class UiSamples
                         SPick(1, t("reallife_stk_sh_rule", "Rule"), "Dip buyer"), SPick(0, t("reallife_stk_sh_company", "Company"), "Greenmarket Foods  GMF"),
                         SStep(2, t("reallife_stk_sh_rsi_under", "RSI under"), "30"), SPick(4, t("reallife_stk_sh_order_type", "Order type"), "Market"),
                         SStep(5, t("reallife_stk_sh_budget", "Budget"), "$20,000", true), SStep(6, t("reallife_stk_sh_per_trade", "Shares a trade"), "10"),
-                        SStep(11, t("reallife_stk_sh_max_open", "Most open"), "1"), SSwitch(8, t("reallife_stk_sh_only_open", "Only while open"), true, t),
+                        SStep(11, t("reallife_stk_sh_max_open", "Most open"), "1"),
                         SSwitch(9, t("reallife_stk_sh_reinvest", "Reinvest gains"), false, t), SSwitch(10, t("reallife_stk_sh_tell_me", "Tell me"), true, t)
                     },
                     Confirm = t("reallife_stk_sh_add_rule", "Add the rule")

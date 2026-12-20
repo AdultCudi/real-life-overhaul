@@ -185,6 +185,15 @@ The founder's own deals in their company move its price a deal at a time as befo
 
 **A short over a record day** owes the dividend on the payment day, whatever became of it since: out of the margin account, or, with the shares bought back and the account closed by then, out of the player's cash (`MarketMoney.DividendOwed`, `MarketEngine.PayDue`).
 
+### The player's rules (`RuleBots.cs`)
+
+A rule on the Bots page (up to eight of the player's) buys and sells one company at the open of a session by its own sign, at most one order a day, through the same place as an order by hand (`MarketEngine.PlaceRule`). Its budget is a figure: the money and the shares are the player's, in their one holding.
+
+- **What it sells** is what it bought and still holds (`RuleBot.Shares`), never its "Shares a trade", which is the size of a purchase. More than one order may be of goes over some days. Shares of it the player sold by hand, or that were paid out with a company that left, come off the rule at the next open, what they cost is free in its budget again, and its deepest fall does not count them (`RuleBots.Follow`). A stop guard sells the whole holding.
+- **Most open** is how many purchases it holds at once, one a day; its sign to sell is for all of them. "Trades" counts the purchases that were sold again.
+- A rule trades at the open and at no other time, so the sheet has no switch for it; `OpenOnly` is kept in the save's record only.
+- Part `z` of the save's line keeps them, with the charts and the lock-ups (`DeskStore.cs`). EconomyCheck: `--market-mend`, `--ui-stocks` and `MarketSweepChecks.cs`.
+
 ### Bots
 
 | File | What it is |
