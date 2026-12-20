@@ -21,6 +21,7 @@ internal static partial class Program
         PhotoSlashes(System.IO.Path.Combine(scratch, "slashes"));
         PhotoSaveMark(System.IO.Path.Combine(scratch, "mark"));
         PhotoSweepKept(System.IO.Path.Combine(scratch, "kept"));
+        PhotoSweepShared(System.IO.Path.Combine(scratch, "shared"));
         PhotoFolderNames(System.IO.Path.Combine(scratch, "names"));
         PhotoOddFolders(System.IO.Path.Combine(scratch, "odd"));
         PhotoWallpaperLast(System.IO.Path.Combine(scratch, "wallpaper"));
@@ -201,6 +202,47 @@ internal static partial class Program
         }
         Check(Directory.GetDirectories(photos).OrderBy(x => x, StringComparer.Ordinal).First() == first && gone.SequenceEqual(new[] { "zzzz" }) && !Directory.Exists(last) && Directory.Exists(first),
             "photos sweep: a folder that cannot be deleted (a photo open elsewhere) is left for next time, and the folders after it are still looked over (" + looked + " looked, " + string.Join(",", gone) + " deleted)");
+    }
+
+    // A city begun in Going Public is saved by it alone, in a folder of its own (SaveGames/_BAMP_MP/<version>/...) named after its
+    // player ids: such a city was judged deleted, and its photos went 30 days later while it was still being played.
+    private static void PhotoSweepShared(string root)
+    {
+        string photos = System.IO.Path.Combine(root, "Photos"), saves = System.IO.Path.Combine(root, "SaveGames");
+        var today = new DateTime(2026, 12, 20);
+        const string shot = "Photo_20260101_090000_D1_09.jpg";
+        Touch(System.IO.Path.Combine(saves, "EA 0.11", "Other", "Main.hsg"));
+        string marked = PhotoStore.Folder(photos, "SharedOld=="), fresh = PhotoStore.Folder(photos, "SharedNew==");
+        foreach (string id in new[] { "SharedOld==", "SharedNew==" })
+        {
+            Touch(System.IO.Path.Combine(PhotoStore.Folder(photos, id), shot));
+            File.WriteAllText(System.IO.Path.Combine(PhotoStore.Folder(photos, id), PhotoStoreRules.SaveFile), id);
+        }
+        string mark = System.IO.Path.Combine(marked, PhotoStoreRules.GoneFile);
+        var deleted = new List<string>();
+        var found = new List<string>();
+
+        // Being played is being there: the mark goes, so a later load of another save counts its days from the start.
+        File.WriteAllText(mark, PhotoStoreRules.MarkText(today.AddDays(-40)));
+        PhotoStore.Sweep(photos, "SharedOld==", id => PhotoStore.SavePresent(saves, id), today, deleted, found);
+        bool cleared = !File.Exists(mark);
+        PhotoStore.Sweep(photos, "Other", id => PhotoStore.SavePresent(saves, id), today.AddDays(1), deleted, found);
+        Check(cleared && deleted.Count == 0 && File.Exists(System.IO.Path.Combine(marked, shot)),
+            "photos sweep: the save being played loses its mark, so its photos are not deleted at the next load of another save");
+
+        // With Going Public's saves there, nothing is judged gone, and a mark that has run out already is taken off.
+        Touch(System.IO.Path.Combine(marked, shot));   // (there again if the part above lost it)
+        File.WriteAllText(System.IO.Path.Combine(marked, PhotoStoreRules.SaveFile), "SharedOld==");
+        Touch(System.IO.Path.Combine(saves, "_BAMP_MP", "EA 0.11", "Family", "Session", "steam-1", "save.hsg"));
+        File.WriteAllText(mark, PhotoStoreRules.MarkText(today.AddDays(-40)));
+        deleted.Clear();
+        found.Clear();
+        for (int days = 0; days <= 62; days += 31)
+        {
+            PhotoStore.Sweep(photos, "Other", id => PhotoStore.SavePresent(saves, id), today.AddDays(days), deleted, found);
+        }
+        Check(deleted.Count == 0 && found.Count == 0 && !File.Exists(mark) && File.Exists(System.IO.Path.Combine(marked, shot)) && File.Exists(System.IO.Path.Combine(fresh, shot)),
+            "photos sweep: where Going Public keeps saves, whose folders do not name the city, no city's photos are marked or deleted, and an old mark is taken off");
     }
 
     // ---------------------------------------------------------------- 10. a folder for each id

@@ -315,6 +315,7 @@ namespace RealLifeOverhaul.Photos
             string name = Path.GetFileName(folder);
             if (played != null && string.Equals(name, played, StringComparison.Ordinal))
             {
+                File.Delete(Path.Combine(folder, PhotoStoreRules.GoneFile));   // played, so not gone: a mark from before would run out while the city goes on
                 return false;
             }
             string idFile = Path.Combine(folder, PhotoStoreRules.SaveFile);
@@ -392,7 +393,14 @@ namespace RealLifeOverhaul.Photos
             }
         }
 
-        /// <summary>Whether a save of the id is in any version folder under SaveGames, where the game moves it each version. Reads only.</summary>
+        // The folder under SaveGames where Going Public keeps its own saves, for a host and a guest alike. They are named after its
+        // player ids, never the game's character id, so which cities they hold cannot be told.
+        private const string SharedSaves = "_BAMP_MP";
+
+        /// <summary>
+        /// Whether a save of the id is in any version folder under SaveGames, where the game moves it each version. True for every id
+        /// where Going Public keeps saves (<see cref="SharedSaves"/>): photos kept for nothing, never a living city's deleted. Reads only.
+        /// </summary>
         public static bool SavePresent(string saveGames, string id)
         {
             if (string.IsNullOrEmpty(id))
@@ -402,6 +410,10 @@ namespace RealLifeOverhaul.Photos
             if (id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || !Directory.Exists(saveGames))
             {
                 return true;   // an id no folder can have, or no folder of saves at all: never judged gone
+            }
+            if (Directory.Exists(Path.Combine(saveGames, SharedSaves)))
+            {
+                return true;
             }
             string[] versions = Directory.GetDirectories(saveGames);
             for (int i = 0; i < versions.Length; i++)
