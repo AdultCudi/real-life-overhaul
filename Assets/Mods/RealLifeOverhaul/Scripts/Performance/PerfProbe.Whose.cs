@@ -290,7 +290,8 @@ namespace RealLifeOverhaul
             {
                 // a frame or two is no measure (the day's own turn is often one of them, the longest of all)
                 return "the game worked its queues in " + (_idleFrames == 0 ? "every frame of the window"
-                           : _busyFrames + " of the window's " + (_busyFrames + _idleFrames) + " frames, and the others are too few to compare with") + ". Of their " + N1(busy) + " ms a frame the mod's own parts took " + N2(busyOwn)
+                           : _busyFrames + " of the window's " + (_busyFrames + _idleFrames) + " frames, and the others are too few to compare with")
+                       + ". Of their " + N1(busy) + " ms a frame the mod's own parts took " + N2(busyOwn)
                        + " ms (" + N1(busy > 0.0 ? busyOwn / busy * 100.0 : 0.0) + "%); the rest is the game's work on the queues, its other scripts, other mods' and drawing.";
             }
             double idle = _idleMs / _idleFrames, idleOwn = _idleOwnMs / _idleFrames, more = busy - idle, moreOwn = busyOwn - idleOwn;
