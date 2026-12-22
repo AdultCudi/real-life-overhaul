@@ -1,21 +1,4 @@
-1.0.54
-
-New
-- A tech firm that others merged into can be sold again, with all its firms for one price.
+1.0.55
 
 Fixed
-- A listed firm's share price no longer falls after a merger, and the shareholders still vote while the stock market is switched off.
-- A firm you sold on a contract stays its buyer's when you move it to another building.
-- Cold goods keep the days they had left when you move them, and power that is back by midnight saves a cold room's stock.
-- Orders that come in parts on your chosen days bring the whole week's amount, and urgent orders work with them.
-- Two delivery routes to the same shop no longer bring double.
-- Animals wait at the shelter while you have no home, and no harm comes to them while pets are switched off.
-- An animal set to never grow old no longer ages, and animals live in the home you chose for them.
-- Rivals earn money from the gym goods and flowers they sell, and a florist that sells only the new flowers gets customers.
-- Blueprints with the new goods work for everybody. One shared from 1.0.52 or 1.0.53 must be saved and uploaded again.
-- A support team that works Monday to Friday is no longer marked down for its weekend.
-- A client contract that ends early now pays for the days you served.
-- When your desk at the HQ cannot be marked, the notice says so and any free desk there takes the session.
-- Alerts of your shops in Uptown and Cedar Heights clear again, also those stuck in your save.
-- A trading rule on the stock market sells only the shares it bought, and its setting "Most open" works now.
-- A stop guard no longer sells everything when a company splits its shares, and a large limit order no longer moves the price too far.
+- With the game's show FPS option on, the FPS figure stays on the status bar at every UI zoom. Before, a narrow bar left it out.
