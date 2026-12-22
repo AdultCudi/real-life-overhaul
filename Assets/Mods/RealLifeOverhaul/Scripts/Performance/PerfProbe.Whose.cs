@@ -286,9 +286,11 @@ namespace RealLifeOverhaul
                     : "the game's queues were empty and stayed so: none of its work after a midnight was under way in this window.";
             }
             double busy = _busyMs / _busyFrames, busyOwn = _busyOwnMs / _busyFrames;
-            if (_idleFrames == 0)
+            if (QueueRules.TooFew(_idleFrames))
             {
-                return "the game worked its queues in every frame of the window. Of their " + N1(busy) + " ms a frame the mod's own parts took " + N2(busyOwn)
+                // a frame or two is no measure (the day's own turn is often one of them, the longest of all)
+                return "the game worked its queues in " + (_idleFrames == 0 ? "every frame of the window"
+                           : _busyFrames + " of the window's " + (_busyFrames + _idleFrames) + " frames, and the others are too few to compare with") + ". Of their " + N1(busy) + " ms a frame the mod's own parts took " + N2(busyOwn)
                        + " ms (" + N1(busy > 0.0 ? busyOwn / busy * 100.0 : 0.0) + "%); the rest is the game's work on the queues, its other scripts, other mods' and drawing.";
             }
             double idle = _idleMs / _idleFrames, idleOwn = _idleOwnMs / _idleFrames, more = busy - idle, moreOwn = busyOwn - idleOwn;

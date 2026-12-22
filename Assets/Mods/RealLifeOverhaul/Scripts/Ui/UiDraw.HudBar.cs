@@ -11,6 +11,7 @@ namespace RealLifeOverhaul.Ui
     {
         public float Time, Weather, Place, Needs, Alerts, Money, Settings;   // px each pill takes; 0 for one left out
         public float Fps;                             // px: the frames-a-second pill before the needs; 0 for none (the game's show-FPS option is off)
+        public float FpsLeft;                         // px: the same pill after the place, on a strip whose right pills leave it no room; 0 else
         public bool Day, Words, District, MoneyDay;   // the second lines kept: the day, the weather's words, the district, the money's day
         public float Meter;                           // px: each need's cell, its glyph over a meter as wide
         public int NeedLevel;                         // the needs' size in the bar: 0 the small cells (Meter), 1 to 4 the larger (UiDraw.HudNeeds); stepped down to the one that fits
@@ -126,6 +127,11 @@ namespace RealLifeOverhaul.Ui
             // stand whole beside it; then apps wait under All apps, down to four.
             float least = Math.Max(p.Time + (p.Tools > 0f ? PillGap + p.Tools : 0f),
                 Pills(m.NeedsTop ? 0f : NeedsWidthAt(m, p.NeedLevel, p.NeedLevel == 0), p.Alerts, p.Money, p.Settings));   // larger needs push apps under All apps before they shrink
+            if (p.Fps > 0f)
+            {
+                // the player asked for the figure: apps wait under All apps before it is left out, with the needs' meters as short as they go
+                least = Math.Max(least, Pills(p.Fps, m.NeedsTop ? 0f : NeedsWidthAt(m, 0, true), p.Alerts, p.Money, p.Settings));
+            }
             int apps = RowApps(m);
             while (apps > 0 && (Zone(m, w, RowWidth(m, apps)) < 0f || (apps > RowLeast && Zone(m, w, RowWidth(m, apps)) < least)))
             {
@@ -135,10 +141,17 @@ namespace RealLifeOverhaul.Ui
             p.RowW = RowWidth(m, apps);
             p.RowX = SnapDown((w - p.RowW) / 2f);
             float zone = Zone(m, w, p.RowW);
-            FitLeft(m, ref p, zone - (p.Tools > 0f ? p.Tools + PillGap : 0f));   // the buttons keep their pill: the mouse's only way to them
             FitRight(m, ref p, zone);
+            float room = zone - (p.Tools > 0f ? p.Tools + PillGap : 0f);   // the buttons keep their pill: the mouse's only way to them
+            float figure = p.Fps > 0f ? 0f : FpsWidth(m);
+            if (figure > 0f && Pills(p.Time, figure, 0f, 0f) <= room)
+            {
+                p.FpsLeft = figure;   // no room at the right: the place or the weather gives way for it here, the time and its day never
+                room -= figure + PillGap;
+            }
+            FitLeft(m, ref p, room);
             p.MoneyX = w - BarEdge - p.Settings - (p.Settings > 0f ? PillGap : 0f) - p.Money;
-            float left = Pills(p.Time, p.Weather, p.Place, 0f);
+            float left = Pills(p.Time, p.Weather, p.Place, p.FpsLeft);
             p.ToolsX = BarEdge + left + (left > 0f ? PillGap : 0f);
             return p;
         }
@@ -201,8 +214,8 @@ namespace RealLifeOverhaul.Ui
         {
             if (p.Fps > 0f && Right(ref p) > room)
             {
-                // The figure keeps its place if the needs' meters, made as short as they go, leave it room; else it goes at once and the
-                // bar stays as it was without it. The needs, the bell and the money are the bar's own.
+                // The figure keeps its place if the needs' meters, made as short as they go, leave it room; else it goes from here at once
+                // (to the left pills, PlanPills) and these stay as they were without it. The needs, the bell and the money are the bar's own.
                 UiPillPlan trial = p;
                 trial.Meter = NeedTight;
                 trial.NeedLevel = 0;
@@ -383,6 +396,11 @@ namespace RealLifeOverhaul.Ui
             {
                 PlacePill(s, row, px, py, p.Place, m, p.District);
                 px += p.Place + PillGap;
+            }
+            if (p.FpsLeft > 0f)
+            {
+                FpsPill(s, row, px, py, p.FpsLeft, m);
+                px += p.FpsLeft + PillGap;
             }
             if (p.Tools > 0f)
             {

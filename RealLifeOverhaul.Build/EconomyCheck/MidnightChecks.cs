@@ -846,6 +846,11 @@ internal static partial class Program
         Check(InOrder(open, "_lent = SessionWatch.Lend();", "HotSpots.WindowOpen();") && InOrder(close, "HotSpots.WindowClose();", "SessionWatch.LendEnd();")
               && watch.Contains("if (!HotSpots.On && SessionWatch.Lend())"),
             "probe: with Developer diagnostics off it borrows the timing for its window and gives it back, and takes it again if the record stops inside the window");
+        // a player's midnight (5 frames on the queues, 1 other, the day's turn, twice as long) read as "the queues are not what slows this window"
+        string reading = MemberText(whose, "private string WhoseReading()");
+        Check(QueueRules.TooFew(0) && QueueRules.TooFew(1) && QueueRules.TooFew(4) && !QueueRules.TooFew(5) && !QueueRules.TooFew(200)
+              && InOrder(reading, "if (QueueRules.TooFew(_idleFrames))", "if (more <= 1.0)"),
+            "probe: the frames on the game's queues are set against the others only where there are enough others to compare with");
         string lending = MemberText(lend, "public static bool Lend()"), ending = MemberText(lend, "public static void LendEnd()");
         Check(InOrder(lending, "if (Recording || HotSpots.On)", "HotSpots.Reset();") && InOrder(lending, "HotSpots.Reset();", "HotSpots.On = true;") && lending.Contains("HotSpots.HeapSource = null;")
               && InOrder(ending, "if (!Recording)", "HotSpots.On = false;"),

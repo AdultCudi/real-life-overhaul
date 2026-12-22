@@ -202,6 +202,25 @@ internal static partial class Program
             }
         }
         Check(fault == null, "hud: the frames a second stands before the needs only while the game's show-FPS option is on, clear of the app row, and gives way first when the right pills do not fit, and never displaces the time, the money or the gear" + (fault == null ? "" : " (" + fault + ")"));
+        // The player asked for the figure: on every strip apps wait under All apps before it goes (a 1366 px screen dropped it with every app kept).
+        string lost = null;
+        foreach (string lang in ModLanguages.All)
+        {
+            UiStatusModel bar = UiSamples.HudBar(UiWords(lang), false, false, false);
+            bar.Fps = 60;
+            for (float width = UiHudRules.LeastWidth; width <= 2560f; width += 10f)
+            {
+                UiPillPlan b = UiDraw.PlanPills(bar, width);
+                float left = UiTokens.S4 + b.Time + UiTokens.S2 + (b.Weather > 0f ? b.Weather + UiTokens.S2 : 0f) + (b.Place > 0f ? b.Place + UiTokens.S2 : 0f)
+                             + (b.FpsLeft > 0f ? b.FpsLeft + UiTokens.S2 : 0f) + (b.Tools > 0f ? b.Tools + UiTokens.S2 : 0f) - UiTokens.S2;
+                bool clear = b.FpsLeft == 0f || (b.Fps == 0f && b.Day && b.Time > 0f && left + UiTokens.S6 <= b.RowX + 0.01f);
+                if ((b.Fps == 0f && b.FpsLeft == 0f) || !clear)
+                {
+                    lost = (lost == null ? string.Empty : lost + ", ") + lang + " at " + width.ToString("0") + " with " + b.Apps + " apps" + (clear ? string.Empty : ", over its neighbours");
+                }
+            }
+        }
+        Check(lost == null, "hud: the frames a second show on every strip the HUD lays out, in every language, while the game's option is on, clear of the app row, with the day kept" + (lost == null ? string.Empty : " (" + lost.Substring(0, Math.Min(400, lost.Length)) + ")"));
         UiPillPlan narrow = UiDraw.PlanPills(on, UiHudRules.LeastWidth), narrowOff = UiDraw.PlanPills(off, UiHudRules.LeastWidth);
         Check(narrow.Money > 0f && narrow.Needs > 0f && (narrow.Fps == 0f ? narrow.Needs == narrowOff.Needs && narrow.Alerts == narrowOff.Alerts : narrow.Alerts == narrowOff.Alerts),
             "hud: on the narrowest strip the figure either fits with the needs' meters at their shortest or is dropped, and never costs the needs, the bell or the money");
