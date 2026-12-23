@@ -4,6 +4,7 @@ using System.Globalization;
 using Helpers;
 using RealLifeOverhaul.FitOut;
 using RealLifeOverhaul.Tech;
+using UI.Notification;
 using UnityEngine;
 
 namespace RealLifeOverhaul.Careers
@@ -16,11 +17,12 @@ namespace RealLifeOverhaul.Careers
     public sealed partial class CareersDirector
     {
         private const float DeskWaitSeconds = 20f;   // real seconds a floor of the mod's is waited for to stand, with the player's desk on it
-        private const int DeskSalt = 9221;           // salt of a fitted floor's desk seed
 
         private EmployeeStationController _deskStation;
         private FitDesk _deskFit;
         private DeskPointer _deskPointer;
+        private DeskMark _deskMark;                  // the game's icon over the desk while the player is in the building
+        private int _deskNoneTold = -1;              // the day the player was last told that no desk could be set up
         private string _deskAt;                      // the place key of the employer's building being set up this visit
         private bool _deskDone, _deskFailed, _deskSoon, _deskOff;
         private float _deskWaitUntil;
@@ -96,6 +98,26 @@ namespace RealLifeOverhaul.Careers
             {
                 _deskView.Tick(Time.time);
             }
+            MarkDesk(j, here);
+        }
+
+        // Once a second: the icon over the player's desk, green while the working day can be started at it, away while they work.
+        private void MarkDesk(Job j, string here)
+        {
+            EntityController desk = _deskStation != null ? (EntityController)_deskStation : _deskPointer;
+            if (here == null || here != _deskAt || !_deskDone || desk == null || Save == null || Working || (_deskWork != null && _deskWork.Open))
+            {
+                if (_deskMark != null)
+                {
+                    _deskMark.Hide();
+                }
+                return;
+            }
+            if (_deskMark == null)
+            {
+                _deskMark = DeskMark.Make(transform, Logger);
+            }
+            _deskMark.Show(desk, DeskRules.Startable(DeskRules.State(j, Save.Day, CareersGame.MinuteOfDay, false, out _, out _)));
         }
 
         // Just gone in: the desk is looked for under the black screen once the game has built the building, not at the next second.
@@ -183,7 +205,7 @@ namespace RealLifeOverhaul.Careers
 
         private string _deskPlace, _deskPlaceOf, _deskPlaceFloor;   // the last key of where the player is, and the building key and floor it was made from
 
-        private int DeskSeed(Job j) => (int)TechRandom.Hash(StudySeed, DeskSalt, DeskRules.JobKey(j));
+        private int DeskSeed(Job j) => DeskRules.FitSeed(StudySeed, DeskRules.JobKey(j));
 
         // Once a visit: the player's desk in the employer's building they are in. A measure for a preset only behind the black screen.
         private void DeskSetUp(bool atTheDoor)
@@ -270,6 +292,17 @@ namespace RealLifeOverhaul.Careers
             _deskAt = place;
             _deskFailed = true;
             Logger?.Info("Careers: no desk for the player this visit: " + why + ". The Career app starts the working day here instead.");
+            Job j = Work != null ? Work.Job : null;
+            if (j == null || Save == null || _deskNoneTold == Save.Day)
+            {
+                return;
+            }
+            DeskState state = DeskRules.State(j, Save.Day, CareersGame.MinuteOfDay, false, out _, out _);
+            if (state == DeskState.NotYet || DeskRules.Startable(state))
+            {
+                _deskNoneTold = Save.Day;
+                Tell2(NotificationType.Info, "reallife_desk_note_none", Data("employer", CareersText.Employer(j.Post.Employer)), TabJob, null);
+            }
         }
 
         // A preset fitted out on the floor the building leaves free (FitOut's planner, round the game's furniture). False if the room could not be measured.
@@ -366,6 +399,10 @@ namespace RealLifeOverhaul.Careers
                 UnityEngine.Object.Destroy(_deskPointer.gameObject);   // the game's own desk outlives the job: the next set-up must not find a pointer on it
             }
             _deskPointer = null;
+            if (_deskMark != null)
+            {
+                _deskMark.Hide();
+            }
             DeskGame.Target = null;
             _deskAt = null;
             _deskDone = _deskFailed = false;

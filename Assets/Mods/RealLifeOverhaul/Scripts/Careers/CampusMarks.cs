@@ -90,23 +90,47 @@ namespace RealLifeOverhaul.Careers
             {
                 return;
             }
-            ObjectPool<ItemWarningIcon> pool = Pool(manager);
-            if (pool == null || !Picture(manager, type, out (Sprite icon, Sprite background, bool pointer) look))
+            ItemWarningIcon icon = Take(type);
+            if (icon == null)
             {
                 return;
             }
-            ItemWarningIcon icon = pool.Get();
             icon.linkedItemController = door;
-            icon.icon.sprite = look.icon;
-            icon.background.sprite = look.background;
-            icon.Pointer.SetActive(look.pointer);
-            icon.currentIconType = type;
             active[key] = icon;
             _icons[room] = icon;
             if (Meta.Dev.Verbose)
             {
                 _logger?.Info("Careers check (university room mark): room " + (room + 1) + " marked " + mark + " (the game's " + type + " icon): PASS");
             }
+        }
+
+        /// <summary>
+        /// One of the game's icons out of its pool, for a place the caller keeps it over itself (<see cref="DeskMark"/>): the
+        /// game's manager does not know of it and never moves it. Null where the game's pieces are not as expected.
+        /// </summary>
+        internal ItemWarningIcon Take(WarningIconType type)
+        {
+            ItemWarningIconManager manager = InstanceBehavior<ItemWarningIconManager>.Instance;
+            ObjectPool<ItemWarningIcon> pool = manager != null ? Pool(manager) : null;
+            if (pool == null || !Picture(manager, type, out (Sprite icon, Sprite background, bool pointer) look))
+            {
+                return null;
+            }
+            ItemWarningIcon icon = pool.Get();
+            icon.linkedItemController = null;
+            icon.icon.sprite = look.icon;
+            icon.background.sprite = look.background;
+            icon.Pointer.SetActive(look.pointer);
+            icon.currentIconType = type;
+            return icon;
+        }
+
+        /// <summary>An icon of <see cref="Take"/> back to the game's pool; nothing if the city has gone with it.</summary>
+        internal void Give(ItemWarningIcon icon)
+        {
+            ItemWarningIconManager manager = InstanceBehavior<ItemWarningIconManager>.Instance;
+            ObjectPool<ItemWarningIcon> pool = icon != null && manager != null ? Pool(manager) : null;
+            pool?.Release(icon);
         }
 
         /// <summary>Every room's mark taken away (the doors are kept by the game until it leaves the building);
