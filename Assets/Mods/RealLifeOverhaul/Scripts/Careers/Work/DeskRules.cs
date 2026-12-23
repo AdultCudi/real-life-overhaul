@@ -57,6 +57,7 @@ namespace RealLifeOverhaul.Careers
     {
         public const int SoonMinutes = ProRules.ClockEarlyMinutes;   // the panel says "starts soon" and offers Start this long before the hour
         private const int PickSalt = 9201;                          // the dice of the station chosen
+        private const int FitSalt = 9221;                           // the dice of a fitted floor's desk
 
         private static readonly StationKind[] DeskOnly = { StationKind.Desk };
         private static readonly StationKind[] None = new StationKind[0];
@@ -116,6 +117,12 @@ namespace RealLifeOverhaul.Careers
         {
             return count <= 0 ? -1 : TechRandom.Range(seed, PickSalt, job, 0, 0, count - 1);
         }
+
+        /// <summary>
+        /// The seed of a job's desk on a fitted floor: never negative, as a negative one says that no desk is wanted there
+        /// (FitOut/FitDesks). The whole of the hash was taken once, so half of all jobs had no desk on a fitted floor (1.0.55).
+        /// </summary>
+        public static int FitSeed(int seed, int job) => (int)(TechRandom.Hash(seed, FitSalt, job) & 0x7FFFFFFFu);
 
         /// <summary>The job's own number for the dice: its post and the day it began, the same on every load.</summary>
         public static int JobKey(Job j) => j == null ? 0 : j.Post.Id * 7919 + j.Hired;

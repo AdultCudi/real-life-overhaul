@@ -17334,7 +17334,7 @@
   "reallife_desk_cta_header": "Your desk",
   "reallife_career_desk_title": "Your desk",
   "reallife_career_desk_at": "Your desk is {what} at {employer}, {address}, inside the building. It is the same one every working day.",
-  "reallife_career_desk_how": "Go to your desk and click it to start today's working day.",
+  "reallife_career_desk_how": "Go to your desk, the one with the icon over it, and click it to start today's working day.",
   "reallife_career_desk_home": "Today is worked from home: click your computer at home to start, with the internet on.",
   "reallife_career_desk_none": "No desk could be set up for you here this visit, so start the working day from this page.",
   "reallife_career_why_route": "The way to your desk could not be marked.",
@@ -22418,7 +22418,7 @@
   "reallife_hire_test_orphan_fail": "Test failed: a walk of the city's businesses tripped on a record with no building. The log says which.",
   "reallife_hire_test_orphan_off": "Load a save first. This test does not run in a Going Public session.",
   "reallife_changes_next_title": "Next version",
-  "reallife_changes_next": "Nothing yet.",
+  "reallife_changes_next": "Fixed: some jobs in the tech companies' towers and other offices had no desk to click, so the working day could not be started there. Every job has its desk now. New: an icon floats over your own desk while you are in the building, green when you can start work. If no desk can be set up, a notice sends you to the Career app.",
   "reallife_changes_053_1_title": "0.53.1",
   "reallife_changes_053_1": "Fixed: when every building that could hold the utilities office is yours, power and water accounts are applied for and reconnected in the Utilities app, by phone, at the same prices, and the notices say so; once a building is free the office opens again and the app says where. Fixed: after withdrawing an application and applying to the same post again, the Career app opened the withdrawn one and the interview could not be reached. Each application now has its own row, and the interview, offer and withdrawal go to the live one. Fixed: a save holding a business record whose building the city does not have (another mod can leave one behind) no longer switches the tech sector off at every load. The mod now leaves such a record out wherever it reads the city's businesses, names its address once in the log and changes nothing of it.",
   "reallife_co_mass_raise": "Give a raise",
@@ -45722,5 +45722,6 @@
   "reallife_changes_100_54_title": "1.0.54",
   "reallife_changes_100_54": "A tech firm that others merged into can be sold again, with all its firms for one price. Fixed: a listed firm's share price no longer falls after a merger, and the shareholders still vote while the stock market is switched off. Fixed: a firm you sold on a contract stays its buyer's when you move it to another building. Fixed: cold goods keep the days they had left when you move them, and power that is back by midnight saves a cold room's stock. Fixed: orders that come in parts on your chosen days bring the whole week's amount, and urgent orders work with them. Fixed: two delivery routes to the same shop no longer bring double. Fixed: animals wait at the shelter while you have no home, and no harm comes to them while pets are switched off. Fixed: an animal set to never grow old no longer ages, and animals live in the home you chose for them. Fixed: rivals earn money from the gym goods and flowers they sell, and a florist that sells only the new flowers gets customers. Fixed: blueprints with the new goods work for everybody. One shared from 1.0.52 or 1.0.53 must be saved and uploaded again. Fixed: a support team that works Monday to Friday is no longer marked down for its weekend. Fixed: a client contract that ends early now pays for the days you served. Fixed: when your desk at the HQ cannot be marked, the notice says so and any free desk there takes the session. Fixed: alerts of your shops in Uptown and Cedar Heights clear again, also those stuck in your save. Fixed: a trading rule on the stock market sells only the shares it bought, and its setting \"Most open\" works now. Fixed: a stop guard no longer sells everything when a company splits its shares, and a large limit order no longer moves the price too far.",
   "reallife_changes_100_55_title": "1.0.55",
-  "reallife_changes_100_55": "Fixed: with the game's show FPS option on, the FPS figure stays on the status bar at every UI zoom. Before, a narrow bar left it out."
+  "reallife_changes_100_55": "Fixed: with the game's show FPS option on, the FPS figure stays on the status bar at every UI zoom. Before, a narrow bar left it out.",
+  "reallife_desk_note_none": "No desk could be set up for you at {employer} this visit. Start the working day from the Career app."
 }

@@ -91,6 +91,19 @@ internal static partial class Program
         Check(inRange, "desk: the station picked is one of those that fit");
         Check(stable, "desk: the same building, seed and job give the same station every visit");
         Check(DeskRules.Pick(0, 1, 1) == -1, "desk: with no station of the kind, none is picked");
+        int without = 0, moved = 0;
+        for (int seed = -200; seed < 200; seed++)
+        {
+            for (int job = 0; job < 200; job++)
+            {
+                int mine = DeskRules.FitSeed(seed * 7919, job * 7919 + 40);
+                int whole = (int)RealLifeOverhaul.Tech.TechRandom.Hash(seed * 7919, 9221, job * 7919 + 40);
+                without += mine < 0 ? 1 : 0;
+                moved += whole >= 0 && whole != mine ? 1 : 0;
+            }
+        }
+        Check(without == 0, "desk: every job has a desk on a fitted floor: its seed is never the negative that says none is wanted (" + without + " of 80000 without)");
+        Check(moved == 0, "desk: a job that had a desk on a fitted floor before 1.0.56 keeps the same one (" + moved + " moved)");
         var used = new HashSet<int>();
         for (int job = 0; job < 400; job++)
         {
@@ -271,7 +284,7 @@ internal static partial class Program
         }
         var keys = new List<string>
         {
-            "reallife_desk_label_taken", "reallife_desk_label_hours", "reallife_desk_label_late", "reallife_desk_cta_header", "reallife_career_desk_title", "reallife_career_desk_at",
+            "reallife_desk_note_none", "reallife_desk_label_taken", "reallife_desk_label_hours", "reallife_desk_label_late", "reallife_desk_cta_header", "reallife_career_desk_title", "reallife_career_desk_at",
             "reallife_career_desk_how", "reallife_career_desk_home", "reallife_career_desk_none", "reallife_career_desk_closed", "reallife_career_desk_no_computer", "reallife_career_why_route", "reallife_work_interview_entrance",
             "reallife_work_text_away", "reallife_work_text_warning", "reallife_work_text_sacked", "reallife_contact_boss_desc", "reallife_work_test_desk",
             "reallife_work_test_desk_none", "reallife_work_test_desk_here", "reallife_work_test_desk_route",
