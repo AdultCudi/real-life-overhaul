@@ -1,4 +1,7 @@
-1.0.55
+1.0.56
+
+New
+- An icon floats over your own desk at work while you are in the building, green when you can start work. If no desk can be set up, a notice sends you to the Career app.
 
 Fixed
-- With the game's show FPS option on, the FPS figure stays on the status bar at every UI zoom. Before, a narrow bar left it out.
+- Some jobs in the tech companies' towers and other offices had no desk to click, so the working day could not be started there. Every job has its desk now.
